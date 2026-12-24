@@ -25,11 +25,19 @@ Two objects SHALL count as touching when their circles overlap. If an unshielded
 - **THEN** the run continues
 
 ### Requirement: Scoring
-During a run, the score SHALL go up by 10 points for each whole second of game time survived, and by 100 points each time a wave ends and the next one begins.
+During a run, the score SHALL go up by 10 points for each whole second of game time survived, by 100 points each time a wave ends and the next one begins, and by 25 points for each enemy destroyed by a bullet. Enemies removed in other ways (a shield absorbing the hit, or a wave ending) score nothing.
 
 #### Scenario: Surviving the first wave
 - **WHEN** the player survives the full 15 seconds of wave 1 and wave 2 begins
 - **THEN** the score is 250 (150 for time plus 100 for the wave)
+
+#### Scenario: Shooting enemies
+- **WHEN** the player shoots 3 enemies within the first 5 seconds of a run
+- **THEN** the score after 5 seconds is 125 (50 for time plus 75 for kills)
+
+#### Scenario: Shield kills score nothing
+- **WHEN** a shielded player's shield absorbs an enemy hit
+- **THEN** the score does not go up for that enemy
 
 ### Requirement: HUD
 While a run is in progress, the game SHALL show the current score, the current wave number, and whether the player is shielded.
@@ -43,7 +51,7 @@ The game-over screen SHALL show the final score and the wave reached, with the p
 
 #### Scenario: Restarting
 - **WHEN** the player presses Space on the game-over screen
-- **THEN** a new run starts with score 0, wave 1, no enemies from the last run, no pickup in the arena and no shield
+- **THEN** a new run starts with score 0, wave 1, no enemies from the last run, no bullets, no pickup in the arena and no shield
 
 ### Requirement: Same speed on every display
 How fast the game runs SHALL be the same whatever the display's frame rate. While the browser tab is hidden, the game SHALL not advance, and coming back to the tab SHALL not make the game jump ahead.
