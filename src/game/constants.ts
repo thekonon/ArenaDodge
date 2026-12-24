@@ -30,3 +30,8 @@ export const SCORE_PER_WAVE = 100;
 
 /** Attempts at finding a spawn point far enough from the player before accepting the last one. */
 export const SPAWN_ATTEMPTS = 20;
+
+export const BULLET_SPEED = 600;
+export const BULLET_RADIUS = 4;
+export const FIRE_INTERVAL_TICKS = 10;
+export const SCORE_PER_KILL = 25;

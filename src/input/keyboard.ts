@@ -17,8 +17,8 @@ const ACTION_KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export interface Keyboard {
-  /** Current held keys, plus `action` if Space/Enter was pressed since the last call. */
-  consume(): InputState;
+  /** Current held keys, plus `action` if Space/Enter was pressed since the last call. Aim comes from the mouse. */
+  consume(): Omit<InputState, 'aim'>;
   dispose(): void;
 }
 
@@ -49,12 +49,13 @@ export function createKeyboard(target: Window): Keyboard {
 
   return {
     consume() {
-      const state: InputState = {
+      const state: Omit<InputState, 'aim'> = {
         up: isHeld('up'),
         down: isHeld('down'),
         left: isHeld('left'),
         right: isHeld('right'),
         action: actionPressed,
+        fire: held.has('Space'),
       };
       actionPressed = false;
       return state;

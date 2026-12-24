@@ -3,6 +3,7 @@ import { advanceWave, moveEnemies } from './enemies';
 import { movePlayer } from './player';
 import { updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
+import { fire, updateAim, updateBullets } from './shooting';
 import { startRun } from './state';
 import type { GameState, InputState } from './types';
 
@@ -14,9 +15,13 @@ export function step(state: GameState, input: InputState): void {
   }
 
   movePlayer(state, input);
+  updateAim(state, input);
+  fire(state, input);
   state.runTicks++;
   advanceWave(state);
   moveEnemies(state);
+  // Bullet hits come before player–enemy contact, so a point-blank kill saves the player this tick.
+  updateBullets(state);
   updatePowerUps(state);
   resolveEnemyCollisions(state);
   updateScore(state);

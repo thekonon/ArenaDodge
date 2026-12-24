@@ -12,6 +12,10 @@ export interface InputState {
   left: boolean;
   right: boolean;
   action: boolean;
+  /** Space is held (firing). Enter does not fire. */
+  fire: boolean;
+  /** Last known cursor position over the game, in arena units; null until the cursor has been over it. */
+  aim: Vec | null;
 }
 
 export interface Player extends Vec {
@@ -21,6 +25,12 @@ export interface Player extends Vec {
 }
 
 export type Enemy = Vec;
+
+export interface Bullet extends Vec {
+  /** Velocity in arena units per second, fixed when fired. */
+  vx: number;
+  vy: number;
+}
 
 export interface Pickup extends Vec {
   /** Ticks since the pickup appeared. */
@@ -42,6 +52,13 @@ export interface GameState {
   pickup: Pickup | null;
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
+  bullets: Bullet[];
+  /** Unit vector the player is aiming along. */
+  aimDir: Vec;
+  /** Ticks until the gun can fire again. */
+  fireCooldownTicks: number;
+  /** Enemies destroyed by bullets this run. */
+  kills: number;
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({
@@ -50,4 +67,6 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   left: false,
   right: false,
   action: false,
+  fire: false,
+  aim: null,
 });

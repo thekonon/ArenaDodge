@@ -1,6 +1,7 @@
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  BULLET_RADIUS,
   ENEMY_RADIUS,
   PICKUP_RADIUS,
   PLAYER_RADIUS,
@@ -15,6 +16,8 @@ const COLORS = {
   shield: '#7cff9b',
   enemy: '#ff5a6a',
   pickup: '#7cff9b',
+  bullet: '#ffe66d',
+  aim: 'rgba(90, 209, 255, 0.45)',
   text: '#e8ecf4',
   dim: '#8a94a8',
   overlay: 'rgba(8, 10, 16, 0.72)',
@@ -97,11 +100,25 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       ctx.stroke();
     }
 
+    ctx.fillStyle = COLORS.bullet;
+    for (const b of state.bullets) {
+      circle(b.x, b.y, BULLET_RADIUS);
+      ctx.fill();
+    }
+
     ctx.fillStyle = COLORS.enemy;
     for (const e of state.enemies) {
       circle(e.x, e.y, ENEMY_RADIUS);
       ctx.fill();
     }
+
+    // Aim line: shows where shots will go even when the cursor is far away.
+    ctx.strokeStyle = COLORS.aim;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(player.x + state.aimDir.x * (PLAYER_RADIUS + 4), player.y + state.aimDir.y * (PLAYER_RADIUS + 4));
+    ctx.lineTo(player.x + state.aimDir.x * (PLAYER_RADIUS + 34), player.y + state.aimDir.y * (PLAYER_RADIUS + 34));
+    ctx.stroke();
 
     const flicker = player.invulnerableTicks > 0 && Math.floor(player.invulnerableTicks / 4) % 2 === 0;
     ctx.globalAlpha = flicker ? 0.35 : 1;
@@ -149,7 +166,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
           ['ARENA DODGE', 56, COLORS.text],
           ['Dodge the waves. Grab shields.', 20, COLORS.dim],
           ['Press Space to start', 24, COLORS.player],
-          ['Move: WASD or arrow keys', 16, COLORS.dim],
+          ['Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space', 16, COLORS.dim],
         ]);
         return;
       }

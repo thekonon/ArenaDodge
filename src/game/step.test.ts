@@ -39,6 +39,10 @@ describe('Game over and restart', () => {
     state.wave = 5;
     state.player.shielded = true;
     state.pickup = { x: 100, y: 100, ageTicks: 0 };
+    state.bullets = [{ x: 500, y: 300, vx: 600, vy: 0 }];
+    state.kills = 4;
+    state.fireCooldownTicks = 7;
+    state.aimDir = { x: 0, y: -1 };
     const oldEnemies = state.enemies;
 
     step(state, input({ action: true }));
@@ -49,6 +53,10 @@ describe('Game over and restart', () => {
     expect(state.runTicks).toBe(0);
     expect(state.pickup).toBeNull();
     expect(state.player.shielded).toBe(false);
+    expect(state.bullets).toEqual([]);
+    expect(state.kills).toBe(0);
+    expect(state.fireCooldownTicks).toBe(0);
+    expect(state.aimDir).toEqual({ x: 1, y: 0 });
     expect(state.enemies).not.toBe(oldEnemies);
     expect(state.enemies).toHaveLength(4);
   });

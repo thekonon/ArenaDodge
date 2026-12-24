@@ -14,6 +14,10 @@ export function createInitialState(seed: number): GameState {
     enemies: [],
     pickup: null,
     pickupTimerTicks: 0,
+    bullets: [],
+    aimDir: { x: 1, y: 0 },
+    fireCooldownTicks: 0,
+    kills: 0,
   };
 }
 
@@ -31,5 +35,9 @@ export function startRun(state: GameState): void {
   state.enemies = [];
   state.pickup = null;
   state.pickupTimerTicks = 0;
+  state.bullets = [];
+  state.aimDir = { x: 1, y: 0 };
+  state.fireCooldownTicks = 0;
+  state.kills = 0;
   spawnWave(state);
 }

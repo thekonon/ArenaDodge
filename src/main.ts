@@ -1,6 +1,7 @@
 import { createInitialState } from './game/state';
 import { step } from './game/step';
 import { createKeyboard } from './input/keyboard';
+import { createMouse } from './input/mouse';
 import { startLoop } from './loop';
 import { createRenderer } from './render/render';
 
@@ -9,9 +10,10 @@ if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Canvas #game not fo
 
 const state = createInitialState(Date.now());
 const keyboard = createKeyboard(window);
+const mouse = createMouse(canvas);
 const renderer = createRenderer(canvas);
 
 startLoop(
-  () => step(state, keyboard.consume()),
+  () => step(state, { ...keyboard.consume(), aim: mouse.aim() }),
   () => renderer.draw(state),
 );
