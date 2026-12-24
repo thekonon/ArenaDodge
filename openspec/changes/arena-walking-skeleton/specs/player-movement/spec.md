@@ -1,0 +1,51 @@
+# Spec Delta
+
+## Purpose
+
+Defines how the player steers their character around the arena with the keyboard, and how the character is kept inside the arena bounds.
+
+## ADDED Requirements
+
+### Requirement: Keyboard movement
+While a run is in progress, the player character SHALL move in the direction of the held movement keys at a constant speed of 240 arena units per second. W/Up moves up, S/Down down, A/Left left and D/Right right. Opposing keys held together cancel out on that axis.
+
+#### Scenario: Moving right
+- **WHEN** the player holds D for 1 second of game time
+- **THEN** the character's x position increases by 240 units and its y position is unchanged
+
+#### Scenario: Arrow keys behave like WASD
+- **WHEN** the player holds the Up arrow key
+- **THEN** the character moves up exactly as if W were held
+
+#### Scenario: Opposing keys cancel
+- **WHEN** the player holds A and D together
+- **THEN** the character does not move horizontally
+
+#### Scenario: No keys held
+- **WHEN** no movement key is held
+- **THEN** the character stays where it is
+
+### Requirement: Diagonal speed is normalized
+When moving diagonally, the character SHALL move at the same overall speed as in a straight line, not faster.
+
+#### Scenario: Moving up-right
+- **WHEN** the player holds W and D for 1 second of game time
+- **THEN** the character travels 240 units in total, about 169.7 units on each axis
+
+### Requirement: Character stays inside the arena
+The character, a circle of radius 14 units, SHALL stay fully inside the arena, which is 960 by 640 units. Movement into a wall is stopped at the wall, and movement along the wall continues.
+
+#### Scenario: Pushing against the left wall
+- **WHEN** the character is touching the left wall and the player holds A
+- **THEN** the character's x position stays at 14 units (its radius)
+
+#### Scenario: Sliding along a wall
+- **WHEN** the character is touching the top wall and the player holds W and D
+- **THEN** the character stays at the top wall and keeps moving right
+
+### Requirement: Character starts in the centre
+At the start of every run, the character SHALL be placed at the centre of the arena.
+
+#### Scenario: New run
+- **WHEN** a run starts
+- **THEN** the character is at (480, 320)
