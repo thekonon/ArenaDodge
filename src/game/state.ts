@@ -1,0 +1,35 @@
+import { ARENA_HEIGHT, ARENA_WIDTH } from './constants';
+import { spawnWave } from './enemies';
+import type { GameState } from './types';
+
+export function createInitialState(seed: number): GameState {
+  return {
+    phase: 'start',
+    rng: seed | 0,
+    runTicks: 0,
+    wave: 1,
+    waveTicks: 0,
+    score: 0,
+    player: { x: ARENA_WIDTH / 2, y: ARENA_HEIGHT / 2, shielded: false, invulnerableTicks: 0 },
+    enemies: [],
+    pickup: null,
+    pickupTimerTicks: 0,
+  };
+}
+
+/** Resets everything except the RNG and begins wave 1. */
+export function startRun(state: GameState): void {
+  state.phase = 'playing';
+  state.runTicks = 0;
+  state.wave = 1;
+  state.waveTicks = 0;
+  state.score = 0;
+  state.player.x = ARENA_WIDTH / 2;
+  state.player.y = ARENA_HEIGHT / 2;
+  state.player.shielded = false;
+  state.player.invulnerableTicks = 0;
+  state.enemies = [];
+  state.pickup = null;
+  state.pickupTimerTicks = 0;
+  spawnWave(state);
+}

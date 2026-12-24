@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { ENEMY_RADIUS, WAVE_DURATION_TICKS } from './constants';
+import { advanceWave, enemySpeedForWave, moveEnemies, spawnWave } from './enemies';
+import { distance } from './math';
+import { createInitialState, startRun } from './state';
+import { playingState } from './testUtils';
+
+function finishWave(state: ReturnType<typeof playingState>): void {
+  for (let t = 0; t < WAVE_DURATION_TICKS; t++) advanceWave(state);
+}
+
+describe('Timed waves', () => {
+  it('wave 1 begins immediately when a run starts', () => {
+    const s = playingState();
+    expect(s.wave).toBe(1);
+    expect(s.enemies).toHaveLength(4);
+  });
+
+  it('after 15 s of wave 2, wave 3 begins', () => {
+    const s = playingState();
+    s.wave = 2;
+    advanceWave(s); // one tick in
+    for (let t = 1; t < WAVE_DURATION_TICKS - 1; t++) advanceWave(s);
+    expect(s.wave).toBe(2);
+    advanceWave(s);
+    expect(s.wave).toBe(3);
+  });
+});
+
+describe('Wave spawning', () => {
+  it('wave 3 has exactly 8 enemies', () => {
+    const s = playingState();
+    finishWave(s);
+    finishWave(s);
+    expect(s.wave).toBe(3);
+    expect(s.enemies).toHaveLength(8);
+  });
+
+  it('previous wave is cleared when the next starts', () => {
+    const s = playingState();
+    const old = [...s.enemies];
+    finishWave(s);
+    expect(s.enemies).toHaveLength(6);
+    for (const e of old) expect(s.enemies).not.toContain(e);
+  });
+
+  it('enemies spawn on the edge and at least 200 units from the player', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = createInitialState(seed);
+      startRun(s);
+      s.player.x = 14; // next to the left edge
+      s.wave = 5;
+      spawnWave(s);
+      for (const e of s.enemies) {
+        expect(distance(e, s.player)).toBeGreaterThanOrEqual(200);
+        const onEdge =
+          e.x === ENEMY_RADIUS || e.y === ENEMY_RADIUS ||
+          Math.abs(e.x - (960 - ENEMY_RADIUS)) < 1e-9 || Math.abs(e.y - (640 - ENEMY_RADIUS)) < 1e-9;
+        expect(onEdge).toBe(true);
+      }
+    }
+  });
+});
+
+describe('Enemies chase the player', () => {
+  it('an enemy to the right moves left toward a still player', () => {
+    const s = playingState();
+    s.enemies = [{ x: 780, y: 320 }];
+    moveEnemies(s);
+    expect(s.enemies[0]!.x).toBeLessThan(780);
+    expect(s.enemies[0]!.y).toBe(320);
+  });
+
+  it('moves exactly speed × dt per tick', () => {
+    const s = playingState();
+    s.enemies = [{ x: 780, y: 320 }];
+    for (let t = 0; t < 60; t++) moveEnemies(s);
+    expect(s.enemies[0]!.x).toBeCloseTo(780 - 90, 6);
+  });
+});
+
+describe('Difficulty scaling', () => {
+  it('wave 1 speed is 90', () => expect(enemySpeedForWave(1)).toBe(90));
+  it('speed rises 15 per wave', () => expect(enemySpeedForWave(3)).toBe(120));
+  it('speed is capped at 210', () => expect(enemySpeedForWave(20)).toBe(210));
+});

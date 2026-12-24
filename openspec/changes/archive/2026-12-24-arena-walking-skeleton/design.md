@@ -31,7 +31,7 @@ src/
     types.ts         GameState, InputState, Enemy, Pickup, Phase
     rng.ts           seeded random number generator (mulberry32)
     state.ts         createInitialState(), startRun()
-    step.ts          step(state, input, dt): advances one fixed tick
+    step.ts          step(state, input): advances one fixed 1/60 s tick
     player.ts, enemies.ts, powerups.ts, collisions.ts, scoring.ts
   input/keyboard.ts  turns keydown/keyup into an InputState
   render/render.ts   draws a GameState onto the canvas (reads it, never changes it)
@@ -44,7 +44,7 @@ src/
 - *Alternative considered:* classes with methods on each entity. They work, but they mix state with behaviour and make snapshot-style test assertions harder.
 
 ### 3. Fixed timestep at 60 Hz with an accumulator
-The loop adds up the real time that has passed and runs `step` with `dt = 1/60` as many times as fits.
+The loop adds up the real time that has passed and runs `step` once per 1/60 s that fits. Game timers count whole ticks, not fractional seconds, so rules like "score is 250 when wave 2 begins" hold exactly without floating-point drift.
 - Each frame's elapsed time is capped at 250 ms, so a stall can't cause a burst of catch-up steps.
 - On `visibilitychange` to hidden, the loop pauses. When the tab is visible again it resets its clock. Together these meet the "Same speed on every display" requirement.
 - *Alternative considered:* a variable `dt`. It is simpler, but collisions and movement would vary with frame rate and tests would be harder to make repeatable.

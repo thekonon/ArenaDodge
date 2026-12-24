@@ -1,0 +1,16 @@
+import { ARENA_HEIGHT, ARENA_WIDTH, DT, PLAYER_RADIUS, PLAYER_SPEED } from './constants';
+import { clamp } from './math';
+import type { GameState, InputState } from './types';
+
+export function movePlayer(state: GameState, input: InputState): void {
+  const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  if (dx === 0 && dy === 0) return;
+
+  const length = Math.hypot(dx, dy);
+  const step = PLAYER_SPEED * DT;
+  const p = state.player;
+  // Each axis is clamped on its own, so pushing into a wall still lets you slide along it.
+  p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, ARENA_WIDTH - PLAYER_RADIUS);
+  p.y = clamp(p.y + (dy / length) * step, PLAYER_RADIUS, ARENA_HEIGHT - PLAYER_RADIUS);
+}

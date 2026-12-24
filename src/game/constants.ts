@@ -1,0 +1,32 @@
+/** All tunable numbers from the specs. Game logic works in arena units and fixed ticks. */
+
+export const TICKS_PER_SECOND = 60;
+/** Length of one simulation step in seconds. */
+export const DT = 1 / TICKS_PER_SECOND;
+
+export const ARENA_WIDTH = 960;
+export const ARENA_HEIGHT = 640;
+
+export const PLAYER_RADIUS = 14;
+export const PLAYER_SPEED = 240;
+
+export const ENEMY_RADIUS = 12;
+export const ENEMY_BASE_SPEED = 90;
+export const ENEMY_SPEED_PER_WAVE = 15;
+export const ENEMY_MAX_SPEED = 210;
+export const ENEMY_MIN_SPAWN_DISTANCE = 200;
+
+export const WAVE_DURATION_TICKS = 15 * TICKS_PER_SECOND;
+
+export const PICKUP_RADIUS = 10;
+export const PICKUP_SPAWN_INTERVAL_TICKS = 10 * TICKS_PER_SECOND;
+export const PICKUP_LIFETIME_TICKS = 7 * TICKS_PER_SECOND;
+export const PICKUP_MIN_SPAWN_DISTANCE = 150;
+
+export const SHIELD_INVULNERABLE_TICKS = 1 * TICKS_PER_SECOND;
+
+export const SCORE_PER_SECOND = 10;
+export const SCORE_PER_WAVE = 100;
+
+/** Attempts at finding a spawn point far enough from the player before accepting the last one. */
+export const SPAWN_ATTEMPTS = 20;
