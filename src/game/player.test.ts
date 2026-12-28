@@ -36,6 +36,16 @@ describe('Keyboard movement', () => {
   });
 });
 
+describe('Keyboard movement with Speed Boost', () => {
+  it('moving right for 1 s while boosted moves 360 units', () => {
+    const s = playingState();
+    s.player.speedBoostTicks = 600;
+    hold(s, { right: true }, 60);
+    expect(s.player.x).toBeCloseTo(840, 6);
+    expect(s.player.y).toBe(320);
+  });
+});
+
 describe('Diagonal speed is normalized', () => {
   it('moving up-right for 1 s covers 240 units total', () => {
     const s = playingState();

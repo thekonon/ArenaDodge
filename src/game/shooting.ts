@@ -6,6 +6,7 @@ import {
   DT,
   ENEMY_RADIUS,
   FIRE_INTERVAL_TICKS,
+  RAPID_FIRE_INTERVAL_TICKS,
 } from './constants';
 import type { GameState, InputState, Vec } from './types';
 
@@ -19,6 +20,11 @@ export function updateAim(state: GameState, input: InputState): void {
   state.aimDir = { x: dx / length, y: dy / length };
 }
 
+/** Ticks between shots: 10, or 5 while Rapid Fire is active. */
+export function currentFireInterval(state: GameState): number {
+  return state.player.rapidFireTicks > 0 ? RAPID_FIRE_INTERVAL_TICKS : FIRE_INTERVAL_TICKS;
+}
+
 /** Fires one bullet along the aim while Space is held, limited by the tick cooldown. */
 export function fire(state: GameState, input: InputState): void {
   if (state.fireCooldownTicks > 0) state.fireCooldownTicks--;
@@ -29,7 +35,7 @@ export function fire(state: GameState, input: InputState): void {
     vx: state.aimDir.x * BULLET_SPEED,
     vy: state.aimDir.y * BULLET_SPEED,
   });
-  state.fireCooldownTicks = FIRE_INTERVAL_TICKS;
+  state.fireCooldownTicks = currentFireInterval(state);
 }
 
 function isOutsideArena(b: Vec): boolean {

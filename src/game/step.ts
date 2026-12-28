@@ -1,7 +1,7 @@
 import { resolveEnemyCollisions } from './collisions';
 import { advanceWave, moveEnemies } from './enemies';
 import { movePlayer } from './player';
-import { updatePowerUps } from './powerups';
+import { updateBoosts, updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
 import { fire, updateAim, updateBullets } from './shooting';
 import { startRun } from './state';
@@ -14,6 +14,8 @@ export function step(state: GameState, input: InputState): void {
     return;
   }
 
+  // Boosts count down first, so a boost ends exactly 10 s after it was collected.
+  updateBoosts(state);
   movePlayer(state, input);
   updateAim(state, input);
   fire(state, input);

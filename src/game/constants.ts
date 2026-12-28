@@ -37,3 +37,7 @@ export const FIRE_INTERVAL_TICKS = 10;
 export const SCORE_PER_KILL = 25;
 
 export const WAVE_WARNING_SECONDS = 3;
+
+export const BOOST_DURATION_TICKS = 10 * TICKS_PER_SECOND;
+export const SPEED_BOOST_MULTIPLIER = 1.5;
+export const RAPID_FIRE_INTERVAL_TICKS = 5;

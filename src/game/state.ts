@@ -10,7 +10,14 @@ export function createInitialState(seed: number): GameState {
     wave: 1,
     waveTicks: 0,
     score: 0,
-    player: { x: ARENA_WIDTH / 2, y: ARENA_HEIGHT / 2, shielded: false, invulnerableTicks: 0 },
+    player: {
+      x: ARENA_WIDTH / 2,
+      y: ARENA_HEIGHT / 2,
+      shielded: false,
+      invulnerableTicks: 0,
+      rapidFireTicks: 0,
+      speedBoostTicks: 0,
+    },
     enemies: [],
     pickup: null,
     pickupTimerTicks: 0,
@@ -32,6 +39,8 @@ export function startRun(state: GameState): void {
   state.player.y = ARENA_HEIGHT / 2;
   state.player.shielded = false;
   state.player.invulnerableTicks = 0;
+  state.player.rapidFireTicks = 0;
+  state.player.speedBoostTicks = 0;
   state.enemies = [];
   state.pickup = null;
   state.pickupTimerTicks = 0;

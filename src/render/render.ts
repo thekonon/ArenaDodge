@@ -6,8 +6,8 @@ import {
   PICKUP_RADIUS,
   PLAYER_RADIUS,
 } from '../game/constants';
-import { isWaveWarning, secondsUntilNextWave } from '../game/hud';
-import type { GameState } from '../game/types';
+import { activeBoosts, isWaveWarning, secondsUntilNextWave } from '../game/hud';
+import type { GameState, Pickup, PickupKind } from '../game/types';
 
 const COLORS = {
   arena: '#141824',
@@ -16,7 +16,8 @@ const COLORS = {
   player: '#5ad1ff',
   shield: '#7cff9b',
   enemy: '#ff5a6a',
-  pickup: '#7cff9b',
+  rapidFire: '#ff9f43',
+  speed: '#c38bff',
   bullet: '#ffe66d',
   aim: 'rgba(90, 209, 255, 0.45)',
   warning: '#ffb347',
@@ -24,6 +25,13 @@ const COLORS = {
   dim: '#8a94a8',
   overlay: 'rgba(8, 10, 16, 0.72)',
 };
+const PICKUP_COLORS: Record<PickupKind, string> = {
+  shield: '#7cff9b',
+  rapidFire: '#ff9f43',
+  speed: '#c38bff',
+};
+const BOOST_LABELS = { rapidFire: 'Rapid Fire', speed: 'Speed' } as const;
+
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export interface Renderer {
@@ -84,23 +92,51 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     ctx.strokeRect(2, 2, ARENA_WIDTH - 4, ARENA_HEIGHT - 4);
   };
 
+  /** Each kind keeps the pulsing ring, with its own colour and shape. */
+  const drawPickup = (pickup: Pickup) => {
+    const pulse = 1 + 0.15 * Math.sin(pickup.ageTicks / 6);
+    const color = PICKUP_COLORS[pickup.kind];
+    const r = PICKUP_RADIUS * pulse;
+    ctx.save();
+    ctx.translate(pickup.x, pickup.y);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    if (pickup.kind === 'shield') {
+      ctx.rotate(Math.PI / 4);
+      const s = r * 1.4;
+      ctx.fillRect(-s / 2, -s / 2, s, s);
+    } else if (pickup.kind === 'rapidFire') {
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.9, r * 0.7);
+      ctx.lineTo(-r * 0.9, r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      circle(0, 0, r * 0.8);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.arena;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, -r * 0.45);
+      ctx.lineTo(r * 0.15, 0);
+      ctx.lineTo(-r * 0.35, r * 0.45);
+      ctx.moveTo(r * 0.05, -r * 0.45);
+      ctx.lineTo(r * 0.55, 0);
+      ctx.lineTo(r * 0.05, r * 0.45);
+      ctx.stroke();
+      ctx.strokeStyle = color;
+    }
+    ctx.lineWidth = 2;
+    circle(0, 0, PICKUP_RADIUS * 1.6 * pulse);
+    ctx.stroke();
+    ctx.restore();
+  };
+
   const drawWorld = (state: GameState) => {
     const { pickup, player } = state;
 
-    if (pickup) {
-      const pulse = 1 + 0.15 * Math.sin(pickup.ageTicks / 6);
-      ctx.save();
-      ctx.translate(pickup.x, pickup.y);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = COLORS.pickup;
-      const s = PICKUP_RADIUS * pulse * 1.4;
-      ctx.fillRect(-s / 2, -s / 2, s, s);
-      ctx.restore();
-      ctx.strokeStyle = COLORS.pickup;
-      ctx.lineWidth = 2;
-      circle(pickup.x, pickup.y, PICKUP_RADIUS * 1.6 * pulse);
-      ctx.stroke();
-    }
+    if (pickup) drawPickup(pickup);
 
     ctx.fillStyle = COLORS.bullet;
     for (const b of state.bullets) {
@@ -121,6 +157,15 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     ctx.moveTo(player.x + state.aimDir.x * (PLAYER_RADIUS + 4), player.y + state.aimDir.y * (PLAYER_RADIUS + 4));
     ctx.lineTo(player.x + state.aimDir.x * (PLAYER_RADIUS + 34), player.y + state.aimDir.y * (PLAYER_RADIUS + 34));
     ctx.stroke();
+
+    if (player.speedBoostTicks > 0) {
+      ctx.strokeStyle = COLORS.speed;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2;
+      circle(player.x, player.y, PLAYER_RADIUS + 11);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
 
     const flicker = player.invulnerableTicks > 0 && Math.floor(player.invulnerableTicks / 4) % 2 === 0;
     ctx.globalAlpha = flicker ? 0.35 : 1;
@@ -154,6 +199,11 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       state.player.shielded ? COLORS.shield : COLORS.dim,
       'right',
     );
+    let y = 48;
+    for (const boost of activeBoosts(state)) {
+      text(`${BOOST_LABELS[boost.kind]} ${boost.seconds}s`, ARENA_WIDTH - 20, y, 16, PICKUP_COLORS[boost.kind], 'right');
+      y += 22;
+    }
   };
 
   const drawOverlay = (lines: [string, number, string][]) => {

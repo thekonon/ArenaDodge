@@ -1,6 +1,11 @@
-import { ARENA_HEIGHT, ARENA_WIDTH, DT, PLAYER_RADIUS, PLAYER_SPEED } from './constants';
+import { ARENA_HEIGHT, ARENA_WIDTH, DT, PLAYER_RADIUS, PLAYER_SPEED, SPEED_BOOST_MULTIPLIER } from './constants';
 import { clamp } from './math';
 import type { GameState, InputState } from './types';
+
+/** Movement speed in units per second: 240, or 360 while Speed Boost is active. */
+export function currentPlayerSpeed(state: GameState): number {
+  return state.player.speedBoostTicks > 0 ? PLAYER_SPEED * SPEED_BOOST_MULTIPLIER : PLAYER_SPEED;
+}
 
 export function movePlayer(state: GameState, input: InputState): void {
   const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -8,7 +13,7 @@ export function movePlayer(state: GameState, input: InputState): void {
   if (dx === 0 && dy === 0) return;
 
   const length = Math.hypot(dx, dy);
-  const step = PLAYER_SPEED * DT;
+  const step = currentPlayerSpeed(state) * DT;
   const p = state.player;
   // Each axis is clamped on its own, so pushing into a wall still lets you slide along it.
   p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, ARENA_WIDTH - PLAYER_RADIUS);

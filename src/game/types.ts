@@ -22,6 +22,10 @@ export interface Player extends Vec {
   shielded: boolean;
   /** Ticks of post-shield invulnerability left. */
   invulnerableTicks: number;
+  /** Ticks of Rapid Fire left; active while > 0. */
+  rapidFireTicks: number;
+  /** Ticks of Speed Boost left; active while > 0. */
+  speedBoostTicks: number;
 }
 
 export type Enemy = Vec;
@@ -32,7 +36,10 @@ export interface Bullet extends Vec {
   vy: number;
 }
 
+export type PickupKind = 'shield' | 'rapidFire' | 'speed';
+
 export interface Pickup extends Vec {
+  kind: PickupKind;
   /** Ticks since the pickup appeared. */
   ageTicks: number;
 }

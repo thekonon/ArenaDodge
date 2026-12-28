@@ -52,6 +52,12 @@ describe('Holding Space fires', () => {
     expect(fireFor(playingState(), { fire: true }, 60)).toBe(6);
   });
 
+  it('fires exactly 12 bullets in 1 second with Rapid Fire', () => {
+    const s = playingState();
+    s.player.rapidFireTicks = 600;
+    expect(fireFor(s, { fire: true }, 60)).toBe(12);
+  });
+
   it('fires on the first tick Space is held', () => {
     expect(fireFor(playingState(), { fire: true }, 1)).toBe(1);
   });
@@ -128,10 +134,10 @@ describe('Bullets destroy enemies', () => {
   it('passes over pickups without collecting them', () => {
     const s = playingState();
     s.enemies = [];
-    s.pickup = { x: 520, y: 320, ageTicks: 0 };
+    s.pickup = { x: 520, y: 320, ageTicks: 0, kind: 'shield' };
     s.bullets = [{ x: 500, y: 320, vx: 600, vy: 0 }];
     bulletsTick(s, 10);
-    expect(s.pickup).toEqual({ x: 520, y: 320, ageTicks: 0 });
+    expect(s.pickup).toEqual({ x: 520, y: 320, ageTicks: 0, kind: 'shield' });
     expect(s.player.shielded).toBe(false);
     expect(s.bullets).toHaveLength(1);
   });

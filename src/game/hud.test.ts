@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
-import { isWaveWarning, secondsUntilNextWave } from './hud';
+import { activeBoosts, isWaveWarning, secondsUntilNextWave } from './hud';
 import { playingState } from './testUtils';
 
 describe('HUD next-wave countdown', () => {
@@ -43,5 +43,30 @@ describe('HUD next-wave countdown', () => {
     for (let t = 0; t < WAVE_DURATION_TICKS; t++) advanceWave(s);
     expect(s.wave).toBe(3);
     expect(secondsUntilNextWave(s)).toBe(15);
+  });
+});
+
+describe('HUD active boosts', () => {
+  it('shows Rapid Fire with 7 s at 6.5 s remaining, and not Speed Boost', () => {
+    const s = playingState();
+    s.player.rapidFireTicks = 390;
+    expect(activeBoosts(s)).toEqual([{ kind: 'rapidFire', seconds: 7 }]);
+  });
+
+  it('lists nothing once boosts have run out', () => {
+    const s = playingState();
+    s.player.rapidFireTicks = 0;
+    s.player.speedBoostTicks = 0;
+    expect(activeBoosts(s)).toEqual([]);
+  });
+
+  it('lists both when both are active', () => {
+    const s = playingState();
+    s.player.rapidFireTicks = 600;
+    s.player.speedBoostTicks = 1;
+    expect(activeBoosts(s)).toEqual([
+      { kind: 'rapidFire', seconds: 10 },
+      { kind: 'speed', seconds: 1 },
+    ]);
   });
 });
