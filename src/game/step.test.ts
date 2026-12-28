@@ -3,7 +3,7 @@ import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { createInitialState } from './state';
 import { step } from './step';
 import { isWaveWarning, secondsUntilNextWave } from './hud';
-import { enemyAt, input, playingState, runTicks } from './testUtils';
+import { enemyAt, input, playingState, progressOf, runTicks } from './testUtils';
 
 describe('Start screen', () => {
   it('no game time passes until the action key is pressed', () => {
@@ -38,14 +38,14 @@ describe('Starting the next run from the shop', () => {
     runTicks(state, {}, 30);
     state.phase = 'shop';
     state.shopTicks = SHOP_INPUT_GUARD_TICKS; // past the 0.5 s start delay
-    state.progress = { coins: 420, speedLevel: 2, fireLevel: 1 };
+    state.progress = progressOf({ coins: 420, speedLevel: 2, fireLevel: 1 });
     state.score = 999;
     state.wave = 5;
     state.player.shielded = true;
     state.player.rapidFireTicks = 300;
     state.player.speedBoostTicks = 200;
     state.pickup = { x: 100, y: 100, ageTicks: 0, kind: 'shield' };
-    state.bullets = [{ x: 500, y: 300, vx: 600, vy: 0 }];
+    state.bullets = [{ x: 500, y: 300, vx: 600, vy: 0, damage: 1 }];
     state.hits = 4;
     state.fireCooldownTicks = 7;
     state.aimDir = { x: 0, y: -1 };
@@ -67,7 +67,7 @@ describe('Starting the next run from the shop', () => {
     expect(state.aimDir).toEqual({ x: 1, y: 0 });
     expect(state.enemies).not.toBe(oldEnemies);
     expect(state.enemies).toHaveLength(4);
-    expect(state.progress).toEqual({ coins: 420, speedLevel: 2, fireLevel: 1 });
+    expect(state.progress).toEqual(progressOf({ coins: 420, speedLevel: 2, fireLevel: 1 }));
   });
 });
 

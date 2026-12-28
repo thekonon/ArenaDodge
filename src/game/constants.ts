@@ -50,6 +50,19 @@ export const SPEED_BOOST_MULTIPLIER = 1.5;
 
 export const UPGRADE_MAX_LEVEL = 5;
 export const UPGRADE_PRICE_STEP = 150;
+/** Piercing: levels 0–3, level N costs PIERCE_PRICE_STEP × N. */
+export const PIERCE_MAX_LEVEL = 3;
+export const PIERCE_PRICE_STEP = 300;
+/** At Piercing level L, every PIERCE_EVERY_SHOTS[L]-th main-gun shot is piercing (0 = never). */
+export const PIERCE_EVERY_SHOTS = [0, 5, 3, 1] as const;
+/** Damage of a piercing bullet; a normal bullet deals 1. */
+export const PIERCE_DAMAGE = 2;
+/** Side Gun: one-time purchase, fires with every SIDE_GUN_EVERY_SHOTS-th main-gun shot. */
+export const SIDE_GUN_PRICE = 500;
+export const SIDE_GUN_EVERY_SHOTS = 5;
+/** Side Gun angle from the aim, clockwise on screen, in degrees: 15–345 in steps of 15. */
+export const SIDE_GUN_ANGLE_STEP = 15;
+export const SIDE_GUN_DEFAULT_ANGLE = 180;
 export const SPEED_PER_LEVEL = 24;
 /** Start presses are ignored this long after the shop opens (0.5 s). */
 export const SHOP_INPUT_GUARD_TICKS = TICKS_PER_SECOND / 2;

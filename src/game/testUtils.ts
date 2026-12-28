@@ -1,6 +1,6 @@
 import { step } from './step';
-import { createInitialState, startRun } from './state';
-import type { Enemy, EnemyTier, GameState, InputState } from './types';
+import { createInitialState, DEFAULT_PROGRESS, startRun } from './state';
+import type { Enemy, EnemyTier, GameState, InputState, Progress } from './types';
 import { NO_INPUT } from './types';
 
 export function input(keys: Partial<InputState> = {}): InputState {
@@ -17,6 +17,11 @@ export function playingState(seed = 1): GameState {
 /** An enemy at (x, y); tier 1 (red, one hit) unless given. */
 export function enemyAt(x: number, y: number, tier: EnemyTier = 1): Enemy {
   return { x, y, tier };
+}
+
+/** Progress with the given fields and defaults for the rest. */
+export function progressOf(fields: Partial<Progress>): Progress {
+  return { ...DEFAULT_PROGRESS, ...fields };
 }
 
 export function runTicks(state: GameState, keys: Partial<InputState>, ticks: number): void {

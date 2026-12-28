@@ -19,7 +19,7 @@ const WAVE2_SEED7_BEFORE_TIERS = [
 ];
 
 function shoot(s: ReturnType<typeof playingState>, y = 320): void {
-  s.bullets = [{ x: 590, y, vx: 600, vy: 0 }];
+  s.bullets = [{ x: 590, y, vx: 600, vy: 0, damage: 1 }];
   updateBullets(s);
 }
 

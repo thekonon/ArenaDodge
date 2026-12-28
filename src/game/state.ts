@@ -1,8 +1,15 @@
-import { ARENA_HEIGHT, ARENA_WIDTH } from './constants';
+import { ARENA_HEIGHT, ARENA_WIDTH, SIDE_GUN_DEFAULT_ANGLE } from './constants';
 import { spawnWave } from './enemies';
 import type { GameState, Progress } from './types';
 
-export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({ coins: 0, speedLevel: 0, fireLevel: 0 });
+export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
+  coins: 0,
+  speedLevel: 0,
+  fireLevel: 0,
+  pierceLevel: 0,
+  sideGun: false,
+  sideAngle: SIDE_GUN_DEFAULT_ANGLE,
+});
 
 export function createInitialState(seed: number, progress: Progress = DEFAULT_PROGRESS): GameState {
   return {
@@ -26,6 +33,7 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
     bullets: [],
     aimDir: { x: 1, y: 0 },
     fireCooldownTicks: 0,
+    shotsFired: 0,
     hits: 0,
     progress: { ...progress },
     progressRevision: 0,
@@ -54,6 +62,7 @@ export function startRun(state: GameState): void {
   state.bullets = [];
   state.aimDir = { x: 1, y: 0 };
   state.fireCooldownTicks = 0;
+  state.shotsFired = 0;
   state.hits = 0;
   state.resetArmed = false;
   spawnWave(state);

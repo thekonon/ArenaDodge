@@ -2,6 +2,8 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   BULLET_RADIUS,
+  PIERCE_EVERY_SHOTS,
+  PIERCE_MAX_LEVEL,
   SHOP_INPUT_GUARD_TICKS,
   UPGRADE_MAX_LEVEL,
   PICKUP_RADIUS,
@@ -9,7 +11,8 @@ import {
 } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
 import { activeBoosts, isWaveWarning, secondsUntilNextWave } from '../game/hud';
-import { fireRateAtLevel, speedAtLevel, upgradeCost } from '../game/shop';
+import { sideGunDir } from '../game/shooting';
+import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import type { EnemyTier, GameState, Pickup, PickupKind } from '../game/types';
 
 const COLORS = {
@@ -23,6 +26,8 @@ const COLORS = {
   speed: '#c38bff',
   bullet: '#ffe66d',
   aim: 'rgba(90, 209, 255, 0.45)',
+  sideAim: 'rgba(90, 209, 255, 0.2)',
+  piercing: '#ff6bd6',
   warning: '#ffb347',
   text: '#e8ecf4',
   dim: '#8a94a8',
@@ -40,6 +45,7 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
   rapidFire: '#ff9f43',
   speed: '#c38bff',
 };
+const PIERCING_DRAW_RADIUS = 6;
 const BOOST_LABELS = { rapidFire: 'Rapid Fire', speed: 'Speed' } as const;
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -148,9 +154,11 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
     if (pickup) drawPickup(pickup);
 
-    ctx.fillStyle = COLORS.bullet;
+    // Piercing bullets (2 damage) are bigger and pink; the hit radius is the same for all bullets.
     for (const b of state.bullets) {
-      circle(b.x, b.y, BULLET_RADIUS);
+      const piercing = b.damage > 1;
+      ctx.fillStyle = piercing ? COLORS.piercing : COLORS.bullet;
+      circle(b.x, b.y, piercing ? PIERCING_DRAW_RADIUS : BULLET_RADIUS);
       ctx.fill();
     }
 
@@ -163,12 +171,16 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     }
 
     // Aim line: shows where shots will go even when the cursor is far away.
-    ctx.strokeStyle = COLORS.aim;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(player.x + state.aimDir.x * (PLAYER_RADIUS + 4), player.y + state.aimDir.y * (PLAYER_RADIUS + 4));
-    ctx.lineTo(player.x + state.aimDir.x * (PLAYER_RADIUS + 34), player.y + state.aimDir.y * (PLAYER_RADIUS + 34));
-    ctx.stroke();
+    const aimLine = (dir: { x: number; y: number }, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(player.x + dir.x * (PLAYER_RADIUS + 4), player.y + dir.y * (PLAYER_RADIUS + 4));
+      ctx.lineTo(player.x + dir.x * (PLAYER_RADIUS + 34), player.y + dir.y * (PLAYER_RADIUS + 34));
+      ctx.stroke();
+    };
+    aimLine(state.aimDir, COLORS.aim);
+    if (state.progress.sideGun) aimLine(sideGunDir(state.aimDir, state.progress.sideAngle), COLORS.sideAim);
 
     if (player.speedBoostTicks > 0) {
       ctx.strokeStyle = COLORS.speed;
@@ -228,29 +240,45 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 178, 24, COLORS.text);
     text(`+${state.lastRunCoins} coins  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
 
-    const rows: [string, string, number, (lv: number) => string][] = [
-      ['1', 'Movement Speed', progress.speedLevel, (lv) => `${speedAtLevel(lv)}`],
-      ['2', 'Attack Speed', progress.fireLevel, (lv) => `${fireRateAtLevel(lv).toFixed(1)}/s`],
+    const pierceEffect = (lv: number) => {
+      const every = PIERCE_EVERY_SHOTS[lv as 0 | 1 | 2 | 3];
+      return every === 0 ? 'off' : every === 1 ? 'every shot' : `every ${every}${every === 3 ? 'rd' : 'th'}`;
+    };
+    const rows: [string, Upgrade, string, number, number, (lv: number) => string][] = [
+      ['1', 'speed', 'Movement Speed', progress.speedLevel, UPGRADE_MAX_LEVEL, (lv) => `${speedAtLevel(lv)}`],
+      ['2', 'fire', 'Attack Speed', progress.fireLevel, UPGRADE_MAX_LEVEL, (lv) => `${fireRateAtLevel(lv).toFixed(1)}/s`],
+      ['3', 'pierce', 'Piercing', progress.pierceLevel, PIERCE_MAX_LEVEL, pierceEffect],
     ];
-    let y = 290;
-    for (const [key, name, level, effect] of rows) {
-      const cost = upgradeCost(level);
-      const maxed = cost === null;
-      const affordable = !maxed && progress.coins >= cost;
+    const priceText = (cost: number | null, doneLabel: string, y: number) => {
+      const affordable = cost !== null && progress.coins >= cost;
+      text(cost === null ? doneLabel : `${cost} coins`, 810, y, 20, cost === null ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
+    };
+    let y = 270;
+    for (const [key, upgrade, name, level, max, effect] of rows) {
+      const cost = upgradeCost(progress, upgrade);
       text(`[${key}]`, 150, y, 22, COLORS.player, 'left');
       text(name, 210, y, 22, COLORS.text, 'left');
-      text(`Lv ${level}/${UPGRADE_MAX_LEVEL}`, 470, y, 20, COLORS.dim, 'left');
-      text(maxed ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 570, y, 20, COLORS.text, 'left');
-      text(maxed ? 'MAX' : `${cost} coins`, 810, y, 20, maxed ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
-      y += 52;
+      text(`Lv ${level}/${max}`, 470, y, 20, COLORS.dim, 'left');
+      text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 570, y, 20, COLORS.text, 'left');
+      priceText(cost, 'MAX', y);
+      y += 46;
+    }
+    text('[4]', 150, y, 22, COLORS.player, 'left');
+    text('Side Gun', 210, y, 22, COLORS.text, 'left');
+    if (progress.sideGun) {
+      text('OWNED', 470, y, 20, COLORS.dim, 'left');
+      text(`angle ${progress.sideAngle}°  (Q/E: turn)`, 570, y, 20, COLORS.text, 'left');
+    } else {
+      text('not owned', 470, y, 20, COLORS.dim, 'left');
+      priceText(upgradeCost(progress, 'sideGun'), 'OWNED', y);
     }
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
-    text('Press Space to start next run', cx, 470, 24, ready ? COLORS.player : COLORS.dim);
+    text('Press Space to start next run', cx, 480, 24, ready ? COLORS.player : COLORS.dim);
     text(
       state.resetArmed ? 'Press R again to confirm reset' : 'R: reset progress',
       cx,
-      520,
+      525,
       16,
       state.resetArmed ? COLORS.enemy : COLORS.dim,
     );

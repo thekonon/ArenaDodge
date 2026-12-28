@@ -5,6 +5,9 @@ import {
   BULLET_SPEED,
   DT,
   FIRE_INTERVAL_TICKS,
+  PIERCE_DAMAGE,
+  PIERCE_EVERY_SHOTS,
+  SIDE_GUN_EVERY_SHOTS,
 } from './constants';
 import { enemyRadius } from './enemies';
 import type { GameState, InputState, Vec } from './types';
@@ -25,16 +28,43 @@ export function currentFireInterval(state: GameState): number {
   return state.player.rapidFireTicks > 0 ? Math.ceil(base / 2) : base;
 }
 
-/** Fires one bullet along the aim while Space is held, limited by the tick cooldown. */
-export function fire(state: GameState, input: InputState): void {
-  if (state.fireCooldownTicks > 0) state.fireCooldownTicks--;
-  if (!input.fire || state.fireCooldownTicks > 0) return;
+/** The aim turned clockwise on screen by `angleDeg` (y points down, so this is the usual rotation). */
+export function sideGunDir(aim: Vec, angleDeg: number): Vec {
+  const a = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  return { x: aim.x * cos - aim.y * sin, y: aim.x * sin + aim.y * cos };
+}
+
+/** Whether main-gun shot number `shot` (1-based, this run) is piercing at the given Piercing level. */
+export function isPiercingShot(pierceLevel: number, shot: number): boolean {
+  const every = PIERCE_EVERY_SHOTS[pierceLevel as 0 | 1 | 2 | 3] ?? 0;
+  return every > 0 && shot % every === 0;
+}
+
+function pushBullet(state: GameState, dir: Vec, damage: number): void {
   state.bullets.push({
     x: state.player.x,
     y: state.player.y,
-    vx: state.aimDir.x * BULLET_SPEED,
-    vy: state.aimDir.y * BULLET_SPEED,
+    vx: dir.x * BULLET_SPEED,
+    vy: dir.y * BULLET_SPEED,
+    damage,
   });
+}
+
+/**
+ * Fires along the aim while Space is held, limited by the tick cooldown. Every Nth main-gun shot is
+ * piercing (by Piercing level), and every 5th also fires a normal Side Gun bullet when it's owned.
+ */
+export function fire(state: GameState, input: InputState): void {
+  if (state.fireCooldownTicks > 0) state.fireCooldownTicks--;
+  if (!input.fire || state.fireCooldownTicks > 0) return;
+  const { progress } = state;
+  const shot = ++state.shotsFired;
+  pushBullet(state, state.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1);
+  if (progress.sideGun && shot % SIDE_GUN_EVERY_SHOTS === 0) {
+    pushBullet(state, sideGunDir(state.aimDir, progress.sideAngle), 1);
+  }
   state.fireCooldownTicks = currentFireInterval(state);
 }
 
@@ -47,19 +77,34 @@ function isOutsideArena(b: Vec): boolean {
   );
 }
 
-/** Distance from point p to the segment a→b. */
-function distanceToSegment(p: Vec, a: Vec, b: Vec): number {
+/** Closest point of segment a→b to p: how far along it (t in 0..1) and the distance there. */
+function closestOnSegment(p: Vec, a: Vec, b: Vec): { t: number; dist: number } {
   const abx = b.x - a.x;
   const aby = b.y - a.y;
   const lengthSq = abx * abx + aby * aby;
   const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby) / lengthSq));
-  return Math.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby));
+  return { t, dist: Math.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby)) };
+}
+
+/** Index of the enemy hit first along a→b (smallest t), or −1. */
+function firstEnemyOnPath(state: GameState, a: Vec, b: Vec): number {
+  let best = -1;
+  let bestT = Infinity;
+  state.enemies.forEach((enemy, i) => {
+    const { t, dist } = closestOnSegment(enemy, a, b);
+    if (dist < BULLET_RADIUS + enemyRadius(enemy.tier) && t < bestT) {
+      best = i;
+      bestT = t;
+    }
+  });
+  return best;
 }
 
 /**
- * Moves bullets, then resolves hits with a swept test along each bullet's path this tick,
- * so a fast bullet can't skip past an enemy. A bullet hits at most one enemy: a tier-1 enemy is
- * removed, a higher tier drops one tier and keeps chasing.
+ * Moves bullets, then resolves hits with a swept test along each bullet's path this tick, so a
+ * fast bullet can't skip past an enemy. A hit removes min(damage, tier) tiers from the nearest
+ * enemy on the path and spends that much damage; a bullet with damage left (a piercing bullet that
+ * popped a red) searches the same path again for one more enemy.
  */
 export function updateBullets(state: GameState): void {
   const survivors = [];
@@ -68,17 +113,17 @@ export function updateBullets(state: GameState): void {
     bullet.x += bullet.vx * DT;
     bullet.y += bullet.vy * DT;
 
-    const hitIndex = state.enemies.findIndex(
-      (enemy) => distanceToSegment(enemy, from, bullet) < BULLET_RADIUS + enemyRadius(enemy.tier),
-    );
-    if (hitIndex >= 0) {
+    while (bullet.damage > 0) {
+      const hitIndex = firstEnemyOnPath(state, from, bullet);
+      if (hitIndex < 0) break;
       const enemy = state.enemies[hitIndex]!;
-      if (enemy.tier > 1) enemy.tier--;
-      else state.enemies.splice(hitIndex, 1);
-      state.hits++;
-      continue;
+      const applied = Math.min(bullet.damage, enemy.tier);
+      bullet.damage -= applied;
+      state.hits += applied;
+      if (applied >= enemy.tier) state.enemies.splice(hitIndex, 1);
+      else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
     }
-    if (!isOutsideArena(bullet)) survivors.push(bullet);
+    if (bullet.damage > 0 && !isOutsideArena(bullet)) survivors.push(bullet);
   }
   state.bullets = survivors;
 }

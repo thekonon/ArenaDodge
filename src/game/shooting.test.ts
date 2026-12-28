@@ -122,7 +122,7 @@ describe('Bullet movement', () => {
   it('is removed once fully outside the arena', () => {
     const s = playingState();
     s.enemies = [];
-    s.bullets = [{ x: 950, y: 320, vx: 600, vy: 0 }];
+    s.bullets = [{ x: 950, y: 320, vx: 600, vy: 0, damage: 1 }];
     updateBullets(s); // 960, still touching
     expect(s.bullets).toHaveLength(1);
     updateBullets(s); // 970 > 964
@@ -134,7 +134,7 @@ describe('Bullets destroy enemies', () => {
   it('removes the bullet and the enemy it hits, and counts a hit', () => {
     const s = playingState();
     s.enemies = [enemyAt(600, 320), enemyAt(100, 100)];
-    s.bullets = [{ x: 590, y: 320, vx: 600, vy: 0 }];
+    s.bullets = [{ x: 590, y: 320, vx: 600, vy: 0, damage: 1 }];
     updateBullets(s);
     expect(s.bullets).toHaveLength(0);
     expect(s.enemies).toEqual([enemyAt(100, 100)]);
@@ -144,7 +144,7 @@ describe('Bullets destroy enemies', () => {
   it('one bullet destroys at most one enemy', () => {
     const s = playingState();
     s.enemies = [enemyAt(600, 320), enemyAt(602, 320)];
-    s.bullets = [{ x: 595, y: 320, vx: 600, vy: 0 }];
+    s.bullets = [{ x: 595, y: 320, vx: 600, vy: 0, damage: 1 }];
     updateBullets(s);
     expect(s.enemies).toHaveLength(1);
     expect(s.bullets).toHaveLength(0);
@@ -155,7 +155,7 @@ describe('Bullets destroy enemies', () => {
     const s = playingState();
     s.enemies = [];
     s.pickup = { x: 520, y: 320, ageTicks: 0, kind: 'shield' };
-    s.bullets = [{ x: 500, y: 320, vx: 600, vy: 0 }];
+    s.bullets = [{ x: 500, y: 320, vx: 600, vy: 0, damage: 1 }];
     bulletsTick(s, 10);
     expect(s.pickup).toEqual({ x: 520, y: 320, ageTicks: 0, kind: 'shield' });
     expect(s.player.shielded).toBe(false);
@@ -167,7 +167,7 @@ describe('Bullets destroy enemies', () => {
     // Enemy sits midway between two tick positions (x=600 → x=610), 15.5 units off the line:
     // neither endpoint overlaps (≈16.3 > 16), but the path passes within 15.5.
     s.enemies = [enemyAt(605, 335.5)];
-    s.bullets = [{ x: 600, y: 320, vx: 600, vy: 0 }];
+    s.bullets = [{ x: 600, y: 320, vx: 600, vy: 0, damage: 1 }];
     expect(Math.hypot(605 - 600, 15.5)).toBeGreaterThan(16);
     expect(Math.hypot(605 - 610, 15.5)).toBeGreaterThan(16);
     updateBullets(s);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { progressOf } from '../game/testUtils';
 import { loadProgress, PROGRESS_KEY, saveProgress, type ProgressStorage } from './progressStore';
 
 function memoryStorage(): ProgressStorage & { data: Map<string, string> } {
@@ -19,13 +20,20 @@ const throwingStorage: ProgressStorage = {
   },
 };
 
-const DEFAULTS = { coins: 0, speedLevel: 0, fireLevel: 0 };
+const DEFAULTS = progressOf({});
 
 describe('Progress is saved in the browser', () => {
   it('save then load round-trips', () => {
     const storage = memoryStorage();
-    expect(saveProgress(storage, { coins: 390, speedLevel: 1, fireLevel: 2 })).toBe(true);
-    expect(loadProgress(storage)).toEqual({ coins: 390, speedLevel: 1, fireLevel: 2 });
+    expect(saveProgress(storage, progressOf({ coins: 390, speedLevel: 1, fireLevel: 2 }))).toBe(true);
+    expect(loadProgress(storage)).toEqual(progressOf({ coins: 390, speedLevel: 1, fireLevel: 2 }));
+  });
+
+  it('the Side Gun and its angle survive a save and load', () => {
+    const storage = memoryStorage();
+    const p = progressOf({ coins: 10, pierceLevel: 2, sideGun: true, sideAngle: 90 });
+    expect(saveProgress(storage, p)).toBe(true);
+    expect(loadProgress(storage)).toEqual(p);
   });
 });
 
@@ -42,7 +50,7 @@ describe('Starting without saved progress', () => {
 
   it('invalid values load the defaults', () => {
     const storage = memoryStorage();
-    storage.data.set(PROGRESS_KEY, JSON.stringify({ coins: 10, speedLevel: 9, fireLevel: 0 }));
+    storage.data.set(PROGRESS_KEY, JSON.stringify(progressOf({ coins: 10, speedLevel: 9, fireLevel: 0 })));
     expect(loadProgress(storage)).toEqual(DEFAULTS);
   });
 });
@@ -50,8 +58,8 @@ describe('Starting without saved progress', () => {
 describe('Playing when saving is not possible', () => {
   it('blocked storage loads the defaults and saving does not throw', () => {
     expect(loadProgress(throwingStorage)).toEqual(DEFAULTS);
-    expect(() => saveProgress(throwingStorage, { coins: 5, speedLevel: 0, fireLevel: 0 })).not.toThrow();
-    expect(saveProgress(throwingStorage, { coins: 5, speedLevel: 0, fireLevel: 0 })).toBe(false);
+    expect(() => saveProgress(throwingStorage, progressOf({ coins: 5, speedLevel: 0, fireLevel: 0 }))).not.toThrow();
+    expect(saveProgress(throwingStorage, progressOf({ coins: 5, speedLevel: 0, fireLevel: 0 }))).toBe(false);
   });
 
   it('no storage at all behaves the same way', () => {

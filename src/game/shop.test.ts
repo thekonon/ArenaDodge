@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { resolveEnemyCollisions } from './collisions';
-import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, upgradeCost } from './shop';
+import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, turnSideGun, upgradeCost } from './shop';
 import { step } from './step';
-import { enemyAt, input, playingState, runTicks } from './testUtils';
+import { enemyAt, input, playingState, progressOf, runTicks } from './testUtils';
 import type { GameState } from './types';
 
-function inShop(progress = { coins: 0, speedLevel: 0, fireLevel: 0 }): GameState {
+function inShop(progress = progressOf({ coins: 0, speedLevel: 0, fireLevel: 0 })): GameState {
   const s = playingState();
   s.progress = { ...progress };
   endRun(s); // score 0, so the wallet is unchanged
@@ -14,12 +14,91 @@ function inShop(progress = { coins: 0, speedLevel: 0, fireLevel: 0 }): GameState
 }
 
 describe('Upgrade prices', () => {
-  it('first level costs 150', () => expect(upgradeCost(0)).toBe(150));
-  it('level 4 from level 3 costs 600', () => expect(upgradeCost(3)).toBe(600));
+  const speedCost = (speedLevel: number) => upgradeCost(progressOf({ speedLevel }), 'speed');
+  const fireCost = (fireLevel: number) => upgradeCost(progressOf({ fireLevel }), 'fire');
+  it('first level costs 150', () => expect(speedCost(0)).toBe(150));
+  it('level 4 from level 3 costs 600', () => expect(fireCost(3)).toBe(600));
   it('levels cost 150, 300, 450, 600, 750', () => {
-    expect([0, 1, 2, 3, 4].map(upgradeCost)).toEqual([150, 300, 450, 600, 750]);
+    expect([0, 1, 2, 3, 4].map(speedCost)).toEqual([150, 300, 450, 600, 750]);
   });
-  it('a maxed upgrade has no price', () => expect(upgradeCost(5)).toBeNull());
+  it('a maxed upgrade has no price', () => {
+    expect(speedCost(5)).toBeNull();
+    expect(fireCost(5)).toBeNull();
+  });
+});
+
+describe('Piercing upgrade', () => {
+  const pierceCost = (pierceLevel: number) => upgradeCost(progressOf({ pierceLevel }), 'pierce');
+  it('costs 300, 600, 900, then nothing at level 3', () => {
+    expect([0, 1, 2, 3].map(pierceCost)).toEqual([300, 600, 900, null]);
+  });
+
+  it('key 3 with 400 coins buys level 1 and leaves 100', () => {
+    const s = inShop(progressOf({ coins: 400 }));
+    step(s, input({ buy3: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 100, pierceLevel: 1 }));
+  });
+
+  it('cannot go past level 3', () => {
+    const s = inShop(progressOf({ coins: 5000, pierceLevel: 3 }));
+    expect(buyUpgrade(s, 'pierce')).toBe(false);
+    expect(s.progress.coins).toBe(5000);
+  });
+});
+
+describe('Side Gun upgrade', () => {
+  it('key 4 with 700 coins buys it, at 180°, leaving 200', () => {
+    const s = inShop(progressOf({ coins: 700 }));
+    step(s, input({ buy4: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 200, sideGun: true, sideAngle: 180 }));
+  });
+
+  it('pressing 4 again once owned changes nothing', () => {
+    const s = inShop(progressOf({ coins: 700, sideGun: true }));
+    expect(upgradeCost(s.progress, 'sideGun')).toBeNull();
+    step(s, input({ buy4: true }));
+    expect(s.progress.coins).toBe(700);
+  });
+});
+
+describe('Turning the Side Gun', () => {
+  it('E twice turns 180° to 210°', () => {
+    const s = inShop(progressOf({ sideGun: true }));
+    step(s, input({ turnRight: true }));
+    step(s, input({ turnRight: true }));
+    expect(s.progress.sideAngle).toBe(210);
+  });
+
+  it('wraps 345° clockwise to 15°, and 15° anticlockwise to 345°', () => {
+    const s = inShop(progressOf({ sideGun: true, sideAngle: 345 }));
+    turnSideGun(s, 1);
+    expect(s.progress.sideAngle).toBe(15);
+    turnSideGun(s, -1);
+    expect(s.progress.sideAngle).toBe(345);
+  });
+
+  it('Q does nothing while the Side Gun is not owned, not even a save', () => {
+    const s = inShop();
+    const rev = s.progressRevision;
+    step(s, input({ turnLeft: true }));
+    expect(s.progress.sideAngle).toBe(180);
+    expect(s.progressRevision).toBe(rev);
+  });
+
+  it('turning bumps the revision so it gets saved', () => {
+    const s = inShop(progressOf({ sideGun: true }));
+    const rev = s.progressRevision;
+    step(s, input({ turnLeft: true }));
+    expect(s.progress.sideAngle).toBe(165);
+    expect(s.progressRevision).toBe(rev + 1);
+  });
+
+  it('shop keys do nothing during a run', () => {
+    const s = playingState();
+    s.progress = progressOf({ coins: 5000, sideGun: true });
+    step(s, input({ buy3: true, buy4: true, turnLeft: true, turnRight: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 5000, sideGun: true }));
+  });
 });
 
 describe('Upgrade effects shown in the shop', () => {
@@ -34,32 +113,32 @@ describe('Upgrade effects shown in the shop', () => {
 
 describe('Buying an upgrade', () => {
   it('an affordable purchase takes the price and raises the level', () => {
-    const s = inShop({ coins: 500, speedLevel: 1, fireLevel: 0 });
+    const s = inShop(progressOf({ coins: 500, speedLevel: 1, fireLevel: 0 }));
     const rev = s.progressRevision;
     expect(buyUpgrade(s, 'speed')).toBe(true);
-    expect(s.progress).toEqual({ coins: 200, speedLevel: 2, fireLevel: 0 });
+    expect(s.progress).toEqual(progressOf({ coins: 200, speedLevel: 2, fireLevel: 0 }));
     expect(s.progressRevision).toBe(rev + 1);
   });
 
   it('not enough coins changes nothing', () => {
-    const s = inShop({ coins: 100, speedLevel: 0, fireLevel: 0 });
+    const s = inShop(progressOf({ coins: 100, speedLevel: 0, fireLevel: 0 }));
     const rev = s.progressRevision;
     expect(buyUpgrade(s, 'fire')).toBe(false);
-    expect(s.progress).toEqual({ coins: 100, speedLevel: 0, fireLevel: 0 });
+    expect(s.progress).toEqual(progressOf({ coins: 100, speedLevel: 0, fireLevel: 0 }));
     expect(s.progressRevision).toBe(rev);
   });
 
   it('buying at MAX changes nothing', () => {
-    const s = inShop({ coins: 5000, speedLevel: 5, fireLevel: 0 });
+    const s = inShop(progressOf({ coins: 5000, speedLevel: 5, fireLevel: 0 }));
     expect(buyUpgrade(s, 'speed')).toBe(false);
-    expect(s.progress).toEqual({ coins: 5000, speedLevel: 5, fireLevel: 0 });
+    expect(s.progress).toEqual(progressOf({ coins: 5000, speedLevel: 5, fireLevel: 0 }));
   });
 
   it('keys 1 and 2 buy through the shop', () => {
-    const s = inShop({ coins: 450, speedLevel: 0, fireLevel: 0 });
+    const s = inShop(progressOf({ coins: 450, speedLevel: 0, fireLevel: 0 }));
     step(s, input({ buy1: true }));
     step(s, input({ buy2: true }));
-    expect(s.progress).toEqual({ coins: 150, speedLevel: 1, fireLevel: 1 });
+    expect(s.progress).toEqual(progressOf({ coins: 150, speedLevel: 1, fireLevel: 1 }));
   });
 });
 
@@ -141,23 +220,23 @@ describe('Shop screen input', () => {
 });
 
 describe('Resetting progress', () => {
-  it('R then R resets the wallet and both upgrades', () => {
-    const s = inShop({ coins: 900, speedLevel: 3, fireLevel: 2 });
+  it('R then R resets the wallet and every upgrade, and the Side Gun to not owned at 180°', () => {
+    const s = inShop(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2, pierceLevel: 2, sideGun: true, sideAngle: 90 }));
     step(s, input({ reset: true }));
     expect(s.resetArmed).toBe(true);
     expect(s.progress.coins).toBe(900);
     step(s, input({ reset: true }));
-    expect(s.progress).toEqual({ coins: 0, speedLevel: 0, fireLevel: 0 });
+    expect(s.progress).toEqual(progressOf({ coins: 0, speedLevel: 0, fireLevel: 0 }));
     expect(s.resetArmed).toBe(false);
   });
 
   it('a single R followed by starting the next run resets nothing and cancels the request', () => {
-    const s = inShop({ coins: 900, speedLevel: 3, fireLevel: 2 });
+    const s = inShop(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2 }));
     step(s, input({ reset: true }));
     s.shopTicks = SHOP_INPUT_GUARD_TICKS;
     step(s, input({ action: true }));
     expect(s.phase).toBe('playing');
-    expect(s.progress).toEqual({ coins: 900, speedLevel: 3, fireLevel: 2 });
+    expect(s.progress).toEqual(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2 }));
     expect(s.resetArmed).toBe(false);
   });
 });

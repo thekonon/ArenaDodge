@@ -5,7 +5,7 @@ export interface Vec {
   y: number;
 }
 
-/** Input for one tick. `action`, `buy1`, `buy2` and `reset` are true only on the tick their key was pressed. */
+/** Input for one tick. `action`, the shop keys and `reset` are true only on the tick their key was pressed. */
 export interface InputState {
   up: boolean;
   down: boolean;
@@ -20,6 +20,14 @@ export interface InputState {
   buy1: boolean;
   /** Shop: buy the next Attack Speed level (key 2). */
   buy2: boolean;
+  /** Shop: buy the next Piercing level (key 3). */
+  buy3: boolean;
+  /** Shop: buy the Side Gun (key 4). */
+  buy4: boolean;
+  /** Shop: turn the Side Gun 15° anticlockwise (Q). */
+  turnLeft: boolean;
+  /** Shop: turn the Side Gun 15° clockwise (E). */
+  turnRight: boolean;
   /** Shop: reset progress (key R; needs a second press to confirm). */
   reset: boolean;
 }
@@ -31,6 +39,12 @@ export interface Progress {
   speedLevel: number;
   /** Attack Speed upgrade level, 0–5. */
   fireLevel: number;
+  /** Piercing upgrade level, 0–3. */
+  pierceLevel: number;
+  /** Whether the Side Gun has been bought. */
+  sideGun: boolean;
+  /** Side Gun angle from the aim, clockwise on screen, in degrees (15–345, steps of 15). */
+  sideAngle: number;
 }
 
 export interface Player extends Vec {
@@ -54,6 +68,8 @@ export interface Bullet extends Vec {
   /** Velocity in arena units per second, fixed when fired. */
   vx: number;
   vy: number;
+  /** Damage left to deal: 1 for a normal bullet, 2 for a piercing one. Removed at 0. */
+  damage: number;
 }
 
 export type PickupKind = 'shield' | 'rapidFire' | 'speed';
@@ -84,6 +100,8 @@ export interface GameState {
   aimDir: Vec;
   /** Ticks until the gun can fire again. */
   fireCooldownTicks: number;
+  /** Main-gun shots fired this run; drives Piercing and the Side Gun. */
+  shotsFired: number;
   /** Bullet hits on enemies this run (knock-downs and kills); each scores SCORE_PER_HIT. */
   hits: number;
   progress: Progress;
@@ -107,5 +125,9 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   aim: null,
   buy1: false,
   buy2: false,
+  buy3: false,
+  buy4: false,
+  turnLeft: false,
+  turnRight: false,
   reset: false,
 });

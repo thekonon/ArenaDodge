@@ -5,7 +5,7 @@ import { updateBoosts, updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
 import { fire, updateAim, updateBullets } from './shooting';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
-import { buyUpgrade, resetProgress } from './shop';
+import { buyUpgrade, resetProgress, turnSideGun } from './shop';
 import { startRun } from './state';
 import type { GameState, InputState } from './types';
 
@@ -38,11 +38,15 @@ export function step(state: GameState, input: InputState): void {
   if (state.phase === 'playing') shortenClearedWave(state);
 }
 
-/** The shop: no game time passes; only purchases, the reset confirmation and starting the next run. */
+/** The shop: no game time passes; only purchases, turning the Side Gun, the reset confirmation and starting the next run. */
 function stepShop(state: GameState, input: InputState): void {
   state.shopTicks++;
   if (input.buy1) buyUpgrade(state, 'speed');
   if (input.buy2) buyUpgrade(state, 'fire');
+  if (input.buy3) buyUpgrade(state, 'pierce');
+  if (input.buy4) buyUpgrade(state, 'sideGun');
+  if (input.turnLeft) turnSideGun(state, -1);
+  if (input.turnRight) turnSideGun(state, 1);
   if (input.reset) {
     if (state.resetArmed) resetProgress(state);
     else state.resetArmed = true;
