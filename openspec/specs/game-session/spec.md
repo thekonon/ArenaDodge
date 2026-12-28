@@ -40,11 +40,19 @@ During a run, the score SHALL go up by 10 points for each whole second of game t
 - **THEN** the score does not go up for that enemy
 
 ### Requirement: HUD
-While a run is in progress, the game SHALL show the current score, the current wave number, whether the player is shielded, and the number of whole seconds until the next wave starts, rounded up (from 15 down to 1). During the final 3 seconds before the next wave, the countdown SHALL be shown in a warning colour that differs from the rest of the HUD text.
+While a run is in progress, the game SHALL show the current score, the current wave number, whether the player is shielded, each active boost with its whole seconds remaining rounded up, and the number of whole seconds until the next wave starts, rounded up (from 15 down to 1). During the final 3 seconds before the next wave, the countdown SHALL be shown in a warning colour that differs from the rest of the HUD text.
 
 #### Scenario: HUD updates
 - **WHEN** the player collects a Shield during wave 2
 - **THEN** the HUD shows wave 2, the current score, and that the shield is active
+
+#### Scenario: Active boosts are shown
+- **WHEN** Rapid Fire has 6.5 seconds remaining and Speed Boost is not active
+- **THEN** the HUD shows Rapid Fire with 7 seconds remaining, and does not show Speed Boost
+
+#### Scenario: Boost disappears from the HUD when it ends
+- **WHEN** an active boost's time runs out
+- **THEN** the HUD no longer shows that boost
 
 #### Scenario: Countdown at the start of a wave
 - **WHEN** a wave has just begun
@@ -75,7 +83,7 @@ The game-over screen SHALL show the final score and the wave reached, with the p
 
 #### Scenario: Restarting
 - **WHEN** the player presses Space on the game-over screen
-- **THEN** a new run starts with score 0, wave 1, no enemies from the last run, no bullets, no pickup in the arena and no shield
+- **THEN** a new run starts with score 0, wave 1, no enemies from the last run, no bullets, no pickup in the arena, no shield and no active boosts
 
 ### Requirement: Same speed on every display
 How fast the game runs SHALL be the same whatever the display's frame rate. While the browser tab is hidden, the game SHALL not advance, and coming back to the tab SHALL not make the game jump ahead.
