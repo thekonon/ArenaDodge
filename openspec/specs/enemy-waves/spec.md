@@ -7,7 +7,7 @@ Defines how enemies arrive in timed waves, how they chase the player, and how ea
 ## Requirements
 
 ### Requirement: Timed waves
-A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 starts as soon as the run starts. When a wave's 15 seconds end, the next wave starts at once and the wave number goes up by one.
+A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 starts as soon as the run starts. When a wave's 15 seconds end, the next wave starts at once and the wave number goes up by one. If every enemy of the current wave is gone (shot, or removed by a shield) while more than 3 seconds of the wave remain, the time left SHALL drop to exactly 3 seconds, so the next wave starts 3 seconds after the arena was cleared. If 3 seconds or less remain, the wave's time is not changed.
 
 #### Scenario: First wave
 - **WHEN** a run starts
@@ -16,6 +16,22 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 #### Scenario: Advancing to the next wave
 - **WHEN** 15 seconds of game time pass in wave 2
 - **THEN** wave 3 begins
+
+#### Scenario: Clearing a wave early
+- **WHEN** the player destroys the last enemy of wave 2 after 5 seconds of the wave
+- **THEN** the HUD shows 3 seconds until the next wave in the warning colour, and wave 3 begins 3 seconds later, 8 seconds into wave 2
+
+#### Scenario: Cleared with little time left
+- **WHEN** the last enemy of a wave is destroyed with 2 seconds of the wave remaining
+- **THEN** the next wave still begins 2 seconds later
+
+#### Scenario: Shield removes the last enemy
+- **WHEN** a shield absorbs the last enemy of a wave with 10 seconds remaining
+- **THEN** the time left drops to 3 seconds
+
+#### Scenario: Wave bonus still paid
+- **WHEN** a wave is cleared early and the next wave begins
+- **THEN** the score goes up by the usual 100 for the wave
 
 ### Requirement: Wave spawning
 At the start of wave N, the enemies from the previous wave SHALL be removed. Then 2 + 2×N new enemies SHALL spawn, so wave 1 has 4 enemies, wave 2 has 6 and so on. Each spawns at a random point on the arena edge that is at least 200 units from the player. Each new enemy SHALL get a random tier between 1 and the wave's highest unlocked tier U. Tier k is chosen with weight U − k + 1, so lower tiers are more common: with U = 2 the odds are 2/3 and 1/3, and with U = 4 they are 40%, 30%, 20% and 10%.
