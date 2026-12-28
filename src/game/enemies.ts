@@ -1,6 +1,7 @@
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  CLEARED_WAVE_SECONDS,
   DT,
   ENEMY_BASE_SPEED,
   ENEMY_MAX_SPEED,
@@ -10,6 +11,7 @@ import {
   ENEMY_RADIUS_PER_TIER,
   ENEMY_SPEED_PER_WAVE,
   SPAWN_ATTEMPTS,
+  TICKS_PER_SECOND,
   TIER_UNLOCK_EVERY_WAVES,
   WAVE_DURATION_TICKS,
 } from './constants';
@@ -91,6 +93,16 @@ export function advanceWave(state: GameState): boolean {
   state.waveTicks = 0;
   spawnWave(state);
   return true;
+}
+
+/**
+ * When every enemy of the wave is gone, cuts the time left to CLEARED_WAVE_SECONDS.
+ * Never adds time: with that much or less already left, the wave is unchanged.
+ */
+export function shortenClearedWave(state: GameState): void {
+  if (state.enemies.length > 0) return;
+  const clearedTicks = CLEARED_WAVE_SECONDS * TICKS_PER_SECOND;
+  if (WAVE_DURATION_TICKS - state.waveTicks > clearedTicks) state.waveTicks = WAVE_DURATION_TICKS - clearedTicks;
 }
 
 export function moveEnemies(state: GameState): void {

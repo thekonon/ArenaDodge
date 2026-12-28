@@ -1,5 +1,5 @@
 import { resolveEnemyCollisions } from './collisions';
-import { advanceWave, moveEnemies } from './enemies';
+import { advanceWave, moveEnemies, shortenClearedWave } from './enemies';
 import { movePlayer } from './player';
 import { updateBoosts, updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
@@ -34,6 +34,8 @@ export function step(state: GameState, input: InputState): void {
   // Score is final before collisions, so a death banks exactly the score the shop shows.
   updateScore(state);
   resolveEnemyCollisions(state);
+  // Last, so both a bullet kill and a shield removing the final enemy count, and the HUD shows 3 s this frame.
+  if (state.phase === 'playing') shortenClearedWave(state);
 }
 
 /** The shop: no game time passes; only purchases, the reset confirmation and starting the next run. */

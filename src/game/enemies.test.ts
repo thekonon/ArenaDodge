@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
-import { advanceWave, enemyRadius, enemySpeedForWave, moveEnemies, spawnWave } from './enemies';
+import { advanceWave, enemyRadius, enemySpeedForWave, moveEnemies, shortenClearedWave, spawnWave } from './enemies';
 import { distance } from './math';
 import { createInitialState, startRun } from './state';
 import { enemyAt, playingState } from './testUtils';
@@ -84,4 +84,44 @@ describe('Difficulty scaling', () => {
   it('wave 1 speed is 90', () => expect(enemySpeedForWave(1)).toBe(90));
   it('speed rises 15 per wave', () => expect(enemySpeedForWave(3)).toBe(120));
   it('speed is capped at 210', () => expect(enemySpeedForWave(20)).toBe(210));
+});
+
+describe('Clearing a wave early', () => {
+  const S = 60;
+  it('with no enemies at 5 s into a wave, 3 s remain', () => {
+    const s = playingState();
+    s.enemies = [];
+    s.waveTicks = 5 * S;
+    shortenClearedWave(s);
+    expect(WAVE_DURATION_TICKS - s.waveTicks).toBe(3 * S);
+  });
+
+  it('with 2 s left the timer is unchanged', () => {
+    const s = playingState();
+    s.enemies = [];
+    s.waveTicks = WAVE_DURATION_TICKS - 2 * S;
+    shortenClearedWave(s);
+    expect(s.waveTicks).toBe(WAVE_DURATION_TICKS - 2 * S);
+  });
+
+  it('with one enemy left the timer is unchanged', () => {
+    const s = playingState();
+    s.enemies = [enemyAt(100, 100)];
+    s.waveTicks = 5 * S;
+    shortenClearedWave(s);
+    expect(s.waveTicks).toBe(5 * S);
+  });
+
+  it('calling it on later ticks never adds time back', () => {
+    const s = playingState();
+    s.enemies = [];
+    s.waveTicks = 5 * S;
+    shortenClearedWave(s);
+    for (let t = 0; t < 100; t++) {
+      advanceWave(s);
+      const before = s.waveTicks;
+      shortenClearedWave(s);
+      expect(s.waveTicks).toBe(before);
+    }
+  });
 });

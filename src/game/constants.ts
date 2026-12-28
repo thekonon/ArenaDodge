@@ -22,6 +22,8 @@ export const ENEMY_MAX_SPEED = 210;
 export const ENEMY_MIN_SPAWN_DISTANCE = 200;
 
 export const WAVE_DURATION_TICKS = 15 * TICKS_PER_SECOND;
+/** Once a wave's enemies are all gone, at most this many seconds remain before the next wave. */
+export const CLEARED_WAVE_SECONDS = 3;
 
 export const PICKUP_RADIUS = 10;
 export const PICKUP_SPAWN_INTERVAL_TICKS = 10 * TICKS_PER_SECOND;

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { createInitialState } from './state';
 import { step } from './step';
-import { input, playingState, runTicks } from './testUtils';
+import { isWaveWarning, secondsUntilNextWave } from './hud';
+import { enemyAt, input, playingState, runTicks } from './testUtils';
 
 describe('Start screen', () => {
   it('no game time passes until the action key is pressed', () => {
@@ -90,5 +91,57 @@ describe('Boosts through the game loop', () => {
     step(state, input({ right: true }));
     expect(state.player.speedBoostTicks).toBe(0);
     expect(state.player.x - before).toBeCloseTo(4, 6);
+  });
+});
+
+describe('Clearing a wave early through the game loop', () => {
+  /** Wave 2, 5 s in, with a single red enemy right of the player and the gun ready to fire at it. */
+  function wave2WithOneEnemy() {
+    const s = playingState();
+    s.player.invulnerableTicks = 1_000_000;
+    s.wave = 2;
+    s.waveTicks = 5 * 60;
+    s.enemies = [enemyAt(s.player.x + 40, s.player.y)];
+    return s;
+  }
+
+  it('shooting the last enemy shows 3 s in amber at once, and wave 3 starts 180 ticks later', () => {
+    const s = wave2WithOneEnemy();
+    const aim = { x: 960, y: s.player.y };
+    let ticks = 0;
+    while (s.enemies.length > 0 && ticks < 60) {
+      step(s, input({ fire: true, aim }));
+      ticks++;
+    }
+    expect(s.enemies).toHaveLength(0);
+    expect(s.wave).toBe(2);
+    expect(secondsUntilNextWave(s)).toBe(3);
+    expect(isWaveWarning(s)).toBe(true);
+    const scoreBefore = s.score;
+    runTicks(s, {}, 179);
+    expect(s.wave).toBe(2);
+    runTicks(s, {}, 1);
+    expect(s.wave).toBe(3);
+    expect(s.score - scoreBefore).toBe(100 + 30); // 100 for the wave, 30 for 3 s survived
+  });
+
+  it('a shield absorbing the last enemy with 10 s left drops the time to 3 s', () => {
+    const s = playingState();
+    s.player.shielded = true;
+    s.waveTicks = 5 * 60;
+    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
+    step(s, input());
+    expect(s.player.shielded).toBe(false);
+    expect(s.enemies).toHaveLength(0);
+    expect(secondsUntilNextWave(s)).toBe(3);
+  });
+
+  it('dying on the clearing tick goes to the shop without touching the wave timer', () => {
+    const s = playingState();
+    s.waveTicks = 5 * 60;
+    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
+    step(s, input());
+    expect(s.phase).toBe('shop');
+    expect(s.waveTicks).toBe(5 * 60 + 1);
   });
 });
