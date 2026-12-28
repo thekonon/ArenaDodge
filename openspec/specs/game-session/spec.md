@@ -14,11 +14,11 @@ When the page loads, the game SHALL show a start screen with the game's title an
 - **THEN** a run starts with the character in the centre, wave 1 beginning and a score of 0
 
 ### Requirement: Touching an enemy ends the run
-Two objects SHALL count as touching when their circles overlap. If an unshielded player touches an enemy outside the post-shield safety window, the run SHALL end at once and the game SHALL switch to the game-over screen.
+Two objects SHALL count as touching when their circles overlap. If an unshielded player touches an enemy outside the post-shield safety window, the run SHALL end at once and the game SHALL switch to the shop screen.
 
 #### Scenario: Caught by an enemy
 - **WHEN** an unshielded player's circle overlaps an enemy's circle
-- **THEN** the run ends and the game-over screen appears
+- **THEN** the run ends and the shop screen appears
 
 #### Scenario: Near miss
 - **WHEN** an enemy passes close to the player without the circles overlapping
@@ -77,13 +77,6 @@ While a run is in progress, the game SHALL show the current score, the current w
 #### Scenario: Countdown restarts with each wave
 - **WHEN** wave 2 ends and wave 3 begins
 - **THEN** the HUD shows 15 seconds until the next wave
-
-### Requirement: Game over and restart
-The game-over screen SHALL show the final score and the wave reached, with the prompt "Press Space to restart". Pressing Space or Enter SHALL start a brand-new run with everything reset.
-
-#### Scenario: Restarting
-- **WHEN** the player presses Space on the game-over screen
-- **THEN** a new run starts with score 0, wave 1, no enemies from the last run, no bullets, no pickup in the arena, no shield and no active boosts
 
 ### Requirement: Same speed on every display
 How fast the game runs SHALL be the same whatever the display's frame rate. While the browser tab is hidden, the game SHALL not advance, and coming back to the tab SHALL not make the game jump ahead.
