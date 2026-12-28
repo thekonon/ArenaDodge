@@ -43,7 +43,12 @@ export interface Player extends Vec {
   speedBoostTicks: number;
 }
 
-export type Enemy = Vec;
+/** 1 = red (1 hit) … 4 = white (4 hits). Radius and colour follow from the tier. */
+export type EnemyTier = 1 | 2 | 3 | 4;
+
+export interface Enemy extends Vec {
+  tier: EnemyTier;
+}
 
 export interface Bullet extends Vec {
   /** Velocity in arena units per second, fixed when fired. */
@@ -79,8 +84,8 @@ export interface GameState {
   aimDir: Vec;
   /** Ticks until the gun can fire again. */
   fireCooldownTicks: number;
-  /** Enemies destroyed by bullets this run. */
-  kills: number;
+  /** Bullet hits on enemies this run (knock-downs and kills); each scores SCORE_PER_HIT. */
+  hits: number;
   progress: Progress;
   /** Bumped on every change to `progress`, so the browser layer knows when to save. */
   progressRevision: number;

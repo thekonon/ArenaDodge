@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { currentFireInterval, fire, updateAim, updateBullets } from './shooting';
-import { input, playingState } from './testUtils';
+import { enemyAt, input, playingState } from './testUtils';
 import type { GameState, InputState } from './types';
 
 function fireFor(s: GameState, keys: Partial<InputState>, ticks: number): number {
@@ -131,24 +131,24 @@ describe('Bullet movement', () => {
 });
 
 describe('Bullets destroy enemies', () => {
-  it('removes the bullet and the enemy it hits, and counts a kill', () => {
+  it('removes the bullet and the enemy it hits, and counts a hit', () => {
     const s = playingState();
-    s.enemies = [{ x: 600, y: 320 }, { x: 100, y: 100 }];
+    s.enemies = [enemyAt(600, 320), enemyAt(100, 100)];
     s.bullets = [{ x: 590, y: 320, vx: 600, vy: 0 }];
     updateBullets(s);
     expect(s.bullets).toHaveLength(0);
-    expect(s.enemies).toEqual([{ x: 100, y: 100 }]);
-    expect(s.kills).toBe(1);
+    expect(s.enemies).toEqual([enemyAt(100, 100)]);
+    expect(s.hits).toBe(1);
   });
 
   it('one bullet destroys at most one enemy', () => {
     const s = playingState();
-    s.enemies = [{ x: 600, y: 320 }, { x: 602, y: 320 }];
+    s.enemies = [enemyAt(600, 320), enemyAt(602, 320)];
     s.bullets = [{ x: 595, y: 320, vx: 600, vy: 0 }];
     updateBullets(s);
     expect(s.enemies).toHaveLength(1);
     expect(s.bullets).toHaveLength(0);
-    expect(s.kills).toBe(1);
+    expect(s.hits).toBe(1);
   });
 
   it('passes over pickups without collecting them', () => {
@@ -166,12 +166,12 @@ describe('Bullets destroy enemies', () => {
     const s = playingState();
     // Enemy sits midway between two tick positions (x=600 → x=610), 15.5 units off the line:
     // neither endpoint overlaps (≈16.3 > 16), but the path passes within 15.5.
-    s.enemies = [{ x: 605, y: 335.5 }];
+    s.enemies = [enemyAt(605, 335.5)];
     s.bullets = [{ x: 600, y: 320, vx: 600, vy: 0 }];
     expect(Math.hypot(605 - 600, 15.5)).toBeGreaterThan(16);
     expect(Math.hypot(605 - 610, 15.5)).toBeGreaterThan(16);
     updateBullets(s);
     expect(s.enemies).toHaveLength(0);
-    expect(s.kills).toBe(1);
+    expect(s.hits).toBe(1);
   });
 });

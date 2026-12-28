@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { resolveEnemyCollisions } from './collisions';
-import { playingState } from './testUtils';
+import { enemyAt, playingState } from './testUtils';
 
 function enemyOnPlayer(s: ReturnType<typeof playingState>) {
-  return { x: s.player.x + 5, y: s.player.y };
+  return enemyAt(s.player.x + 5, s.player.y);
 }
 
 describe('Touching an enemy ends the run', () => {
@@ -16,14 +16,14 @@ describe('Touching an enemy ends the run', () => {
 
   it('a near miss does not', () => {
     const s = playingState();
-    s.enemies = [{ x: s.player.x + 26.5, y: s.player.y }];
+    s.enemies = [enemyAt(s.player.x + 26.5, s.player.y)];
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
   });
 
   it('circles exactly touching at the edge do not count as overlapping', () => {
     const s = playingState();
-    s.enemies = [{ x: s.player.x + 26, y: s.player.y }];
+    s.enemies = [enemyAt(s.player.x + 26, s.player.y)];
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
   });
@@ -34,7 +34,7 @@ describe('Shield absorbs one hit', () => {
     const s = playingState();
     s.player.shielded = true;
     const hit = enemyOnPlayer(s);
-    const other = { x: 50, y: 50 };
+    const other = enemyAt(50, 50);
     s.enemies = [hit, other];
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');

@@ -4,15 +4,18 @@ import {
   DT,
   ENEMY_BASE_SPEED,
   ENEMY_MAX_SPEED,
+  ENEMY_BASE_RADIUS,
+  ENEMY_MAX_TIER,
   ENEMY_MIN_SPAWN_DISTANCE,
-  ENEMY_RADIUS,
+  ENEMY_RADIUS_PER_TIER,
   ENEMY_SPEED_PER_WAVE,
   SPAWN_ATTEMPTS,
+  TIER_UNLOCK_EVERY_WAVES,
   WAVE_DURATION_TICKS,
 } from './constants';
 import { distance } from './math';
 import { nextRandom } from './rng';
-import type { GameState, Vec } from './types';
+import type { EnemyTier, GameState, Vec } from './types';
 
 export function enemyCountForWave(wave: number): number {
   return 2 + 2 * wave;
@@ -22,12 +25,35 @@ export function enemySpeedForWave(wave: number): number {
   return Math.min(ENEMY_MAX_SPEED, ENEMY_BASE_SPEED + ENEMY_SPEED_PER_WAVE * (wave - 1));
 }
 
-/** A random point on the arena edge, inset by the enemy radius so the enemy is fully inside. */
-function randomEdgePoint(state: GameState): Vec {
-  const w = ARENA_WIDTH - 2 * ENEMY_RADIUS;
-  const h = ARENA_HEIGHT - 2 * ENEMY_RADIUS;
+export function enemyRadius(tier: EnemyTier): number {
+  return ENEMY_BASE_RADIUS + ENEMY_RADIUS_PER_TIER * tier;
+}
+
+/** Highest tier that can spawn in a wave: 1 for waves 1–2, 2 for 3–4, 3 for 5–6, 4 from wave 7. */
+export function maxTierForWave(wave: number): EnemyTier {
+  return Math.min(ENEMY_MAX_TIER, 1 + Math.floor((wave - 1) / TIER_UNLOCK_EVERY_WAVES)) as EnemyTier;
+}
+
+/**
+ * Random tier from 1..maxTier, where tier k has weight maxTier − k + 1 (lower tiers are commoner).
+ * Makes no RNG draw when only tier 1 is possible, so waves 1–2 spawn exactly as before tiers existed.
+ */
+export function pickTier(state: GameState, maxTier: EnemyTier): EnemyTier {
+  if (maxTier === 1) return 1;
+  const total = (maxTier * (maxTier + 1)) / 2;
+  let r = nextRandom(state) * total;
+  for (let tier = 1; tier < maxTier; tier++) {
+    r -= maxTier - tier + 1;
+    if (r < 0) return tier as EnemyTier;
+  }
+  return maxTier;
+}
+
+/** A random point on the arena edge, inset by radius r so the enemy is fully inside. */
+function randomEdgePoint(state: GameState, r: number): Vec {
+  const w = ARENA_WIDTH - 2 * r;
+  const h = ARENA_HEIGHT - 2 * r;
   let t = nextRandom(state) * 2 * (w + h);
-  const r = ENEMY_RADIUS;
   if (t < w) return { x: r + t, y: r }; // top
   t -= w;
   if (t < h) return { x: r + w, y: r + t }; // right
@@ -37,10 +63,10 @@ function randomEdgePoint(state: GameState): Vec {
   return { x: r, y: r + h - t }; // left
 }
 
-function spawnPointAwayFromPlayer(state: GameState): Vec {
-  let point = randomEdgePoint(state);
+function spawnPointAwayFromPlayer(state: GameState, r: number): Vec {
+  let point = randomEdgePoint(state, r);
   for (let i = 1; i < SPAWN_ATTEMPTS && distance(point, state.player) < ENEMY_MIN_SPAWN_DISTANCE; i++) {
-    point = randomEdgePoint(state);
+    point = randomEdgePoint(state, r);
   }
   return point;
 }
@@ -49,7 +75,12 @@ function spawnPointAwayFromPlayer(state: GameState): Vec {
 export function spawnWave(state: GameState): void {
   state.enemies = [];
   const count = enemyCountForWave(state.wave);
-  for (let i = 0; i < count; i++) state.enemies.push(spawnPointAwayFromPlayer(state));
+  const maxTier = maxTierForWave(state.wave);
+  for (let i = 0; i < count; i++) {
+    // Tier first, so the spawn inset can use that tier's radius.
+    const tier = pickTier(state, maxTier);
+    state.enemies.push({ ...spawnPointAwayFromPlayer(state, enemyRadius(tier)), tier });
+  }
 }
 
 /** Advances the wave timer. Returns true when a new wave started this tick. */

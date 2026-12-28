@@ -45,7 +45,7 @@ describe('Starting the next run from the shop', () => {
     state.player.speedBoostTicks = 200;
     state.pickup = { x: 100, y: 100, ageTicks: 0, kind: 'shield' };
     state.bullets = [{ x: 500, y: 300, vx: 600, vy: 0 }];
-    state.kills = 4;
+    state.hits = 4;
     state.fireCooldownTicks = 7;
     state.aimDir = { x: 0, y: -1 };
     const oldEnemies = state.enemies;
@@ -61,7 +61,7 @@ describe('Starting the next run from the shop', () => {
     expect(state.player.rapidFireTicks).toBe(0);
     expect(state.player.speedBoostTicks).toBe(0);
     expect(state.bullets).toEqual([]);
-    expect(state.kills).toBe(0);
+    expect(state.hits).toBe(0);
     expect(state.fireCooldownTicks).toBe(0);
     expect(state.aimDir).toEqual({ x: 1, y: 0 });
     expect(state.enemies).not.toBe(oldEnemies);

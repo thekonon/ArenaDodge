@@ -4,13 +4,13 @@ import {
   BULLET_RADIUS,
   SHOP_INPUT_GUARD_TICKS,
   UPGRADE_MAX_LEVEL,
-  ENEMY_RADIUS,
   PICKUP_RADIUS,
   PLAYER_RADIUS,
 } from '../game/constants';
+import { enemyRadius } from '../game/enemies';
 import { activeBoosts, isWaveWarning, secondsUntilNextWave } from '../game/hud';
 import { fireRateAtLevel, speedAtLevel, upgradeCost } from '../game/shop';
-import type { GameState, Pickup, PickupKind } from '../game/types';
+import type { EnemyTier, GameState, Pickup, PickupKind } from '../game/types';
 
 const COLORS = {
   arena: '#141824',
@@ -27,6 +27,13 @@ const COLORS = {
   text: '#e8ecf4',
   dim: '#8a94a8',
   overlay: 'rgba(8, 10, 16, 0.72)',
+};
+/** Yellow is deeper than the bullets and green darker than the Shield pickup, so they don't get confused. */
+const ENEMY_COLORS: Record<EnemyTier, string> = {
+  1: '#ff5a6a',
+  2: '#ffc93c',
+  3: '#2fbf71',
+  4: '#f2f4f8',
 };
 const PICKUP_COLORS: Record<PickupKind, string> = {
   shield: '#7cff9b',
@@ -147,9 +154,11 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       ctx.fill();
     }
 
-    ctx.fillStyle = COLORS.enemy;
-    for (const e of state.enemies) {
-      circle(e.x, e.y, ENEMY_RADIUS);
+    // Highest tier first, so a small enemy overlapping a big one stays visible.
+    const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
+    for (const e of byTier) {
+      ctx.fillStyle = ENEMY_COLORS[e.tier];
+      circle(e.x, e.y, enemyRadius(e.tier));
       ctx.fill();
     }
 

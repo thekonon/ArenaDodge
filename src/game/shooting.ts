@@ -4,9 +4,9 @@ import {
   BULLET_RADIUS,
   BULLET_SPEED,
   DT,
-  ENEMY_RADIUS,
   FIRE_INTERVAL_TICKS,
 } from './constants';
+import { enemyRadius } from './enemies';
 import type { GameState, InputState, Vec } from './types';
 
 /** Points the aim from the player toward the cursor; keeps the previous aim if there's no usable cursor. */
@@ -58,7 +58,8 @@ function distanceToSegment(p: Vec, a: Vec, b: Vec): number {
 
 /**
  * Moves bullets, then resolves hits with a swept test along each bullet's path this tick,
- * so a fast bullet can't skip past an enemy. A bullet destroys at most one enemy.
+ * so a fast bullet can't skip past an enemy. A bullet hits at most one enemy: a tier-1 enemy is
+ * removed, a higher tier drops one tier and keeps chasing.
  */
 export function updateBullets(state: GameState): void {
   const survivors = [];
@@ -68,11 +69,13 @@ export function updateBullets(state: GameState): void {
     bullet.y += bullet.vy * DT;
 
     const hitIndex = state.enemies.findIndex(
-      (enemy) => distanceToSegment(enemy, from, bullet) < BULLET_RADIUS + ENEMY_RADIUS,
+      (enemy) => distanceToSegment(enemy, from, bullet) < BULLET_RADIUS + enemyRadius(enemy.tier),
     );
     if (hitIndex >= 0) {
-      state.enemies.splice(hitIndex, 1);
-      state.kills++;
+      const enemy = state.enemies[hitIndex]!;
+      if (enemy.tier > 1) enemy.tier--;
+      else state.enemies.splice(hitIndex, 1);
+      state.hits++;
       continue;
     }
     if (!isOutsideArena(bullet)) survivors.push(bullet);

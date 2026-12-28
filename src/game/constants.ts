@@ -10,7 +10,12 @@ export const ARENA_HEIGHT = 640;
 export const PLAYER_RADIUS = 14;
 export const PLAYER_SPEED = 240;
 
-export const ENEMY_RADIUS = 12;
+/** A tier-k enemy has radius ENEMY_BASE_RADIUS + ENEMY_RADIUS_PER_TIER × k (12, 14, 16, 18). */
+export const ENEMY_BASE_RADIUS = 10;
+export const ENEMY_RADIUS_PER_TIER = 2;
+export const ENEMY_MAX_TIER = 4;
+/** A new enemy tier unlocks every this many waves (wave 3, 5, 7). */
+export const TIER_UNLOCK_EVERY_WAVES = 2;
 export const ENEMY_BASE_SPEED = 90;
 export const ENEMY_SPEED_PER_WAVE = 15;
 export const ENEMY_MAX_SPEED = 210;
@@ -34,7 +39,7 @@ export const SPAWN_ATTEMPTS = 20;
 export const BULLET_SPEED = 600;
 export const BULLET_RADIUS = 4;
 export const FIRE_INTERVAL_TICKS = 10;
-export const SCORE_PER_KILL = 25;
+export const SCORE_PER_HIT = 25;
 
 export const WAVE_WARNING_SECONDS = 3;
 

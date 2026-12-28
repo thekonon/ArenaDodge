@@ -3,7 +3,7 @@ import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { resolveEnemyCollisions } from './collisions';
 import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, upgradeCost } from './shop';
 import { step } from './step';
-import { input, playingState, runTicks } from './testUtils';
+import { enemyAt, input, playingState, runTicks } from './testUtils';
 import type { GameState } from './types';
 
 function inShop(progress = { coins: 0, speedLevel: 0, fireLevel: 0 }): GameState {
@@ -69,7 +69,7 @@ describe('Shop opens after every death / Banking the score', () => {
     s.progress.coins = wallet;
     s.score = score;
     s.wave = 3;
-    s.enemies = [{ x: s.player.x + 5, y: s.player.y }];
+    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
     resolveEnemyCollisions(s);
     return s;
   }
@@ -99,7 +99,7 @@ describe('Shop opens after every death / Banking the score', () => {
     step(s, input({ action: true })); // leave without buying
     expect(s.progress.coins).toBe(500);
     s.score = 300;
-    s.enemies = [{ x: s.player.x + 5, y: s.player.y }];
+    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
     resolveEnemyCollisions(s);
     expect(s.progress.coins).toBe(800);
   });
@@ -108,7 +108,7 @@ describe('Shop opens after every death / Banking the score', () => {
     const s = playingState();
     s.enemies = [];
     runTicks(s, {}, 59); // score 0, next tick crosses 1 s
-    s.enemies = [{ x: s.player.x + 5, y: s.player.y }]; // overlapping after this tick's movement
+    s.enemies = [enemyAt(s.player.x + 5, s.player.y)]; // overlapping after this tick's movement
     step(s, input());
     expect(s.phase).toBe('shop');
     expect(s.score).toBe(10);

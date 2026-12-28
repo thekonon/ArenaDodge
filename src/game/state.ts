@@ -26,7 +26,7 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
     bullets: [],
     aimDir: { x: 1, y: 0 },
     fireCooldownTicks: 0,
-    kills: 0,
+    hits: 0,
     progress: { ...progress },
     progressRevision: 0,
     lastRunCoins: 0,
@@ -54,7 +54,7 @@ export function startRun(state: GameState): void {
   state.bullets = [];
   state.aimDir = { x: 1, y: 0 };
   state.fireCooldownTicks = 0;
-  state.kills = 0;
+  state.hits = 0;
   state.resetArmed = false;
   spawnWave(state);
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMY_RADIUS, WAVE_DURATION_TICKS } from './constants';
-import { advanceWave, enemySpeedForWave, moveEnemies, spawnWave } from './enemies';
+import { WAVE_DURATION_TICKS } from './constants';
+import { advanceWave, enemyRadius, enemySpeedForWave, moveEnemies, spawnWave } from './enemies';
 import { distance } from './math';
 import { createInitialState, startRun } from './state';
-import { playingState } from './testUtils';
+import { enemyAt, playingState } from './testUtils';
 
 function finishWave(state: ReturnType<typeof playingState>): void {
   for (let t = 0; t < WAVE_DURATION_TICKS; t++) advanceWave(state);
@@ -53,9 +53,10 @@ describe('Wave spawning', () => {
       spawnWave(s);
       for (const e of s.enemies) {
         expect(distance(e, s.player)).toBeGreaterThanOrEqual(200);
+        const r = enemyRadius(e.tier);
         const onEdge =
-          e.x === ENEMY_RADIUS || e.y === ENEMY_RADIUS ||
-          Math.abs(e.x - (960 - ENEMY_RADIUS)) < 1e-9 || Math.abs(e.y - (640 - ENEMY_RADIUS)) < 1e-9;
+          Math.abs(e.x - r) < 1e-9 || Math.abs(e.y - r) < 1e-9 ||
+          Math.abs(e.x - (960 - r)) < 1e-9 || Math.abs(e.y - (640 - r)) < 1e-9;
         expect(onEdge).toBe(true);
       }
     }
@@ -65,7 +66,7 @@ describe('Wave spawning', () => {
 describe('Enemies chase the player', () => {
   it('an enemy to the right moves left toward a still player', () => {
     const s = playingState();
-    s.enemies = [{ x: 780, y: 320 }];
+    s.enemies = [enemyAt(780, 320)];
     moveEnemies(s);
     expect(s.enemies[0]!.x).toBeLessThan(780);
     expect(s.enemies[0]!.y).toBe(320);
@@ -73,7 +74,7 @@ describe('Enemies chase the player', () => {
 
   it('moves exactly speed × dt per tick', () => {
     const s = playingState();
-    s.enemies = [{ x: 780, y: 320 }];
+    s.enemies = [enemyAt(780, 320)];
     for (let t = 0; t < 60; t++) moveEnemies(s);
     expect(s.enemies[0]!.x).toBeCloseTo(780 - 90, 6);
   });
