@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movePlayer } from './player';
+import { currentPlayerSpeed, movePlayer } from './player';
 import { input, playingState } from './testUtils';
 import type { GameState, InputState } from './types';
 
@@ -43,6 +43,30 @@ describe('Keyboard movement with Speed Boost', () => {
     hold(s, { right: true }, 60);
     expect(s.player.x).toBeCloseTo(840, 6);
     expect(s.player.y).toBe(320);
+  });
+});
+
+describe('Movement Speed upgrade', () => {
+  it('base speed at level 3 is 312', () => {
+    const s = playingState();
+    s.progress.speedLevel = 3;
+    expect(currentPlayerSpeed(s)).toBe(312);
+  });
+
+  it('moving right for 1 s at level 5 moves 360 units', () => {
+    const s = playingState();
+    s.progress.speedLevel = 5;
+    hold(s, { right: true }, 60);
+    expect(s.player.x).toBeCloseTo(840, 6);
+  });
+
+  it('level 5 and Speed Boost together move 540 units in 1 s', () => {
+    const s = playingState();
+    s.progress.speedLevel = 5;
+    s.player.speedBoostTicks = 600;
+    s.player.x = 14;
+    hold(s, { right: true }, 60);
+    expect(s.player.x).toBeCloseTo(554, 6);
   });
 });
 

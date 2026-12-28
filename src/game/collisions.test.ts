@@ -11,7 +11,7 @@ describe('Touching an enemy ends the run', () => {
     const s = playingState();
     s.enemies = [enemyOnPlayer(s)];
     resolveEnemyCollisions(s);
-    expect(s.phase).toBe('gameover');
+    expect(s.phase).toBe('shop');
   });
 
   it('a near miss does not', () => {
@@ -59,6 +59,6 @@ describe('Shield absorbs one hit', () => {
     resolveEnemyCollisions(s);
     s.enemies = [enemyOnPlayer(s)];
     for (let t = 0; t < 61; t++) resolveEnemyCollisions(s);
-    expect(s.phase).toBe('gameover');
+    expect(s.phase).toBe('shop');
   });
 });

@@ -40,4 +40,9 @@ export const WAVE_WARNING_SECONDS = 3;
 
 export const BOOST_DURATION_TICKS = 10 * TICKS_PER_SECOND;
 export const SPEED_BOOST_MULTIPLIER = 1.5;
-export const RAPID_FIRE_INTERVAL_TICKS = 5;
+
+export const UPGRADE_MAX_LEVEL = 5;
+export const UPGRADE_PRICE_STEP = 150;
+export const SPEED_PER_LEVEL = 24;
+/** Start presses are ignored this long after the shop opens (0.5 s). */
+export const SHOP_INPUT_GUARD_TICKS = TICKS_PER_SECOND / 2;

@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import { SHOP_INPUT_GUARD_TICKS } from './constants';
+import { resolveEnemyCollisions } from './collisions';
+import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, upgradeCost } from './shop';
+import { step } from './step';
+import { input, playingState, runTicks } from './testUtils';
+import type { GameState } from './types';
+
+function inShop(progress = { coins: 0, speedLevel: 0, fireLevel: 0 }): GameState {
+  const s = playingState();
+  s.progress = { ...progress };
+  endRun(s); // score 0, so the wallet is unchanged
+  return s;
+}
+
+describe('Upgrade prices', () => {
+  it('first level costs 150', () => expect(upgradeCost(0)).toBe(150));
+  it('level 4 from level 3 costs 600', () => expect(upgradeCost(3)).toBe(600));
+  it('levels cost 150, 300, 450, 600, 750', () => {
+    expect([0, 1, 2, 3, 4].map(upgradeCost)).toEqual([150, 300, 450, 600, 750]);
+  });
+  it('a maxed upgrade has no price', () => expect(upgradeCost(5)).toBeNull());
+});
+
+describe('Upgrade effects shown in the shop', () => {
+  it('Movement Speed: 240 at level 0, 312 at level 3, 360 at level 5', () => {
+    expect([0, 3, 5].map(speedAtLevel)).toEqual([240, 312, 360]);
+  });
+  it('Attack Speed: 6/s at level 0, 12/s at level 5', () => {
+    expect(fireRateAtLevel(0)).toBe(6);
+    expect(fireRateAtLevel(5)).toBe(12);
+  });
+});
+
+describe('Buying an upgrade', () => {
+  it('an affordable purchase takes the price and raises the level', () => {
+    const s = inShop({ coins: 500, speedLevel: 1, fireLevel: 0 });
+    const rev = s.progressRevision;
+    expect(buyUpgrade(s, 'speed')).toBe(true);
+    expect(s.progress).toEqual({ coins: 200, speedLevel: 2, fireLevel: 0 });
+    expect(s.progressRevision).toBe(rev + 1);
+  });
+
+  it('not enough coins changes nothing', () => {
+    const s = inShop({ coins: 100, speedLevel: 0, fireLevel: 0 });
+    const rev = s.progressRevision;
+    expect(buyUpgrade(s, 'fire')).toBe(false);
+    expect(s.progress).toEqual({ coins: 100, speedLevel: 0, fireLevel: 0 });
+    expect(s.progressRevision).toBe(rev);
+  });
+
+  it('buying at MAX changes nothing', () => {
+    const s = inShop({ coins: 5000, speedLevel: 5, fireLevel: 0 });
+    expect(buyUpgrade(s, 'speed')).toBe(false);
+    expect(s.progress).toEqual({ coins: 5000, speedLevel: 5, fireLevel: 0 });
+  });
+
+  it('keys 1 and 2 buy through the shop', () => {
+    const s = inShop({ coins: 450, speedLevel: 0, fireLevel: 0 });
+    step(s, input({ buy1: true }));
+    step(s, input({ buy2: true }));
+    expect(s.progress).toEqual({ coins: 150, speedLevel: 1, fireLevel: 1 });
+  });
+});
+
+describe('Shop opens after every death / Banking the score', () => {
+  function dieWithScore(score: number, wallet: number): GameState {
+    const s = playingState();
+    s.progress.coins = wallet;
+    s.score = score;
+    s.wave = 3;
+    s.enemies = [{ x: s.player.x + 5, y: s.player.y }];
+    resolveEnemyCollisions(s);
+    return s;
+  }
+
+  it('dying opens the shop with the run results', () => {
+    const s = dieWithScore(640, 750);
+    expect(s.phase).toBe('shop');
+    expect(s.score).toBe(640);
+    expect(s.wave).toBe(3);
+    expect(s.lastRunCoins).toBe(640);
+    expect(s.progress.coins).toBe(1390);
+  });
+
+  it('the score becomes coins: 200 + 640 = 840', () => {
+    expect(dieWithScore(640, 200).progress.coins).toBe(840);
+  });
+
+  it('banks exactly once, however long the shop stays open', () => {
+    const s = dieWithScore(640, 200);
+    runTicks(s, {}, 120);
+    expect(s.progress.coins).toBe(840);
+  });
+
+  it('unspent coins carry over to the next run', () => {
+    const s = dieWithScore(500, 0);
+    s.shopTicks = SHOP_INPUT_GUARD_TICKS;
+    step(s, input({ action: true })); // leave without buying
+    expect(s.progress.coins).toBe(500);
+    s.score = 300;
+    s.enemies = [{ x: s.player.x + 5, y: s.player.y }];
+    resolveEnemyCollisions(s);
+    expect(s.progress.coins).toBe(800);
+  });
+
+  it('banks the same score the shop shows, even when dying on a whole-second tick', () => {
+    const s = playingState();
+    s.enemies = [];
+    runTicks(s, {}, 59); // score 0, next tick crosses 1 s
+    s.enemies = [{ x: s.player.x + 5, y: s.player.y }]; // overlapping after this tick's movement
+    step(s, input());
+    expect(s.phase).toBe('shop');
+    expect(s.score).toBe(10);
+    expect(s.lastRunCoins).toBe(s.score);
+    expect(s.progress.coins).toBe(s.score);
+  });
+});
+
+describe('Shop screen input', () => {
+  it('nothing moves in the shop', () => {
+    const s = inShop();
+    const before = JSON.stringify({ e: s.enemies, b: s.bullets, r: s.runTicks, w: s.waveTicks, p: s.pickupTimerTicks });
+    runTicks(s, { fire: true, right: true }, 120);
+    expect(JSON.stringify({ e: s.enemies, b: s.bullets, r: s.runTicks, w: s.waveTicks, p: s.pickupTimerTicks })).toBe(before);
+  });
+
+  it('mashing Space 0.2 s after the shop opens keeps the shop open', () => {
+    const s = inShop();
+    runTicks(s, {}, 11);
+    step(s, input({ action: true })); // tick 12 = 0.2 s
+    expect(s.phase).toBe('shop');
+  });
+
+  it('Space after 0.5 s starts the next run', () => {
+    const s = inShop();
+    runTicks(s, {}, SHOP_INPUT_GUARD_TICKS - 1);
+    step(s, input({ action: true })); // tick 30
+    expect(s.phase).toBe('playing');
+  });
+});
+
+describe('Resetting progress', () => {
+  it('R then R resets the wallet and both upgrades', () => {
+    const s = inShop({ coins: 900, speedLevel: 3, fireLevel: 2 });
+    step(s, input({ reset: true }));
+    expect(s.resetArmed).toBe(true);
+    expect(s.progress.coins).toBe(900);
+    step(s, input({ reset: true }));
+    expect(s.progress).toEqual({ coins: 0, speedLevel: 0, fireLevel: 0 });
+    expect(s.resetArmed).toBe(false);
+  });
+
+  it('a single R followed by starting the next run resets nothing and cancels the request', () => {
+    const s = inShop({ coins: 900, speedLevel: 3, fireLevel: 2 });
+    step(s, input({ reset: true }));
+    s.shopTicks = SHOP_INPUT_GUARD_TICKS;
+    step(s, input({ action: true }));
+    expect(s.phase).toBe('playing');
+    expect(s.progress).toEqual({ coins: 900, speedLevel: 3, fireLevel: 2 });
+    expect(s.resetArmed).toBe(false);
+  });
+});

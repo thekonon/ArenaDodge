@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fire, updateAim, updateBullets } from './shooting';
+import { currentFireInterval, fire, updateAim, updateBullets } from './shooting';
 import { input, playingState } from './testUtils';
 import type { GameState, InputState } from './types';
 
@@ -56,6 +56,26 @@ describe('Holding Space fires', () => {
     const s = playingState();
     s.player.rapidFireTicks = 600;
     expect(fireFor(s, { fire: true }, 60)).toBe(12);
+  });
+
+  it('Attack Speed level 2 fires every 8 ticks', () => {
+    const s = playingState();
+    s.progress.fireLevel = 2;
+    expect(currentFireInterval(s)).toBe(8);
+  });
+
+  it('fires exactly 12 bullets in 1 second at Attack Speed level 5', () => {
+    const s = playingState();
+    s.progress.fireLevel = 5;
+    expect(fireFor(s, { fire: true }, 60)).toBe(12);
+  });
+
+  it('level 5 with Rapid Fire has an interval of 3 and fires 20 in 1 second', () => {
+    const s = playingState();
+    s.progress.fireLevel = 5;
+    s.player.rapidFireTicks = 600;
+    expect(currentFireInterval(s)).toBe(3);
+    expect(fireFor(s, { fire: true }, 60)).toBe(20);
   });
 
   it('fires on the first tick Space is held', () => {

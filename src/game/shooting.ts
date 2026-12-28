@@ -6,7 +6,6 @@ import {
   DT,
   ENEMY_RADIUS,
   FIRE_INTERVAL_TICKS,
-  RAPID_FIRE_INTERVAL_TICKS,
 } from './constants';
 import type { GameState, InputState, Vec } from './types';
 
@@ -20,9 +19,10 @@ export function updateAim(state: GameState, input: InputState): void {
   state.aimDir = { x: dx / length, y: dy / length };
 }
 
-/** Ticks between shots: 10, or 5 while Rapid Fire is active. */
+/** Ticks between shots: 10 − Attack Speed level, halved (rounded up) while Rapid Fire is active. */
 export function currentFireInterval(state: GameState): number {
-  return state.player.rapidFireTicks > 0 ? RAPID_FIRE_INTERVAL_TICKS : FIRE_INTERVAL_TICKS;
+  const base = FIRE_INTERVAL_TICKS - state.progress.fireLevel;
+  return state.player.rapidFireTicks > 0 ? Math.ceil(base / 2) : base;
 }
 
 /** Fires one bullet along the aim while Space is held, limited by the tick cooldown. */

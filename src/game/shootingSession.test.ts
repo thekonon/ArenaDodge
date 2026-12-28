@@ -17,7 +17,7 @@ describe('Shooting within a tick', () => {
     const s = playingState();
     s.enemies = [{ x: 507, y: 320 }];
     step(s, input({ aim: { x: 900, y: 320 } }));
-    expect(s.phase).toBe('gameover');
+    expect(s.phase).toBe('shop');
   });
 });
 

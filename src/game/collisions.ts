@@ -1,5 +1,6 @@
 import { ENEMY_RADIUS, PLAYER_RADIUS, SHIELD_INVULNERABLE_TICKS } from './constants';
 import { circlesOverlap } from './math';
+import { endRun } from './shop';
 import type { GameState } from './types';
 
 /** Resolves player–enemy contact: the shield absorbs one hit, otherwise the run ends. */
@@ -18,7 +19,7 @@ export function resolveEnemyCollisions(state: GameState): void {
       i--;
       continue;
     }
-    state.phase = 'gameover';
+    endRun(state);
     return;
   }
 }

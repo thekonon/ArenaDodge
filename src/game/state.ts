@@ -1,8 +1,10 @@
 import { ARENA_HEIGHT, ARENA_WIDTH } from './constants';
 import { spawnWave } from './enemies';
-import type { GameState } from './types';
+import type { GameState, Progress } from './types';
 
-export function createInitialState(seed: number): GameState {
+export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({ coins: 0, speedLevel: 0, fireLevel: 0 });
+
+export function createInitialState(seed: number, progress: Progress = DEFAULT_PROGRESS): GameState {
   return {
     phase: 'start',
     rng: seed | 0,
@@ -25,10 +27,15 @@ export function createInitialState(seed: number): GameState {
     aimDir: { x: 1, y: 0 },
     fireCooldownTicks: 0,
     kills: 0,
+    progress: { ...progress },
+    progressRevision: 0,
+    lastRunCoins: 0,
+    shopTicks: 0,
+    resetArmed: false,
   };
 }
 
-/** Resets everything except the RNG and begins wave 1. */
+/** Resets everything except the RNG and long-term progress, and begins wave 1. */
 export function startRun(state: GameState): void {
   state.phase = 'playing';
   state.runTicks = 0;
@@ -48,5 +55,6 @@ export function startRun(state: GameState): void {
   state.aimDir = { x: 1, y: 0 };
   state.fireCooldownTicks = 0;
   state.kills = 0;
+  state.resetArmed = false;
   spawnWave(state);
 }

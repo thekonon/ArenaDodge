@@ -1,11 +1,11 @@
-export type Phase = 'start' | 'playing' | 'gameover';
+export type Phase = 'start' | 'playing' | 'shop';
 
 export interface Vec {
   x: number;
   y: number;
 }
 
-/** Input for one tick. `action` is true only on the tick Space/Enter was pressed. */
+/** Input for one tick. `action`, `buy1`, `buy2` and `reset` are true only on the tick their key was pressed. */
 export interface InputState {
   up: boolean;
   down: boolean;
@@ -16,6 +16,21 @@ export interface InputState {
   fire: boolean;
   /** Last known cursor position over the game, in arena units; null until the cursor has been over it. */
   aim: Vec | null;
+  /** Shop: buy the next Movement Speed level (key 1). */
+  buy1: boolean;
+  /** Shop: buy the next Attack Speed level (key 2). */
+  buy2: boolean;
+  /** Shop: reset progress (key R; needs a second press to confirm). */
+  reset: boolean;
+}
+
+/** Long-term progress that survives runs and page reloads. */
+export interface Progress {
+  coins: number;
+  /** Movement Speed upgrade level, 0–5. */
+  speedLevel: number;
+  /** Attack Speed upgrade level, 0–5. */
+  fireLevel: number;
 }
 
 export interface Player extends Vec {
@@ -66,6 +81,15 @@ export interface GameState {
   fireCooldownTicks: number;
   /** Enemies destroyed by bullets this run. */
   kills: number;
+  progress: Progress;
+  /** Bumped on every change to `progress`, so the browser layer knows when to save. */
+  progressRevision: number;
+  /** Coins the last run added to the wallet, for the shop screen. */
+  lastRunCoins: number;
+  /** Ticks since the shop opened (screen time, not game time). */
+  shopTicks: number;
+  /** True after the first R press in the shop; a second press resets progress. */
+  resetArmed: boolean;
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({
@@ -76,4 +100,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   action: false,
   fire: false,
   aim: null,
+  buy1: false,
+  buy2: false,
+  reset: false,
 });

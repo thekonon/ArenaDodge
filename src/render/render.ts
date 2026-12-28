@@ -2,11 +2,14 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   BULLET_RADIUS,
+  SHOP_INPUT_GUARD_TICKS,
+  UPGRADE_MAX_LEVEL,
   ENEMY_RADIUS,
   PICKUP_RADIUS,
   PLAYER_RADIUS,
 } from '../game/constants';
 import { activeBoosts, isWaveWarning, secondsUntilNextWave } from '../game/hud';
+import { fireRateAtLevel, speedAtLevel, upgradeCost } from '../game/shop';
 import type { GameState, Pickup, PickupKind } from '../game/types';
 
 const COLORS = {
@@ -206,6 +209,44 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     }
   };
 
+  const drawShop = (state: GameState) => {
+    const { progress } = state;
+    ctx.fillStyle = COLORS.overlay;
+    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+    const cx = ARENA_WIDTH / 2;
+
+    text('RUN OVER', cx, 118, 48, COLORS.enemy);
+    text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 178, 24, COLORS.text);
+    text(`+${state.lastRunCoins} coins  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
+
+    const rows: [string, string, number, (lv: number) => string][] = [
+      ['1', 'Movement Speed', progress.speedLevel, (lv) => `${speedAtLevel(lv)}`],
+      ['2', 'Attack Speed', progress.fireLevel, (lv) => `${fireRateAtLevel(lv).toFixed(1)}/s`],
+    ];
+    let y = 290;
+    for (const [key, name, level, effect] of rows) {
+      const cost = upgradeCost(level);
+      const maxed = cost === null;
+      const affordable = !maxed && progress.coins >= cost;
+      text(`[${key}]`, 150, y, 22, COLORS.player, 'left');
+      text(name, 210, y, 22, COLORS.text, 'left');
+      text(`Lv ${level}/${UPGRADE_MAX_LEVEL}`, 470, y, 20, COLORS.dim, 'left');
+      text(maxed ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 570, y, 20, COLORS.text, 'left');
+      text(maxed ? 'MAX' : `${cost} coins`, 810, y, 20, maxed ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
+      y += 52;
+    }
+
+    const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
+    text('Press Space to start next run', cx, 470, 24, ready ? COLORS.player : COLORS.dim);
+    text(
+      state.resetArmed ? 'Press R again to confirm reset' : 'R: reset progress',
+      cx,
+      520,
+      16,
+      state.resetArmed ? COLORS.enemy : COLORS.dim,
+    );
+  };
+
   const drawOverlay = (lines: [string, number, string][]) => {
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
@@ -233,11 +274,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       if (state.phase === 'playing') {
         drawHud(state);
       } else {
-        drawOverlay([
-          ['GAME OVER', 56, COLORS.enemy],
-          [`Score ${state.score}  ·  Wave ${state.wave}`, 26, COLORS.text],
-          ['Press Space to restart', 24, COLORS.player],
-        ]);
+        drawShop(state);
       }
     },
   };

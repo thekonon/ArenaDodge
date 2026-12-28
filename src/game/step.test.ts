@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { createInitialState } from './state';
 import { step } from './step';
 import { input, playingState, runTicks } from './testUtils';
@@ -22,19 +23,21 @@ describe('Start screen', () => {
   });
 });
 
-describe('Game over and restart', () => {
-  it('no game time passes on the game-over screen', () => {
+describe('Starting the next run from the shop', () => {
+  it('no game time passes in the shop', () => {
     const state = playingState();
-    state.phase = 'gameover';
+    state.phase = 'shop';
     const ticks = state.runTicks;
     runTicks(state, {}, 60);
     expect(state.runTicks).toBe(ticks);
   });
 
-  it('restart resets score, wave, enemies, pickup and shield', () => {
+  it('restart resets the run but keeps the wallet and upgrade levels', () => {
     const state = playingState();
     runTicks(state, {}, 30);
-    state.phase = 'gameover';
+    state.phase = 'shop';
+    state.shopTicks = SHOP_INPUT_GUARD_TICKS; // past the 0.5 s start delay
+    state.progress = { coins: 420, speedLevel: 2, fireLevel: 1 };
     state.score = 999;
     state.wave = 5;
     state.player.shielded = true;
@@ -63,6 +66,7 @@ describe('Game over and restart', () => {
     expect(state.aimDir).toEqual({ x: 1, y: 0 });
     expect(state.enemies).not.toBe(oldEnemies);
     expect(state.enemies).toHaveLength(4);
+    expect(state.progress).toEqual({ coins: 420, speedLevel: 2, fireLevel: 1 });
   });
 });
 

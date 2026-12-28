@@ -1,10 +1,19 @@
-import { ARENA_HEIGHT, ARENA_WIDTH, DT, PLAYER_RADIUS, PLAYER_SPEED, SPEED_BOOST_MULTIPLIER } from './constants';
+import {
+  ARENA_HEIGHT,
+  ARENA_WIDTH,
+  DT,
+  PLAYER_RADIUS,
+  PLAYER_SPEED,
+  SPEED_BOOST_MULTIPLIER,
+  SPEED_PER_LEVEL,
+} from './constants';
 import { clamp } from './math';
 import type { GameState, InputState } from './types';
 
-/** Movement speed in units per second: 240, or 360 while Speed Boost is active. */
+/** Movement speed in units per second: 240 + 24 per Movement Speed level, ×1.5 while Speed Boost is active. */
 export function currentPlayerSpeed(state: GameState): number {
-  return state.player.speedBoostTicks > 0 ? PLAYER_SPEED * SPEED_BOOST_MULTIPLIER : PLAYER_SPEED;
+  const base = PLAYER_SPEED + SPEED_PER_LEVEL * state.progress.speedLevel;
+  return state.player.speedBoostTicks > 0 ? base * SPEED_BOOST_MULTIPLIER : base;
 }
 
 export function movePlayer(state: GameState, input: InputState): void {

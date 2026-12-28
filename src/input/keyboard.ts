@@ -14,6 +14,9 @@ const DIRECTION_KEYS: Record<string, Direction> = {
   ArrowRight: 'right',
 };
 const ACTION_KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
+const BUY1_KEYS = new Set(['Digit1', 'Numpad1']);
+const BUY2_KEYS = new Set(['Digit2', 'Numpad2']);
+const RESET_KEYS = new Set(['KeyR']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export interface Keyboard {
@@ -25,10 +28,18 @@ export interface Keyboard {
 export function createKeyboard(target: Window): Keyboard {
   const held = new Set<string>();
   let actionPressed = false;
+  let buy1Pressed = false;
+  let buy2Pressed = false;
+  let resetPressed = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (NO_SCROLL_KEYS.has(e.code)) e.preventDefault();
-    if (ACTION_KEYS.has(e.code) && !e.repeat) actionPressed = true;
+    if (!e.repeat) {
+      if (ACTION_KEYS.has(e.code)) actionPressed = true;
+      if (BUY1_KEYS.has(e.code)) buy1Pressed = true;
+      if (BUY2_KEYS.has(e.code)) buy2Pressed = true;
+      if (RESET_KEYS.has(e.code)) resetPressed = true;
+    }
     held.add(e.code);
   };
   const onKeyUp = (e: KeyboardEvent) => {
@@ -56,8 +67,14 @@ export function createKeyboard(target: Window): Keyboard {
         right: isHeld('right'),
         action: actionPressed,
         fire: held.has('Space'),
+        buy1: buy1Pressed,
+        buy2: buy2Pressed,
+        reset: resetPressed,
       };
       actionPressed = false;
+      buy1Pressed = false;
+      buy2Pressed = false;
+      resetPressed = false;
       return state;
     },
     dispose() {
