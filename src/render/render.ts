@@ -6,6 +6,7 @@ import {
   PICKUP_RADIUS,
   PLAYER_RADIUS,
 } from '../game/constants';
+import { isWaveWarning, secondsUntilNextWave } from '../game/hud';
 import type { GameState } from '../game/types';
 
 const COLORS = {
@@ -18,6 +19,7 @@ const COLORS = {
   pickup: '#7cff9b',
   bullet: '#ffe66d',
   aim: 'rgba(90, 209, 255, 0.45)',
+  warning: '#ffb347',
   text: '#e8ecf4',
   dim: '#8a94a8',
   overlay: 'rgba(8, 10, 16, 0.72)',
@@ -137,6 +139,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const drawHud = (state: GameState) => {
     text(`Score ${state.score}`, 20, 24, 20, COLORS.text, 'left');
     text(`Wave ${state.wave}`, ARENA_WIDTH / 2, 24, 20, COLORS.text);
+    text(
+      `Next wave in ${secondsUntilNextWave(state)}s`,
+      ARENA_WIDTH / 2,
+      48,
+      16,
+      isWaveWarning(state) ? COLORS.warning : COLORS.dim,
+    );
     text(
       state.player.shielded ? 'Shield ●' : 'Shield ○',
       ARENA_WIDTH - 20,

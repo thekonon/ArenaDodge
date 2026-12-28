@@ -35,3 +35,5 @@ export const BULLET_SPEED = 600;
 export const BULLET_RADIUS = 4;
 export const FIRE_INTERVAL_TICKS = 10;
 export const SCORE_PER_KILL = 25;
+
+export const WAVE_WARNING_SECONDS = 3;
