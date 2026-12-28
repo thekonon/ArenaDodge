@@ -18,7 +18,7 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 - **THEN** wave 3 begins
 
 ### Requirement: Wave spawning
-At the start of wave N, the enemies from the previous wave SHALL be removed. Then 2 + 2×N new enemies SHALL spawn, so wave 1 has 4 enemies, wave 2 has 6 and so on. Each spawns at a random point on the arena edge that is at least 200 units from the player.
+At the start of wave N, the enemies from the previous wave SHALL be removed. Then 2 + 2×N new enemies SHALL spawn, so wave 1 has 4 enemies, wave 2 has 6 and so on. Each spawns at a random point on the arena edge that is at least 200 units from the player. Each new enemy SHALL get a random tier between 1 and the wave's highest unlocked tier U. Tier k is chosen with weight U − k + 1, so lower tiers are more common: with U = 2 the odds are 2/3 and 1/3, and with U = 4 they are 40%, 30%, 20% and 10%.
 
 #### Scenario: Enemy count in wave 3
 - **WHEN** wave 3 starts
@@ -32,12 +32,20 @@ At the start of wave N, the enemies from the previous wave SHALL be removed. The
 - **WHEN** the player is standing next to an arena edge as a wave starts
 - **THEN** no enemy appears within 200 units of the player
 
+#### Scenario: Lower tiers are more common
+- **WHEN** many wave-7 spawns are counted over a long run of seeds
+- **THEN** about 40% are tier 1, 30% tier 2, 20% tier 3 and 10% tier 4
+
 ### Requirement: Enemies chase the player
-Every enemy SHALL move straight toward the player's current position at its wave's speed, changing direction continuously as the player moves. Enemies are circles of radius 12 units. They may overlap each other.
+Every enemy SHALL move straight toward the player's current position at its wave's speed, changing direction continuously as the player moves. All tiers move at the same speed. Enemies are circles whose radius is set by their tier (12 units for tier 1). They may overlap each other.
 
 #### Scenario: Enemy closes in
 - **WHEN** an enemy is 300 units to the right of a player who is standing still
 - **THEN** the enemy moves left, directly toward the player
+
+#### Scenario: Strong enemies are not slower
+- **WHEN** a tier-1 and a tier-4 enemy are chasing the player in the same wave
+- **THEN** both move at that wave's speed
 
 ### Requirement: Difficulty scaling
 Enemy speed in wave N SHALL be 90 + 15×(N−1) units per second, capped at 210. That keeps every enemy slower than the player's 240.
@@ -49,3 +57,29 @@ Enemy speed in wave N SHALL be 90 + 15×(N−1) units per second, capped at 210.
 #### Scenario: Speed cap
 - **WHEN** wave 20 is in progress
 - **THEN** enemies move at 210 units per second
+
+### Requirement: Enemy tiers
+Every enemy SHALL have a tier from 1 to 4. A tier-k enemy has a radius of 10 + 2×k units and takes k bullet hits to destroy. The colours are red (tier 1), yellow (2), green (3) and white (4). When an enemy's tier drops, its colour and radius change to the new tier's at once.
+
+#### Scenario: Yellow enemy
+- **WHEN** a tier-2 enemy is in the arena
+- **THEN** it is drawn yellow with a radius of 14 units
+
+#### Scenario: Knocked down to red
+- **WHEN** a tier-2 enemy drops to tier 1
+- **THEN** it is drawn red with a radius of 12 units from that tick on
+
+### Requirement: Tier unlocks
+The highest tier that can spawn in wave N SHALL be min(4, 1 + floor((N − 1) / 2)). So waves 1–2 spawn only tier 1, waves 3–4 add tier 2, waves 5–6 add tier 3, and wave 7 onwards adds tier 4.
+
+#### Scenario: Early waves are all red
+- **WHEN** wave 2 starts
+- **THEN** every enemy in the arena is tier 1
+
+#### Scenario: Yellow unlocks at wave 3
+- **WHEN** wave 3 starts
+- **THEN** each enemy is tier 1 or tier 2, and none is tier 3 or 4
+
+#### Scenario: Tier 4 is the last
+- **WHEN** wave 12 starts
+- **THEN** no enemy is above tier 4
