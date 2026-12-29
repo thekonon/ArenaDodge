@@ -24,6 +24,8 @@ export interface InputState {
   buy3: boolean;
   /** Shop: buy the next cannon (key 4). */
   buy4: boolean;
+  /** Shop: buy the next Cannon Speed level (key 5). */
+  buy5: boolean;
   /** Shop: open or close the cannon layout popup (key C). */
   layout: boolean;
   /** Shop: close the cannon layout popup (Esc). */
@@ -43,6 +45,8 @@ export interface Progress {
   fireLevel: number;
   /** Piercing upgrade level, 0–3. */
   pierceLevel: number;
+  /** Cannon Speed upgrade level, 0–4: how often the cannons fire. */
+  cannonSpeedLevel: number;
   /** Angle of each owned cannon from the aim, clockwise on screen, in degrees (15–345, steps of 15). Length 0–4. */
   cannons: number[];
 }
@@ -135,6 +139,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   buy2: false,
   buy3: false,
   buy4: false,
+  buy5: false,
   layout: false,
   close: false,
   pointerDown: false,

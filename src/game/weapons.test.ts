@@ -85,6 +85,31 @@ describe('Cannons fire', () => {
     expect(fired.filter(isMain).every((b) => b.damage === 2)).toBe(true);
   });
 
+  it('Cannon Speed level 2: a cannon fires with shots 3 and 6 of 6', () => {
+    const s = playingState();
+    s.progress = progressOf({ cannons: [180], cannonSpeedLevel: 2 });
+    const fired = fireShots(s, 6);
+    const withCannon = fired.map((b, i) => (isMain(b) ? 0 : fired.slice(0, i).filter(isMain).length)).filter(Boolean);
+    expect(withCannon).toEqual([3, 6]);
+  });
+
+  it('Cannon Speed levels 0–4 fire the cannons every 5th, 4th, 3rd, 2nd and every shot', () => {
+    const counts = [0, 1, 2, 3, 4].map((cannonSpeedLevel) => {
+      const s = playingState();
+      s.progress = progressOf({ cannons: [180], cannonSpeedLevel });
+      return fireShots(s, 60).filter((b) => !isMain(b)).length;
+    });
+    expect(counts).toEqual([12, 15, 20, 30, 60]);
+  });
+
+  it('cannons on every shot: 2 cannons at level 4 over 3 shots fire 6 cannon bullets, never piercing', () => {
+    const s = playingState();
+    s.progress = progressOf({ cannons: [90, 270], cannonSpeedLevel: 4, pierceLevel: 3 });
+    const side = fireShots(s, 3).filter((b) => !isMain(b));
+    expect(side).toHaveLength(6);
+    expect(side.every((b) => b.damage === 1)).toBe(true);
+  });
+
   it('fires nothing extra with no cannons', () => {
     const s = playingState();
     expect(fireShots(s, 10)).toHaveLength(10);

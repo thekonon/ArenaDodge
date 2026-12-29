@@ -62,8 +62,10 @@ export const CANNON_MAX = 4;
 export const CANNON_PRICES = [500, 750, 1000, 1250] as const;
 /** Starting angle of each newly bought cannon, in order. */
 export const CANNON_DEFAULT_ANGLES = [180, 90, 270, 45] as const;
-/** Every owned cannon fires once on every CANNON_EVERY_SHOTS-th main-gun shot. */
-export const CANNON_EVERY_SHOTS = 5;
+/** At Cannon Speed level L, every owned cannon fires once on every CANNON_EVERY_SHOTS_BY_LEVEL[L]-th main-gun shot. */
+export const CANNON_EVERY_SHOTS_BY_LEVEL = [5, 4, 3, 2, 1] as const;
+export const CANNON_SPEED_MAX_LEVEL = 4;
+export const CANNON_SPEED_PRICE_STEP = 400;
 /** Cannon angle from the aim, clockwise on screen, in degrees: 15–345 in steps of 15 (0 is the main gun). */
 export const CANNON_ANGLE_STEP = 15;
 /** Cannon layout popup geometry, in arena units. In the popup the aim points straight up. */

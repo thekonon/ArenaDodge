@@ -62,6 +62,7 @@ function stepShop(state: GameState, input: InputState): void {
   if (input.buy2) buyUpgrade(state, 'fire');
   if (input.buy3) buyUpgrade(state, 'pierce');
   if (input.buy4) buyUpgrade(state, 'cannon');
+  if (input.buy5) buyUpgrade(state, 'cannonSpeed');
   if (input.reset) {
     if (state.resetArmed) resetProgress(state);
     else state.resetArmed = true;

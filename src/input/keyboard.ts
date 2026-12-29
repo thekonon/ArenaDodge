@@ -18,6 +18,7 @@ const BUY1_KEYS = new Set(['Digit1', 'Numpad1']);
 const BUY2_KEYS = new Set(['Digit2', 'Numpad2']);
 const BUY3_KEYS = new Set(['Digit3', 'Numpad3']);
 const BUY4_KEYS = new Set(['Digit4', 'Numpad4']);
+const BUY5_KEYS = new Set(['Digit5', 'Numpad5']);
 const LAYOUT_KEYS = new Set(['KeyC']);
 const CLOSE_KEYS = new Set(['Escape']);
 const RESET_KEYS = new Set(['KeyR']);
@@ -36,6 +37,7 @@ export function createKeyboard(target: Window): Keyboard {
   let buy2Pressed = false;
   let buy3Pressed = false;
   let buy4Pressed = false;
+  let buy5Pressed = false;
   let layoutPressed = false;
   let closePressed = false;
   let resetPressed = false;
@@ -48,6 +50,7 @@ export function createKeyboard(target: Window): Keyboard {
       if (BUY2_KEYS.has(e.code)) buy2Pressed = true;
       if (BUY3_KEYS.has(e.code)) buy3Pressed = true;
       if (BUY4_KEYS.has(e.code)) buy4Pressed = true;
+      if (BUY5_KEYS.has(e.code)) buy5Pressed = true;
       if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
       if (CLOSE_KEYS.has(e.code)) closePressed = true;
       if (RESET_KEYS.has(e.code)) resetPressed = true;
@@ -83,6 +86,7 @@ export function createKeyboard(target: Window): Keyboard {
         buy2: buy2Pressed,
         buy3: buy3Pressed,
         buy4: buy4Pressed,
+        buy5: buy5Pressed,
         layout: layoutPressed,
         close: closePressed,
         reset: resetPressed,
@@ -92,6 +96,7 @@ export function createKeyboard(target: Window): Keyboard {
       buy2Pressed = false;
       buy3Pressed = false;
       buy4Pressed = false;
+      buy5Pressed = false;
       layoutPressed = false;
       closePressed = false;
       resetPressed = false;

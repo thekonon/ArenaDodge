@@ -59,10 +59,11 @@ describe('Opening the cannon layout', () => {
     expect(s.layoutOpen).toBe(false);
   });
 
-  it('4 and R are ignored while it is open', () => {
+  it('4, 5 and R are ignored while it is open', () => {
     const s = shopWith([180], 5000);
     step(s, input({ layout: true }));
     step(s, input({ buy4: true }));
+    step(s, input({ buy5: true }));
     step(s, input({ reset: true }));
     step(s, input({ reset: true }));
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180] }));

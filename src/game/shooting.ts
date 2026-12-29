@@ -7,7 +7,7 @@ import {
   FIRE_INTERVAL_TICKS,
   PIERCE_DAMAGE,
   PIERCE_EVERY_SHOTS,
-  CANNON_EVERY_SHOTS,
+  CANNON_EVERY_SHOTS_BY_LEVEL,
 } from './constants';
 import { enemyRadius } from './enemies';
 import type { GameState, InputState, Vec } from './types';
@@ -54,7 +54,8 @@ function pushBullet(state: GameState, dir: Vec, damage: number): void {
 
 /**
  * Fires along the aim while Space is held, limited by the tick cooldown. Every Nth main-gun shot is
- * piercing (by Piercing level), and every 5th also fires one normal bullet from each owned cannon.
+ * piercing (by Piercing level), and every Nth (by Cannon Speed level: 5th down to every shot) also
+ * fires one normal bullet from each owned cannon.
  */
 export function fire(state: GameState, input: InputState): void {
   if (state.fireCooldownTicks > 0) state.fireCooldownTicks--;
@@ -62,7 +63,8 @@ export function fire(state: GameState, input: InputState): void {
   const { progress } = state;
   const shot = ++state.shotsFired;
   pushBullet(state, state.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1);
-  if (shot % CANNON_EVERY_SHOTS === 0) {
+  const cannonEvery = CANNON_EVERY_SHOTS_BY_LEVEL[progress.cannonSpeedLevel as 0 | 1 | 2 | 3 | 4] ?? 5;
+  if (shot % cannonEvery === 0) {
     for (const angle of progress.cannons) pushBullet(state, cannonDir(state.aimDir, angle), 1);
   }
   state.fireCooldownTicks = currentFireInterval(state);

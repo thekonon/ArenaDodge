@@ -2,6 +2,8 @@ import {
   CANNON_DEFAULT_ANGLES,
   CANNON_MAX,
   CANNON_PRICES,
+  CANNON_SPEED_MAX_LEVEL,
+  CANNON_SPEED_PRICE_STEP,
   FIRE_INTERVAL_TICKS,
   PIERCE_MAX_LEVEL,
   PIERCE_PRICE_STEP,
@@ -14,7 +16,7 @@ import {
 import { DEFAULT_PROGRESS } from './state';
 import type { GameState, Progress } from './types';
 
-export type Upgrade = 'speed' | 'fire' | 'pierce' | 'cannon';
+export type Upgrade = 'speed' | 'fire' | 'pierce' | 'cannon' | 'cannonSpeed';
 
 function levelPrice(level: number, max: number, step: number): number | null {
   return level >= max ? null : step * (level + 1);
@@ -31,6 +33,8 @@ export function upgradeCost(progress: Progress, upgrade: Upgrade): number | null
       return levelPrice(progress.pierceLevel, PIERCE_MAX_LEVEL, PIERCE_PRICE_STEP);
     case 'cannon':
       return progress.cannons.length >= CANNON_MAX ? null : CANNON_PRICES[progress.cannons.length]!;
+    case 'cannonSpeed':
+      return levelPrice(progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, CANNON_SPEED_PRICE_STEP);
   }
 }
 
@@ -53,6 +57,7 @@ export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   if (upgrade === 'speed') p.speedLevel++;
   else if (upgrade === 'fire') p.fireLevel++;
   else if (upgrade === 'pierce') p.pierceLevel++;
+  else if (upgrade === 'cannonSpeed') p.cannonSpeedLevel++;
   // The list is replaced, never pushed to, so no copy of progress ever shares it.
   else p.cannons = [...p.cannons, CANNON_DEFAULT_ANGLES[p.cannons.length]!];
   state.progressRevision++;

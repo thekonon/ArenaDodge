@@ -1,4 +1,4 @@
-import { CANNON_ANGLE_STEP, CANNON_MAX, PIERCE_MAX_LEVEL, UPGRADE_MAX_LEVEL } from './constants';
+import { CANNON_ANGLE_STEP, CANNON_MAX, CANNON_SPEED_MAX_LEVEL, PIERCE_MAX_LEVEL, UPGRADE_MAX_LEVEL } from './constants';
 import { DEFAULT_PROGRESS } from './state';
 import type { Progress } from './types';
 
@@ -36,12 +36,14 @@ export function parseProgress(raw: unknown): Progress {
   if (typeof raw !== 'object' || raw === null) return defaults();
   const r = raw as Record<string, unknown>;
   const pierceLevel = r.pierceLevel ?? DEFAULT_PROGRESS.pierceLevel;
+  const cannonSpeedLevel = r.cannonSpeedLevel ?? DEFAULT_PROGRESS.cannonSpeedLevel;
   const cannons = parseCannons(r);
   const valid =
     isIntIn(r.coins, 0, Number.MAX_SAFE_INTEGER) &&
     isIntIn(r.speedLevel, 0, UPGRADE_MAX_LEVEL) &&
     isIntIn(r.fireLevel, 0, UPGRADE_MAX_LEVEL) &&
     isIntIn(pierceLevel, 0, PIERCE_MAX_LEVEL) &&
+    isIntIn(cannonSpeedLevel, 0, CANNON_SPEED_MAX_LEVEL) &&
     cannons !== null;
   if (!valid) return defaults();
   return {
@@ -49,6 +51,7 @@ export function parseProgress(raw: unknown): Progress {
     speedLevel: r.speedLevel as number,
     fireLevel: r.fireLevel as number,
     pierceLevel: pierceLevel as number,
+    cannonSpeedLevel: cannonSpeedLevel as number,
     cannons: cannons!,
   };
 }

@@ -7,6 +7,7 @@ export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
   speedLevel: 0,
   fireLevel: 0,
   pierceLevel: 0,
+  cannonSpeedLevel: 0,
   // Frozen too: the cannon list is only ever replaced, never changed in place.
   cannons: Object.freeze([]) as unknown as number[],
 });

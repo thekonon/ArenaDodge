@@ -2,7 +2,9 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   BULLET_RADIUS,
+  CANNON_EVERY_SHOTS_BY_LEVEL,
   CANNON_MAX,
+  CANNON_SPEED_MAX_LEVEL,
   LAYOUT_CENTER,
   LAYOUT_DOT_RADIUS,
   LAYOUT_RING_RADIUS,
@@ -245,10 +247,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 178, 24, COLORS.text);
     text(`+${state.lastRunCoins} coins  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
 
-    const pierceEffect = (lv: number) => {
-      const every = PIERCE_EVERY_SHOTS[lv as 0 | 1 | 2 | 3];
-      return every === 0 ? 'off' : every === 1 ? 'every shot' : `every ${every}${every === 3 ? 'rd' : 'th'}`;
-    };
+    const everyText = (every: number) =>
+      every === 0 ? 'off' : every === 1 ? 'every shot' : `every ${every}${every === 2 ? 'nd' : every === 3 ? 'rd' : 'th'}`;
+    const pierceEffect = (lv: number) => everyText(PIERCE_EVERY_SHOTS[lv as 0 | 1 | 2 | 3]);
+    const cannonSpeedEffect = (lv: number) => everyText(CANNON_EVERY_SHOTS_BY_LEVEL[lv as 0 | 1 | 2 | 3 | 4]);
     const rows: [string, Upgrade, string, number, number, (lv: number) => string][] = [
       ['1', 'speed', 'Movement Speed', progress.speedLevel, UPGRADE_MAX_LEVEL, (lv) => `${speedAtLevel(lv)}`],
       ['2', 'fire', 'Attack Speed', progress.fireLevel, UPGRADE_MAX_LEVEL, (lv) => `${fireRateAtLevel(lv).toFixed(1)}/s`],
@@ -256,32 +258,37 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     ];
     const priceText = (cost: number | null, doneLabel: string, y: number) => {
       const affordable = cost !== null && progress.coins >= cost;
-      text(cost === null ? doneLabel : `${cost} coins`, 810, y, 20, cost === null ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
+      text(cost === null ? doneLabel : `${cost} coins`, 850, y, 20, cost === null ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
     };
-    let y = 270;
-    for (const [key, upgrade, name, level, max, effect] of rows) {
+    const levelRow = ([key, upgrade, name, level, max, effect]: (typeof rows)[number], y: number) => {
       const cost = upgradeCost(progress, upgrade);
-      text(`[${key}]`, 150, y, 22, COLORS.player, 'left');
-      text(name, 210, y, 22, COLORS.text, 'left');
-      text(`Lv ${level}/${max}`, 470, y, 20, COLORS.dim, 'left');
-      text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 570, y, 20, COLORS.text, 'left');
+      text(`[${key}]`, 110, y, 22, COLORS.player, 'left');
+      text(name, 165, y, 22, COLORS.text, 'left');
+      text(`Lv ${level}/${max}`, 430, y, 20, COLORS.dim, 'left');
+      text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 515, y, 20, COLORS.text, 'left');
       priceText(cost, 'MAX', y);
-      y += 46;
+    };
+    let y = 256;
+    for (const row of rows) {
+      levelRow(row, y);
+      y += 42;
     }
     const owned = progress.cannons.length;
-    text('[4]', 150, y, 22, COLORS.player, 'left');
-    text('Cannons', 210, y, 22, COLORS.text, 'left');
-    text(`${owned}/${CANNON_MAX}`, 470, y, 20, COLORS.dim, 'left');
-    text(owned === 0 ? 'none yet' : 'every 5th shot', 570, y, 20, COLORS.text, 'left');
+    text('[4]', 110, y, 22, COLORS.player, 'left');
+    text('Cannons', 165, y, 22, COLORS.text, 'left');
+    text(`${owned}/${CANNON_MAX}`, 430, y, 20, COLORS.dim, 'left');
+    const rate = cannonSpeedEffect(progress.cannonSpeedLevel);
+    text(owned === 0 ? 'none yet' : rate === 'every shot' ? rate : `${rate} shot`, 515, y, 20, COLORS.text, 'left');
     priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
-    if (owned > 0) text('C: cannon layout', 210, y + 26, 15, COLORS.player, 'left');
+    if (owned > 0) text('C: cannon layout', 165, y + 23, 15, COLORS.player, 'left');
+    levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], y + 50);
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
-    text('Press Space to start next run', cx, 480, 24, ready ? COLORS.player : COLORS.dim);
+    text('Press Space to start next run', cx, 500, 24, ready ? COLORS.player : COLORS.dim);
     text(
       state.resetArmed ? 'Press R again to confirm reset' : 'R: reset progress',
       cx,
-      525,
+      540,
       16,
       state.resetArmed ? COLORS.enemy : COLORS.dim,
     );

@@ -88,6 +88,37 @@ describe('Cannons upgrade', () => {
   });
 });
 
+describe('Cannon Speed upgrade', () => {
+  const cannonSpeedCost = (cannonSpeedLevel: number) => upgradeCost(progressOf({ cannonSpeedLevel }), 'cannonSpeed');
+  it('costs 400, 800, 1,200, 1,600, then nothing at level 4', () => {
+    expect([0, 1, 2, 3, 4].map(cannonSpeedCost)).toEqual([400, 800, 1200, 1600, null]);
+  });
+
+  it('key 5 with 1,000 coins at level 1 buys level 2 and leaves 200', () => {
+    const s = inShop(progressOf({ coins: 1000, cannonSpeedLevel: 1, cannons: [180] }));
+    step(s, input({ buy5: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 200, cannonSpeedLevel: 2, cannons: [180] }));
+  });
+
+  it('maxed: key 5 at level 4 changes nothing', () => {
+    const s = inShop(progressOf({ coins: 5000, cannonSpeedLevel: 4 }));
+    step(s, input({ buy5: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 5000, cannonSpeedLevel: 4 }));
+  });
+
+  it('can be bought before owning any cannon', () => {
+    const s = inShop(progressOf({ coins: 400 }));
+    step(s, input({ buy5: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 0, cannonSpeedLevel: 1 }));
+  });
+
+  it('not with too few coins', () => {
+    const s = inShop(progressOf({ coins: 399 }));
+    expect(buyUpgrade(s, 'cannonSpeed')).toBe(false);
+    expect(s.progress.cannonSpeedLevel).toBe(0);
+  });
+});
+
 describe('Upgrade effects shown in the shop', () => {
   it('Movement Speed: 240 at level 0, 312 at level 3, 360 at level 5', () => {
     expect([0, 3, 5].map(speedAtLevel)).toEqual([240, 312, 360]);
@@ -208,7 +239,9 @@ describe('Shop screen input', () => {
 
 describe('Resetting progress', () => {
   it('R then R resets the wallet and every upgrade, and removes every cannon', () => {
-    const s = inShop(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2, pierceLevel: 2, cannons: [90, 180] }));
+    const s = inShop(
+      progressOf({ coins: 900, speedLevel: 3, fireLevel: 2, pierceLevel: 2, cannonSpeedLevel: 3, cannons: [90, 180] }),
+    );
     step(s, input({ reset: true }));
     expect(s.resetArmed).toBe(true);
     expect(s.progress.coins).toBe(900);

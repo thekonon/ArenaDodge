@@ -31,7 +31,7 @@ describe('Progress is saved in the browser', () => {
 
   it('the cannon layout survives a save and load', () => {
     const storage = memoryStorage();
-    const p = progressOf({ coins: 10, pierceLevel: 2, cannons: [90, 270] });
+    const p = progressOf({ coins: 10, pierceLevel: 2, cannonSpeedLevel: 3, cannons: [90, 270] });
     expect(saveProgress(storage, p)).toBe(true);
     expect(loadProgress(storage)).toEqual(p);
   });

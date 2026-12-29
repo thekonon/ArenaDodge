@@ -46,15 +46,25 @@ describe('Loading older saves', () => {
 
   it('the parsed result drops the old Side Gun fields', () => {
     const p = parseProgress({ coins: 5, speedLevel: 0, fireLevel: 0, sideGun: true, sideAngle: 90 });
-    expect(Object.keys(p).sort()).toEqual(['cannons', 'coins', 'fireLevel', 'pierceLevel', 'speedLevel']);
+    expect(Object.keys(p).sort()).toEqual(['cannonSpeedLevel', 'cannons', 'coins', 'fireLevel', 'pierceLevel', 'speedLevel']);
   });
 
   it('keeps a full valid save with a cannon list', () => {
-    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannons: [180, 90, 15, 345] };
+    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannonSpeedLevel: 4, cannons: [180, 90, 15, 345] };
     expect(parseProgress(full)).toEqual(full);
   });
 
+  it('a save from before Cannon Speed keeps its cannons at Cannon Speed level 0', () => {
+    expect(parseProgress({ coins: 900, speedLevel: 2, fireLevel: 0, pierceLevel: 1, cannons: [180, 90] })).toEqual(
+      progressOf({ coins: 900, speedLevel: 2, pierceLevel: 1, cannons: [180, 90], cannonSpeedLevel: 0 }),
+    );
+  });
+
   it.each([
+    ['Cannon Speed above 4', { cannonSpeedLevel: 5 }],
+    ['negative Cannon Speed', { cannonSpeedLevel: -1 }],
+    ['fractional Cannon Speed', { cannonSpeedLevel: 1.5 }],
+    ['Cannon Speed as text', { cannonSpeedLevel: '2' }],
     ['Piercing above 3', { pierceLevel: 4 }],
     ['5 cannons', { cannons: [15, 30, 45, 60, 75] }],
     ['a cannon at 0°', { cannons: [0] }],
