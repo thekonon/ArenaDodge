@@ -7,7 +7,7 @@ Defines how the game is drawn: a chunky low-resolution pixel look for the game w
 ## Requirements
 
 ### Requirement: Low-resolution pixel look
-The game world SHALL be drawn at 480×320 pixels, one pixel for every 2×2 arena units, and shown scaled up without smoothing, so each pixel is a sharp square block. The zoom SHALL be the largest whole number at which the game fits the window, or the exact fit when the window is smaller than 480×320. The game is centred in the window and rescales when the window is resized.
+The game world SHALL be drawn at 480×320 pixels, one pixel for every 2×2 arena units, and shown scaled up without smoothing, so each pixel is a sharp square block. The zoom SHALL be the largest whole number at which the game fits the window, or the exact fit when the window is smaller than 480×320 or the game is in touch mode (see `touch-controls`), so a phone is filled. The game is centred in the window and rescales when the window is resized.
 
 #### Scenario: Full HD window
 - **WHEN** the game runs in a 1920×1080 window
@@ -24,6 +24,10 @@ The game world SHALL be drawn at 480×320 pixels, one pixel for every 2×2 arena
 #### Scenario: Sharp pixels
 - **WHEN** the game is shown at zoom 3
 - **THEN** every game pixel is a solid 3×3 block with no blurred edges
+
+#### Scenario: Phone in landscape
+- **WHEN** the game runs in touch mode on an 844×390 screen with no notch
+- **THEN** it is shown 585 wide and 390 tall, centred
 
 ### Requirement: Mouse stays mapped to the arena
 A cursor position over the shown game SHALL map to the arena point under it, whatever the zoom, so aiming and dragging cannons in the cannon layout popup work exactly as before.

@@ -7,7 +7,7 @@ Defines the lifecycle of a run (start screen, playing, game over, restart), what
 ## Requirements
 
 ### Requirement: Start screen
-When the page loads, the game SHALL show a start screen with the game's title, the prompt "Press Space to start" and the lobby (see `multiplayer-lobby`). No game time passes until the player chooses Play solo or presses Space or Enter while no lobby text field has focus, which starts a solo run, or until they create or join a group.
+When the page loads, the game SHALL show a start screen with the game's title, the prompt "Press Space to start" ("Tap Play solo to start" in touch mode) and the lobby (see `multiplayer-lobby`). No game time passes until the player chooses Play solo or presses Space or Enter while no lobby text field has focus, which starts a solo run, or until they create or join a group.
 
 #### Scenario: Starting the first run
 - **WHEN** the player presses Space on the start screen
@@ -16,6 +16,10 @@ When the page loads, the game SHALL show a start screen with the game's title, t
 #### Scenario: Typing a name
 - **WHEN** the player types a name containing a space into the lobby's name field
 - **THEN** no run starts
+
+#### Scenario: Touch prompt
+- **WHEN** the start screen is shown in touch mode
+- **THEN** it says "Tap Play solo to start"
 
 ### Requirement: Touching an enemy ends the run
 Two objects SHALL count as touching when their circles overlap. If an unshielded player touches an enemy, the boss or a boss shot outside the post-shield safety window, that player SHALL be out of the run. When no player is left in the run, the run SHALL end at once and the game SHALL switch to the shop screen. In solo the only player being out ends the run.
