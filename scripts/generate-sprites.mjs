@@ -1,0 +1,376 @@
+// Draws the first version of the game's pixel-art sprite sheet from text grids and writes
+// src/render/assets/sprites.png plus its PixiJS atlas, sprites.json.
+//
+// After the first run the PNG is the source of truth: edit it in any pixel-art editor.
+// This script refuses to overwrite it unless run with --force (npm run sprites -- --force).
+// Plain Node, no dependencies, so it runs the same on Windows, macOS and Linux.
+
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = join(root, 'src', 'render', 'assets');
+const pngPath = join(outDir, 'sprites.png');
+const jsonPath = join(outDir, 'sprites.json');
+
+if (existsSync(pngPath) && !process.argv.includes('--force')) {
+  console.log(`${pngPath} already exists, so it was left unchanged (it may hold your edits).`);
+  console.log('To replace it with freshly generated art, run: npm run sprites -- --force');
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Palette: one character per colour. '.' is transparent.
+
+const PALETTE = {
+  '.': null,
+  K: '#0b0d12', // near-black: eyes, outlines
+  W: '#ffffff',
+  // player (cyan)
+  C: '#5ad1ff',
+  c: '#1f7fae',
+  L: '#c9f3ff',
+  // tier 1 red
+  R: '#ff5a6a',
+  r: '#a3263a',
+  Q: '#ffb3bb',
+  // tier 2 yellow
+  Y: '#ffc93c',
+  y: '#a87a12',
+  U: '#fff0b0',
+  // tier 3 green
+  G: '#2fbf71',
+  g: '#176b3d',
+  H: '#a6f0c6',
+  // tier 4 white
+  E: '#f2f4f8',
+  e: '#8a94a8',
+  // boss violet
+  V: '#8f4dff',
+  v: '#4b1fa3',
+  P: '#c9a6ff',
+  // pickups
+  S: '#7cff9b', // shield green
+  s: '#2f9e55',
+  O: '#ff9f43', // rapid fire orange
+  o: '#b3621a',
+  M: '#c38bff', // speed lavender
+  m: '#6e3fb3',
+  // bullets and shots
+  B: '#ffe66d',
+  b: '#b39a2a',
+  N: '#ff6bd6', // piercing pink
+  n: '#a33688',
+  F: '#ff8c1a', // boss shot orange
+  f: '#8a3d00',
+  // arena
+  A: '#141824', // floor
+  a: '#181d2b', // floor speckle
+  D: '#1c2232', // old grid line colour
+  Z: '#3a4560', // border
+  z: '#262d40',
+  X: '#4d5a7a',
+};
+
+// ---------------------------------------------------------------------------------------------
+// Grid helpers. A grid is an array of equal-length strings of palette characters.
+
+const blank = (w, h) => Array.from({ length: h }, () => '.'.repeat(w).split(''));
+const toStrings = (cells) => cells.map((row) => row.join(''));
+const set = (cells, x, y, ch) => {
+  if (y >= 0 && y < cells.length && x >= 0 && x < cells[0].length) cells[y][x] = ch;
+};
+
+/** A filled disc of `body` with a 1-pixel `rim`, a small `shine` at top left. */
+function disc(size, body, rim, shine) {
+  const cells = blank(size, size);
+  const c = (size - 1) / 2;
+  const r = size / 2;
+  const inside = (x, y) => (x - c) ** 2 + (y - c) ** 2 <= (r - 0.25) ** 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (!inside(x, y)) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      cells[y][x] = edge ? rim : body;
+    }
+  }
+  if (shine) {
+    const s = Math.max(1, Math.round(size / 7));
+    for (let i = 0; i < s; i++) set(cells, Math.round(size * 0.28) + i, Math.round(size * 0.22), shine);
+    set(cells, Math.round(size * 0.24), Math.round(size * 0.22) + 1, shine);
+  }
+  return cells;
+}
+
+/** An enemy: a blob with eyes; higher tiers get angry brows (tier 3+) and a fanged mouth (tier 4). */
+function enemy(size, tier, body, rim, shine) {
+  const cells = disc(size, body, rim, shine);
+  const eyeY = Math.round(size * 0.42);
+  const left = Math.round(size * 0.3);
+  const right = size - 1 - left;
+  const eye = size >= 16 ? 2 : 1;
+  for (let dx = 0; dx < eye; dx++) {
+    for (let dy = 0; dy < 2; dy++) {
+      set(cells, left + dx - (eye - 1), eyeY + dy, 'K');
+      set(cells, right - dx + (eye - 1), eyeY + dy, 'K');
+    }
+  }
+  if (tier >= 3) {
+    // brows slanting down toward the middle
+    set(cells, left - eye, eyeY - 2, 'K');
+    set(cells, left - eye + 1, eyeY - 1, 'K');
+    set(cells, right + eye, eyeY - 2, 'K');
+    set(cells, right + eye - 1, eyeY - 1, 'K');
+  }
+  const mouthY = Math.round(size * 0.7);
+  const mouthHalf = Math.max(1, Math.round(size * 0.15));
+  const mid = (size - 1) / 2;
+  for (let x = Math.ceil(mid - mouthHalf); x <= Math.floor(mid + mouthHalf); x++) set(cells, x, mouthY, 'K');
+  if (tier === 4) {
+    set(cells, Math.ceil(mid - mouthHalf), mouthY + 1, 'W');
+    set(cells, Math.floor(mid + mouthHalf), mouthY + 1, 'W');
+  }
+  return toStrings(cells);
+}
+
+/** The boss: a big violet blob with horns, glowing eyes and a toothy grin. */
+function boss() {
+  const size = 40;
+  const cells = disc(size, 'V', 'v', 'P');
+  // horns
+  for (let i = 0; i < 6; i++) {
+    for (let w = 0; w <= Math.floor(i / 2); w++) {
+      set(cells, 8 + w - Math.floor(i / 4), 6 - i + 3, 'v');
+      set(cells, 31 - w + Math.floor(i / 4), 6 - i + 3, 'v');
+    }
+  }
+  // eyes: 5x4 black with a white glint, under heavy brows
+  for (const ex of [11, 24]) {
+    for (let y = 15; y < 19; y++) for (let x = ex; x < ex + 5; x++) set(cells, x, y, 'K');
+    set(cells, ex + 1, 16, 'W');
+  }
+  for (let i = 0; i < 6; i++) {
+    set(cells, 10 + i, 12 + Math.floor(i / 2), 'v');
+    set(cells, 29 - i, 12 + Math.floor(i / 2), 'v');
+  }
+  // grin with teeth
+  for (let x = 12; x <= 27; x++) {
+    set(cells, x, 26, 'K');
+    set(cells, x, 29, 'K');
+  }
+  for (let y = 26; y <= 29; y++) {
+    set(cells, 11, y, 'K');
+    set(cells, 28, y, 'K');
+  }
+  for (let x = 12; x <= 27; x++) for (let y = 27; y <= 28; y++) set(cells, x, y, (x - 12) % 3 === 2 ? 'K' : 'W');
+  return toStrings(cells);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hand-drawn sprites.
+
+const player = [
+  '....cccccc....',
+  '..ccCCCCCCcc..',
+  '.cCCLLCCCCCCc.',
+  '.cCLLCCCCCCCc.',
+  'cCCCCCCCCCCCCc',
+  'cCCKKKKKKKKCCc',
+  'cCCKLLKKLLKCCc',
+  'cCCKKKKKKKKCCc',
+  'cCCCCCCCCCCCCc',
+  'cCCCCCCCCCCCCc',
+  '.cCCCCCCCCCCc.',
+  '.cCCCCCCCCCCc.',
+  '..ccCCCCCCcc..',
+  '....cccccc....',
+];
+
+const pickupShield = [
+  '..ssssss..',
+  '.sSSSSSSs.',
+  '.sSWSSSSs.',
+  '.sSWSSSSs.',
+  '.sSSSSSSs.',
+  '.sSSSSSSs.',
+  '..sSSSSs..',
+  '..sSSSSs..',
+  '...sSSs...',
+  '....ss....',
+];
+
+const pickupRapidFire = [
+  '.....oo...',
+  '....oOo...',
+  '...oOo....',
+  '..oOOo....',
+  '.oOOOOOOo.',
+  '.oooOOOo..',
+  '....oOo...',
+  '...oOo....',
+  '...oo.....',
+  '..oo......',
+];
+
+const pickupSpeed = [
+  '..........',
+  'mm...mm...',
+  'mMm..mMm..',
+  '.mMm..mMm.',
+  '..mMm..mMm',
+  '..mMm..mMm',
+  '.mMm..mMm.',
+  'mMm..mMm..',
+  'mm...mm...',
+  '..........',
+];
+
+const bullet = ['.BB.', 'BWWB', 'BWWB', '.BB.'];
+
+const bulletPiercing = ['.nnnn.', 'nNNNNn', 'nNWWNn', 'nNWWNn', 'nNNNNn', '.nnnn.'];
+
+const bossShot = ['.fff.', 'fFFFf', 'fFWFf', 'fFFFf', '.fff.'];
+
+// The old grid lines live on: a slightly lighter line along the tile's top and left edges.
+const floor = [
+  'DDDDDDDDDDDDDDDD',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAAAAAAAaAAAAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAaAAAAAAAAAAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAAAAAAAAAAaAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAAAAaAAAAAAAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAaAAAAAAAAAAAAA',
+  'DAAAAAAAAAAaAAAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAAAAAAAAAAAAA',
+  'DAAAAAaAAAAAAAAA',
+];
+
+const border = ['XZZZXZZZ', 'ZzzzZzzz', 'ZzzzZzzz', 'zzzzzzzz', 'ZZXZZZXZ', 'zzZzzzZz', 'zzZzzzZz', 'zzzzzzzz'];
+
+const SPRITES = {
+  player,
+  'enemy-1': enemy(12, 1, 'R', 'r', 'Q'),
+  'enemy-2': enemy(14, 2, 'Y', 'y', 'U'),
+  'enemy-3': enemy(16, 3, 'G', 'g', 'H'),
+  'enemy-4': enemy(18, 4, 'E', 'e', 'W'),
+  boss: boss(),
+  'pickup-shield': pickupShield,
+  'pickup-rapidFire': pickupRapidFire,
+  'pickup-speed': pickupSpeed,
+  bullet,
+  'bullet-piercing': bulletPiercing,
+  'boss-shot': bossShot,
+  floor,
+  border,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Packing: shelf rows, tallest first, 1 transparent pixel between frames.
+
+const SHEET_WIDTH = 64;
+const GAP = 1;
+const entries = Object.entries(SPRITES).map(([name, grid]) => {
+  const w = grid[0].length;
+  if (!grid.every((row) => row.length === w)) throw new Error(`${name}: rows of different lengths`);
+  for (const row of grid) for (const ch of row) if (!(ch in PALETTE)) throw new Error(`${name}: unknown colour '${ch}'`);
+  return { name, grid, w, h: grid.length };
+});
+const order = [...entries].sort((a, b) => b.h - a.h || b.w - a.w);
+let x = 0;
+let y = 0;
+let shelf = 0;
+for (const e of order) {
+  if (x > 0 && x + e.w > SHEET_WIDTH) {
+    x = 0;
+    y += shelf + GAP;
+    shelf = 0;
+  }
+  e.x = x;
+  e.y = y;
+  x += e.w + GAP;
+  shelf = Math.max(shelf, e.h);
+}
+const width = SHEET_WIDTH;
+const height = y + shelf;
+
+// ---------------------------------------------------------------------------------------------
+// Rasterise and encode the PNG (RGBA, 8 bits, no filtering).
+
+const pixels = Buffer.alloc(width * height * 4);
+for (const e of entries) {
+  e.grid.forEach((row, gy) => {
+    [...row].forEach((ch, gx) => {
+      const hex = PALETTE[ch];
+      if (!hex) return;
+      const i = ((e.y + gy) * width + (e.x + gx)) * 4;
+      pixels[i] = parseInt(hex.slice(1, 3), 16);
+      pixels[i + 1] = parseInt(hex.slice(3, 5), 16);
+      pixels[i + 2] = parseInt(hex.slice(5, 7), 16);
+      pixels[i + 3] = 255;
+    });
+  });
+}
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const byte of buf) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function chunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([len, body, crc]);
+}
+
+const ihdr = Buffer.alloc(13);
+ihdr.writeUInt32BE(width, 0);
+ihdr.writeUInt32BE(height, 4);
+ihdr[8] = 8; // bit depth
+ihdr[9] = 6; // colour type RGBA
+const raw = Buffer.alloc((width * 4 + 1) * height);
+for (let row = 0; row < height; row++) {
+  raw[row * (width * 4 + 1)] = 0; // filter: none
+  pixels.copy(raw, row * (width * 4 + 1) + 1, row * width * 4, (row + 1) * width * 4);
+}
+const png = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  chunk('IHDR', ihdr),
+  chunk('IDAT', deflateSync(raw)),
+  chunk('IEND', Buffer.alloc(0)),
+]);
+
+// ---------------------------------------------------------------------------------------------
+// Atlas in the TexturePacker "hash" format that PixiJS's Spritesheet reads. Frames keep the order above.
+
+const frames = {};
+for (const e of entries) {
+  frames[e.name] = {
+    frame: { x: e.x, y: e.y, w: e.w, h: e.h },
+    rotated: false,
+    trimmed: false,
+    spriteSourceSize: { x: 0, y: 0, w: e.w, h: e.h },
+    sourceSize: { w: e.w, h: e.h },
+  };
+}
+const atlas = { frames, meta: { image: 'sprites.png', format: 'RGBA8888', size: { w: width, h: height }, scale: '1' } };
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(pngPath, png);
+writeFileSync(jsonPath, `${JSON.stringify(atlas, null, 2)}\n`);
+console.log(`Wrote ${pngPath} (${width}×${height}, ${entries.length} frames) and ${jsonPath}.`);

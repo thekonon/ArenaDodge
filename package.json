@@ -8,11 +8,16 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sprites": "node scripts/generate-sprites.mjs"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "pixi.js": "^8.24.0"
   }
 }

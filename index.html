@@ -7,11 +7,20 @@
     <style>
       html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; }
       body { display: flex; align-items: center; justify-content: center; }
+      #stage { position: relative; }
       canvas { display: block; }
+      /* The world draws at 480×320 and is enlarged by CSS: keep every pixel a sharp block. */
+      #game { image-rendering: pixelated; image-rendering: crisp-edges; }
+      /* HUD and screens on top at full resolution; the mouse goes through to the game canvas. */
+      #ui { position: absolute; left: 0; top: 0; pointer-events: none; }
+      .graphics-error { color: #e8ecf4; font: 600 18px system-ui, sans-serif; max-width: 32em; text-align: center; }
     </style>
   </head>
   <body>
-    <canvas id="game"></canvas>
+    <div id="stage">
+      <canvas id="game"></canvas>
+      <canvas id="ui"></canvas>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

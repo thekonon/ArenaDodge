@@ -1,0 +1,38 @@
+import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS } from '../game/constants';
+import { enemyRadius } from '../game/enemies';
+import type { EnemyTier, PickupKind } from '../game/types';
+
+/** Arena units per game pixel: the game draws at 480×320 for a 960×640 arena. */
+export const UNITS_PER_PIXEL = 2;
+
+/** A piercing bullet is drawn larger than its hit circle so it stands out (radius 6 units). */
+export const PIERCING_DRAW_RADIUS = 6;
+
+/** Pixel size of a sprite whose circle has radius `r` arena units: as wide as the circle. */
+const px = (r: number) => (2 * r) / UNITS_PER_PIXEL;
+
+export const enemyFrame = (tier: EnemyTier) => `enemy-${tier}` as const;
+export const pickupFrame = (kind: PickupKind) => `pickup-${kind}` as const;
+
+/**
+ * Every frame in the sprite sheet, with its size in pixels. The atlas (sprites.json) must match this
+ * table exactly; a unit test checks it, so art edits can't silently change sizes.
+ */
+export const FRAME_SIZES = {
+  player: px(PLAYER_RADIUS),
+  'enemy-1': px(enemyRadius(1)),
+  'enemy-2': px(enemyRadius(2)),
+  'enemy-3': px(enemyRadius(3)),
+  'enemy-4': px(enemyRadius(4)),
+  boss: px(BOSS_RADIUS),
+  'pickup-shield': px(PICKUP_RADIUS),
+  'pickup-rapidFire': px(PICKUP_RADIUS),
+  'pickup-speed': px(PICKUP_RADIUS),
+  bullet: px(BULLET_RADIUS),
+  'bullet-piercing': px(PIERCING_DRAW_RADIUS),
+  'boss-shot': px(BOSS_SHOT_RADIUS),
+  floor: 16,
+  border: 8,
+} as const;
+
+export type FrameName = keyof typeof FRAME_SIZES;
