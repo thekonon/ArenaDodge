@@ -18,6 +18,7 @@ export function createMember(slot: number, name: string): Member {
     aimDir: { x: 1, y: 0 },
     fireCooldownTicks: 0,
     grenades: 0,
+    lasers: 0,
     rank: 0,
     shotsFired: 0,
     resetArmed: false,

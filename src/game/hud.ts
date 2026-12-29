@@ -7,7 +7,7 @@ export function secondsUntilNextWave(state: GameState): number {
 }
 
 export interface ActiveBoost {
-  kind: Exclude<PickupKind, 'shield' | 'grenade'>;
+  kind: Exclude<PickupKind, 'shield' | 'grenade' | 'laser'>;
   /** Whole seconds remaining, rounded up. */
   seconds: number;
 }
@@ -23,6 +23,11 @@ export function activeBoosts(state: GameState, p: Member = state.players[0]!): A
 /** How many grenades a player holds, for the HUD ("Grenades 2"); 0 shows nothing. */
 export function grenadeCount(state: GameState, p: Member | undefined = state.players[0]): number {
   return p?.grenades ?? 0;
+}
+
+/** How many lasers a player holds (0 or 1), for the HUD ("Laser"); 0 shows nothing. */
+export function laserCount(state: GameState, p: Member | undefined = state.players[0]): number {
+  return p?.lasers ?? 0;
 }
 
 /** The boss's health for the HUD bar, or null when no boss is alive. */

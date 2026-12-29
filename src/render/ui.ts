@@ -13,7 +13,7 @@ import {
   SHOP_INPUT_GUARD_TICKS,
   UPGRADE_MAX_LEVEL,
 } from '../game/constants';
-import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, secondsUntilNextWave } from '../game/hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, secondsUntilNextWave } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
@@ -49,6 +49,7 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
   rapidFire: '#ff9f43',
   speed: '#c38bff',
   grenade: '#c8e05a',
+  laser: '#ff3b3b',
 };
 const BOOST_LABELS = { rapidFire: 'Rapid Fire', speed: 'Speed' } as const;
 
@@ -160,6 +161,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const grenades = me ? grenadeCount(state, me) : 0;
     if (grenades > 0) {
       text(`Grenades ${grenades}`, ARENA_WIDTH - 20, y, 16, PICKUP_COLORS.grenade, 'right');
+      y += 22;
+    }
+    if (me && laserCount(state, me) > 0) {
+      text('Laser', ARENA_WIDTH - 20, y, 16, PICKUP_COLORS.laser, 'right');
       y += 22;
     }
     for (const boost of me ? activeBoosts(state, me) : []) {

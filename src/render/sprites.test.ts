@@ -121,6 +121,13 @@ describe('Sprite sheet atlas', () => {
     expect(dominant('shooter')).not.toBe('green');
   });
 
+  it('the laser pickup is mostly red, unlike the other pickups', () => {
+    expect(dominant('pickup-laser')).toBe('red');
+    for (const other of ['pickup-shield', 'pickup-rapidFire', 'pickup-speed', 'pickup-grenade'] as const) {
+      expect(dominant(other)).not.toBe('red');
+    }
+  });
+
   it('the wall tile is mostly grey-blue, like the arena border', () => {
     expect(dominant('wall')).toBe('grey-blue');
     expect(dominant('border')).toBe('grey-blue');

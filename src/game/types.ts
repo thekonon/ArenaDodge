@@ -51,6 +51,8 @@ export interface InputState {
   aimDir?: Vec | null;
   /** Throw a grenade (key 1 or the touch button); read only during a run. */
   grenade: boolean;
+  /** Fire the laser (key 2 or the touch button); read only during a run. */
+  laser: boolean;
 }
 
 /** Long-term progress that survives runs and page reloads. */
@@ -99,6 +101,8 @@ export interface Member extends Player {
   fireCooldownTicks: number;
   /** Grenades held, 0–GRENADE_MAX_HELD; every run starts with none. */
   grenades: number;
+  /** Lasers held, 0–LASER_MAX_HELD; every run starts with none. */
+  lasers: number;
   /** Account rank 0–10 (0 for guests): ×(1 + 0.03 × rank) movement speed and fire rate. Changes only between runs. */
   rank: number;
   /** Main-gun shots this player fired this run; drives Piercing and the cannons. */
@@ -158,7 +162,7 @@ export interface ShooterShot extends Vec {
   vy: number;
 }
 
-export type PickupKind = 'shield' | 'rapidFire' | 'speed' | 'grenade';
+export type PickupKind = 'shield' | 'rapidFire' | 'speed' | 'grenade' | 'laser';
 
 /** A thrown grenade: flies in a straight line from `from` to `to`, then explodes there. */
 export interface ThrownGrenade extends Vec {
@@ -179,6 +183,12 @@ export interface Wall {
 
 /** A grenade blast that just happened; kept briefly so it can be drawn. No effect on play. */
 export interface Blast extends Vec {
+  ageTicks: number;
+}
+
+/** A laser that just fired: beams from where its player stood to everything it hit. Drawing only. */
+export interface LaserBeam extends Vec {
+  targets: Vec[];
   ageTicks: number;
 }
 
@@ -218,6 +228,8 @@ export interface GameState {
   grenades: ThrownGrenade[];
   /** Recent grenade blasts, for drawing. */
   blasts: Blast[];
+  /** Recent laser shots, for drawing. */
+  laserBeams: LaserBeam[];
   /** This wave's walls (wall waves only; empty otherwise). */
   walls: Wall[];
   /** Ticks since the last pickup spawn check. */
@@ -255,4 +267,5 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   move: null,
   aimDir: null,
   grenade: false,
+  laser: false,
 });

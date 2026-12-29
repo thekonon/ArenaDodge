@@ -45,6 +45,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let actionPressed = false;
   let buy1Pressed = false;
   let grenadePressed = false;
+  let laserPressed = false;
   let buy2Pressed = false;
   let buy3Pressed = false;
   let buy4Pressed = false;
@@ -60,7 +61,8 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (ACTION_KEYS.has(e.code)) actionPressed = true;
       // Key 1 buys Movement Speed in the shop and throws a grenade during a run.
       if (BUY1_KEYS.has(e.code)) buy1Pressed = grenadePressed = true;
-      if (BUY2_KEYS.has(e.code)) buy2Pressed = true;
+      // Key 2 likewise buys in the shop and fires the laser during a run.
+      if (BUY2_KEYS.has(e.code)) buy2Pressed = laserPressed = true;
       if (BUY3_KEYS.has(e.code)) buy3Pressed = true;
       if (BUY4_KEYS.has(e.code)) buy4Pressed = true;
       if (BUY5_KEYS.has(e.code)) buy5Pressed = true;
@@ -104,10 +106,12 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         close: closePressed,
         reset: resetPressed,
         grenade: grenadePressed,
+        laser: laserPressed,
       };
       actionPressed = false;
       buy1Pressed = false;
       grenadePressed = false;
+      laserPressed = false;
       buy2Pressed = false;
       buy3Pressed = false;
       buy4Pressed = false;

@@ -2,6 +2,7 @@ import { updateBoss } from './boss';
 import { resolveEnemyCollisions } from './collisions';
 import { advanceWave, moveEnemies, shortenClearedWave } from './enemies';
 import { throwGrenade, updateGrenades } from './grenades';
+import { fireLaser, updateLaserBeams } from './laser';
 import { movePlayer } from './player';
 import { updateBoosts, updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
@@ -51,6 +52,7 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
     updateAim(state, gun, m);
     fire(state, gun, m);
     throwGrenade(state, gun, m);
+    fireLaser(state, gun, m);
   });
   state.runTicks++;
   advanceWave(state);
@@ -61,6 +63,7 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
   updateBullets(state);
   // Right after the bullets: blast kills score this tick, and cleared enemies can't touch a player.
   updateGrenades(state);
+  updateLaserBeams(state);
   updatePowerUps(state);
   // Score is final before collisions, so a death banks exactly the score the shop shows.
   updateScore(state);

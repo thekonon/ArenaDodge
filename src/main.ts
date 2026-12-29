@@ -24,6 +24,7 @@ import { browserStorage, loadProgress, saveProgress } from './storage/progressSt
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
 import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
+import { createLaserButton, laserButtonCount } from './ui/laserButton';
 
 const canvas = document.getElementById('game');
 const uiCanvas = document.getElementById('ui');
@@ -104,6 +105,7 @@ function startGame(renderer: Renderer): void {
   let lastSoloPhase = solo.phase;
 
   const grenadeButton = createGrenadeButton(stage, gameCanvas);
+  const laserButton = createLaserButton(stage, gameCanvas);
 
   const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
@@ -246,6 +248,8 @@ function startGame(renderer: Renderer): void {
       tapFlags = {};
       // A tap on the Grenade button throws one, like key 1.
       if (grenadeButton.takeTap()) input.grenade = true;
+      // And one on the Laser button fires it, like key 2.
+      if (laserButton.takeTap()) input.laser = true;
       if (mode.kind === 'group') {
         if (sendingInput && !document.hidden) net.sendInput(input);
       } else if (mode.kind === 'solo') {
@@ -270,6 +274,7 @@ function startGame(renderer: Renderer): void {
       const shown = current();
       const phase = shown?.state.phase;
       grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
+      laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       autoFireButton.setVisible(
         touchMode.on &&
           ((phase === 'start' && !inGroup) || (phase === 'shop' && !!shown && !viewer(shown.state, shown.you)?.layoutOpen)),

@@ -100,6 +100,30 @@ describe('GroupSession', () => {
     expect(toWave(3).walls).toEqual([]);
   });
 
+  it("one member's laser clears the arena for everyone, and its beams are in the snapshot", () => {
+    const s = session();
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.state.phase).toBe('playing');
+    expect(s.state.enemies.length).toBeGreaterThan(0);
+    s.state.players[1]!.lasers = 1;
+    s.setInput(ben, { ...NO_INPUT, laser: true });
+    s.tick();
+    const snap = JSON.parse(JSON.stringify(toSnapshot(s.state)));
+    expect(snap.enemies).toEqual([]);
+    expect(snap.players[1].lasers).toBe(0);
+    expect(snap.laserBeams).toHaveLength(1);
+    expect(snap.laserBeams[0].targets.length).toBeGreaterThan(0);
+    // A press is used once: the next tick fires nothing more.
+    s.state.players[1]!.lasers = 1;
+    s.tick();
+    expect(s.state.players[1]!.lasers).toBe(1);
+  });
+
   it('keeps held keys and the last aim between inputs', () => {
     const s = session();
     const slot = s.addMember('Ana')!;

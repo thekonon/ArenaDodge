@@ -73,6 +73,7 @@ const INPUT_FLAGS = [
   'buy1',
   'grenade',
   'buy2',
+  'laser',
   'buy3',
   'buy4',
   'buy5',

@@ -93,6 +93,13 @@ export const GRENADE_BOSS_DAMAGE = 10;
 /** How long a blast stays on screen (drawing only). */
 export const BLAST_SHOW_TICKS = 20;
 
+/** Lasers a player can hold at once. */
+export const LASER_MAX_HELD = 1;
+/** Health a laser takes from the boss (it can be the last). */
+export const LASER_BOSS_DAMAGE = 30;
+/** How long laser beams stay on screen (drawing only). */
+export const LASER_SHOW_TICKS = 20;
+
 /** Walls stand on waves where wave % WALL_EVERY_WAVES === WALL_FIRST_WAVE % WALL_EVERY_WAVES, from WALL_FIRST_WAVE. */
 export const WALL_FIRST_WAVE = 2;
 export const WALL_EVERY_WAVES = 3;

@@ -85,6 +85,10 @@ const PALETTE = {
   q: '#56648a', // stone
   x: '#3d4766', // shaded bottom-right edge
   k: '#1e2333', // mortar
+  // laser red, with a white-hot beam core
+  i: '#ff3b3b',
+  p: '#8c1020',
+  w: '#ffe0e0',
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -268,6 +272,20 @@ const pickupGrenade = [
   '...dddd...',
 ];
 
+// A laser emitter in the bottom-left corner firing a white-hot beam up to the right.
+const pickupLaser = [
+  '........iw',
+  '.......iwi',
+  '......iwi.',
+  '.....iwi..',
+  '....iwi...',
+  '.ppiwi....',
+  'pippi.....',
+  'pipp......',
+  'ppp.......',
+  '..........',
+];
+
 // A grenade in flight: small, so it reads as thrown, not as a pickup.
 const grenade = ['..K..', '.ddd.', 'dlWld', 'dllld', '.ddd.'];
 
@@ -328,6 +346,7 @@ const SPRITES = {
   'pickup-rapidFire': pickupRapidFire,
   'pickup-speed': pickupSpeed,
   'pickup-grenade': pickupGrenade,
+  'pickup-laser': pickupLaser,
   grenade,
   bullet,
   'bullet-piercing': bulletPiercing,

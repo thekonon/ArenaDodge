@@ -57,6 +57,12 @@ describe('sanitizeInput', () => {
     expect(sanitizeInput({}).grenade).toBe(false);
   });
 
+  it('keeps the laser press only when exactly true', () => {
+    expect(sanitizeInput({ laser: true }).laser).toBe(true);
+    expect(sanitizeInput({ laser: 'yes' }).laser).toBe(false);
+    expect(sanitizeInput({}).laser).toBe(false);
+  });
+
   it('accepts auto-fire only when exactly true', () => {
     expect(sanitizeInput({ autoFire: true }).autoFire).toBe(true);
     expect(sanitizeInput({ autoFire: 1 }).autoFire).toBe(false);

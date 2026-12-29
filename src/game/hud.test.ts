@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
-import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, secondsUntilNextWave } from './hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, secondsUntilNextWave } from './hud';
 import { playingState } from './testUtils';
 
 describe('HUD grenade count', () => {
@@ -10,6 +10,14 @@ describe('HUD grenade count', () => {
     expect(grenadeCount(s)).toBe(0);
     s.players[0]!.grenades = 1;
     expect(grenadeCount(s, s.players[0])).toBe(1);
+  });
+
+  it('shows the laser while the player holds one', () => {
+    const s = playingState();
+    expect(laserCount(s)).toBe(0);
+    s.players[0]!.lasers = 1;
+    expect(laserCount(s, s.players[0])).toBe(1);
+    expect(laserCount(s, undefined)).toBe(1); // the solo player by default
   });
 });
 

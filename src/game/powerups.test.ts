@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BOOST_DURATION_TICKS, PICKUP_LIFETIME_TICKS, PICKUP_SPAWN_INTERVAL_TICKS } from './constants';
 import { distance } from './math';
-import { updateBoosts, updatePowerUps } from './powerups';
+import { chooseKind, updateBoosts, updatePowerUps } from './powerups';
+import { nextRandom } from './rng';
 import { startRun } from './state';
-import { playingState } from './testUtils';
+import { groupPlayingState, member, playingState } from './testUtils';
 import type { Pickup } from './types';
 
 describe('Shield pickup appears', () => {
@@ -23,6 +24,7 @@ describe('Shield pickup appears', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const s = playingState(seed);
       s.players[0]!.shielded = true;
+      s.players[0]!.lasers = 1;
       for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
       expect(s.pickup).not.toBeNull();
       seen.add(s.pickup!.kind);
@@ -35,23 +37,73 @@ describe('Shield pickup appears', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const s = playingState(seed);
       s.players[0]!.grenades = 3;
+      s.players[0]!.lasers = 1;
       for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
       seen.add(s.pickup!.kind);
     }
     expect([...seen].sort()).toEqual(['rapidFire', 'shield', 'speed']);
   });
 
-  it('gives each kind roughly equal chances', () => {
+  it('gives each kind roughly equal chances while the player holds a laser', () => {
     const counts: Record<string, number> = { shield: 0, rapidFire: 0, speed: 0, grenade: 0 };
     const runs = 3000;
     for (let seed = 1; seed <= runs; seed++) {
       const s = playingState(seed);
+      s.players[0]!.lasers = 1;
       for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
       counts[s.pickup!.kind]!++;
     }
     for (const kind of Object.keys(counts)) {
       expect(counts[kind]! / runs).toBeGreaterThan(0.21);
       expect(counts[kind]! / runs).toBeLessThan(0.29);
+    }
+  });
+
+  it('offers a Laser about 1 time in 9 and each other kind about 2 in 9', () => {
+    const counts: Record<string, number> = { shield: 0, rapidFire: 0, speed: 0, grenade: 0, laser: 0 };
+    const runs = 4500;
+    for (let seed = 1; seed <= runs; seed++) {
+      const s = playingState(seed);
+      for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
+      counts[s.pickup!.kind]!++;
+    }
+    expect(counts.laser! / runs).toBeGreaterThan(0.08);
+    expect(counts.laser! / runs).toBeLessThan(0.14);
+    for (const kind of ['shield', 'rapidFire', 'speed', 'grenade']) {
+      expect(counts[kind]! / runs).toBeGreaterThan(0.18);
+      expect(counts[kind]! / runs).toBeLessThan(0.27);
+    }
+  });
+
+  it('never offers a Laser while every player holds one, but does while any player has none', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = groupPlayingState(2, seed);
+      member(s, 0).lasers = 1;
+      member(s, 1).lasers = 1;
+      for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
+      seen.add(s.pickup!.kind);
+    }
+    expect(seen.has('laser')).toBe(false);
+    let lasers = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = groupPlayingState(2, seed);
+      member(s, 0).lasers = 1;
+      for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
+      if (s.pickup!.kind === 'laser') lasers++;
+    }
+    expect(lasers).toBeGreaterThan(0);
+  });
+
+  it('without the Laser, picks exactly as the old equal-chance draw did', () => {
+    const kinds = ['shield', 'rapidFire', 'speed', 'grenade'];
+    for (let seed = 1; seed <= 2000; seed++) {
+      const s = playingState(seed);
+      s.players[0]!.lasers = 1;
+      s.players[0]!.shielded = seed % 3 === 0;
+      const copy = structuredClone(s);
+      const eligible = s.players[0]!.shielded ? kinds.slice(1) : kinds;
+      expect(chooseKind(s)).toBe(eligible[Math.floor(nextRandom(copy) * eligible.length)]);
     }
   });
 
@@ -89,6 +141,19 @@ describe('Collecting grenades', () => {
     s.pickup = { x: s.players[0]!.x + 20, y: s.players[0]!.y, ageTicks: 0, kind: 'grenade' };
     updatePowerUps(s);
   };
+
+  it('a Laser pickup gives one laser; a second is lost', () => {
+    const s = playingState();
+    const p = s.players[0]!;
+    s.pickup = { x: p.x + 20, y: p.y, ageTicks: 0, kind: 'laser' };
+    updatePowerUps(s);
+    expect(s.pickup).toBeNull();
+    expect(p.lasers).toBe(1);
+    s.pickup = { x: p.x + 20, y: p.y, ageTicks: 0, kind: 'laser' };
+    updatePowerUps(s);
+    expect(s.pickup).toBeNull();
+    expect(p.lasers).toBe(1);
+  });
 
   it('each Grenade pickup adds one, up to 3', () => {
     const s = playingState();

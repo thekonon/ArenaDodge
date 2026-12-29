@@ -40,6 +40,18 @@ describe('keyboard', () => {
     expect(keyboard.consume().grenade).toBe(true);
   });
 
+  it('key 2 is one press of both buy2 and laser, however long it is held', () => {
+    const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
+    const keyboard = createKeyboard(page as unknown as Window);
+    page.dispatchEvent(key('keydown', 'Digit2'));
+    expect(keyboard.consume()).toMatchObject({ buy2: true, laser: true, buy1: false, grenade: false });
+    page.dispatchEvent(key('keydown', 'Digit2', true));
+    expect(keyboard.consume()).toMatchObject({ buy2: false, laser: false });
+    page.dispatchEvent(key('keyup', 'Digit2'));
+    page.dispatchEvent(key('keydown', 'Numpad2'));
+    expect(keyboard.consume().laser).toBe(true);
+  });
+
   it('ignores keys typed into a text field, so a space in a name starts nothing', () => {
     const field = Object.assign(new EventTarget(), { tagName: 'INPUT' });
     const keyboard = createKeyboard(field as unknown as Window);

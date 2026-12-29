@@ -11,10 +11,13 @@ import {
   type Texture,
 } from 'pixi.js';
 import {
+  ARENA_HEIGHT,
+  ARENA_WIDTH,
   BLAST_SHOW_TICKS,
   BOSS_RADIUS,
   GRENADE_BLAST_RADIUS,
   GRENADE_FLIGHT_TICKS,
+  LASER_SHOW_TICKS,
   PICKUP_RADIUS,
   PLAYER_RADIUS,
   SHOOTER_RADIUS,
@@ -55,6 +58,7 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
   rapidFire: '#ff9f43',
   speed: '#c38bff',
   grenade: '#c8e05a',
+  laser: '#ff3b3b',
 };
 /** How high a thrown grenade is drawn above its path at mid-flight, in arena units. */
 const GRENADE_ARC_HEIGHT = 24;
@@ -279,6 +283,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       if (t < 0.3) glow.circle(b.x, b.y, r * 0.8).fill({ color: 0xffd27a, alpha: 0.85 * (1 - t / 0.3) });
       glow.circle(b.x, b.y, r).stroke({ width: 12, color: 0xff8c1a, alpha: 0.5 * fade });
       glow.circle(b.x, b.y, r).stroke({ width: 3, color: 0xffe0a0, alpha: 0.95 * fade });
+    }
+
+    // Laser shots: a red flash over the whole arena at first, and a beam from the firing player to
+    // everything it hit, a wide red glow around a white-hot core, fading out.
+    for (const beam of state.laserBeams) {
+      const t = beam.ageTicks / LASER_SHOW_TICKS;
+      const fade = 1 - t;
+      if (t < 0.3) glow.rect(0, 0, ARENA_WIDTH, ARENA_HEIGHT).fill({ color: 0xff5050, alpha: 0.35 * (1 - t / 0.3) });
+      for (const target of beam.targets) {
+        glow.moveTo(beam.x, beam.y).lineTo(target.x, target.y).stroke({ width: 10, color: 0xff3b3b, alpha: 0.6 * fade });
+        glow.moveTo(beam.x, beam.y).lineTo(target.x, target.y).stroke({ width: 3, color: 0xffe0e0, alpha: fade });
+      }
     }
 
     // Each shooter shot: a short segment of light from tail to head, a wide faint glow around a bright core.
