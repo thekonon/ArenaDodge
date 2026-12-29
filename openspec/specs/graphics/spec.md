@@ -41,7 +41,7 @@ A cursor position over the shown game SHALL map to the arena point under it, wha
 - **THEN** cannon 1 follows the cursor around the ring as before
 
 ### Requirement: Character sprites
-The player, every enemy tier, the boss and each pickup SHALL be drawn as a pixel-art sprite centred on its position and as wide as its collision circle: the player 28 units (14 pixels), enemies 24, 28, 32 and 36 units for tiers 1 to 4, the boss 80 units and pickups 20 units. Enemy sprites keep the tier colours: red, yellow, green, white. The three pickups look different from each other. When an enemy drops a tier, its sprite changes at once.
+The player, every enemy tier, the shooter, the boss and each pickup SHALL be drawn as a pixel-art sprite centred on its position and as wide as its collision circle: the player 28 units (14 pixels), enemies 24, 28, 32 and 36 units for tiers 1 to 4, the shooter 28, the boss 80 and pickups 20. Enemy sprites keep the tier colours: red, yellow, green, white; the shooter is purple. The three pickups look different from each other. When an enemy drops a tier, its sprite changes at once.
 
 #### Scenario: Green enemy
 - **WHEN** a tier-3 enemy is in the arena
@@ -60,7 +60,7 @@ The player, every enemy tier, the boss and each pickup SHALL be drawn as a pixel
 - **THEN** each has its own sprite
 
 ### Requirement: Projectile sprites
-Bullets SHALL be drawn as 8-unit (4-pixel) pixel-art sprites, piercing bullets as larger 12-unit pink sprites, and boss shots as 10-unit orange sprites, each centred on the projectile's position.
+Bullets SHALL be drawn as 8-unit (4-pixel) pixel-art sprites, piercing bullets as larger 12-unit pink sprites, and boss shots as 10-unit orange sprites, each centred on the projectile's position. Shooter shots are drawn as short glowing segments of light (see `shooter-enemies`).
 
 #### Scenario: Piercing bullet stands out
 - **WHEN** a normal and a piercing bullet are in flight

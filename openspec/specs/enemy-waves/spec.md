@@ -38,7 +38,7 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 - **THEN** the time left is not changed
 
 ### Requirement: Wave spawning
-At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2×N enemies SHALL spawn (wave 1 has 4, wave 2 has 6), scaled for group runs as in "Waves scale with players". Each spawns at a random edge point at least 200 units from every player still in the run. Each gets a random tier from 1 to the wave's highest unlocked tier U, tier k with weight U − k + 1: with U = 2 the odds are 2/3 and 1/3, and with U = 4 they are 40%, 30%, 20% and 10%.
+At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2×N enemies SHALL spawn (wave 1 has 4, wave 2 has 6), scaled for group runs as in "Waves scale with players"; from wave 3 some are shooters (see `shooter-enemies`). Each spawns at a random edge point at least 200 units from every player still in the run. Each close-combat enemy gets a random tier from 1 to the wave's highest unlocked tier U, tier k with weight U − k + 1.
 
 #### Scenario: Enemy count in wave 3
 - **WHEN** wave 3 starts
@@ -54,14 +54,14 @@ At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2
 
 #### Scenario: Lower tiers are more common
 - **WHEN** many wave-7 spawns are counted over a long run of seeds
-- **THEN** about 40% are tier 1, 30% tier 2, 20% tier 3 and 10% tier 4
+- **THEN** about 40% of close-combat enemies are tier 1, 30% tier 2, 20% tier 3 and 10% tier 4
 
 #### Scenario: Away from every player
 - **WHEN** two players stand at opposite edges as a wave starts
 - **THEN** no enemy appears within 200 units of either player, whenever the arena allows it
 
 ### Requirement: Enemies chase the player
-Every enemy SHALL move straight toward the current position of the nearest player still in the run, at its wave's speed, changing direction continuously as players move. All tiers move at the same speed. Enemies are circles whose radius is set by their tier (12 units for tier 1). They may overlap each other.
+Every close-combat enemy SHALL move straight toward the current position of the nearest player still in the run, at its wave's speed, changing direction continuously as players move. All tiers move at the same speed. Close-combat enemies are circles whose radius is set by their tier (12 units for tier 1). Enemies may overlap each other. Shooters move more slowly (see `shooter-enemies`).
 
 #### Scenario: Enemy closes in
 - **WHEN** an enemy is 300 units to the right of a player who is standing still
@@ -91,7 +91,7 @@ Enemy speed in wave N SHALL be 90 + 15×(N−1) units per second, capped at 210.
 - **THEN** enemies move at 210 units per second
 
 ### Requirement: Enemy tiers
-Every enemy SHALL have a tier from 1 to 4. A tier-k enemy has a radius of 10 + 2×k units and takes k bullet hits to destroy. The colours are red (tier 1), yellow (2), green (3) and white (4). When an enemy's tier drops, its colour and radius change to the new tier's at once.
+Every close-combat enemy SHALL have a tier from 1 to 4. A tier-k enemy has a radius of 10 + 2×k units and takes k bullet hits to destroy. The colours are red (tier 1), yellow (2), green (3) and white (4). When an enemy's tier drops, its colour and radius change to the new tier's at once. Shooters have no tier.
 
 #### Scenario: Yellow enemy
 - **WHEN** a tier-2 enemy is in the arena
@@ -102,7 +102,7 @@ Every enemy SHALL have a tier from 1 to 4. A tier-k enemy has a radius of 10 + 2
 - **THEN** it is drawn red with a radius of 12 units from that tick on
 
 ### Requirement: Tier unlocks
-The highest tier that can spawn in wave N SHALL be min(4, 1 + floor((N − 1) / 2)). So waves 1–2 spawn only tier 1, waves 3–4 add tier 2, waves 5–6 add tier 3, and wave 7 onwards adds tier 4.
+The highest tier that can spawn in wave N SHALL be min(4, 1 + floor((N − 1) / 2)). So waves 1–2 spawn only tier 1, waves 3–4 add tier 2, waves 5–6 add tier 3, and wave 7 onwards adds tier 4. This applies to close-combat enemies.
 
 #### Scenario: Early waves are all red
 - **WHEN** wave 2 starts
@@ -110,7 +110,7 @@ The highest tier that can spawn in wave N SHALL be min(4, 1 + floor((N − 1) / 
 
 #### Scenario: Yellow unlocks at wave 3
 - **WHEN** wave 3 starts
-- **THEN** each enemy is tier 1 or tier 2, and none is tier 3 or 4
+- **THEN** each close-combat enemy is tier 1 or tier 2, and none is tier 3 or 4
 
 #### Scenario: Tier 4 is the last
 - **WHEN** wave 12 starts

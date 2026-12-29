@@ -22,7 +22,7 @@ When the page loads, the game SHALL show a start screen with the game's title, t
 - **THEN** it says "Tap Play solo to start"
 
 ### Requirement: Touching an enemy ends the run
-Two objects SHALL count as touching when their circles overlap. If an unshielded player touches an enemy, the boss or a boss shot outside the post-shield safety window, that player SHALL be out of the run. When no player is left in the run, the run SHALL end at once and the game SHALL switch to the shop screen. In solo the only player being out ends the run.
+Two objects SHALL count as touching when their circles overlap; a shooter shot touches as in `shooter-enemies`. If an unshielded player touches an enemy, the boss, a boss shot or a shooter shot outside the post-shield safety window, that player SHALL be out of the run. When no player is left in the run, the run SHALL end at once and the game SHALL switch to the shop screen. In solo the only player being out ends the run.
 
 #### Scenario: Caught by an enemy
 - **WHEN** an unshielded player's circle overlaps an enemy's circle
@@ -38,6 +38,10 @@ Two objects SHALL count as touching when their circles overlap. If an unshielded
 
 #### Scenario: Caught by the boss
 - **WHEN** an unshielded player touches the boss
+- **THEN** the run ends and the shop screen appears
+
+#### Scenario: Hit by a shooter shot
+- **WHEN** a shooter shot touches the only player, who is unshielded
 - **THEN** the run ends and the shop screen appears
 
 ### Requirement: Scoring
