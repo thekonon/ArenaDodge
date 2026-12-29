@@ -1,0 +1,87 @@
+/** Grenades: throwing one (key 1 or the touch button), its flight, and the blast where it lands. */
+import {
+  ARENA_HEIGHT,
+  ARENA_WIDTH,
+  BLAST_SHOW_TICKS,
+  BOSS_RADIUS,
+  GRENADE_BLAST_RADIUS,
+  GRENADE_BOSS_DAMAGE,
+  GRENADE_FLIGHT_TICKS,
+  GRENADE_MAX_RANGE,
+  GRENADE_TOUCH_RANGE,
+} from './constants';
+import { clamp, distance } from './math';
+import type { GameState, InputState, Member, Vec } from './types';
+
+/**
+ * Where a grenade thrown now would land. With a cursor (and no aim stick or auto-fire in use) it is
+ * the cursor, at most GRENADE_MAX_RANGE away; otherwise GRENADE_TOUCH_RANGE along the aim. Always in the arena.
+ */
+export function grenadeTarget(input: InputState, m: Member): Vec {
+  let x: number;
+  let y: number;
+  if (input.aim && !input.aimDir && !input.autoFire) {
+    const dx = input.aim.x - m.x;
+    const dy = input.aim.y - m.y;
+    const length = Math.hypot(dx, dy);
+    const scale = length > GRENADE_MAX_RANGE ? GRENADE_MAX_RANGE / length : 1;
+    x = m.x + dx * scale;
+    y = m.y + dy * scale;
+  } else {
+    x = m.x + m.aimDir.x * GRENADE_TOUCH_RANGE;
+    y = m.y + m.aimDir.y * GRENADE_TOUCH_RANGE;
+  }
+  return { x: clamp(x, 0, ARENA_WIDTH), y: clamp(y, 0, ARENA_HEIGHT) };
+}
+
+/** Throws one grenade if the input asks for it and the member holds any. Call after aiming. */
+export function throwGrenade(state: GameState, input: InputState, m: Member): void {
+  if (!input.grenade || m.grenades <= 0) return;
+  m.grenades--;
+  const to = grenadeTarget(input, m);
+  state.grenades.push({ x: m.x, y: m.y, fromX: m.x, fromY: m.y, toX: to.x, toY: to.y, ageTicks: 0 });
+}
+
+/** Ages blasts, moves grenades in flight, and explodes those that land this tick. */
+export function updateGrenades(state: GameState): void {
+  for (const b of state.blasts) b.ageTicks++;
+  state.blasts = state.blasts.filter((b) => b.ageTicks < BLAST_SHOW_TICKS);
+
+  const flying = [];
+  for (const g of state.grenades) {
+    g.ageTicks++;
+    const t = Math.min(1, g.ageTicks / GRENADE_FLIGHT_TICKS);
+    g.x = g.fromX + (g.toX - g.fromX) * t;
+    g.y = g.fromY + (g.toY - g.fromY) * t;
+    if (g.ageTicks >= GRENADE_FLIGHT_TICKS) explode(state, { x: g.toX, y: g.toY });
+    else flying.push(g);
+  }
+  state.grenades = flying;
+}
+
+/**
+ * Removes every enemy, shooter and enemy shot within reach, each kill scoring as if shot down, and
+ * takes up to GRENADE_BOSS_DAMAGE from the boss without ever killing it. Players are not touched.
+ */
+export function explode(state: GameState, at: Vec): void {
+  const inReach = (p: Vec) => distance(p, at) <= GRENADE_BLAST_RADIUS;
+  state.enemies = state.enemies.filter((e) => {
+    if (!inReach(e)) return true;
+    state.hits += e.tier;
+    return false;
+  });
+  state.shooters = state.shooters.filter((sh) => {
+    if (!inReach(sh)) return true;
+    state.hits += sh.hp;
+    return false;
+  });
+  state.bossShots = state.bossShots.filter((s) => !inReach(s));
+  state.shooterShots = state.shooterShots.filter((s) => !inReach(s));
+  const boss = state.boss;
+  if (boss && distance(boss, at) <= GRENADE_BLAST_RADIUS + BOSS_RADIUS) {
+    const applied = Math.max(0, Math.min(GRENADE_BOSS_DAMAGE, boss.hp - 1));
+    boss.hp -= applied;
+    state.hits += applied;
+  }
+  state.blasts.push({ x: at.x, y: at.y, ageTicks: 0 });
+}

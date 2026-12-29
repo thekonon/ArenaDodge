@@ -51,6 +51,12 @@ describe('parseClientMessage', () => {
 });
 
 describe('sanitizeInput', () => {
+  it('keeps the grenade press only when exactly true', () => {
+    expect(sanitizeInput({ grenade: true }).grenade).toBe(true);
+    expect(sanitizeInput({ grenade: 1 }).grenade).toBe(false);
+    expect(sanitizeInput({}).grenade).toBe(false);
+  });
+
   it('accepts auto-fire only when exactly true', () => {
     expect(sanitizeInput({ autoFire: true }).autoFire).toBe(true);
     expect(sanitizeInput({ autoFire: 1 }).autoFire).toBe(false);

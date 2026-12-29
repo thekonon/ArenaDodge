@@ -2,6 +2,7 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   BOOST_DURATION_TICKS,
+  GRENADE_MAX_HELD,
   PICKUP_LIFETIME_TICKS,
   PICKUP_MIN_SPAWN_DISTANCE,
   PICKUP_RADIUS,
@@ -21,10 +22,17 @@ function randomArenaPoint(state: GameState): Vec {
   };
 }
 
-/** Picks a pickup kind with equal chance among those eligible: no Shield while every active player is shielded. */
+/**
+ * Picks a pickup kind with equal chance among those eligible: no Shield while every active player is
+ * shielded, no Grenade while every active player holds the most grenades.
+ */
 function chooseKind(state: GameState): PickupKind {
-  const allShielded = activePlayers(state).every((m) => m.shielded);
-  const eligible: PickupKind[] = allShielded ? ['rapidFire', 'speed'] : ['shield', 'rapidFire', 'speed'];
+  const active = activePlayers(state);
+  const allShielded = active.every((m) => m.shielded);
+  const allFull = active.every((m) => m.grenades >= GRENADE_MAX_HELD);
+  const eligible = (['shield', 'rapidFire', 'speed', 'grenade'] as const).filter(
+    (k) => !(k === 'shield' && allShielded) && !(k === 'grenade' && allFull),
+  );
   return eligible[Math.floor(nextRandom(state) * eligible.length)]!;
 }
 
@@ -60,6 +68,7 @@ export function updatePowerUps(state: GameState): void {
 
 function collect(p: Member, kind: PickupKind): void {
   if (kind === 'shield') p.shielded = true;
+  else if (kind === 'grenade') p.grenades = Math.min(GRENADE_MAX_HELD, p.grenades + 1);
   // Collecting a boost always resets it to the full duration; it never stacks.
   else if (kind === 'rapidFire') p.rapidFireTicks = BOOST_DURATION_TICKS;
   else p.speedBoostTicks = BOOST_DURATION_TICKS;

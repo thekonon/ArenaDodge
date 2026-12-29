@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createKeyboard, isTypingTarget } from './keyboard';
 
-function key(type: 'keydown' | 'keyup', code: string): Event {
+function key(type: 'keydown' | 'keyup', code: string, repeat = false): Event {
   const e = new Event(type, { cancelable: true });
-  Object.defineProperties(e, { code: { value: code }, repeat: { value: false } });
+  Object.defineProperties(e, { code: { value: code }, repeat: { value: repeat } });
   return e;
 }
 
@@ -25,6 +25,19 @@ describe('keyboard', () => {
     expect(input.action).toBe(true);
     expect(input.fire).toBe(true);
     expect(down.defaultPrevented).toBe(true);
+  });
+
+  it('key 1 is one press of both buy1 and grenade, however long it is held', () => {
+    const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
+    const keyboard = createKeyboard(page as unknown as Window);
+    page.dispatchEvent(key('keydown', 'Digit1'));
+    expect(keyboard.consume()).toMatchObject({ buy1: true, grenade: true });
+    // Held: the browser repeats the key, which counts for nothing.
+    page.dispatchEvent(key('keydown', 'Digit1', true));
+    expect(keyboard.consume()).toMatchObject({ buy1: false, grenade: false });
+    page.dispatchEvent(key('keyup', 'Digit1'));
+    page.dispatchEvent(key('keydown', 'Numpad1'));
+    expect(keyboard.consume().grenade).toBe(true);
   });
 
   it('ignores keys typed into a text field, so a space in a name starts nothing', () => {

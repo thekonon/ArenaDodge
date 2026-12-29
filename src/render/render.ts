@@ -10,7 +10,15 @@ import {
   type SpritesheetData,
   type Texture,
 } from 'pixi.js';
-import { BOSS_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS } from '../game/constants';
+import {
+  BLAST_SHOW_TICKS,
+  BOSS_RADIUS,
+  GRENADE_BLAST_RADIUS,
+  GRENADE_FLIGHT_TICKS,
+  PICKUP_RADIUS,
+  PLAYER_RADIUS,
+  SHOOTER_RADIUS,
+} from '../game/constants';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
@@ -46,7 +54,12 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
   shield: '#7cff9b',
   rapidFire: '#ff9f43',
   speed: '#c38bff',
+  grenade: '#c8e05a',
 };
+/** How high a thrown grenade is drawn above its path at mid-flight, in arena units. */
+const GRENADE_ARC_HEIGHT = 24;
+/** A blast ring starts this big and grows to the blast radius. */
+const BLAST_START_RADIUS = 20;
 /** Arena border thickness, in game pixels. */
 const BORDER_PX = 4;
 
@@ -231,6 +244,23 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
 
     for (const shot of state.bossShots) world.sprite('boss-shot', shot.x, shot.y);
+
+    // Grenades in flight: lifted on a small arc, for looks only (they land where they are headed).
+    for (const gr of state.grenades) {
+      const t = Math.min(1, gr.ageTicks / GRENADE_FLIGHT_TICKS);
+      world.sprite('grenade', gr.x, gr.y - Math.sin(Math.PI * t) * GRENADE_ARC_HEIGHT);
+    }
+
+    // Blasts: a bright ring growing quickly to the blast's full reach and fading out.
+    for (const b of state.blasts) {
+      const t = b.ageTicks / BLAST_SHOW_TICKS;
+      const r = BLAST_START_RADIUS + (GRENADE_BLAST_RADIUS - BLAST_START_RADIUS) * Math.min(1, t * 1.6);
+      const fade = 1 - t;
+      // A bright flash for the first few frames (additive light needs a strong alpha to read on the dark floor).
+      if (t < 0.3) glow.circle(b.x, b.y, r * 0.8).fill({ color: 0xffd27a, alpha: 0.85 * (1 - t / 0.3) });
+      glow.circle(b.x, b.y, r).stroke({ width: 12, color: 0xff8c1a, alpha: 0.5 * fade });
+      glow.circle(b.x, b.y, r).stroke({ width: 3, color: 0xffe0a0, alpha: 0.95 * fade });
+    }
 
     // Each shooter shot: a short segment of light from tail to head, a wide faint glow around a bright core.
     for (const shot of state.shooterShots) {

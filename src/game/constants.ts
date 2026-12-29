@@ -79,6 +79,19 @@ export const SCORE_PER_HIT = 25;
 export const WAVE_WARNING_SECONDS = 3;
 
 export const BOOST_DURATION_TICKS = 10 * TICKS_PER_SECOND;
+
+/** Grenades a player can hold at once. */
+export const GRENADE_MAX_HELD = 3;
+/** With a cursor, a grenade lands at it but at most this far from the thrower. */
+export const GRENADE_MAX_RANGE = 300;
+/** Without a cursor (touch), a grenade lands this far along the aim direction. */
+export const GRENADE_TOUCH_RANGE = 200;
+export const GRENADE_FLIGHT_TICKS = TICKS_PER_SECOND / 2;
+export const GRENADE_BLAST_RADIUS = 120;
+/** Health a blast takes from the boss; never its last point. */
+export const GRENADE_BOSS_DAMAGE = 10;
+/** How long a blast stays on screen (drawing only). */
+export const BLAST_SHOW_TICKS = 20;
 export const SPEED_BOOST_MULTIPLIER = 1.5;
 
 export const UPGRADE_MAX_LEVEL = 5;

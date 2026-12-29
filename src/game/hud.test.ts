@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
-import { activeBoosts, bossHealth, isWaveWarning, secondsUntilNextWave } from './hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, secondsUntilNextWave } from './hud';
 import { playingState } from './testUtils';
+
+describe('HUD grenade count', () => {
+  it('shows how many grenades the viewed player holds', () => {
+    const s = playingState();
+    expect(grenadeCount(s)).toBe(0);
+    s.players[0]!.grenades = 1;
+    expect(grenadeCount(s, s.players[0])).toBe(1);
+  });
+});
 
 describe('HUD next-wave countdown', () => {
   it('shows 15 at the start of a wave', () => {

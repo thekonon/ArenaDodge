@@ -7,7 +7,7 @@ export function secondsUntilNextWave(state: GameState): number {
 }
 
 export interface ActiveBoost {
-  kind: Exclude<PickupKind, 'shield'>;
+  kind: Exclude<PickupKind, 'shield' | 'grenade'>;
   /** Whole seconds remaining, rounded up. */
   seconds: number;
 }
@@ -18,6 +18,11 @@ export function activeBoosts(state: GameState, p: Member = state.players[0]!): A
   if (p.rapidFireTicks > 0) boosts.push({ kind: 'rapidFire', seconds: Math.ceil(p.rapidFireTicks / TICKS_PER_SECOND) });
   if (p.speedBoostTicks > 0) boosts.push({ kind: 'speed', seconds: Math.ceil(p.speedBoostTicks / TICKS_PER_SECOND) });
   return boosts;
+}
+
+/** How many grenades a player holds, for the HUD ("Grenades 2"); 0 shows nothing. */
+export function grenadeCount(state: GameState, p: Member | undefined = state.players[0]): number {
+  return p?.grenades ?? 0;
 }
 
 /** The boss's health for the HUD bar, or null when no boss is alive. */

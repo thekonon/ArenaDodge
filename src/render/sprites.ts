@@ -30,6 +30,9 @@ export const FRAME_SIZES = {
   'pickup-shield': px(PICKUP_RADIUS),
   'pickup-rapidFire': px(PICKUP_RADIUS),
   'pickup-speed': px(PICKUP_RADIUS),
+  'pickup-grenade': px(PICKUP_RADIUS),
+  /** A grenade in flight (drawing only; it has no hit circle). */
+  grenade: 5,
   bullet: px(BULLET_RADIUS),
   'bullet-piercing': px(PIERCING_DRAW_RADIUS),
   'boss-shot': px(BOSS_SHOT_RADIUS),

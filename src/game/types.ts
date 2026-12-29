@@ -49,6 +49,8 @@ export interface InputState {
   move?: Vec | null;
   /** Touch aim stick: the direction to aim along, used instead of the cursor. Absent or null: the cursor decides. */
   aimDir?: Vec | null;
+  /** Throw a grenade (key 1 or the touch button); read only during a run. */
+  grenade: boolean;
 }
 
 /** Long-term progress that survives runs and page reloads. */
@@ -95,6 +97,8 @@ export interface Member extends Player {
    * interval is fractional and the remainder carries over to the next shot.
    */
   fireCooldownTicks: number;
+  /** Grenades held, 0–GRENADE_MAX_HELD; every run starts with none. */
+  grenades: number;
   /** Account rank 0–10 (0 for guests): ×(1 + 0.03 × rank) movement speed and fire rate. Changes only between runs. */
   rank: number;
   /** Main-gun shots this player fired this run; drives Piercing and the cannons. */
@@ -154,7 +158,21 @@ export interface ShooterShot extends Vec {
   vy: number;
 }
 
-export type PickupKind = 'shield' | 'rapidFire' | 'speed';
+export type PickupKind = 'shield' | 'rapidFire' | 'speed' | 'grenade';
+
+/** A thrown grenade: flies in a straight line from `from` to `to`, then explodes there. */
+export interface ThrownGrenade extends Vec {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  ageTicks: number;
+}
+
+/** A grenade blast that just happened; kept briefly so it can be drawn. No effect on play. */
+export interface Blast extends Vec {
+  ageTicks: number;
+}
 
 export interface Pickup extends Vec {
   kind: PickupKind;
@@ -188,6 +206,10 @@ export interface GameState {
   /** Boss kill bonus points earned this run. */
   bossBonus: number;
   pickup: Pickup | null;
+  /** Grenades in flight. */
+  grenades: ThrownGrenade[];
+  /** Recent grenade blasts, for drawing. */
+  blasts: Blast[];
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
   bullets: Bullet[];
@@ -222,4 +244,5 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   reset: false,
   move: null,
   aimDir: null,
+  grenade: false,
 });

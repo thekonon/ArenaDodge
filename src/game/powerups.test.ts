@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOOST_DURATION_TICKS, PICKUP_LIFETIME_TICKS, PICKUP_SPAWN_INTERVAL_TICKS } from './constants';
 import { distance } from './math';
 import { updateBoosts, updatePowerUps } from './powerups';
+import { startRun } from './state';
 import { playingState } from './testUtils';
 import type { Pickup } from './types';
 
@@ -17,7 +18,7 @@ describe('Shield pickup appears', () => {
     }
   });
 
-  it('never offers a Shield while the player is shielded, but still offers both boosts', () => {
+  it('never offers a Shield while the player is shielded, but still offers the boosts and Grenade', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 300; seed++) {
       const s = playingState(seed);
@@ -26,11 +27,22 @@ describe('Shield pickup appears', () => {
       expect(s.pickup).not.toBeNull();
       seen.add(s.pickup!.kind);
     }
-    expect([...seen].sort()).toEqual(['rapidFire', 'speed']);
+    expect([...seen].sort()).toEqual(['grenade', 'rapidFire', 'speed']);
+  });
+
+  it('never offers a Grenade while the player holds 3', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = playingState(seed);
+      s.players[0]!.grenades = 3;
+      for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
+      seen.add(s.pickup!.kind);
+    }
+    expect([...seen].sort()).toEqual(['rapidFire', 'shield', 'speed']);
   });
 
   it('gives each kind roughly equal chances', () => {
-    const counts: Record<string, number> = { shield: 0, rapidFire: 0, speed: 0 };
+    const counts: Record<string, number> = { shield: 0, rapidFire: 0, speed: 0, grenade: 0 };
     const runs = 3000;
     for (let seed = 1; seed <= runs; seed++) {
       const s = playingState(seed);
@@ -38,8 +50,8 @@ describe('Shield pickup appears', () => {
       counts[s.pickup!.kind]!++;
     }
     for (const kind of Object.keys(counts)) {
-      expect(counts[kind]! / runs).toBeGreaterThan(0.28);
-      expect(counts[kind]! / runs).toBeLessThan(0.39);
+      expect(counts[kind]! / runs).toBeGreaterThan(0.21);
+      expect(counts[kind]! / runs).toBeLessThan(0.29);
     }
   });
 
@@ -69,6 +81,34 @@ describe('Collecting a pickup', () => {
     updatePowerUps(s);
     expect(s.pickup).toBeNull();
     expect(s.players[0]!.shielded).toBe(true);
+  });
+});
+
+describe('Collecting grenades', () => {
+  const touchGrenade = (s: ReturnType<typeof playingState>) => {
+    s.pickup = { x: s.players[0]!.x + 20, y: s.players[0]!.y, ageTicks: 0, kind: 'grenade' };
+    updatePowerUps(s);
+  };
+
+  it('each Grenade pickup adds one, up to 3', () => {
+    const s = playingState();
+    touchGrenade(s);
+    expect(s.pickup).toBeNull();
+    expect(s.players[0]!.grenades).toBe(1);
+    touchGrenade(s);
+    touchGrenade(s);
+    touchGrenade(s);
+    expect(s.players[0]!.grenades).toBe(3);
+  });
+
+  it('a new run starts with none', () => {
+    const s = playingState();
+    touchGrenade(s);
+    touchGrenade(s);
+    startRun(s);
+    expect(s.players[0]!.grenades).toBe(0);
+    expect(s.grenades).toEqual([]);
+    expect(s.blasts).toEqual([]);
   });
 });
 

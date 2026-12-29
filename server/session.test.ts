@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from '../src/game/constants';
 import { DEFAULT_PROGRESS } from '../src/game/state';
 import { NO_INPUT } from '../src/game/types';
+import { toSnapshot } from '../src/net/messages';
 import { GroupSession } from './session';
 
 const session = (coins = 0) => new GroupSession('g1', 'Friday', { ...DEFAULT_PROGRESS, cannons: [], coins }, 7);
@@ -36,6 +37,44 @@ describe('GroupSession', () => {
     expect(s.progress.coins).toBe(250);
     expect(s.takeProgressChange()).toBe(true);
     expect(s.takeProgressChange()).toBe(false);
+  });
+
+  it('a grenade pressed between two ticks is thrown exactly once', () => {
+    const s = session();
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.state.phase).toBe('playing');
+    s.state.players[0]!.grenades = 2;
+    s.setInput(slot, { ...NO_INPUT, grenade: true });
+    s.setInput(slot, { ...NO_INPUT });
+    s.tick();
+    s.tick();
+    expect(s.state.players[0]!.grenades).toBe(1);
+    expect(s.state.grenades).toHaveLength(1);
+  });
+
+  it("one member's grenade and its blast reach the other member's snapshots", () => {
+    const s = session();
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.state.phase).toBe('playing');
+    s.state.players[0]!.grenades = 1;
+    s.setInput(ana, { ...NO_INPUT, grenade: true });
+    s.tick();
+    // What the server sends Ben (snapshots are the same for everyone; only `you` differs).
+    const inFlight = JSON.parse(JSON.stringify(toSnapshot(s.state)));
+    expect(inFlight.grenades).toHaveLength(1);
+    expect(inFlight.players[0].grenades).toBe(0);
+    for (let t = 0; t < 30; t++) s.tick();
+    const after = JSON.parse(JSON.stringify(toSnapshot(s.state)));
+    expect(after.grenades).toHaveLength(0);
+    expect(after.blasts).toHaveLength(1);
   });
 
   it('keeps held keys and the last aim between inputs', () => {

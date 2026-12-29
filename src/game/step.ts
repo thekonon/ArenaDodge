@@ -1,6 +1,7 @@
 import { updateBoss } from './boss';
 import { resolveEnemyCollisions } from './collisions';
 import { advanceWave, moveEnemies, shortenClearedWave } from './enemies';
+import { throwGrenade, updateGrenades } from './grenades';
 import { movePlayer } from './player';
 import { updateBoosts, updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
@@ -49,6 +50,7 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
     const gun = withAutoFire(state, input, m);
     updateAim(state, gun, m);
     fire(state, gun, m);
+    throwGrenade(state, gun, m);
   });
   state.runTicks++;
   advanceWave(state);
@@ -57,6 +59,8 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
   updateBoss(state);
   // Bullet hits come before player–enemy contact, so a point-blank kill saves the player this tick.
   updateBullets(state);
+  // Right after the bullets: blast kills score this tick, and cleared enemies can't touch a player.
+  updateGrenades(state);
   updatePowerUps(state);
   // Score is final before collisions, so a death banks exactly the score the shop shows.
   updateScore(state);

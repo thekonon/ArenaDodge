@@ -35,6 +35,8 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
     bossBonus: 0,
     pickup: null,
     pickupTimerTicks: 0,
+    grenades: [],
+    blasts: [],
     bullets: [],
     hits: 0,
     progress: { ...progress, cannons: [...progress.cannons] },
@@ -61,6 +63,7 @@ export function startRun(state: GameState): void {
     m.aimDir = { x: 1, y: 0 };
     m.fireCooldownTicks = 0;
     m.shotsFired = 0;
+    m.grenades = 0;
     resetShopUi(m);
   });
   state.runPlayerCount = state.players.filter(isActive).length;
@@ -77,6 +80,8 @@ export function startRun(state: GameState): void {
   state.bossBonus = 0;
   state.pickup = null;
   state.pickupTimerTicks = 0;
+  state.grenades = [];
+  state.blasts = [];
   state.bullets = [];
   state.hits = 0;
   spawnWave(state);

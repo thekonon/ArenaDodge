@@ -58,6 +58,8 @@ const PALETTE = {
   o: '#b3621a',
   M: '#c38bff', // speed lavender
   m: '#6e3fb3',
+  l: '#c8e05a', // grenade lime
+  d: '#5f7a1e',
   // shooter purple, with a glowing pink eye like its shots
   T: '#b34dff',
   t: '#5e1f9e',
@@ -247,6 +249,23 @@ const pickupSpeed = [
   '..........',
 ];
 
+// A round grenade with its lever and pin ring on top.
+const pickupGrenade = [
+  '.....KK...',
+  '....K..K..',
+  '...dddK...',
+  '..dlllld..',
+  '.dlWlllld.',
+  '.dlllllld.',
+  '.dlllllld.',
+  '.dlllllld.',
+  '..dlllld..',
+  '...dddd...',
+];
+
+// A grenade in flight: small, so it reads as thrown, not as a pickup.
+const grenade = ['..K..', '.ddd.', 'dlWld', 'dllld', '.ddd.'];
+
 const bullet = ['.BB.', 'BWWB', 'BWWB', '.BB.'];
 
 const bulletPiercing = ['.nnnn.', 'nNNNNn', 'nNWWNn', 'nNWWNn', 'nNNNNn', '.nnnn.'];
@@ -288,6 +307,8 @@ const SPRITES = {
   'pickup-shield': pickupShield,
   'pickup-rapidFire': pickupRapidFire,
   'pickup-speed': pickupSpeed,
+  'pickup-grenade': pickupGrenade,
+  grenade,
   bullet,
   'bullet-piercing': bulletPiercing,
   'boss-shot': bossShot,

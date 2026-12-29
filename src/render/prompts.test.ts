@@ -7,6 +7,7 @@ import { prompts } from './prompts';
 describe('prompts', () => {
   it('name keys normally and say tap in touch mode', () => {
     expect(prompts(false).start).toBe('Press Space to start');
+    expect(prompts(false).help).toBe('Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1');
     expect(prompts(true).start).toBe('Tap Play solo to start');
     expect(prompts(true).nextRun).toBe('Tap here to start next run');
     expect(prompts(true).reset).toBe('Tap to reset progress');

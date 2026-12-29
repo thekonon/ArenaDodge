@@ -13,7 +13,7 @@ export interface Prompts {
 
 const KEYS: Prompts = {
   start: 'Press Space to start',
-  help: 'Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space',
+  help: 'Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
   reset: 'R: reset progress',

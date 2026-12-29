@@ -23,6 +23,7 @@ import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
 import { createAutoFireButton } from './ui/autoFireButton';
+import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
 
 const canvas = document.getElementById('game');
 const uiCanvas = document.getElementById('ui');
@@ -101,6 +102,8 @@ function startGame(renderer: Renderer): void {
     });
   };
   let lastSoloPhase = solo.phase;
+
+  const grenadeButton = createGrenadeButton(stage, gameCanvas);
 
   const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
@@ -241,6 +244,8 @@ function startGame(renderer: Renderer): void {
       }
       Object.assign(input, tapFlags);
       tapFlags = {};
+      // A tap on the Grenade button throws one, like key 1.
+      if (grenadeButton.takeTap()) input.grenade = true;
       if (mode.kind === 'group') {
         if (sendingInput && !document.hidden) net.sendInput(input);
       } else if (mode.kind === 'solo') {
@@ -264,6 +269,7 @@ function startGame(renderer: Renderer): void {
       // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over the layout popup).
       const shown = current();
       const phase = shown?.state.phase;
+      grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       autoFireButton.setVisible(
         touchMode.on &&
           ((phase === 'start' && !inGroup) || (phase === 'shop' && !!shown && !viewer(shown.state, shown.you)?.layoutOpen)),

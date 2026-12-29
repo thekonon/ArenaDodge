@@ -44,8 +44,36 @@ function readPng(): { width: number; height: number; rgba: Uint8Array } {
   return { width, height, rgba };
 }
 
+const png = readPng();
+
+/** The colour a frame mostly is, from its opaque pixels' average. */
+function dominant(name: FrameName): string {
+  const f = frames[name]!.frame;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let n = 0;
+  for (let y = f.y; y < f.y + f.h; y++) {
+    for (let x = f.x; x < f.x + f.w; x++) {
+      const i = (y * png.width + x) * 4;
+      if (png.rgba[i + 3]! < 128) continue;
+      r += png.rgba[i]!;
+      g += png.rgba[i + 1]!;
+      b += png.rgba[i + 2]!;
+      n++;
+    }
+  }
+  r /= n;
+  g /= n;
+  b /= n;
+  if (r > 180 && g > 180 && b > 180) return 'white';
+  if (r > 150 && g > 120 && b < 120) return 'yellow';
+  if (r > 150 && g < 120) return 'red';
+  if (g > r && g > b) return 'green';
+  return `other (${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
+}
+
 describe('Sprite sheet atlas', () => {
-  const png = readPng();
 
   it('the atlas size matches the PNG', () => {
     expect(atlas.meta.size).toEqual({ w: png.width, h: png.height });
@@ -77,36 +105,17 @@ describe('Sprite sheet atlas', () => {
   });
 
   it('enemy frames keep their tier colours: mostly red, yellow, green and white', () => {
-    const dominant = (name: FrameName) => {
-      const f = frames[name]!.frame;
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let n = 0;
-      for (let y = f.y; y < f.y + f.h; y++) {
-        for (let x = f.x; x < f.x + f.w; x++) {
-          const i = (y * png.width + x) * 4;
-          if (png.rgba[i + 3]! < 128) continue;
-          r += png.rgba[i]!;
-          g += png.rgba[i + 1]!;
-          b += png.rgba[i + 2]!;
-          n++;
-        }
-      }
-      r /= n;
-      g /= n;
-      b /= n;
-      if (r > 180 && g > 180 && b > 180) return 'white';
-      if (r > 150 && g > 120 && b < 120) return 'yellow';
-      if (r > 150 && g < 120) return 'red';
-      if (g > r && g > b) return 'green';
-      return `other (${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
-    };
     expect(['enemy-1', 'enemy-2', 'enemy-3', 'enemy-4'].map((n) => dominant(n as FrameName))).toEqual([
       'red',
       'yellow',
       'green',
       'white',
     ]);
+  });
+
+  it('grenade frames are mostly lime green, unlike the shooter', () => {
+    expect(dominant('pickup-grenade')).toBe('green');
+    expect(dominant('grenade')).toBe('green');
+    expect(dominant('shooter')).not.toBe('green');
   });
 });
