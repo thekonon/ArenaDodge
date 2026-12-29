@@ -7,7 +7,7 @@ Defines the bosses that appear every 5 waves: when they spawn, how they move, th
 ## Requirements
 
 ### Requirement: Boss waves
-Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, after the wave's usual enemies, one boss SHALL spawn at a random point on the arena edge at least 200 units from the player. A boss is a circle with a radius of 40 units and 10 × the wave number health points: 50 on wave 5 and 100 on wave 10. Only one boss is ever in the arena.
+Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, after the usual enemies, one boss SHALL spawn at a random edge point at least 200 units from every player still in the run. A boss is a circle with a radius of 40 units and 10 × the wave number health points (50 on wave 5, 100 on wave 10), scaled for group runs as in "Waves scale with players". Only one boss is ever in the arena.
 
 #### Scenario: First boss
 - **WHEN** wave 5 starts
@@ -26,14 +26,14 @@ Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, a
 - **THEN** the boss does not appear within 200 units of the player
 
 ### Requirement: Boss movement
-While alive, the boss SHALL move straight toward the player's current position at 45 units per second, changing direction continuously as the player moves. Its speed is the same on every boss wave, whatever the speed of that wave's enemies. The boss may overlap enemies.
+While alive, the boss SHALL move straight toward the current position of the nearest player still in the run at 45 units per second, changing direction continuously as players move. Its speed is the same on every boss wave, whatever the speed of that wave's enemies. The boss may overlap enemies.
 
 #### Scenario: Slow chase
 - **WHEN** the boss is 300 units to the right of a player standing still
 - **THEN** the boss moves left toward the player and is 255 units away 1 second later
 
 ### Requirement: Boss shots
-While the boss is alive it SHALL fire 3 boss shots from its centre every 2 seconds of game time, the first volley 2 seconds after it spawns. Each shot flies at 200 units per second along the direction from the boss to the player, turned by its own random angle from −20° to +20°. A shot is a circle with a radius of 5 that flies straight until it leaves the arena. Bullets and enemies don't affect shots, and shots in flight stay when the boss dies.
+While the boss is alive it SHALL fire 3 boss shots from its centre every 2 seconds of game time, the first volley 2 seconds after it spawns. Each shot flies at 200 units per second toward the nearest player still in the run, turned by its own random angle from −20° to +20°. A shot is a circle with a radius of 5 that flies straight until it leaves the arena. Bullets and enemies don't affect shots, and shots in flight stay when the boss dies.
 
 #### Scenario: First volley
 - **WHEN** 2 seconds have passed since the boss spawned
@@ -54,6 +54,10 @@ While the boss is alive it SHALL fire 3 boss shots from its centre every 2 secon
 #### Scenario: Shots outlive the boss
 - **WHEN** the boss is killed while 3 of its shots are in flight
 - **THEN** those shots keep flying until they leave the arena
+
+#### Scenario: Aims at the nearest player
+- **WHEN** the boss fires with one player 150 units to its left and another 400 units to its right
+- **THEN** all 3 shots fly within 20° of straight left
 
 ### Requirement: Shooting the boss
 When a bullet's path touches the boss, the boss SHALL lose as many health points as the bullet has damage, up to its health left, and the bullet spends that much damage. If an enemy and the boss are both on the path, the nearer is hit first. A normal or cannon bullet takes 1 health and a piercing bullet 2. At 0 health the boss is removed. Each health point taken counts as one hit and scores 25.

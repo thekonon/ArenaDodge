@@ -68,7 +68,7 @@ Each Attack Speed level SHALL shorten the time between shots by 1 tick, from 10 
 - **THEN** the character fires every 8 ticks while Space is held
 
 ### Requirement: Starting the next run from the shop
-Pressing Space or Enter in the shop SHALL start a brand-new run, with everything reset except the wallet and the upgrade levels. Start presses SHALL be ignored for the first 0.5 seconds after the shop opens, so a player still pressing Space when they die does not skip the shop by accident.
+In solo, pressing Space or Enter in the shop SHALL start a brand-new run with everything reset except the wallet and upgrade levels. In a group, Space or Enter marks the member ready instead, and the run starts as in "Group shop". Start presses SHALL be ignored for the first 0.5 seconds after the shop opens, so a player still pressing Space when they die does not skip the shop by accident.
 
 #### Scenario: Restarting
 - **WHEN** the player presses Space in the shop after the first 0.5 seconds
@@ -79,7 +79,7 @@ Pressing Space or Enter in the shop SHALL start a brand-new run, with everything
 - **THEN** the shop stays open
 
 ### Requirement: Resetting progress
-Pressing R in the shop, with the cannon layout closed, SHALL ask for confirmation, and pressing R again while still in the shop SHALL reset the wallet to 0 coins, every upgrade to level 0, and remove every cannon. Leaving the shop before confirming SHALL cancel the request.
+In solo, pressing R in the shop, with the cannon layout closed, SHALL ask for confirmation, and pressing R again while still in the shop SHALL reset the wallet to 0 coins, every upgrade to level 0, and remove every cannon. Leaving the shop before confirming SHALL cancel the request. In a group's shop, R does nothing and no reset hint is shown, so no member can wipe the shared bank.
 
 #### Scenario: Confirmed reset
 - **WHEN** the player presses R and then R again in the shop
@@ -88,6 +88,10 @@ Pressing R in the shop, with the cannon layout closed, SHALL ask for confirmatio
 #### Scenario: Single press does not reset
 - **WHEN** the player presses R once and then starts the next run
 - **THEN** the wallet and upgrades are unchanged
+
+#### Scenario: No reset in a group
+- **WHEN** a group member presses R twice in the group shop
+- **THEN** the group's wallet and upgrades are unchanged
 
 ### Requirement: Piercing upgrade
 Piercing SHALL have levels 0 to 3, and buying level N SHALL cost 300 × N coins (300, 600 and 900). At level 1 every 5th main-gun shot of a run is a piercing bullet, at level 2 every 3rd shot, and at level 3 every shot. At level 0 no shot is piercing. Piercing at level 3 cannot be bought any further.

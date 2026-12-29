@@ -38,7 +38,7 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 - **THEN** the time left is not changed
 
 ### Requirement: Wave spawning
-At the start of wave N, the enemies from the previous wave SHALL be removed. Then 2 + 2×N new enemies SHALL spawn, so wave 1 has 4 enemies, wave 2 has 6 and so on. Each spawns at a random point on the arena edge that is at least 200 units from the player. Each new enemy SHALL get a random tier between 1 and the wave's highest unlocked tier U. Tier k is chosen with weight U − k + 1, so lower tiers are more common: with U = 2 the odds are 2/3 and 1/3, and with U = 4 they are 40%, 30%, 20% and 10%.
+At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2×N enemies SHALL spawn (wave 1 has 4, wave 2 has 6), scaled for group runs as in "Waves scale with players". Each spawns at a random edge point at least 200 units from every player still in the run. Each gets a random tier from 1 to the wave's highest unlocked tier U, tier k with weight U − k + 1: with U = 2 the odds are 2/3 and 1/3, and with U = 4 they are 40%, 30%, 20% and 10%.
 
 #### Scenario: Enemy count in wave 3
 - **WHEN** wave 3 starts
@@ -56,8 +56,12 @@ At the start of wave N, the enemies from the previous wave SHALL be removed. The
 - **WHEN** many wave-7 spawns are counted over a long run of seeds
 - **THEN** about 40% are tier 1, 30% tier 2, 20% tier 3 and 10% tier 4
 
+#### Scenario: Away from every player
+- **WHEN** two players stand at opposite edges as a wave starts
+- **THEN** no enemy appears within 200 units of either player, whenever the arena allows it
+
 ### Requirement: Enemies chase the player
-Every enemy SHALL move straight toward the player's current position at its wave's speed, changing direction continuously as the player moves. All tiers move at the same speed. Enemies are circles whose radius is set by their tier (12 units for tier 1). They may overlap each other.
+Every enemy SHALL move straight toward the current position of the nearest player still in the run, at its wave's speed, changing direction continuously as players move. All tiers move at the same speed. Enemies are circles whose radius is set by their tier (12 units for tier 1). They may overlap each other.
 
 #### Scenario: Enemy closes in
 - **WHEN** an enemy is 300 units to the right of a player who is standing still
@@ -66,6 +70,14 @@ Every enemy SHALL move straight toward the player's current position at its wave
 #### Scenario: Strong enemies are not slower
 - **WHEN** a tier-1 and a tier-4 enemy are chasing the player in the same wave
 - **THEN** both move at that wave's speed
+
+#### Scenario: Nearest player
+- **WHEN** an enemy is 100 units from one player and 300 units from another
+- **THEN** it moves toward the nearer player
+
+#### Scenario: Ignores players who are out
+- **WHEN** the nearest player is out of the run
+- **THEN** the enemy chases the nearest player still in the run
 
 ### Requirement: Difficulty scaling
 Enemy speed in wave N SHALL be 90 + 15×(N−1) units per second, capped at 210. That keeps every enemy slower than the player's 240.
