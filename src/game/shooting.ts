@@ -8,17 +8,22 @@ import {
   FIRE_INTERVAL_TICKS,
   PIERCE_DAMAGE,
   PIERCE_EVERY_SHOTS,
+  SHOOTER_RADIUS,
   CANNON_EVERY_SHOTS_BY_LEVEL,
 } from './constants';
 import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
+import { closestOnSegment } from './math';
 import type { GameState, InputState, Member, Vec } from './types';
 
-/** The nearest enemy or boss to the member, by distance between centres (first found on a tie), or null. */
+/**
+ * The nearest enemy, shooter or boss to the member, by distance between centres, or null. On a tie
+ * the first found wins: enemies, then shooters, then the boss.
+ */
 export function autoTarget(state: GameState, m: Member): Vec | null {
   let best: Vec | null = null;
   let bestDist = Infinity;
-  for (const t of state.boss ? [...state.enemies, state.boss] : state.enemies) {
+  for (const t of [...state.enemies, ...state.shooters, ...(state.boss ? [state.boss] : [])]) {
     const d = Math.hypot(t.x - m.x, t.y - m.y);
     if (d < bestDist) {
       best = t;
@@ -121,18 +126,9 @@ function isOutsideArena(b: Vec): boolean {
   );
 }
 
-/** Closest point of segment a→b to p: how far along it (t in 0..1) and the distance there. */
-function closestOnSegment(p: Vec, a: Vec, b: Vec): { t: number; dist: number } {
-  const abx = b.x - a.x;
-  const aby = b.y - a.y;
-  const lengthSq = abx * abx + aby * aby;
-  const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby) / lengthSq));
-  return { t, dist: Math.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby)) };
-}
+type Target = { kind: 'enemy'; index: number } | { kind: 'shooter'; index: number } | { kind: 'boss' };
 
-type Target = { kind: 'enemy'; index: number } | { kind: 'boss' };
-
-/** The enemy or boss hit first along a→b (smallest t), or null. */
+/** The enemy, shooter or boss hit first along a→b (smallest t), or null. */
 function firstTargetOnPath(state: GameState, a: Vec, b: Vec): Target | null {
   let best: Target | null = null;
   let bestT = Infinity;
@@ -140,6 +136,13 @@ function firstTargetOnPath(state: GameState, a: Vec, b: Vec): Target | null {
     const { t, dist } = closestOnSegment(enemy, a, b);
     if (dist < BULLET_RADIUS + enemyRadius(enemy.tier) && t < bestT) {
       best = { kind: 'enemy', index: i };
+      bestT = t;
+    }
+  });
+  state.shooters.forEach((sh, i) => {
+    const { t, dist } = closestOnSegment(sh, a, b);
+    if (dist < BULLET_RADIUS + SHOOTER_RADIUS && t < bestT) {
+      best = { kind: 'shooter', index: i };
       bestT = t;
     }
   });
@@ -168,6 +171,15 @@ export function updateBullets(state: GameState): void {
       if (!target) break;
       if (target.kind === 'boss') {
         bullet.damage -= damageBoss(state, bullet.damage);
+        continue;
+      }
+      if (target.kind === 'shooter') {
+        const sh = state.shooters[target.index]!;
+        const applied = Math.min(bullet.damage, sh.hp);
+        bullet.damage -= applied;
+        state.hits += applied;
+        sh.hp -= applied;
+        if (sh.hp <= 0) state.shooters.splice(target.index, 1);
         continue;
       }
       const hitIndex = target.index;

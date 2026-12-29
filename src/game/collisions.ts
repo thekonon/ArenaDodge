@@ -1,6 +1,14 @@
-import { BOSS_RADIUS, BOSS_SHOT_RADIUS, PLAYER_RADIUS, SHIELD_INVULNERABLE_TICKS } from './constants';
+import {
+  BOSS_RADIUS,
+  BOSS_SHOT_RADIUS,
+  PLAYER_RADIUS,
+  SHIELD_INVULNERABLE_TICKS,
+  SHOOTER_RADIUS,
+  SHOOTER_SHOT_HALF_WIDTH,
+} from './constants';
 import { enemyRadius } from './enemies';
-import { circlesOverlap } from './math';
+import { circlesOverlap, closestOnSegment } from './math';
+import { shotTail } from './shooters';
 import { activePlayers } from './members';
 import { endRun } from './shop';
 import type { GameState, Member } from './types';
@@ -17,9 +25,9 @@ function absorb(p: Member): boolean {
 }
 
 /**
- * One player's contact with enemies, then the boss, then boss shots. The shield absorbs one hit
- * (removing an enemy whatever its tier, or a shot; the boss stays), the safety window that follows
- * covers all three, and otherwise the player is out. Returns whether they were put out.
+ * One player's contact with enemies, shooters, the boss, boss shots and shooter shots. The shield
+ * absorbs one hit (removing the enemy, shooter or shot; the boss stays), the safety window that
+ * follows covers them all, and otherwise the player is out. Returns whether they were put out.
  */
 function resolvePlayer(state: GameState, p: Member): boolean {
   if (p.invulnerableTicks > 0) p.invulnerableTicks--;
@@ -36,6 +44,17 @@ function resolvePlayer(state: GameState, p: Member): boolean {
     return true;
   }
 
+  for (let i = 0; i < state.shooters.length; i++) {
+    if (!circlesOverlap(p, PLAYER_RADIUS, state.shooters[i]!, SHOOTER_RADIUS)) continue;
+    if (p.invulnerableTicks > 0) continue;
+    if (absorb(p)) {
+      state.shooters.splice(i, 1);
+      i--;
+      continue;
+    }
+    return true;
+  }
+
   const boss = state.boss;
   if (boss && circlesOverlap(p, PLAYER_RADIUS, boss, BOSS_RADIUS) && p.invulnerableTicks === 0 && !absorb(p)) {
     return true;
@@ -46,6 +65,19 @@ function resolvePlayer(state: GameState, p: Member): boolean {
     if (p.invulnerableTicks > 0) continue;
     if (absorb(p)) {
       state.bossShots.splice(i, 1);
+      i--;
+      continue;
+    }
+    return true;
+  }
+
+  // A shooter shot is a short segment: it touches when the player's circle comes within its half width.
+  for (let i = 0; i < state.shooterShots.length; i++) {
+    const shot = state.shooterShots[i]!;
+    if (closestOnSegment(p, shotTail(shot), shot).dist >= PLAYER_RADIUS + SHOOTER_SHOT_HALF_WIDTH) continue;
+    if (p.invulnerableTicks > 0) continue;
+    if (absorb(p)) {
+      state.shooterShots.splice(i, 1);
       i--;
       continue;
     }

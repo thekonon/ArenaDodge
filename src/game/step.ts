@@ -4,6 +4,7 @@ import { advanceWave, moveEnemies, shortenClearedWave } from './enemies';
 import { movePlayer } from './player';
 import { updateBoosts, updatePowerUps } from './powerups';
 import { updateScore } from './scoring';
+import { updateShooters } from './shooters';
 import { fire, updateAim, updateBullets, withAutoFire } from './shooting';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { closeLayout, openLayout, updateLayoutPointer } from './layout';
@@ -52,6 +53,7 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
   state.runTicks++;
   advanceWave(state);
   moveEnemies(state);
+  updateShooters(state);
   updateBoss(state);
   // Bullet hits come before player–enemy contact, so a point-blank kill saves the player this tick.
   updateBullets(state);

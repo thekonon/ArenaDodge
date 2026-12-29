@@ -135,6 +135,20 @@ export interface BossShot extends Vec {
   vy: number;
 }
 
+/** A slow enemy that walks at the players and fires slow shots at them. */
+export interface Shooter extends Vec {
+  /** Bullet hits it can still take. */
+  hp: number;
+  /** Ticks until its next shot. */
+  shotTicks: number;
+}
+
+/** A shooter's shot: its position is the head of a short segment trailing back along its velocity. */
+export interface ShooterShot extends Vec {
+  vx: number;
+  vy: number;
+}
+
 export type PickupKind = 'shield' | 'rapidFire' | 'speed';
 
 export interface Pickup extends Vec {
@@ -162,6 +176,10 @@ export interface GameState {
   /** The boss, while one is alive (boss waves only). */
   boss: Boss | null;
   bossShots: BossShot[];
+  /** Shooters of the current wave (from wave 3). */
+  shooters: Shooter[];
+  /** Shooter shots in flight; they outlive their shooter and the wave. */
+  shooterShots: ShooterShot[];
   /** Boss kill bonus points earned this run. */
   bossBonus: number;
   pickup: Pickup | null;

@@ -14,6 +14,12 @@ import {
   ENEMY_MIN_SPAWN_DISTANCE,
   ENEMY_RADIUS_PER_TIER,
   ENEMY_SPEED_PER_WAVE,
+  SHOOTER_FIRST_SHOT_MAX_TICKS,
+  SHOOTER_FIRST_SHOT_MIN_TICKS,
+  SHOOTER_HITS_EVERY_WAVES,
+  SHOOTER_MAX_HITS,
+  SHOOTER_RADIUS,
+  SHOOTERS_FROM_WAVE,
   SPAWN_ATTEMPTS,
   TICKS_PER_SECOND,
   TIER_UNLOCK_EVERY_WAVES,
@@ -31,6 +37,16 @@ export function enemyCountForWave(wave: number, players = 1): number {
 /** Boss health on wave N for a run of P players: round(10 × N × (1 + 0.5 × (P − 1))). */
 export function bossHpForWave(wave: number, players = 1): number {
   return Math.round(BOSS_HP_PER_WAVE * wave * playerScale(players));
+}
+
+/** Shooters among a wave's T enemies: none before wave 3, then max(1, floor(T / 4)). */
+export function shooterCountForWave(wave: number, total: number): number {
+  return wave < SHOOTERS_FROM_WAVE ? 0 : Math.max(1, Math.floor(total / 4));
+}
+
+/** Hits a shooter takes in wave N: 1 in waves 3–6, 2 in 7–10, 3 in 11–14, 4 from 15. */
+export function shooterHitsForWave(wave: number): number {
+  return Math.min(SHOOTER_MAX_HITS, 1 + Math.floor(Math.max(0, wave - SHOOTERS_FROM_WAVE) / SHOOTER_HITS_EVERY_WAVES));
 }
 
 export function enemySpeedForWave(wave: number): number {
@@ -84,16 +100,29 @@ function spawnPointAwayFromPlayers(state: GameState, r: number): Vec {
   return point;
 }
 
-/** Removes the previous wave's enemies and spawns the current wave's; every 5th wave adds a boss. */
+/**
+ * Removes the previous wave's enemies and spawns the current wave's: close-combat enemies, then from
+ * wave 3 the shooters, and every 5th wave a boss. Shots in flight are kept.
+ */
 export function spawnWave(state: GameState): void {
   state.enemies = [];
+  state.shooters = [];
   state.boss = null;
-  const count = enemyCountForWave(state.wave, state.runPlayerCount);
+  const total = enemyCountForWave(state.wave, state.runPlayerCount);
+  const shooters = shooterCountForWave(state.wave, total);
   const maxTier = maxTierForWave(state.wave);
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < total - shooters; i++) {
     // Tier first, so the spawn inset can use that tier's radius.
     const tier = pickTier(state, maxTier);
     state.enemies.push({ ...spawnPointAwayFromPlayers(state, enemyRadius(tier)), tier });
+  }
+  // After the close-combat enemies, so waves without shooters draw exactly as before shooters existed.
+  const hp = shooterHitsForWave(state.wave);
+  const firstShotSpan = SHOOTER_FIRST_SHOT_MAX_TICKS - SHOOTER_FIRST_SHOT_MIN_TICKS + 1;
+  for (let i = 0; i < shooters; i++) {
+    const at = spawnPointAwayFromPlayers(state, SHOOTER_RADIUS);
+    const shotTicks = SHOOTER_FIRST_SHOT_MIN_TICKS + Math.floor(nextRandom(state) * firstShotSpan);
+    state.shooters.push({ ...at, hp, shotTicks });
   }
   // Last, so the usual enemies get the same RNG draws as on a wave without a boss.
   if (state.wave % BOSS_EVERY_WAVES === 0) {
@@ -118,7 +147,7 @@ export function advanceWave(state: GameState): boolean {
  * Never adds time: with that much or less already left, the wave is unchanged.
  */
 export function shortenClearedWave(state: GameState): void {
-  if (state.enemies.length > 0 || state.boss) return;
+  if (state.enemies.length > 0 || state.shooters.length > 0 || state.boss) return;
   const clearedTicks = CLEARED_WAVE_SECONDS * TICKS_PER_SECOND;
   if (WAVE_DURATION_TICKS - state.waveTicks > clearedTicks) state.waveTicks = WAVE_DURATION_TICKS - clearedTicks;
 }

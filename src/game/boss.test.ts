@@ -60,9 +60,10 @@ describe('Boss waves', () => {
     return s;
   };
 
-  it('wave 5: 12 usual enemies and a boss with 50/50 health', () => {
+  it('wave 5: 12 usual enemies (3 of them shooters) and a boss with 50/50 health', () => {
     const s = atWave(5);
-    expect(s.enemies).toHaveLength(12);
+    expect(s.enemies).toHaveLength(9);
+    expect(s.shooters).toHaveLength(3);
     expect(s.boss).toMatchObject({ hp: 50, maxHp: 50 });
   });
 
@@ -91,11 +92,12 @@ describe('Boss waves', () => {
     }
   });
 
-  it('the boss takes its RNG draws last: wave 5 enemies match the first 12 of wave 6 for the same seed', () => {
+  it('the boss takes its RNG draws last: wave 5 close-combat enemies match the first 9 of wave 6 for the same seed', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      expect(atWave(5, seed).enemies).toEqual(atWave(6, seed).enemies.slice(0, 12));
+      expect(atWave(5, seed).enemies).toEqual(atWave(6, seed).enemies.slice(0, 9));
     }
   });
+
 });
 
 describe('Boss movement', () => {

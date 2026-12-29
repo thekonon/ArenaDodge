@@ -58,6 +58,12 @@ const PALETTE = {
   o: '#b3621a',
   M: '#c38bff', // speed lavender
   m: '#6e3fb3',
+  // shooter purple, with a glowing pink eye like its shots
+  T: '#b34dff',
+  t: '#5e1f9e',
+  I: '#e6bfff',
+  J: '#ffd6f5',
+  j: '#ff3fd2',
   // bullets and shots
   B: '#ffe66d',
   b: '#b39a2a',
@@ -132,6 +138,20 @@ function enemy(size, tier, body, rim, shine) {
     set(cells, Math.ceil(mid - mouthHalf), mouthY + 1, 'W');
     set(cells, Math.floor(mid + mouthHalf), mouthY + 1, 'W');
   }
+  return toStrings(cells);
+}
+
+/** The shooter: a purple blob with one big eye that glows the pink of its shots, and a dark muzzle. */
+function shooter() {
+  const size = 14;
+  const cells = disc(size, 'T', 't', 'I');
+  // The eye: dark socket, glowing pink ring, hot centre.
+  for (let y = 4; y <= 8; y++) for (let x = 4; x <= 9; x++) set(cells, x, y, 'K');
+  for (let y = 5; y <= 7; y++) for (let x = 5; x <= 8; x++) set(cells, x, y, 'j');
+  set(cells, 6, 6, 'J');
+  set(cells, 7, 6, 'J');
+  // The muzzle under the eye.
+  for (let x = 6; x <= 7; x++) set(cells, x, 10, 'K');
   return toStrings(cells);
 }
 
@@ -262,6 +282,9 @@ const SPRITES = {
   'enemy-3': enemy(16, 3, 'G', 'g', 'H'),
   'enemy-4': enemy(18, 4, 'E', 'e', 'W'),
   boss: boss(),
+  shooter: shooter(),
+  // One hit a shooter can still take, drawn under it in a row.
+  pip: ['WW', 'WW'],
   'pickup-shield': pickupShield,
   'pickup-rapidFire': pickupRapidFire,
   'pickup-speed': pickupSpeed,

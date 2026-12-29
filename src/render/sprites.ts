@@ -1,4 +1,4 @@
-import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS } from '../game/constants';
+import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
 import type { EnemyTier, PickupKind } from '../game/types';
 
@@ -25,6 +25,8 @@ export const FRAME_SIZES = {
   'enemy-3': px(enemyRadius(3)),
   'enemy-4': px(enemyRadius(4)),
   boss: px(BOSS_RADIUS),
+  shooter: px(SHOOTER_RADIUS),
+  pip: 2,
   'pickup-shield': px(PICKUP_RADIUS),
   'pickup-rapidFire': px(PICKUP_RADIUS),
   'pickup-speed': px(PICKUP_RADIUS),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_HEIGHT, ARENA_WIDTH, WAVE_DURATION_TICKS } from './constants';
+import { ARENA_HEIGHT, ARENA_WIDTH, SHOOTER_RADIUS, WAVE_DURATION_TICKS } from './constants';
 import { resolveEnemyCollisions } from './collisions';
 import { advanceWave, enemyRadius, maxTierForWave, moveEnemies, pickTier, spawnWave } from './enemies';
 import { updateScore } from './scoring';
@@ -72,7 +72,9 @@ describe('Wave spawning with tiers', () => {
       const s = playingState(seed);
       s.wave = 3;
       spawnWave(s);
-      expect(s.enemies).toHaveLength(8);
+      // 8 enemies: 6 close-combat ones with tiers, and 2 shooters.
+      expect(s.enemies).toHaveLength(6);
+      expect(s.shooters).toHaveLength(2);
       for (const e of s.enemies) seen.add(e.tier);
     }
     expect([...seen].sort()).toEqual([1, 2]);
@@ -83,9 +85,10 @@ describe('Wave spawning with tiers', () => {
       const s = playingState(seed);
       s.wave = 7;
       spawnWave(s);
-      expect(s.enemies).toHaveLength(16);
-      for (const e of s.enemies) {
-        const r = enemyRadius(e.tier);
+      expect(s.enemies.length + s.shooters.length).toBe(16);
+      const all = [...s.enemies.map((e) => ({ ...e, r: enemyRadius(e.tier) })), ...s.shooters.map((sh) => ({ ...sh, r: SHOOTER_RADIUS }))];
+      for (const e of all) {
+        const r = e.r;
         expect(e.x).toBeGreaterThanOrEqual(r - 1e-9);
         expect(e.y).toBeGreaterThanOrEqual(r - 1e-9);
         expect(e.x).toBeLessThanOrEqual(ARENA_WIDTH - r + 1e-9);

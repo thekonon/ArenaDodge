@@ -33,7 +33,7 @@ describe('Wave spawning', () => {
     finishWave(s);
     finishWave(s);
     expect(s.wave).toBe(3);
-    expect(s.enemies).toHaveLength(8);
+    expect(s.enemies.length + s.shooters.length).toBe(8);
   });
 
   it('previous wave is cleared when the next starts', () => {

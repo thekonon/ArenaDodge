@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { updateBoss } from './boss';
 import { resolveEnemyCollisions } from './collisions';
-import { ENEMY_MIN_SPAWN_DISTANCE, PICKUP_SPAWN_INTERVAL_TICKS, PLAYER_RADIUS, SCORE_PER_HIT } from './constants';
+import { ENEMY_MIN_SPAWN_DISTANCE, PICKUP_SPAWN_INTERVAL_TICKS, PLAYER_RADIUS, SCORE_PER_HIT, WAVE_DURATION_TICKS } from './constants';
 import { bossHpForWave, enemyCountForWave, moveEnemies, spawnWave } from './enemies';
 import { distance } from './math';
 import { updatePowerUps } from './powerups';
@@ -33,14 +33,68 @@ function replay(state: GameState): unknown[] {
     if (state.phase !== 'playing' && t > 0) break;
   }
   const p = member(state, 0);
-  return [state.phase, state.runTicks, state.wave, state.score, state.rng, state.hits, state.enemies.length, p.shotsFired, p.x, p.y, state.enemies[0], state.boss?.hp ?? null];
+  return [
+    state.phase,
+    state.runTicks,
+    state.wave,
+    state.score,
+    state.rng,
+    state.hits,
+    state.enemies.length,
+    p.shotsFired,
+    p.x,
+    p.y,
+    state.enemies[0],
+    state.boss?.hp ?? null,
+    state.shooters.length,
+    state.shooterShots.length,
+  ];
 }
 
-const BEFORE_CO_OP = ['shop', 2180, 4, 1260, -1207306401, 24, 5, 218, 480, 290, { x: 630.3194576967776, y: 367.5965244209682, tier: 2 }, null];
+/**
+ * The same script on seed 42, stopped on the last tick of wave 2. Waves 1–2 have no shooters, so this
+ * stays exactly as recorded before shooters were added (on master, 2026-12-29).
+ */
+function replayToEndOfWave2(state: GameState): unknown[] {
+  for (let t = 0; t < 4000; t++) {
+    step(state, [scriptedInput(t)]);
+    if (state.phase !== 'playing' && t > 0) break;
+    if (state.wave === 2 && state.waveTicks === WAVE_DURATION_TICKS - 1) break;
+  }
+  const p = member(state, 0);
+  return [state.phase, state.runTicks, state.wave, state.score, state.rng, state.hits, p.shotsFired, p.x, p.y, state.enemies];
+}
+
+const WAVES_1_2 = ['playing', 1374, 2, 570, 1639742264, 10, 138, 740, 374, []];
+
+/**
+ * The script's run on seed 42. First recorded from the single-player code before co-op; re-recorded on
+ * 2026-12-29 when shooters arrived from wave 3 (the run reaches wave 4), changing the run from there.
+ */
+const RECORDED_RUN = [
+  'shop',
+  1967,
+  4,
+  1095,
+  -575470731,
+  19,
+  8,
+  197,
+  792,
+  14,
+  { x: 256.7019018923227, y: 569.6504818800238, tier: 1 },
+  null,
+  1,
+  0,
+];
 
 describe('solo is unchanged', () => {
-  it('replays a recorded run exactly as the single-player code did', () => {
-    expect(replay(createInitialState(42))).toEqual(BEFORE_CO_OP);
+  it('waves 1–2 play exactly as before shooters existed', () => {
+    expect(replayToEndOfWave2(createInitialState(42))).toEqual(WAVES_1_2);
+  });
+
+  it('replays the recorded run exactly', () => {
+    expect(replay(createInitialState(42))).toEqual(RECORDED_RUN);
   });
 
   it('a group with one player plays exactly like solo (P = 1 means no scaling)', () => {
@@ -48,7 +102,7 @@ describe('solo is unchanged', () => {
     step(state, [input()]); // leave the shop's start guard behind
     state.shopTicks = 1000;
     state.phase = 'start'; // so the script's first Space starts the run, like solo
-    expect(replay(state)).toEqual(BEFORE_CO_OP);
+    expect(replay(state)).toEqual(RECORDED_RUN);
   });
 });
 
@@ -146,7 +200,8 @@ describe('waves scale with players', () => {
     const s = groupPlayingState(2);
     s.wave = 5;
     spawnWave(s);
-    expect(s.enemies).toHaveLength(18);
+    expect(s.enemies.length + s.shooters.length).toBe(18);
+    expect(s.shooters).toHaveLength(4);
     expect(s.boss?.hp).toBe(75);
   });
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../game/state';
+import { spawnWave } from '../game/enemies';
+import { groupPlayingState } from '../game/testUtils';
 import { NO_INPUT } from '../game/types';
 import { cleanName, GROUP_NAME_MAX, parseClientMessage, parseServerMessage, PLAYER_NAME_MAX, sanitizeInput, toSnapshot } from './messages';
 
@@ -79,6 +81,18 @@ describe('server messages', () => {
     expect(parseServerMessage('{"t":"nope"}')).toBeNull();
     expect(parseServerMessage('{')).toBeNull();
   });
+  it('a wave-3 group snapshot carries the shooters and their shots to the client', () => {
+    const state = groupPlayingState(2);
+    state.wave = 3;
+    spawnWave(state);
+    state.shooterShots = [{ x: 300, y: 200, vx: 150, vy: 0 }];
+    const parsed = parseServerMessage(JSON.stringify({ t: 'snap', you: 1, state: toSnapshot(state) }));
+    if (parsed?.t !== 'snap') throw new Error('not a snapshot');
+    expect(parsed.state.shooters).toEqual(state.shooters);
+    expect(parsed.state.shooters.length).toBeGreaterThan(0);
+    expect(parsed.state.shooterShots).toEqual([{ x: 300, y: 200, vx: 150, vy: 0 }]);
+  });
+
   it('snapshots leave out the RNG state', () => {
     const snap = toSnapshot(createInitialState(5));
     expect('rng' in snap).toBe(false);

@@ -25,6 +25,23 @@ export const WAVE_DURATION_TICKS = 15 * TICKS_PER_SECOND;
 /** Once a wave's enemies are all gone, at most this many seconds remain before the next wave. */
 export const CLEARED_WAVE_SECONDS = 3;
 
+/** From this wave, a quarter of each wave's enemies (rounded down, at least 1) are shooters. */
+export const SHOOTERS_FROM_WAVE = 3;
+/** Shooters move at this share of their wave's enemy speed. */
+export const SHOOTER_SPEED_FACTOR = 0.6;
+export const SHOOTER_RADIUS = 14;
+/** A shooter takes min(SHOOTER_MAX_HITS, 1 + floor((wave − 3) / SHOOTER_HITS_EVERY_WAVES)) hits. */
+export const SHOOTER_HITS_EVERY_WAVES = 4;
+export const SHOOTER_MAX_HITS = 4;
+export const SHOOTER_SHOT_INTERVAL_TICKS = 3 * TICKS_PER_SECOND;
+/** The first shot comes a random 1–3 s after the shooter spawns. */
+export const SHOOTER_FIRST_SHOT_MIN_TICKS = 1 * TICKS_PER_SECOND;
+export const SHOOTER_FIRST_SHOT_MAX_TICKS = 3 * TICKS_PER_SECOND;
+export const SHOOTER_SHOT_SPEED = 150;
+/** A shot's body: a segment this long trailing behind its head, touching within the half width. */
+export const SHOOTER_SHOT_LENGTH = 16;
+export const SHOOTER_SHOT_HALF_WIDTH = 1.5;
+
 /** Every BOSS_EVERY_WAVES-th wave also spawns a boss with BOSS_HP_PER_WAVE × wave health. */
 export const BOSS_EVERY_WAVES = 5;
 export const BOSS_HP_PER_WAVE = 10;

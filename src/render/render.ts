@@ -10,7 +10,8 @@ import {
   type SpritesheetData,
   type Texture,
 } from 'pixi.js';
-import { BOSS_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS } from '../game/constants';
+import { BOSS_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS } from '../game/constants';
+import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
 import type { GameState, PickupKind } from '../game/types';
@@ -22,6 +23,16 @@ import { enemyFrame, pickupFrame, UNITS_PER_PIXEL, type FrameName } from './spri
 import { createUi } from './ui';
 
 /** World colours; the UI's own colours live in ui.ts. */
+/** Arena units between the hit dots under a shooter. */
+const PIP_SPACING = 6;
+
+/** A shooter shot's strokes, outermost first: a faint magenta glow, a brighter band, a pale-pink core. */
+const SHOT_GLOW = [
+  { width: 10, color: 0xff3fd2, alpha: 0.28 },
+  { width: 5, color: 0xff3fd2, alpha: 0.6 },
+  { width: 1.5, color: 0xffd6f5, alpha: 1 },
+] as const;
+
 const COLORS = {
   border: '#3a4560',
   shield: '#7cff9b',
@@ -181,7 +192,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   const world = new Layer(frames);
   const playerLayer = new Layer(frames);
   const layers = [world, playerLayer];
-  app.stage.addChild(floor, ...layers.map((l) => l.root));
+  // Shooter shots are light: drawn additively over the world, below the players.
+  const glow = new Graphics();
+  glow.scale.set(1 / UNITS_PER_PIXEL);
+  glow.blendMode = 'add';
+  app.stage.addChild(floor, world.root, glow, playerLayer.root);
 
   const drawWorld = (state: GameState, you?: number) => {
     const { pickup } = state;
@@ -201,6 +216,14 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
     for (const e of byTier) world.sprite(enemyFrame(e.tier), e.x, e.y);
 
+    // Shooters, with one dot under each for every hit it can still take, when that is 2 or more.
+    for (const sh of state.shooters) {
+      world.sprite('shooter', sh.x, sh.y);
+      if (sh.hp < 2) continue;
+      const left = sh.x - ((sh.hp - 1) * PIP_SPACING) / 2;
+      for (let i = 0; i < sh.hp; i++) world.sprite('pip', left + i * PIP_SPACING, sh.y + SHOOTER_RADIUS + 5);
+    }
+
     if (state.boss) {
       const b = state.boss;
       world.sprite('boss', b.x, b.y);
@@ -208,6 +231,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
 
     for (const shot of state.bossShots) world.sprite('boss-shot', shot.x, shot.y);
+
+    // Each shooter shot: a short segment of light from tail to head, a wide faint glow around a bright core.
+    for (const shot of state.shooterShots) {
+      const tail = shotTail(shot);
+      for (const { width, color, alpha } of SHOT_GLOW) {
+        glow.moveTo(tail.x, tail.y).lineTo(shot.x, shot.y).stroke({ width, color, alpha, cap: 'round' });
+      }
+      glow.circle(shot.x, shot.y, 1.6).fill({ color: 0xffffff, alpha: 0.9 });
+    }
 
     // Aim lines, only for your own character: they show where your shots will go.
     if (me && isActive(me)) {
@@ -242,6 +274,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     },
     draw(state, you, touch, autoFire) {
       for (const l of layers) l.begin();
+      glow.clear();
       // The start screen shows only the floor behind its overlay, as before.
       if (state.phase !== 'start') drawWorld(state, you);
       for (const l of layers) l.end();
