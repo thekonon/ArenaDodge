@@ -38,6 +38,8 @@ export const FRAME_SIZES = {
   'boss-shot': px(BOSS_SHOT_RADIUS),
   floor: 16,
   border: 8,
+  /** One wall tile, repeated along each wall (one wall thickness square). */
+  wall: 10,
 } as const;
 
 export type FrameName = keyof typeof FRAME_SIZES;

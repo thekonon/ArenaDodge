@@ -82,6 +82,7 @@ describe('Boosts through the game loop', () => {
     state.players[0]!.invulnerableTicks = 1_000_000;
     state.pickupTimerTicks = -1_000_000; // no new pickup can spawn and reset the boost
     for (let t = 1; t < 600; t++) {
+      state.walls = []; // the run reaches wave 2, whose walls would stand in the way
       const before = state.players[0]!.x;
       step(state, input({ right: true }));
       if (state.players[0]!.x >= 960 - 14) state.players[0]!.x = 100;

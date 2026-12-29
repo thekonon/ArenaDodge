@@ -1,4 +1,5 @@
 import {
+  SHOOTER_RADIUS,
   ARENA_HEIGHT,
   ARENA_WIDTH,
   DT,
@@ -10,6 +11,7 @@ import {
 import { enemySpeedForWave } from './enemies';
 import { nearestActive } from './members';
 import type { GameState, ShooterShot, Vec } from './types';
+import { chaseStep, clearLine } from './walls';
 
 /** The tail of a shot's body: SHOOTER_SHOT_LENGTH behind its head, against its direction of flight. */
 export function shotTail(shot: ShooterShot): Vec {
@@ -32,16 +34,7 @@ export function updateShooters(state: GameState): void {
   const step = enemySpeedForWave(state.wave) * SHOOTER_SPEED_FACTOR * DT;
   for (const sh of state.shooters) {
     const target = nearestActive(state, sh);
-    const dx = target.x - sh.x;
-    const dy = target.y - sh.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= step) {
-      sh.x = target.x;
-      sh.y = target.y;
-    } else {
-      sh.x += (dx / dist) * step;
-      sh.y += (dy / dist) * step;
-    }
+    chaseStep(state, sh, SHOOTER_RADIUS, 'small', target, step);
 
     if (--sh.shotTicks > 0) continue;
     sh.shotTicks = SHOOTER_SHOT_INTERVAL_TICKS;
@@ -53,9 +46,13 @@ export function updateShooters(state: GameState): void {
     state.shooterShots.push({ x: sh.x, y: sh.y, vx: dir.x * SHOOTER_SHOT_SPEED, vy: dir.y * SHOOTER_SHOT_SPEED });
   }
 
+  const blocked = new Set<ShooterShot>();
   for (const shot of state.shooterShots) {
+    const from = { x: shot.x, y: shot.y };
     shot.x += shot.vx * DT;
     shot.y += shot.vy * DT;
+    // The head leads, so a wall stops the shot the moment its head reaches it.
+    if (!clearLine(state.walls, from, shot)) blocked.add(shot);
   }
-  state.shooterShots = state.shooterShots.filter((shot) => !shotGone(shot));
+  state.shooterShots = state.shooterShots.filter((shot) => !blocked.has(shot) && !shotGone(shot));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_INPUT_GUARD_TICKS } from '../src/game/constants';
+import { SHOP_INPUT_GUARD_TICKS, WAVE_DURATION_TICKS } from '../src/game/constants';
 import { DEFAULT_PROGRESS } from '../src/game/state';
 import { NO_INPUT } from '../src/game/types';
 import { toSnapshot } from '../src/net/messages';
@@ -75,6 +75,29 @@ describe('GroupSession', () => {
     const after = JSON.parse(JSON.stringify(toSnapshot(s.state)));
     expect(after.grenades).toHaveLength(0);
     expect(after.blasts).toHaveLength(1);
+  });
+
+  it('the walls of a wall wave are in every snapshot, and gone with the next wave', () => {
+    const s = session();
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.state.phase).toBe('playing');
+    const toWave = (wave: number) => {
+      for (const m of s.state.players) m.invulnerableTicks = 1e9;
+      s.state.wave = wave - 1;
+      s.state.waveTicks = WAVE_DURATION_TICKS - 1;
+      s.tick();
+      expect(s.state.wave).toBe(wave);
+      return JSON.parse(JSON.stringify(toSnapshot(s.state)));
+    };
+    const wave2 = toWave(2);
+    expect(wave2.walls.length).toBeGreaterThanOrEqual(4);
+    expect(wave2.walls).toEqual(s.state.walls);
+    expect(toWave(3).walls).toEqual([]);
   });
 
   it('keeps held keys and the last aim between inputs', () => {

@@ -52,8 +52,9 @@ function replay(state: GameState): unknown[] {
 }
 
 /**
- * The same script on seed 42, stopped on the last tick of wave 2. Waves 1–2 have no shooters, so this
- * stays exactly as recorded before shooters were added (on master, 2026-12-29).
+ * The same script on seed 42, stopped on the last tick of wave 2 (or when the run ends). First recorded
+ * before shooters were added; re-recorded on 2026-12-29 when wave 2 got walls. Wave 1 was checked to
+ * end in exactly the same state as before; from wave 2 the walls change the run, which now ends there.
  */
 function replayToEndOfWave2(state: GameState): unknown[] {
   for (let t = 0; t < 4000; t++) {
@@ -65,31 +66,50 @@ function replayToEndOfWave2(state: GameState): unknown[] {
   return [state.phase, state.runTicks, state.wave, state.score, state.rng, state.hits, p.shotsFired, p.x, p.y, state.enemies];
 }
 
-const WAVES_1_2 = ['playing', 1374, 2, 570, 1639742264, 10, 138, 740, 374, []];
+const WAVES_1_2 = [
+  'shop',
+  726,
+  2,
+  320,
+  744565506,
+  4,
+  73,
+  720.3962078653276,
+  228.59433501147902,
+  [
+    { x: 719.3398141832879, y: 204.40800662049259, tier: 1 },
+    { x: 800.6128521175754, y: 395.49352828880546, tier: 1 },
+    { x: 717.8342235747082, y: 473.3573299968152, tier: 1 },
+    { x: 214.39364464077798, y: 324.4241149065657, tier: 1 },
+    { x: 781.919267305509, y: 351.44060496440426, tier: 1 },
+    { x: 250.93091469822323, y: 310.00025006709933, tier: 1 },
+  ],
+];
 
 /**
  * The script's run on seed 42. First recorded from the single-player code before co-op; re-recorded on
- * 2026-12-29 when shooters arrived from wave 3 (the run reaches wave 4), changing the run from there.
+ * 2026-12-29 when shooters arrived from wave 3, and again the same day when wave 2 got walls: the script
+ * walks into them and the run now ends in wave 2 (wave 1 checked unchanged).
  */
 const RECORDED_RUN = [
   'shop',
-  1967,
+  726,
+  2,
+  320,
+  744565506,
   4,
-  1095,
-  -575470731,
-  19,
-  8,
-  197,
-  792,
-  14,
-  { x: 256.7019018923227, y: 569.6504818800238, tier: 1 },
+  6,
+  73,
+  720.3962078653276,
+  228.59433501147902,
+  { x: 719.3398141832879, y: 204.40800662049259, tier: 1 },
   null,
-  1,
+  0,
   0,
 ];
 
 describe('solo is unchanged', () => {
-  it('waves 1–2 play exactly as before shooters existed', () => {
+  it('waves 1–2 play exactly as recorded', () => {
     expect(replayToEndOfWave2(createInitialState(42))).toEqual(WAVES_1_2);
   });
 

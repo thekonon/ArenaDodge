@@ -28,6 +28,7 @@ import {
 import { distanceToNearestActive, nearestActive, playerScale } from './members';
 import { nextRandom } from './rng';
 import type { EnemyTier, GameState, Vec } from './types';
+import { chaseStep, generateWalls, isWallWave } from './walls';
 
 /** Enemies in wave N for a run of P players: round((2 + 2N) × (1 + 0.5 × (P − 1))). */
 export function enemyCountForWave(wave: number, players = 1): number {
@@ -129,6 +130,8 @@ export function spawnWave(state: GameState): void {
     const hp = bossHpForWave(state.wave, state.runPlayerCount);
     state.boss = { ...spawnPointAwayFromPlayers(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
   }
+  // Very last, so everything above draws exactly as on a wave without walls.
+  state.walls = isWallWave(state.wave) ? generateWalls(state) : [];
 }
 
 /** Advances the wave timer, which stands still while a boss is alive. Returns true when a new wave started this tick. */
@@ -152,20 +155,10 @@ export function shortenClearedWave(state: GameState): void {
   if (WAVE_DURATION_TICKS - state.waveTicks > clearedTicks) state.waveTicks = WAVE_DURATION_TICKS - clearedTicks;
 }
 
-/** Every enemy moves straight toward the nearest active player. */
+/** Every enemy moves toward the nearest active player: straight, or around the walls in the way. */
 export function moveEnemies(state: GameState): void {
   const step = enemySpeedForWave(state.wave) * DT;
   for (const enemy of state.enemies) {
-    const target = nearestActive(state, enemy);
-    const dx = target.x - enemy.x;
-    const dy = target.y - enemy.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= step) {
-      enemy.x = target.x;
-      enemy.y = target.y;
-    } else {
-      enemy.x += (dx / dist) * step;
-      enemy.y += (dy / dist) * step;
-    }
+    chaseStep(state, enemy, enemyRadius(enemy.tier), 'small', nearestActive(state, enemy), step);
   }
 }

@@ -22,7 +22,7 @@ import {
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { GameState, PickupKind } from '../game/types';
+import type { GameState, PickupKind, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { SLOT_HUES, viewer } from './players';
@@ -209,7 +209,26 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   const glow = new Graphics();
   glow.scale.set(1 / UNITS_PER_PIXEL);
   glow.blendMode = 'add';
-  app.stage.addChild(floor, world.root, glow, playerLayer.root);
+  // Walls: one tiled sprite per wall over a soft drop shadow, in game pixels (rounded, so the bricks
+  // stay crisp). Rebuilt only when the layout changes, not every frame.
+  const walls = new Container();
+  let wallsKey = '';
+  const drawWalls = (list: readonly Wall[]) => {
+    const key = list.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
+    if (key === wallsKey) return;
+    wallsKey = key;
+    for (const child of walls.removeChildren()) child.destroy();
+    for (const w of list) {
+      const x = Math.round(w.x / UNITS_PER_PIXEL);
+      const y = Math.round(w.y / UNITS_PER_PIXEL);
+      const width = Math.round((w.x + w.w) / UNITS_PER_PIXEL) - x;
+      const height = Math.round((w.y + w.h) / UNITS_PER_PIXEL) - y;
+      walls.addChild(new Graphics().rect(x + 1, y + 1, width, height).fill({ color: 0x000000, alpha: 0.45 }));
+      walls.addChild(new TilingSprite({ texture: frames.wall, x, y, width, height }));
+    }
+  };
+
+  app.stage.addChild(floor, walls, world.root, glow, playerLayer.root);
 
   const drawWorld = (state: GameState, you?: number) => {
     const { pickup } = state;
@@ -306,6 +325,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       for (const l of layers) l.begin();
       glow.clear();
       // The start screen shows only the floor behind its overlay, as before.
+      drawWalls(state.phase === 'start' ? [] : state.walls);
       if (state.phase !== 'start') drawWorld(state, you);
       for (const l of layers) l.end();
       app.render();

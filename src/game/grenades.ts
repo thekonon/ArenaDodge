@@ -11,13 +11,15 @@ import {
   GRENADE_TOUCH_RANGE,
 } from './constants';
 import { clamp, distance } from './math';
-import type { GameState, InputState, Member, Vec } from './types';
+import type { GameState, InputState, Member, Vec, Wall } from './types';
+import { clearLine, distanceToRect, wallHitT } from './walls';
 
 /**
  * Where a grenade thrown now would land. With a cursor (and no aim stick or auto-fire in use) it is
- * the cursor, at most GRENADE_MAX_RANGE away; otherwise GRENADE_TOUCH_RANGE along the aim. Always in the arena.
+ * the cursor, at most GRENADE_MAX_RANGE away; otherwise GRENADE_TOUCH_RANGE along the aim. Always in
+ * the arena, and never inside a wall: a spot inside one moves back to just in front of it.
  */
-export function grenadeTarget(input: InputState, m: Member): Vec {
+export function grenadeTarget(input: InputState, m: Member, walls: readonly Wall[] = []): Vec {
   let x: number;
   let y: number;
   if (input.aim && !input.aimDir && !input.autoFire) {
@@ -31,14 +33,21 @@ export function grenadeTarget(input: InputState, m: Member): Vec {
     x = m.x + m.aimDir.x * GRENADE_TOUCH_RANGE;
     y = m.y + m.aimDir.y * GRENADE_TOUCH_RANGE;
   }
-  return { x: clamp(x, 0, ARENA_WIDTH), y: clamp(y, 0, ARENA_HEIGHT) };
+  const to = { x: clamp(x, 0, ARENA_WIDTH), y: clamp(y, 0, ARENA_HEIGHT) };
+  const inside = walls.find((w) => distanceToRect(to, w) === 0);
+  if (!inside) return to;
+  // Lobbed over any wall before it, so only where the throw enters this one matters.
+  const entry = wallHitT([inside], m, to, 0);
+  if (entry === Infinity) return to; // only touching its face
+  const t = Math.max(0, entry - 1 / Math.hypot(to.x - m.x, to.y - m.y));
+  return { x: m.x + (to.x - m.x) * t, y: m.y + (to.y - m.y) * t };
 }
 
 /** Throws one grenade if the input asks for it and the member holds any. Call after aiming. */
 export function throwGrenade(state: GameState, input: InputState, m: Member): void {
   if (!input.grenade || m.grenades <= 0) return;
   m.grenades--;
-  const to = grenadeTarget(input, m);
+  const to = grenadeTarget(input, m, state.walls);
   state.grenades.push({ x: m.x, y: m.y, fromX: m.x, fromY: m.y, toX: to.x, toY: to.y, ageTicks: 0 });
 }
 
@@ -62,9 +71,11 @@ export function updateGrenades(state: GameState): void {
 /**
  * Removes every enemy, shooter and enemy shot within reach, each kill scoring as if shot down, and
  * takes up to GRENADE_BOSS_DAMAGE from the boss without ever killing it. Players are not touched.
+ * A wall between the blast and a thing (centre to centre) shelters it.
  */
 export function explode(state: GameState, at: Vec): void {
-  const inReach = (p: Vec) => distance(p, at) <= GRENADE_BLAST_RADIUS;
+  const open = (p: Vec) => clearLine(state.walls, at, p);
+  const inReach = (p: Vec) => distance(p, at) <= GRENADE_BLAST_RADIUS && open(p);
   state.enemies = state.enemies.filter((e) => {
     if (!inReach(e)) return true;
     state.hits += e.tier;
@@ -78,7 +89,7 @@ export function explode(state: GameState, at: Vec): void {
   state.bossShots = state.bossShots.filter((s) => !inReach(s));
   state.shooterShots = state.shooterShots.filter((s) => !inReach(s));
   const boss = state.boss;
-  if (boss && distance(boss, at) <= GRENADE_BLAST_RADIUS + BOSS_RADIUS) {
+  if (boss && distance(boss, at) <= GRENADE_BLAST_RADIUS + BOSS_RADIUS && open(boss)) {
     const applied = Math.max(0, Math.min(GRENADE_BOSS_DAMAGE, boss.hp - 1));
     boss.hp -= applied;
     state.hits += applied;

@@ -16,6 +16,7 @@ import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
 import { rankFactor } from './ranks';
 import type { GameState, InputState, Member, Vec } from './types';
+import { wallHitT } from './walls';
 
 /**
  * The nearest enemy, shooter or boss to the member, by distance between centres, or null. On a tie
@@ -132,10 +133,10 @@ function isOutsideArena(b: Vec): boolean {
 
 type Target = { kind: 'enemy'; index: number } | { kind: 'shooter'; index: number } | { kind: 'boss' };
 
-/** The enemy, shooter or boss hit first along a→b (smallest t), or null. */
-function firstTargetOnPath(state: GameState, a: Vec, b: Vec): Target | null {
+/** The enemy, shooter or boss hit first along a→b (smallest t, and before maxT), or null. */
+function firstTargetOnPath(state: GameState, a: Vec, b: Vec, maxT = Infinity): Target | null {
   let best: Target | null = null;
-  let bestT = Infinity;
+  let bestT = maxT;
   state.enemies.forEach((enemy, i) => {
     const { t, dist } = closestOnSegment(enemy, a, b);
     if (dist < BULLET_RADIUS + enemyRadius(enemy.tier) && t < bestT) {
@@ -161,7 +162,8 @@ function firstTargetOnPath(state: GameState, a: Vec, b: Vec): Target | null {
  * Moves bullets, then resolves hits with a swept test along each bullet's path this tick, so a
  * fast bullet can't skip past an enemy. A hit removes min(damage, tier) tiers from the nearest
  * enemy on the path (or min(damage, health) from the boss) and spends that much damage; a bullet
- * with damage left (a piercing bullet that popped a red) searches the same path again.
+ * with damage left (a piercing bullet that popped a red) searches the same path again. A wall on
+ * the path shields what is behind it and ends the bullet, piercing or not.
  */
 export function updateBullets(state: GameState): void {
   const survivors = [];
@@ -169,9 +171,10 @@ export function updateBullets(state: GameState): void {
     const from = { x: bullet.x, y: bullet.y };
     bullet.x += bullet.vx * DT;
     bullet.y += bullet.vy * DT;
+    const tWall = wallHitT(state.walls, from, bullet, BULLET_RADIUS);
 
     while (bullet.damage > 0) {
-      const target = firstTargetOnPath(state, from, bullet);
+      const target = firstTargetOnPath(state, from, bullet, tWall);
       if (!target) break;
       if (target.kind === 'boss') {
         bullet.damage -= damageBoss(state, bullet.damage);
@@ -194,7 +197,7 @@ export function updateBullets(state: GameState): void {
       if (applied >= enemy.tier) state.enemies.splice(hitIndex, 1);
       else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
     }
-    if (bullet.damage > 0 && !isOutsideArena(bullet)) survivors.push(bullet);
+    if (bullet.damage > 0 && tWall === Infinity && !isOutsideArena(bullet)) survivors.push(bullet);
   }
   state.bullets = survivors;
 }

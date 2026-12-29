@@ -37,6 +37,7 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
     pickupTimerTicks: 0,
     grenades: [],
     blasts: [],
+    walls: [],
     bullets: [],
     hits: 0,
     progress: { ...progress, cannons: [...progress.cannons] },
@@ -82,6 +83,7 @@ export function startRun(state: GameState): void {
   state.pickupTimerTicks = 0;
   state.grenades = [];
   state.blasts = [];
+  state.walls = [];
   state.bullets = [];
   state.hits = 0;
   spawnWave(state);

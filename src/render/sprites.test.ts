@@ -70,6 +70,8 @@ function dominant(name: FrameName): string {
   if (r > 150 && g > 120 && b < 120) return 'yellow';
   if (r > 150 && g < 120) return 'red';
   if (g > r && g > b) return 'green';
+  // Dim, with blue a little ahead of green ahead of red: the arena's slate.
+  if (r < g && g < b && b < 200 && b - r < 70) return 'grey-blue';
   return `other (${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
 }
 
@@ -117,5 +119,11 @@ describe('Sprite sheet atlas', () => {
     expect(dominant('pickup-grenade')).toBe('green');
     expect(dominant('grenade')).toBe('green');
     expect(dominant('shooter')).not.toBe('green');
+  });
+
+  it('the wall tile is mostly grey-blue, like the arena border', () => {
+    expect(dominant('wall')).toBe('grey-blue');
+    expect(dominant('border')).toBe('grey-blue');
+    expect(dominant('boss')).not.toBe('grey-blue');
   });
 });

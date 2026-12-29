@@ -14,6 +14,7 @@ import { circlesOverlap } from './math';
 import { activePlayers, distanceToNearestActive } from './members';
 import { nextRandom } from './rng';
 import type { GameState, Member, PickupKind, Vec } from './types';
+import { distanceToRect, pushOutOfWalls } from './walls';
 
 function randomArenaPoint(state: GameState): Vec {
   return {
@@ -36,11 +37,19 @@ function chooseKind(state: GameState): PickupKind {
   return eligible[Math.floor(nextRandom(state) * eligible.length)]!;
 }
 
+/** How far a pickup's centre stays from every wall: its radius plus a little air. */
+const PICKUP_WALL_DISTANCE = PICKUP_RADIUS + 10;
+
 function spawnPickup(state: GameState): void {
+  const unfit = (p: Vec) =>
+    distanceToNearestActive(state, p) < PICKUP_MIN_SPAWN_DISTANCE ||
+    state.walls.some((w) => distanceToRect(p, w) < PICKUP_WALL_DISTANCE);
   let point = randomArenaPoint(state);
-  for (let i = 1; i < SPAWN_ATTEMPTS && distanceToNearestActive(state, point) < PICKUP_MIN_SPAWN_DISTANCE; i++) {
+  for (let i = 1; i < SPAWN_ATTEMPTS && unfit(point); i++) {
     point = randomArenaPoint(state);
   }
+  // Every try fell near a player or a wall: never leave it in or on a wall.
+  pushOutOfWalls(state.walls, point, PICKUP_WALL_DISTANCE);
   state.pickup = { ...point, ageTicks: 0, kind: chooseKind(state) };
 }
 

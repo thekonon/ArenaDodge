@@ -80,6 +80,11 @@ const PALETTE = {
   Z: '#3a4560', // border
   z: '#262d40',
   X: '#4d5a7a',
+  // walls: stone bricks in the border's blue-greys, a step brighter so they stand out from it
+  h: '#7a89b0', // lit top-left edge
+  q: '#56648a', // stone
+  x: '#3d4766', // shaded bottom-right edge
+  k: '#1e2333', // mortar
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -294,6 +299,21 @@ const floor = [
 
 const border = ['XZZZXZZZ', 'ZzzzZzzz', 'ZzzzZzzz', 'zzzzzzzz', 'ZZXZZZXZ', 'zzZzzzZz', 'zzZzzzZz', 'zzzzzzzz'];
 
+// One 10 × 10 wall tile (20 units: one wall thickness): two courses of bricks with offset joints, so
+// it repeats seamlessly in both directions.
+const wall = [
+  'hhhhkhhhhk',
+  'hqqxkhqqxk',
+  'hqqxkhqqxk',
+  'xxxxkxxxxk',
+  'kkkkkkkkkk',
+  'hhkhhhhkhh',
+  'qxkhqqxkhq',
+  'qxkhqqxkhq',
+  'xxkxxxxkxx',
+  'kkkkkkkkkk',
+];
+
 const SPRITES = {
   player,
   'enemy-1': enemy(12, 1, 'R', 'r', 'Q'),
@@ -314,6 +334,7 @@ const SPRITES = {
   'boss-shot': bossShot,
   floor,
   border,
+  wall,
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -92,6 +92,22 @@ export const GRENADE_BLAST_RADIUS = 120;
 export const GRENADE_BOSS_DAMAGE = 10;
 /** How long a blast stays on screen (drawing only). */
 export const BLAST_SHOW_TICKS = 20;
+
+/** Walls stand on waves where wave % WALL_EVERY_WAVES === WALL_FIRST_WAVE % WALL_EVERY_WAVES, from WALL_FIRST_WAVE. */
+export const WALL_FIRST_WAVE = 2;
+export const WALL_EVERY_WAVES = 3;
+export const WALL_MIN_COUNT = 4;
+export const WALL_MAX_COUNT = 6;
+export const WALL_MIN_LENGTH = 120;
+export const WALL_MAX_LENGTH = 260;
+export const WALL_THICKNESS = 20;
+/** Walls keep this far from the arena edges and from each other (wider than the boss). */
+export const WALL_GAP = 100;
+/** Walls keep this far clear of the edge of anything in the arena when they appear. */
+export const WALL_CLEARANCE = 40;
+export const WALL_ATTEMPTS = 500;
+/** Cell size of the grid enemies use to find their way around walls. */
+export const PATH_CELL = 20;
 export const SPEED_BOOST_MULTIPLIER = 1.5;
 
 export const UPGRADE_MAX_LEVEL = 5;

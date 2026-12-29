@@ -169,6 +169,14 @@ export interface ThrownGrenade extends Vec {
   ageTicks: number;
 }
 
+/** A wall: an axis-aligned rectangle with its top-left corner at (x, y). Nothing passes through it. */
+export interface Wall {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** A grenade blast that just happened; kept briefly so it can be drawn. No effect on play. */
 export interface Blast extends Vec {
   ageTicks: number;
@@ -210,6 +218,8 @@ export interface GameState {
   grenades: ThrownGrenade[];
   /** Recent grenade blasts, for drawing. */
   blasts: Blast[];
+  /** This wave's walls (wall waves only; empty otherwise). */
+  walls: Wall[];
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
   bullets: Bullet[];

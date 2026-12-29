@@ -1,4 +1,5 @@
 import {
+  BOSS_RADIUS,
   ARENA_HEIGHT,
   ARENA_WIDTH,
   BOSS_BONUS_PER_WAVE,
@@ -16,6 +17,7 @@ import {
 import { nearestActive } from './members';
 import { nextRandom } from './rng';
 import type { BossShot, GameState } from './types';
+import { chaseStep, clearLine } from './walls';
 
 function isShotOutside(s: BossShot): boolean {
   return (
@@ -48,26 +50,19 @@ function fireVolley(state: GameState): void {
  * boss toward the player and counts down to its next volley. Shots fired this tick move from the next.
  */
 export function updateBoss(state: GameState): void {
+  const blocked = new Set<BossShot>();
   for (const shot of state.bossShots) {
+    const from = { x: shot.x, y: shot.y };
     shot.x += shot.vx * DT;
     shot.y += shot.vy * DT;
+    if (!clearLine(state.walls, from, shot, BOSS_SHOT_RADIUS)) blocked.add(shot);
   }
-  state.bossShots = state.bossShots.filter((s) => !isShotOutside(s));
+  state.bossShots = state.bossShots.filter((s) => !blocked.has(s) && !isShotOutside(s));
 
   const boss = state.boss;
   if (!boss) return;
   const step = BOSS_SPEED * DT;
-  const target = nearestActive(state, boss);
-  const dx = target.x - boss.x;
-  const dy = target.y - boss.y;
-  const dist = Math.hypot(dx, dy);
-  if (dist <= step) {
-    boss.x = target.x;
-    boss.y = target.y;
-  } else {
-    boss.x += (dx / dist) * step;
-    boss.y += (dy / dist) * step;
-  }
+  chaseStep(state, boss, BOSS_RADIUS, 'boss', nearestActive(state, boss), step);
 
   boss.shotTicks--;
   if (boss.shotTicks <= 0) {
