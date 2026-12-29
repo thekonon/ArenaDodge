@@ -26,11 +26,15 @@ Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, a
 - **THEN** the boss does not appear within 200 units of the player
 
 ### Requirement: Boss movement
-While alive, the boss SHALL move straight toward the current position of the nearest player still in the run at 45 units per second, changing direction continuously as players move. Its speed is the same on every boss wave, whatever the speed of that wave's enemies. The boss may overlap enemies.
+While alive, the boss SHALL move toward the current position of the nearest player still in the run at 45 units per second, changing direction continuously as players move: straight at that player, or around walls when one is in the way (see `arena-walls`). Its speed is the same on every boss wave, whatever the speed of that wave's enemies. The boss may overlap enemies.
 
 #### Scenario: Slow chase
 - **WHEN** the boss is 300 units to the right of a player standing still
 - **THEN** the boss moves left toward the player and is 255 units away 1 second later
+
+#### Scenario: Boss around a wall
+- **WHEN** on wave 5, a wall stands between the boss and the nearest player
+- **THEN** the boss goes around the wall and still reaches the player
 
 ### Requirement: Boss shots
 While the boss is alive it SHALL fire 3 boss shots from its centre every 2 seconds of game time, the first volley 2 seconds after it spawns. Each shot flies at 200 units per second toward the nearest player still in the run, turned by its own random angle from −20° to +20°. A shot is a circle with a radius of 5 that flies straight until it leaves the arena. Bullets and enemies don't affect shots, and shots in flight stay when the boss dies.

@@ -22,11 +22,15 @@ From wave 3, max(1, floor(T / 4)) of a wave's T enemies SHALL be shooters and th
 - **THEN** it stays in the arena, and a second hit destroys it
 
 ### Requirement: Shooter movement
-A shooter SHALL move straight toward the nearest player still in the run at 60% of its wave's enemy speed. It is a circle with a radius of 14 units. Touching it is like touching any enemy: it puts an unshielded player out, and a shield absorbs it and removes the shooter.
+A shooter SHALL move toward the nearest player still in the run at 60% of its wave's enemy speed: straight at that player, or around walls when one is in the way (see `arena-walls`). It is a circle with a radius of 14 units. Touching it is like touching any enemy: it puts an unshielded player out, and a shield absorbs it and removes the shooter.
 
 #### Scenario: Slower than the others
 - **WHEN** wave 3 is in progress, where close-combat enemies move at 120 units per second
 - **THEN** shooters move at 72 units per second toward the nearest player
+
+#### Scenario: Shooter around a wall
+- **WHEN** a wall stands between a shooter and the nearest player
+- **THEN** the shooter goes around the wall
 
 ### Requirement: Shooter shots
 Each shooter SHALL fire one shot every 3 seconds of game time, the first between 1 and 3 seconds after it spawns, chosen at random. A shot starts at the shooter's centre and flies straight at 150 units per second toward where the nearest player still in the run is at that moment. Its body is a 16-unit segment trailing behind its head, 3 units thick, and it is removed when it leaves the arena. Bullets don't stop shots, and shots in flight stay when their shooter dies or a new wave starts.

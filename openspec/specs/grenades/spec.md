@@ -45,7 +45,7 @@ During a run, each press of 1 SHALL throw one grenade if the player is still in 
 - **THEN** the grenade still explodes when it lands
 
 ### Requirement: Grenade blast
-When a grenade explodes, each enemy and shooter whose position is within 120 units of the landing point SHALL be removed whatever its tier or health, scoring as if shot down (one hit per tier or remaining health), and each boss shot and shooter shot within 120 units vanishes. Players are not hurt by the blast.
+When a grenade explodes, each enemy and shooter whose position is within 120 units of the landing point, with no wall on the straight line between, SHALL be removed whatever its tier or health, scoring as if shot down (one hit per tier or remaining health), and each boss shot and shooter shot so reached vanishes. Players are not hurt by the blast.
 
 #### Scenario: Strong enemy killed outright
 - **WHEN** a grenade explodes 50 units from a tier-3 enemy
@@ -63,8 +63,12 @@ When a grenade explodes, each enemy and shooter whose position is within 120 uni
 - **WHEN** a grenade explodes 10 units from a player
 - **THEN** the player is unharmed
 
+#### Scenario: Sheltered by a wall
+- **WHEN** a grenade explodes 80 units from an enemy, with a wall between them
+- **THEN** that enemy is unharmed
+
 ### Requirement: Blast against the boss
-A boss whose edge is within 120 units of a grenade's landing point SHALL lose 10 health, scoring like 10 hits, but a grenade never takes the boss's last health point, so a grenade alone never kills a boss.
+A boss whose edge is within 120 units of a grenade's landing point, with no wall on the straight line from the landing point to its centre, SHALL lose 10 health, scoring like 10 hits, but a grenade never takes the boss's last health point, so a grenade alone never kills a boss.
 
 #### Scenario: Boss hurt
 - **WHEN** a grenade explodes next to a boss with 50 health
@@ -73,6 +77,10 @@ A boss whose edge is within 120 units of a grenade's landing point SHALL lose 10
 #### Scenario: Boss not killed
 - **WHEN** a grenade explodes next to a boss with 6 health
 - **THEN** the boss has 1 health and is still alive, and the score goes up as for 5 hits
+
+#### Scenario: Boss behind a wall
+- **WHEN** a grenade explodes near the boss with a wall between them
+- **THEN** the boss's health is unchanged
 
 ### Requirement: Grenades on screen
 While a player holds any grenades, the HUD SHALL show how many, such as "Grenades 2". A grenade in flight is drawn as a small sprite, and a blast as a quickly expanding ring the size of its 120-unit reach. On touch screens a Grenade button, showing the count, is shown during a run while the player holds any grenades; tapping it throws one, like pressing 1. The start screen's keyboard controls line includes "Grenade: 1".
