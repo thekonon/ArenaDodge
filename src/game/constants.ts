@@ -57,12 +57,20 @@ export const PIERCE_PRICE_STEP = 300;
 export const PIERCE_EVERY_SHOTS = [0, 5, 3, 1] as const;
 /** Damage of a piercing bullet; a normal bullet deals 1. */
 export const PIERCE_DAMAGE = 2;
-/** Side Gun: one-time purchase, fires with every SIDE_GUN_EVERY_SHOTS-th main-gun shot. */
-export const SIDE_GUN_PRICE = 500;
-export const SIDE_GUN_EVERY_SHOTS = 5;
-/** Side Gun angle from the aim, clockwise on screen, in degrees: 15–345 in steps of 15. */
-export const SIDE_GUN_ANGLE_STEP = 15;
-export const SIDE_GUN_DEFAULT_ANGLE = 180;
+/** Extra cannons (cannon 1 is the former Side Gun), bought one at a time. */
+export const CANNON_MAX = 4;
+export const CANNON_PRICES = [500, 750, 1000, 1250] as const;
+/** Starting angle of each newly bought cannon, in order. */
+export const CANNON_DEFAULT_ANGLES = [180, 90, 270, 45] as const;
+/** Every owned cannon fires once on every CANNON_EVERY_SHOTS-th main-gun shot. */
+export const CANNON_EVERY_SHOTS = 5;
+/** Cannon angle from the aim, clockwise on screen, in degrees: 15–345 in steps of 15 (0 is the main gun). */
+export const CANNON_ANGLE_STEP = 15;
+/** Cannon layout popup geometry, in arena units. In the popup the aim points straight up. */
+export const LAYOUT_CENTER = { x: 480, y: 330 } as const;
+export const LAYOUT_RING_RADIUS = 150;
+export const LAYOUT_DOT_RADIUS = 16;
+export const LAYOUT_PICK_RADIUS = 24;
 export const SPEED_PER_LEVEL = 24;
 /** Start presses are ignored this long after the shop opens (0.5 s). */
 export const SHOP_INPUT_GUARD_TICKS = TICKS_PER_SECOND / 2;

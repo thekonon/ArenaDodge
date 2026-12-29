@@ -30,24 +30,40 @@ describe('Starting without saved progress', () => {
 });
 
 describe('Loading older saves', () => {
-  it('a save without Piercing or Side Gun fields keeps its coins and levels', () => {
+  it('a save with no Piercing, Side Gun or cannon fields keeps its coins and levels', () => {
     expect(parseProgress({ coins: 900, speedLevel: 2, fireLevel: 0 })).toEqual(
-      progressOf({ coins: 900, speedLevel: 2, fireLevel: 0, pierceLevel: 0, sideGun: false, sideAngle: 180 }),
+      progressOf({ coins: 900, speedLevel: 2, fireLevel: 0, pierceLevel: 0, cannons: [] }),
     );
   });
 
-  it('keeps a full valid save with the new fields', () => {
-    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, sideGun: true, sideAngle: 90 };
+  it('an owned Side Gun becomes cannon 1 at its saved angle', () => {
+    expect(parseProgress({ coins: 5, speedLevel: 0, fireLevel: 0, sideGun: true, sideAngle: 90 }).cannons).toEqual([90]);
+  });
+
+  it('an unowned Side Gun gives no cannons', () => {
+    expect(parseProgress({ coins: 5, speedLevel: 0, fireLevel: 0, sideGun: false, sideAngle: 180 }).cannons).toEqual([]);
+  });
+
+  it('the parsed result drops the old Side Gun fields', () => {
+    const p = parseProgress({ coins: 5, speedLevel: 0, fireLevel: 0, sideGun: true, sideAngle: 90 });
+    expect(Object.keys(p).sort()).toEqual(['cannons', 'coins', 'fireLevel', 'pierceLevel', 'speedLevel']);
+  });
+
+  it('keeps a full valid save with a cannon list', () => {
+    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannons: [180, 90, 15, 345] };
     expect(parseProgress(full)).toEqual(full);
   });
 
   it.each([
     ['Piercing above 3', { pierceLevel: 4 }],
-    ['angle 0', { sideAngle: 0 }],
-    ['angle 360', { sideAngle: 360 }],
-    ['angle not a multiple of 15', { sideAngle: 20 }],
-    ['Side Gun as text', { sideGun: 'yes' }],
-  ])('a present but invalid new field gives the defaults: %s', (_label, extra) => {
+    ['5 cannons', { cannons: [15, 30, 45, 60, 75] }],
+    ['a cannon at 0°', { cannons: [0] }],
+    ['a cannon at 360°', { cannons: [360] }],
+    ['a cannon not on a 15° step', { cannons: [20] }],
+    ['cannons not a list', { cannons: 90 }],
+    ['old Side Gun as text', { sideGun: 'yes' }],
+    ['old Side Gun angle invalid', { sideGun: true, sideAngle: 0 }],
+  ])('invalid data gives the defaults: %s', (_label, extra) => {
     expect(parseProgress({ coins: 900, speedLevel: 2, fireLevel: 0, ...extra })).toEqual(DEFAULTS);
   });
 });

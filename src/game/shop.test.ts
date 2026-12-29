@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { resolveEnemyCollisions } from './collisions';
-import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, turnSideGun, upgradeCost } from './shop';
+import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, upgradeCost } from './shop';
+import { DEFAULT_PROGRESS } from './state';
 import { step } from './step';
 import { enemyAt, input, playingState, progressOf, runTicks } from './testUtils';
 import type { GameState } from './types';
@@ -46,58 +47,44 @@ describe('Piercing upgrade', () => {
   });
 });
 
-describe('Side Gun upgrade', () => {
-  it('key 4 with 700 coins buys it, at 180°, leaving 200', () => {
+describe('Cannons upgrade', () => {
+  it('key 4 with 700 coins buys cannon 1 (the former Side Gun) at 180°, leaving 200', () => {
     const s = inShop(progressOf({ coins: 700 }));
     step(s, input({ buy4: true }));
-    expect(s.progress).toEqual(progressOf({ coins: 200, sideGun: true, sideAngle: 180 }));
+    expect(s.progress).toEqual(progressOf({ coins: 200, cannons: [180] }));
   });
 
-  it('pressing 4 again once owned changes nothing', () => {
-    const s = inShop(progressOf({ coins: 700, sideGun: true }));
-    expect(upgradeCost(s.progress, 'sideGun')).toBeNull();
+  it('key 4 with 1,000 coins and 1 cannon buys cannon 2 at 90°, leaving 250', () => {
+    const s = inShop(progressOf({ coins: 1000, cannons: [180] }));
     step(s, input({ buy4: true }));
-    expect(s.progress.coins).toBe(700);
-  });
-});
-
-describe('Turning the Side Gun', () => {
-  it('E twice turns 180° to 210°', () => {
-    const s = inShop(progressOf({ sideGun: true }));
-    step(s, input({ turnRight: true }));
-    step(s, input({ turnRight: true }));
-    expect(s.progress.sideAngle).toBe(210);
+    expect(s.progress).toEqual(progressOf({ coins: 250, cannons: [180, 90] }));
   });
 
-  it('wraps 345° clockwise to 15°, and 15° anticlockwise to 345°', () => {
-    const s = inShop(progressOf({ sideGun: true, sideAngle: 345 }));
-    turnSideGun(s, 1);
-    expect(s.progress.sideAngle).toBe(15);
-    turnSideGun(s, -1);
-    expect(s.progress.sideAngle).toBe(345);
+  it('cannons cost 500, 750, 1,000, 1,250, then MAX', () => {
+    const costs = [[], [180], [180, 90], [180, 90, 270], [180, 90, 270, 45]].map((cannons) =>
+      upgradeCost(progressOf({ cannons }), 'cannon'),
+    );
+    expect(costs).toEqual([500, 750, 1000, 1250, null]);
   });
 
-  it('Q does nothing while the Side Gun is not owned, not even a save', () => {
-    const s = inShop();
-    const rev = s.progressRevision;
-    step(s, input({ turnLeft: true }));
-    expect(s.progress.sideAngle).toBe(180);
-    expect(s.progressRevision).toBe(rev);
+  it('all 4 owned: key 4 changes nothing', () => {
+    const s = inShop(progressOf({ coins: 5000, cannons: [180, 90, 270, 45] }));
+    step(s, input({ buy4: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180, 90, 270, 45] }));
   });
 
-  it('turning bumps the revision so it gets saved', () => {
-    const s = inShop(progressOf({ sideGun: true }));
-    const rev = s.progressRevision;
-    step(s, input({ turnLeft: true }));
-    expect(s.progress.sideAngle).toBe(165);
-    expect(s.progressRevision).toBe(rev + 1);
+  it('buying never changes the default progress', () => {
+    const s = inShop(progressOf({ coins: 700 }));
+    step(s, input({ buy4: true }));
+    expect(DEFAULT_PROGRESS.cannons).toEqual([]);
   });
 
   it('shop keys do nothing during a run', () => {
     const s = playingState();
-    s.progress = progressOf({ coins: 5000, sideGun: true });
-    step(s, input({ buy3: true, buy4: true, turnLeft: true, turnRight: true }));
-    expect(s.progress).toEqual(progressOf({ coins: 5000, sideGun: true }));
+    s.progress = progressOf({ coins: 5000, cannons: [180] });
+    step(s, input({ buy3: true, buy4: true, layout: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180] }));
+    expect(s.layoutOpen).toBe(false);
   });
 });
 
@@ -220,8 +207,8 @@ describe('Shop screen input', () => {
 });
 
 describe('Resetting progress', () => {
-  it('R then R resets the wallet and every upgrade, and the Side Gun to not owned at 180°', () => {
-    const s = inShop(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2, pierceLevel: 2, sideGun: true, sideAngle: 90 }));
+  it('R then R resets the wallet and every upgrade, and removes every cannon', () => {
+    const s = inShop(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2, pierceLevel: 2, cannons: [90, 180] }));
     step(s, input({ reset: true }));
     expect(s.resetArmed).toBe(true);
     expect(s.progress.coins).toBe(900);

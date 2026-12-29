@@ -2,6 +2,10 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   BULLET_RADIUS,
+  CANNON_MAX,
+  LAYOUT_CENTER,
+  LAYOUT_DOT_RADIUS,
+  LAYOUT_RING_RADIUS,
   PIERCE_EVERY_SHOTS,
   PIERCE_MAX_LEVEL,
   SHOP_INPUT_GUARD_TICKS,
@@ -11,7 +15,8 @@ import {
 } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
 import { activeBoosts, isWaveWarning, secondsUntilNextWave } from '../game/hud';
-import { sideGunDir } from '../game/shooting';
+import { cannonDotPosition } from '../game/layout';
+import { cannonDir } from '../game/shooting';
 import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import type { EnemyTier, GameState, Pickup, PickupKind } from '../game/types';
 
@@ -180,7 +185,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       ctx.stroke();
     };
     aimLine(state.aimDir, COLORS.aim);
-    if (state.progress.sideGun) aimLine(sideGunDir(state.aimDir, state.progress.sideAngle), COLORS.sideAim);
+    for (const angle of state.progress.cannons) aimLine(cannonDir(state.aimDir, angle), COLORS.sideAim);
 
     if (player.speedBoostTicks > 0) {
       ctx.strokeStyle = COLORS.speed;
@@ -263,15 +268,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       priceText(cost, 'MAX', y);
       y += 46;
     }
+    const owned = progress.cannons.length;
     text('[4]', 150, y, 22, COLORS.player, 'left');
-    text('Side Gun', 210, y, 22, COLORS.text, 'left');
-    if (progress.sideGun) {
-      text('OWNED', 470, y, 20, COLORS.dim, 'left');
-      text(`angle ${progress.sideAngle}°  (Q/E: turn)`, 570, y, 20, COLORS.text, 'left');
-    } else {
-      text('not owned', 470, y, 20, COLORS.dim, 'left');
-      priceText(upgradeCost(progress, 'sideGun'), 'OWNED', y);
-    }
+    text('Cannons', 210, y, 22, COLORS.text, 'left');
+    text(`${owned}/${CANNON_MAX}`, 470, y, 20, COLORS.dim, 'left');
+    text(owned === 0 ? 'none yet' : 'every 5th shot', 570, y, 20, COLORS.text, 'left');
+    priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
+    if (owned > 0) text('C: cannon layout', 210, y + 26, 15, COLORS.player, 'left');
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
     text('Press Space to start next run', cx, 480, 24, ready ? COLORS.player : COLORS.dim);
@@ -282,6 +285,67 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       16,
       state.resetArmed ? COLORS.enemy : COLORS.dim,
     );
+  };
+
+  /** The cannon layout popup: the aim points up, each cannon is a numbered dot on the ring. */
+  const drawLayout = (state: GameState) => {
+    const { cannons } = state.progress;
+    const { x: cx, y: cy } = LAYOUT_CENTER;
+    ctx.fillStyle = 'rgba(8, 10, 16, 0.6)';
+    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+    ctx.fillStyle = COLORS.arena;
+    ctx.strokeStyle = COLORS.border;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - 250, cy - 250, 500, 540, 14);
+    ctx.fill();
+    ctx.stroke();
+    text('Cannon layout', cx, cy - 214, 26, COLORS.text);
+
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 2;
+    circle(cx, cy, LAYOUT_RING_RADIUS);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.player;
+    circle(cx, cy, PLAYER_RADIUS);
+    ctx.fill();
+
+    // Aim arrow at the top: the main gun's direction (0°).
+    ctx.strokeStyle = COLORS.aim;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - PLAYER_RADIUS - 6);
+    ctx.lineTo(cx, cy - LAYOUT_RING_RADIUS);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.aim;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - LAYOUT_RING_RADIUS - 14);
+    ctx.lineTo(cx - 9, cy - LAYOUT_RING_RADIUS + 2);
+    ctx.lineTo(cx + 9, cy - LAYOUT_RING_RADIUS + 2);
+    ctx.closePath();
+    ctx.fill();
+    text('aim', cx, cy - LAYOUT_RING_RADIUS - 24, 14, COLORS.dim);
+
+    cannons.forEach((angle, i) => {
+      const dot = cannonDotPosition(angle);
+      const dragged = state.dragCannon === i;
+      ctx.strokeStyle = COLORS.sideAim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(dot.x, dot.y);
+      ctx.stroke();
+      ctx.fillStyle = dragged ? COLORS.text : COLORS.player;
+      circle(dot.x, dot.y, LAYOUT_DOT_RADIUS + (dragged ? 3 : 0));
+      ctx.fill();
+      text(`${i + 1}`, dot.x, dot.y + 6, 16, COLORS.arena);
+      // Angle label just outside the ring.
+      const out = cannonDotPosition(angle);
+      const k = (LAYOUT_RING_RADIUS + 34) / LAYOUT_RING_RADIUS;
+      text(`${angle}°`, cx + (out.x - cx) * k, cy + (out.y - cy) * k + 5, 14, COLORS.dim);
+    });
+
+    text('Drag a cannon to move it  ·  C / Esc: close', cx, cy + 270, 15, COLORS.dim);
   };
 
   const drawOverlay = (lines: [string, number, string][]) => {
@@ -312,6 +376,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         drawHud(state);
       } else {
         drawShop(state);
+        if (state.layoutOpen) drawLayout(state);
       }
     },
   };

@@ -18,14 +18,14 @@ const BUY1_KEYS = new Set(['Digit1', 'Numpad1']);
 const BUY2_KEYS = new Set(['Digit2', 'Numpad2']);
 const BUY3_KEYS = new Set(['Digit3', 'Numpad3']);
 const BUY4_KEYS = new Set(['Digit4', 'Numpad4']);
-const TURN_LEFT_KEYS = new Set(['KeyQ']);
-const TURN_RIGHT_KEYS = new Set(['KeyE']);
+const LAYOUT_KEYS = new Set(['KeyC']);
+const CLOSE_KEYS = new Set(['Escape']);
 const RESET_KEYS = new Set(['KeyR']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export interface Keyboard {
-  /** Current held keys, plus `action` if Space/Enter was pressed since the last call. Aim comes from the mouse. */
-  consume(): Omit<InputState, 'aim'>;
+  /** Current held keys, plus one-tick presses since the last call. Aim and the mouse button come from the mouse. */
+  consume(): Omit<InputState, 'aim' | 'pointerDown'>;
   dispose(): void;
 }
 
@@ -36,8 +36,8 @@ export function createKeyboard(target: Window): Keyboard {
   let buy2Pressed = false;
   let buy3Pressed = false;
   let buy4Pressed = false;
-  let turnLeftPressed = false;
-  let turnRightPressed = false;
+  let layoutPressed = false;
+  let closePressed = false;
   let resetPressed = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -48,8 +48,8 @@ export function createKeyboard(target: Window): Keyboard {
       if (BUY2_KEYS.has(e.code)) buy2Pressed = true;
       if (BUY3_KEYS.has(e.code)) buy3Pressed = true;
       if (BUY4_KEYS.has(e.code)) buy4Pressed = true;
-      if (TURN_LEFT_KEYS.has(e.code)) turnLeftPressed = true;
-      if (TURN_RIGHT_KEYS.has(e.code)) turnRightPressed = true;
+      if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
+      if (CLOSE_KEYS.has(e.code)) closePressed = true;
       if (RESET_KEYS.has(e.code)) resetPressed = true;
     }
     held.add(e.code);
@@ -72,7 +72,7 @@ export function createKeyboard(target: Window): Keyboard {
 
   return {
     consume() {
-      const state: Omit<InputState, 'aim'> = {
+      const state: Omit<InputState, 'aim' | 'pointerDown'> = {
         up: isHeld('up'),
         down: isHeld('down'),
         left: isHeld('left'),
@@ -83,8 +83,8 @@ export function createKeyboard(target: Window): Keyboard {
         buy2: buy2Pressed,
         buy3: buy3Pressed,
         buy4: buy4Pressed,
-        turnLeft: turnLeftPressed,
-        turnRight: turnRightPressed,
+        layout: layoutPressed,
+        close: closePressed,
         reset: resetPressed,
       };
       actionPressed = false;
@@ -92,8 +92,8 @@ export function createKeyboard(target: Window): Keyboard {
       buy2Pressed = false;
       buy3Pressed = false;
       buy4Pressed = false;
-      turnLeftPressed = false;
-      turnRightPressed = false;
+      layoutPressed = false;
+      closePressed = false;
       resetPressed = false;
       return state;
     },

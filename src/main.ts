@@ -18,7 +18,7 @@ const renderer = createRenderer(canvas);
 
 startLoop(
   () => {
-    step(state, { ...keyboard.consume(), aim: mouse.aim() });
+    step(state, { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown() });
     // The simulation never touches storage; it bumps a revision and we save here.
     if (state.progressRevision !== savedRevision) {
       saveProgress(storage, state.progress);

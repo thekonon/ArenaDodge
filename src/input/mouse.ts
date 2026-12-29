@@ -4,12 +4,15 @@ import type { Vec } from '../game/types';
 export interface Mouse {
   /** Last cursor position over the game in arena units, or null if it has never been over it. */
   aim(): Vec | null;
+  /** Whether the primary button is held (pressed on the game, not yet released anywhere). */
+  isDown(): boolean;
   dispose(): void;
 }
 
 /** Tracks the cursor over the canvas, converting page pixels to arena units. */
 export function createMouse(canvas: HTMLCanvasElement): Mouse {
   let last: Vec | null = null;
+  let down = false;
 
   const onMove = (e: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
@@ -20,13 +23,31 @@ export function createMouse(canvas: HTMLCanvasElement): Mouse {
     last = { x: (px / rect.width) * ARENA_WIDTH, y: (py / rect.height) * ARENA_HEIGHT };
   };
 
+  const onDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    onMove(e); // a click without a prior move still knows where it is
+    down = true;
+  };
+  const onUp = (e: PointerEvent) => {
+    if (e.type === 'pointerup' && e.button !== 0) return;
+    down = false;
+  };
+
   window.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerdown', onDown);
+  // Released anywhere, even outside the game, ends a drag.
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
   canvas.style.cursor = 'crosshair';
 
   return {
     aim: () => last,
+    isDown: () => down,
     dispose() {
       window.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     },
   };
 }

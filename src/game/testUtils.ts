@@ -21,7 +21,7 @@ export function enemyAt(x: number, y: number, tier: EnemyTier = 1): Enemy {
 
 /** Progress with the given fields and defaults for the rest. */
 export function progressOf(fields: Partial<Progress>): Progress {
-  return { ...DEFAULT_PROGRESS, ...fields };
+  return { ...DEFAULT_PROGRESS, cannons: [], ...fields };
 }
 
 export function runTicks(state: GameState, keys: Partial<InputState>, ticks: number): void {

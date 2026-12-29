@@ -7,7 +7,7 @@ import {
   FIRE_INTERVAL_TICKS,
   PIERCE_DAMAGE,
   PIERCE_EVERY_SHOTS,
-  SIDE_GUN_EVERY_SHOTS,
+  CANNON_EVERY_SHOTS,
 } from './constants';
 import { enemyRadius } from './enemies';
 import type { GameState, InputState, Vec } from './types';
@@ -28,8 +28,8 @@ export function currentFireInterval(state: GameState): number {
   return state.player.rapidFireTicks > 0 ? Math.ceil(base / 2) : base;
 }
 
-/** The aim turned clockwise on screen by `angleDeg` (y points down, so this is the usual rotation). */
-export function sideGunDir(aim: Vec, angleDeg: number): Vec {
+/** A cannon's direction: the aim turned clockwise on screen by `angleDeg` (y points down). */
+export function cannonDir(aim: Vec, angleDeg: number): Vec {
   const a = (angleDeg * Math.PI) / 180;
   const cos = Math.cos(a);
   const sin = Math.sin(a);
@@ -54,7 +54,7 @@ function pushBullet(state: GameState, dir: Vec, damage: number): void {
 
 /**
  * Fires along the aim while Space is held, limited by the tick cooldown. Every Nth main-gun shot is
- * piercing (by Piercing level), and every 5th also fires a normal Side Gun bullet when it's owned.
+ * piercing (by Piercing level), and every 5th also fires one normal bullet from each owned cannon.
  */
 export function fire(state: GameState, input: InputState): void {
   if (state.fireCooldownTicks > 0) state.fireCooldownTicks--;
@@ -62,8 +62,8 @@ export function fire(state: GameState, input: InputState): void {
   const { progress } = state;
   const shot = ++state.shotsFired;
   pushBullet(state, state.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1);
-  if (progress.sideGun && shot % SIDE_GUN_EVERY_SHOTS === 0) {
-    pushBullet(state, sideGunDir(state.aimDir, progress.sideAngle), 1);
+  if (shot % CANNON_EVERY_SHOTS === 0) {
+    for (const angle of progress.cannons) pushBullet(state, cannonDir(state.aimDir, angle), 1);
   }
   state.fireCooldownTicks = currentFireInterval(state);
 }

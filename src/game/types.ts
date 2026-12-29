@@ -22,12 +22,14 @@ export interface InputState {
   buy2: boolean;
   /** Shop: buy the next Piercing level (key 3). */
   buy3: boolean;
-  /** Shop: buy the Side Gun (key 4). */
+  /** Shop: buy the next cannon (key 4). */
   buy4: boolean;
-  /** Shop: turn the Side Gun 15° anticlockwise (Q). */
-  turnLeft: boolean;
-  /** Shop: turn the Side Gun 15° clockwise (E). */
-  turnRight: boolean;
+  /** Shop: open or close the cannon layout popup (key C). */
+  layout: boolean;
+  /** Shop: close the cannon layout popup (Esc). */
+  close: boolean;
+  /** The primary mouse button is held (used to drag cannons in the popup). */
+  pointerDown: boolean;
   /** Shop: reset progress (key R; needs a second press to confirm). */
   reset: boolean;
 }
@@ -41,10 +43,8 @@ export interface Progress {
   fireLevel: number;
   /** Piercing upgrade level, 0–3. */
   pierceLevel: number;
-  /** Whether the Side Gun has been bought. */
-  sideGun: boolean;
-  /** Side Gun angle from the aim, clockwise on screen, in degrees (15–345, steps of 15). */
-  sideAngle: number;
+  /** Angle of each owned cannon from the aim, clockwise on screen, in degrees (15–345, steps of 15). Length 0–4. */
+  cannons: number[];
 }
 
 export interface Player extends Vec {
@@ -113,6 +113,14 @@ export interface GameState {
   shopTicks: number;
   /** True after the first R press in the shop; a second press resets progress. */
   resetArmed: boolean;
+  /** Shop: whether the cannon layout popup is open. */
+  layoutOpen: boolean;
+  /** Popup: index of the cannon being dragged, or null. */
+  dragCannon: number | null;
+  /** Popup: an angle changed during the current drag (save on release). */
+  dragChanged: boolean;
+  /** Pointer state on the previous tick, so a press can be told from a hold. */
+  pointerWasDown: boolean;
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({
@@ -127,7 +135,8 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   buy2: false,
   buy3: false,
   buy4: false,
-  turnLeft: false,
-  turnRight: false,
+  layout: false,
+  close: false,
+  pointerDown: false,
   reset: false,
 });

@@ -1,10 +1,11 @@
 import {
+  CANNON_DEFAULT_ANGLES,
+  CANNON_MAX,
+  CANNON_PRICES,
   FIRE_INTERVAL_TICKS,
   PIERCE_MAX_LEVEL,
   PIERCE_PRICE_STEP,
   PLAYER_SPEED,
-  SIDE_GUN_ANGLE_STEP,
-  SIDE_GUN_PRICE,
   SPEED_PER_LEVEL,
   TICKS_PER_SECOND,
   UPGRADE_MAX_LEVEL,
@@ -13,7 +14,7 @@ import {
 import { DEFAULT_PROGRESS } from './state';
 import type { GameState, Progress } from './types';
 
-export type Upgrade = 'speed' | 'fire' | 'pierce' | 'sideGun';
+export type Upgrade = 'speed' | 'fire' | 'pierce' | 'cannon';
 
 function levelPrice(level: number, max: number, step: number): number | null {
   return level >= max ? null : step * (level + 1);
@@ -28,8 +29,8 @@ export function upgradeCost(progress: Progress, upgrade: Upgrade): number | null
       return levelPrice(progress.fireLevel, UPGRADE_MAX_LEVEL, UPGRADE_PRICE_STEP);
     case 'pierce':
       return levelPrice(progress.pierceLevel, PIERCE_MAX_LEVEL, PIERCE_PRICE_STEP);
-    case 'sideGun':
-      return progress.sideGun ? null : SIDE_GUN_PRICE;
+    case 'cannon':
+      return progress.cannons.length >= CANNON_MAX ? null : CANNON_PRICES[progress.cannons.length]!;
   }
 }
 
@@ -52,24 +53,10 @@ export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   if (upgrade === 'speed') p.speedLevel++;
   else if (upgrade === 'fire') p.fireLevel++;
   else if (upgrade === 'pierce') p.pierceLevel++;
-  else p.sideGun = true;
+  // The list is replaced, never pushed to, so no copy of progress ever shares it.
+  else p.cannons = [...p.cannons, CANNON_DEFAULT_ANGLES[p.cannons.length]!];
   state.progressRevision++;
   return true;
-}
-
-/**
- * Turns the Side Gun 15° clockwise (dir 1) or anticlockwise (dir −1), wrapping within 15–345 so
- * it never points along the main gun. Does nothing unless the Side Gun is owned.
- */
-export function turnSideGun(state: GameState, dir: 1 | -1): void {
-  const p = state.progress;
-  if (!p.sideGun) return;
-  const max = 360 - SIDE_GUN_ANGLE_STEP;
-  let angle = p.sideAngle + dir * SIDE_GUN_ANGLE_STEP;
-  if (angle > max) angle = SIDE_GUN_ANGLE_STEP;
-  if (angle < SIDE_GUN_ANGLE_STEP) angle = max;
-  p.sideAngle = angle;
-  state.progressRevision++;
 }
 
 /** Ends the run: opens the shop and banks the final score into the wallet, exactly once. */
@@ -80,11 +67,14 @@ export function endRun(state: GameState): void {
   state.progressRevision++;
   state.shopTicks = 0;
   state.resetArmed = false;
+  state.layoutOpen = false;
+  state.dragCannon = null;
+  state.dragChanged = false;
 }
 
-/** Wipes the wallet and every upgrade; the Side Gun goes back to not owned at 180°. */
+/** Wipes the wallet and every upgrade, and removes every cannon. */
 export function resetProgress(state: GameState): void {
-  state.progress = { ...DEFAULT_PROGRESS };
+  state.progress = { ...DEFAULT_PROGRESS, cannons: [] };
   state.progressRevision++;
   state.resetArmed = false;
 }

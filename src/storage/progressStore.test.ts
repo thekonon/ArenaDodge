@@ -29,9 +29,9 @@ describe('Progress is saved in the browser', () => {
     expect(loadProgress(storage)).toEqual(progressOf({ coins: 390, speedLevel: 1, fireLevel: 2 }));
   });
 
-  it('the Side Gun and its angle survive a save and load', () => {
+  it('the cannon layout survives a save and load', () => {
     const storage = memoryStorage();
-    const p = progressOf({ coins: 10, pierceLevel: 2, sideGun: true, sideAngle: 90 });
+    const p = progressOf({ coins: 10, pierceLevel: 2, cannons: [90, 270] });
     expect(saveProgress(storage, p)).toBe(true);
     expect(loadProgress(storage)).toEqual(p);
   });

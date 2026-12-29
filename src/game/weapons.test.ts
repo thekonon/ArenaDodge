@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { updateScore } from './scoring';
-import { fire, isPiercingShot, sideGunDir, updateBullets } from './shooting';
+import { cannonDir, fire, isPiercingShot, updateBullets } from './shooting';
 import { startRun } from './state';
 import { enemyAt, input, playingState, progressOf } from './testUtils';
 import type { Bullet, GameState } from './types';
@@ -45,16 +45,16 @@ describe('Piercing upgrade: which shots pierce', () => {
   });
 });
 
-describe('Side Gun fires', () => {
-  it('sideGunDir turns (1, 0) by 90° to (0, 1), clockwise on screen', () => {
-    const d = sideGunDir({ x: 1, y: 0 }, 90);
+describe('Cannons fire', () => {
+  it('cannonDir turns (1, 0) by 90° to (0, 1), clockwise on screen', () => {
+    const d = cannonDir({ x: 1, y: 0 }, 90);
     expect(d.x).toBeCloseTo(0, 12);
     expect(d.y).toBeCloseTo(1, 12);
   });
 
-  it('at 180°, aiming right, the 5th shot also fires a bullet to the left', () => {
+  it('cannon 1 at 180°, aiming right: the 5th shot also fires a bullet to the left', () => {
     const s = playingState();
-    s.progress = progressOf({ sideGun: true, sideAngle: 180 });
+    s.progress = progressOf({ cannons: [180] });
     s.aimDir = { x: 1, y: 0 };
     const fired = fireShots(s, 5);
     expect(fired).toHaveLength(6);
@@ -65,17 +65,27 @@ describe('Side Gun fires', () => {
     expect(fired.indexOf(side[0]!)).toBe(5); // fired together with main shot 5
   });
 
-  it('10 main shots give exactly 2 Side Gun bullets, never piercing', () => {
+  it('3 cannons at 90°, 180°, 270° fire right, back and left of the aim together', () => {
     const s = playingState();
-    s.progress = progressOf({ sideGun: true, sideAngle: 90, pierceLevel: 3 });
+    s.progress = progressOf({ cannons: [90, 180, 270] });
+    s.aimDir = { x: 1, y: 0 }; // aiming right: right of the aim is down on screen
+    const volley = fireShots(s, 5).slice(5);
+    expect(volley).toHaveLength(3);
+    const dirs = volley.map((b) => [Math.round(b.vx / 600) + 0, Math.round(b.vy / 600) + 0]); // + 0 turns -0 into 0
+    expect(dirs).toEqual([[0, 1], [-1, 0], [0, -1]]);
+  });
+
+  it('2 cannons over 10 main shots: exactly 4 cannon bullets, never piercing', () => {
+    const s = playingState();
+    s.progress = progressOf({ cannons: [90, 270], pierceLevel: 3 });
     const fired = fireShots(s, 10);
     const side = fired.filter((b) => !isMain(b));
-    expect(side).toHaveLength(2);
+    expect(side).toHaveLength(4);
     expect(side.every((b) => b.damage === 1)).toBe(true);
     expect(fired.filter(isMain).every((b) => b.damage === 2)).toBe(true);
   });
 
-  it('fires nothing extra when not owned', () => {
+  it('fires nothing extra with no cannons', () => {
     const s = playingState();
     expect(fireShots(s, 10)).toHaveLength(10);
   });
