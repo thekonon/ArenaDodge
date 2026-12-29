@@ -13,6 +13,7 @@ import {
   TICKS_PER_SECOND,
   WAVE_DURATION_TICKS,
 } from './constants';
+import { nearestActive } from './members';
 import { nextRandom } from './rng';
 import type { BossShot, GameState } from './types';
 
@@ -25,10 +26,11 @@ function isShotOutside(s: BossShot): boolean {
   );
 }
 
-/** Fires one volley from the boss centre: each shot aims at the player, turned by its own random ±spread. */
+/** Fires one volley from the boss centre: each shot aims at the nearest active player, turned by its own random ±spread. */
 function fireVolley(state: GameState): void {
   const boss = state.boss!;
-  const toPlayer = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+  const target = nearestActive(state, boss);
+  const toPlayer = Math.atan2(target.y - boss.y, target.x - boss.x);
   const spread = (BOSS_SHOT_SPREAD_DEG * Math.PI) / 180;
   for (let i = 0; i < BOSS_SHOTS_PER_VOLLEY; i++) {
     const angle = toPlayer + (nextRandom(state) * 2 - 1) * spread;
@@ -55,12 +57,13 @@ export function updateBoss(state: GameState): void {
   const boss = state.boss;
   if (!boss) return;
   const step = BOSS_SPEED * DT;
-  const dx = state.player.x - boss.x;
-  const dy = state.player.y - boss.y;
+  const target = nearestActive(state, boss);
+  const dx = target.x - boss.x;
+  const dy = target.y - boss.y;
   const dist = Math.hypot(dx, dy);
   if (dist <= step) {
-    boss.x = state.player.x;
-    boss.y = state.player.y;
+    boss.x = target.x;
+    boss.y = target.y;
   } else {
     boss.x += (dx / dist) * step;
     boss.y += (dy / dist) * step;

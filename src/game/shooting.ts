@@ -12,22 +12,22 @@ import {
 } from './constants';
 import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
-import type { GameState, InputState, Vec } from './types';
+import type { GameState, InputState, Member, Vec } from './types';
 
 /** Points the aim from the player toward the cursor; keeps the previous aim if there's no usable cursor. */
-export function updateAim(state: GameState, input: InputState): void {
+export function updateAim(state: GameState, input: InputState, m: Member = state.players[0]!): void {
   if (!input.aim) return;
-  const dx = input.aim.x - state.player.x;
-  const dy = input.aim.y - state.player.y;
+  const dx = input.aim.x - m.x;
+  const dy = input.aim.y - m.y;
   const length = Math.hypot(dx, dy);
   if (length === 0) return;
-  state.aimDir = { x: dx / length, y: dy / length };
+  m.aimDir = { x: dx / length, y: dy / length };
 }
 
 /** Ticks between shots: 10 − Attack Speed level, halved (rounded up) while Rapid Fire is active. */
-export function currentFireInterval(state: GameState): number {
+export function currentFireInterval(state: GameState, m: Member = state.players[0]!): number {
   const base = FIRE_INTERVAL_TICKS - state.progress.fireLevel;
-  return state.player.rapidFireTicks > 0 ? Math.ceil(base / 2) : base;
+  return m.rapidFireTicks > 0 ? Math.ceil(base / 2) : base;
 }
 
 /** A cannon's direction: the aim turned clockwise on screen by `angleDeg` (y points down). */
@@ -44,10 +44,10 @@ export function isPiercingShot(pierceLevel: number, shot: number): boolean {
   return every > 0 && shot % every === 0;
 }
 
-function pushBullet(state: GameState, dir: Vec, damage: number): void {
+function pushBullet(state: GameState, from: Vec, dir: Vec, damage: number): void {
   state.bullets.push({
-    x: state.player.x,
-    y: state.player.y,
+    x: from.x,
+    y: from.y,
     vx: dir.x * BULLET_SPEED,
     vy: dir.y * BULLET_SPEED,
     damage,
@@ -59,17 +59,17 @@ function pushBullet(state: GameState, dir: Vec, damage: number): void {
  * piercing (by Piercing level), and every Nth (by Cannon Speed level: 5th down to every shot) also
  * fires one normal bullet from each owned cannon.
  */
-export function fire(state: GameState, input: InputState): void {
-  if (state.fireCooldownTicks > 0) state.fireCooldownTicks--;
-  if (!input.fire || state.fireCooldownTicks > 0) return;
+export function fire(state: GameState, input: InputState, m: Member = state.players[0]!): void {
+  if (m.fireCooldownTicks > 0) m.fireCooldownTicks--;
+  if (!input.fire || m.fireCooldownTicks > 0) return;
   const { progress } = state;
-  const shot = ++state.shotsFired;
-  pushBullet(state, state.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1);
+  const shot = ++m.shotsFired;
+  pushBullet(state, m, m.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1);
   const cannonEvery = CANNON_EVERY_SHOTS_BY_LEVEL[progress.cannonSpeedLevel as 0 | 1 | 2 | 3 | 4] ?? 5;
   if (shot % cannonEvery === 0) {
-    for (const angle of progress.cannons) pushBullet(state, cannonDir(state.aimDir, angle), 1);
+    for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), 1);
   }
-  state.fireCooldownTicks = currentFireInterval(state);
+  m.fireCooldownTicks = currentFireInterval(state, m);
 }
 
 function isOutsideArena(b: Vec): boolean {

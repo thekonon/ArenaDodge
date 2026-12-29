@@ -1,0 +1,142 @@
+/**
+ * Messages between the browser and the game server, as JSON text over one WebSocket, and the checks
+ * that turn untrusted text into them. Shared by the client and the server.
+ */
+import { ARENA_HEIGHT, ARENA_WIDTH } from '../game/constants';
+import type { GameState, InputState } from '../game/types';
+import { NO_INPUT } from '../game/types';
+
+/** Path of the WebSocket on the game server (proxied there by the dev server). */
+export const WS_PATH = '/ws';
+/** Largest message the server accepts; anything bigger closes the connection. */
+export const MAX_MESSAGE_BYTES = 4096;
+export const PLAYER_NAME_MAX = 16;
+export const GROUP_NAME_MAX = 20;
+const GROUP_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+
+export type ClientMessage =
+  | { t: 'hello'; name: string }
+  | { t: 'create'; name: string }
+  | { t: 'join'; groupId: string }
+  | { t: 'leave' }
+  | { t: 'input'; input: InputState };
+
+export interface GroupInfo {
+  id: string;
+  name: string;
+  /** Connected members. */
+  members: number;
+  full: boolean;
+  /** A run is being played. */
+  inRun: boolean;
+}
+
+/** A group's game as the browser sees it: everything but the RNG state. */
+export type Snapshot = Omit<GameState, 'rng'>;
+
+export type ServerMessage =
+  | { t: 'lobby'; groups: GroupInfo[] }
+  | { t: 'joined'; groupId: string; groupName: string; slot: number }
+  | { t: 'left' }
+  | { t: 'error'; message: string }
+  /** `you` is the receiver's slot. */
+  | { t: 'snap'; you: number; state: Snapshot };
+
+/**
+ * A display name: control characters removed, spaces trimmed and runs of spaces squeezed; null if
+ * nothing is left or it is longer than `max` characters.
+ */
+export function cleanName(raw: unknown, max: number): string | null {
+  if (typeof raw !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  const name = raw.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '').replace(/\s+/g, ' ').trim();
+  const length = [...name].length;
+  return length >= 1 && length <= max ? name : null;
+}
+
+const INPUT_FLAGS = [
+  'up',
+  'down',
+  'left',
+  'right',
+  'action',
+  'fire',
+  'buy1',
+  'buy2',
+  'buy3',
+  'buy4',
+  'buy5',
+  'layout',
+  'close',
+  'pointerDown',
+  'reset',
+] as const satisfies readonly (keyof InputState)[];
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/**
+ * An input from untrusted data: each key flag is used only if it is exactly true (anything else is
+ * off), and the aim only if it is two finite numbers, clamped to the arena.
+ */
+export function sanitizeInput(raw: unknown): InputState {
+  const input: InputState = { ...NO_INPUT };
+  if (typeof raw !== 'object' || raw === null) return input;
+  const r = raw as Record<string, unknown>;
+  for (const flag of INPUT_FLAGS) input[flag] = r[flag] === true;
+  const aim = r.aim;
+  if (typeof aim === 'object' && aim !== null) {
+    const { x, y } = aim as Record<string, unknown>;
+    if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
+      input.aim = { x: clamp(x, 0, ARENA_WIDTH), y: clamp(y, 0, ARENA_HEIGHT) };
+    }
+  }
+  return input;
+}
+
+/** A message from a browser, or null if it is not valid JSON or not a known, well-formed message. */
+export function parseClientMessage(text: string): ClientMessage | null {
+  if (text.length > MAX_MESSAGE_BYTES) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  switch (r.t) {
+    case 'hello': {
+      const name = cleanName(r.name, PLAYER_NAME_MAX);
+      return name ? { t: 'hello', name } : null;
+    }
+    case 'create': {
+      const name = cleanName(r.name, GROUP_NAME_MAX);
+      return name ? { t: 'create', name } : null;
+    }
+    case 'join':
+      return typeof r.groupId === 'string' && GROUP_ID_PATTERN.test(r.groupId) ? { t: 'join', groupId: r.groupId } : null;
+    case 'leave':
+      return { t: 'leave' };
+    case 'input':
+      return { t: 'input', input: sanitizeInput(r.input) };
+    default:
+      return null;
+  }
+}
+
+/** A message from the server, or null if it isn't one. The server is ours, so only the shape is checked. */
+export function parseServerMessage(text: string): ServerMessage | null {
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (typeof raw !== 'object' || raw === null) return null;
+    const t = (raw as { t?: unknown }).t;
+    return t === 'lobby' || t === 'joined' || t === 'left' || t === 'error' || t === 'snap' ? (raw as ServerMessage) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function toSnapshot(state: GameState): Snapshot {
+  const { rng: _rng, ...rest } = state;
+  return rest;
+}

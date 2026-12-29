@@ -1,35 +1,108 @@
 import { createInitialState } from './game/state';
 import { step } from './game/step';
+import type { GameState } from './game/types';
+import { NO_INPUT } from './game/types';
 import { createKeyboard } from './input/keyboard';
 import { createMouse } from './input/mouse';
+import { createLobby } from './lobby/lobby';
 import { startLoop } from './loop';
+import { createNetClient, serverUrl } from './net/client';
 import { createRenderer, type Renderer } from './render/render';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 
 const canvas = document.getElementById('game');
 const uiCanvas = document.getElementById('ui');
-if (!(canvas instanceof HTMLCanvasElement) || !(uiCanvas instanceof HTMLCanvasElement)) {
+const stageEl = document.getElementById('stage');
+if (!(canvas instanceof HTMLCanvasElement) || !(uiCanvas instanceof HTMLCanvasElement) || !stageEl) {
   throw new Error('Canvases #game and #ui not found');
 }
 
 const gameCanvas: HTMLCanvasElement = canvas;
+const stage: HTMLElement = stageEl;
 const storage = browserStorage();
-const state = createInitialState(Date.now(), loadProgress(storage));
-let savedRevision = state.progressRevision;
+/** Solo play: the game runs here in the browser with the browser's own saved progress. */
+const solo = createInitialState(Date.now(), loadProgress(storage));
+let savedRevision = solo.progressRevision;
+
+/** Group play: the server runs the game; we send inputs and draw its latest snapshot. */
+type Mode = { kind: 'solo' } | { kind: 'joining' } | { kind: 'group'; you: number; view: GameState | null };
+let mode: Mode = { kind: 'solo' };
 
 function startGame(renderer: Renderer): void {
   const keyboard = createKeyboard(window);
   const mouse = createMouse(gameCanvas);
+
+  const lobby = createLobby(stage, gameCanvas, storage, {
+    solo: () => {
+      if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
+    },
+    create: (player, group) => {
+      mode = { kind: 'joining' };
+      net.create(player, group);
+    },
+    join: (player, groupId) => {
+      mode = { kind: 'joining' };
+      net.join(player, groupId);
+    },
+  });
+
+  const backToLobby = (message: string) => {
+    mode = { kind: 'solo' };
+    lobby.setMessage(message);
+  };
+
+  const net = createNetClient(serverUrl(location), {
+    status(connected) {
+      if (connected) return;
+      lobby.setGroups(null);
+      if (mode.kind !== 'solo') backToLobby('Lost the connection to the game server.');
+    },
+    lobby: (groups) => lobby.setGroups(groups),
+    joined(_groupName, you) {
+      mode = { kind: 'group', you, view: null };
+      lobby.setMessage(null);
+    },
+    left: () => backToLobby(''),
+    error(message) {
+      if (mode.kind === 'joining') mode = { kind: 'solo' };
+      lobby.setMessage(message);
+    },
+    snapshot(you, state) {
+      if (mode.kind === 'group') mode = { kind: 'group', you, view: { ...state, rng: 0 } };
+    },
+  });
+
+  // A hidden or unfocused tab sends one all-keys-off input, so your character doesn't keep running.
+  let sendingInput = true;
+  const stopInput = () => {
+    if (mode.kind === 'group') net.sendInput(NO_INPUT);
+    sendingInput = false;
+  };
+  window.addEventListener('blur', stopInput);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopInput();
+  });
+  window.addEventListener('focus', () => (sendingInput = true));
+
   startLoop(
     () => {
-      step(state, { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown() });
-      // The simulation never touches storage; it bumps a revision and we save here.
-      if (state.progressRevision !== savedRevision) {
-        saveProgress(storage, state.progress);
-        savedRevision = state.progressRevision;
+      const input = { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown() };
+      if (mode.kind === 'group') {
+        if (sendingInput && !document.hidden) net.sendInput(input);
+      } else if (mode.kind === 'solo') {
+        step(solo, input);
+        // The simulation never touches storage; it bumps a revision and we save here.
+        if (solo.progressRevision !== savedRevision) {
+          saveProgress(storage, solo.progress);
+          savedRevision = solo.progressRevision;
+        }
       }
+      lobby.setVisible(mode.kind !== 'group' && solo.phase === 'start');
     },
-    () => renderer.draw(state),
+    () => {
+      if (mode.kind === 'group' && mode.view) renderer.draw(mode.view, mode.you);
+      else renderer.draw(solo);
+    },
   );
 }
 

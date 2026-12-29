@@ -79,11 +79,11 @@ describe('Boss waves', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const s = createInitialState(seed);
       startRun(s);
-      s.player.x = 14;
+      s.players[0]!.x = 14;
       s.wave = 5;
       spawnWave(s);
       const b = s.boss!;
-      expect(distance(b, s.player)).toBeGreaterThanOrEqual(200);
+      expect(distance(b, s.players[0]!)).toBeGreaterThanOrEqual(200);
       const onEdge =
         Math.abs(b.x - 40) < 1e-9 || Math.abs(b.y - 40) < 1e-9 ||
         Math.abs(b.x - 920) < 1e-9 || Math.abs(b.y - 600) < 1e-9;
@@ -102,7 +102,7 @@ describe('Boss movement', () => {
   it('a boss 300 units right of a still player is 255 units away 1 s later', () => {
     const s = bossState(bossAt(780, 320));
     for (let t = 0; t < 60; t++) updateBoss(s);
-    expect(distance(s.boss!, s.player)).toBeCloseTo(255, 6);
+    expect(distance(s.boss!, s.players[0]!)).toBeCloseTo(255, 6);
     expect(s.boss!.y).toBeCloseTo(320, 9);
   });
 });
@@ -225,7 +225,7 @@ describe('Shooting the boss', () => {
   it('a cannon bullet takes 1', () => {
     const s = bossState(bossAt(380, 320));
     s.progress = progressOf({ cannons: [180], cannonSpeedLevel: 4 });
-    s.aimDir = { x: 1, y: 0 };
+    s.players[0]!.aimDir = { x: 1, y: 0 };
     fire(s, input({ fire: true }));
     for (let t = 0; t < 20; t++) updateBullets(s);
     expect(s.boss!.hp).toBe(49);
@@ -240,7 +240,7 @@ describe('Shooting the boss', () => {
 });
 
 describe('Touching the boss or its shots', () => {
-  const shotOnPlayer = (s: GameState): BossShot => ({ x: s.player.x + 10, y: s.player.y, vx: 0, vy: 0 });
+  const shotOnPlayer = (s: GameState): BossShot => ({ x: s.players[0]!.x + 10, y: s.players[0]!.y, vx: 0, vy: 0 });
 
   it('a shot touching an unshielded player ends the run', () => {
     const s = bossState();
@@ -257,26 +257,26 @@ describe('Touching the boss or its shots', () => {
 
   it('a shield stops a shot: the shot is removed and the run goes on', () => {
     const s = bossState();
-    s.player.shielded = true;
+    s.players[0]!.shielded = true;
     s.bossShots = [shotOnPlayer(s)];
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
-    expect(s.player.shielded).toBe(false);
+    expect(s.players[0]!.shielded).toBe(false);
     expect(s.bossShots).toHaveLength(0);
   });
 
   it('a shield against the boss: used up, the boss keeps its health and place', () => {
     const s = bossState(bossAt(530, 320));
-    s.player.shielded = true;
+    s.players[0]!.shielded = true;
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
-    expect(s.player.shielded).toBe(false);
+    expect(s.players[0]!.shielded).toBe(false);
     expect(s.boss).toEqual(bossAt(530, 320));
   });
 
   it('still on the boss 0.5 s after the shield broke is safe; after 1 s it ends the run', () => {
     const s = bossState(bossAt(530, 320));
-    s.player.shielded = true;
+    s.players[0]!.shielded = true;
     resolveEnemyCollisions(s);
     for (let t = 0; t < 30; t++) resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
@@ -286,7 +286,7 @@ describe('Touching the boss or its shots', () => {
 
   it('a shot and the boss on the same tick break the shield only once', () => {
     const s = bossState(bossAt(530, 320));
-    s.player.shielded = true;
+    s.players[0]!.shielded = true;
     s.bossShots = [shotOnPlayer(s)];
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
@@ -295,7 +295,7 @@ describe('Touching the boss or its shots', () => {
 
   it('a shot missing by a pixel changes nothing', () => {
     const s = bossState();
-    s.bossShots = [{ x: s.player.x + 14 + 5 + 1, y: s.player.y, vx: 0, vy: 0 }];
+    s.bossShots = [{ x: s.players[0]!.x + 14 + 5 + 1, y: s.players[0]!.y, vx: 0, vy: 0 }];
     resolveEnemyCollisions(s);
     expect(s.phase).toBe('playing');
     expect(s.bossShots).toHaveLength(1);

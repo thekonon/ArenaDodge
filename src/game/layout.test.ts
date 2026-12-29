@@ -24,13 +24,13 @@ describe('Opening the cannon layout', () => {
   it('C with no cannons does nothing', () => {
     const s = shopWith([]);
     step(s, input({ layout: true }));
-    expect(s.layoutOpen).toBe(false);
+    expect(s.players[0]!.layoutOpen).toBe(false);
   });
 
   it('C with 2 cannons opens it', () => {
     const s = shopWith([180, 90]);
     step(s, input({ layout: true }));
-    expect(s.layoutOpen).toBe(true);
+    expect(s.players[0]!.layoutOpen).toBe(true);
   });
 
   it('Space while open keeps the shop open and does not start a run', () => {
@@ -39,7 +39,7 @@ describe('Opening the cannon layout', () => {
     step(s, input({ layout: true }));
     step(s, input({ action: true }));
     expect(s.phase).toBe('shop');
-    expect(s.layoutOpen).toBe(true);
+    expect(s.players[0]!.layoutOpen).toBe(true);
   });
 
   it('Esc closes it, and Space then starts the run', () => {
@@ -47,7 +47,7 @@ describe('Opening the cannon layout', () => {
     s.shopTicks = SHOP_INPUT_GUARD_TICKS;
     step(s, input({ layout: true }));
     step(s, input({ close: true }));
-    expect(s.layoutOpen).toBe(false);
+    expect(s.players[0]!.layoutOpen).toBe(false);
     step(s, input({ action: true }));
     expect(s.phase).toBe('playing');
   });
@@ -56,7 +56,7 @@ describe('Opening the cannon layout', () => {
     const s = shopWith([180]);
     step(s, input({ layout: true }));
     step(s, input({ layout: true }));
-    expect(s.layoutOpen).toBe(false);
+    expect(s.players[0]!.layoutOpen).toBe(false);
   });
 
   it('4, 5 and R are ignored while it is open', () => {
@@ -67,14 +67,14 @@ describe('Opening the cannon layout', () => {
     step(s, input({ reset: true }));
     step(s, input({ reset: true }));
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180] }));
-    expect(s.resetArmed).toBe(false);
+    expect(s.players[0]!.resetArmed).toBe(false);
   });
 
   it('dying or starting a run leaves it closed', () => {
     const s = shopWith([180]);
     step(s, input({ layout: true }));
     endRun(s);
-    expect(s.layoutOpen).toBe(false);
+    expect(s.players[0]!.layoutOpen).toBe(false);
   });
 });
 
@@ -104,7 +104,7 @@ describe('Placing cannons in the layout', () => {
     step(s, input({ layout: true }));
     step(s, input({ aim: cannonDotPosition(180), pointerDown: true }));
     step(s, input({ aim: { x: 630, y: 330 }, pointerDown: true }));
-    expect(s.dragCannon).toBe(0);
+    expect(s.players[0]!.dragCannon).toBe(0);
     expect(s.progress.cannons).toEqual([90]);
   });
 
@@ -117,7 +117,7 @@ describe('Placing cannons in the layout', () => {
     step(s, input({ aim: { x: 630, y: 330 }, pointerDown: true }));
     step(s, input({ aim: { x: 630, y: 330 }, pointerDown: false }));
     expect(s.progress.cannons).toEqual([90]);
-    expect(s.dragCannon).toBeNull();
+    expect(s.players[0]!.dragCannon).toBeNull();
     expect(s.progressRevision).toBe(rev + 1);
   });
 
@@ -160,7 +160,7 @@ describe('Placing cannons in the layout', () => {
     step(s, input({ aim: cannonDotPosition(180), pointerDown: true }));
     step(s, input({ aim: { x: 630, y: 330 }, pointerDown: true }));
     step(s, input({ aim: { x: 630, y: 330 }, pointerDown: true, close: true }));
-    expect(s.layoutOpen).toBe(false);
+    expect(s.players[0]!.layoutOpen).toBe(false);
     expect(s.progress.cannons).toEqual([90]);
     expect(s.progressRevision).toBe(rev + 1);
   });

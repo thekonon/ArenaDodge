@@ -1,0 +1,249 @@
+import { describe, expect, it } from 'vitest';
+import { updateBoss } from './boss';
+import { resolveEnemyCollisions } from './collisions';
+import { ENEMY_MIN_SPAWN_DISTANCE, PICKUP_SPAWN_INTERVAL_TICKS, PLAYER_RADIUS, SCORE_PER_HIT } from './constants';
+import { bossHpForWave, enemyCountForWave, moveEnemies, spawnWave } from './enemies';
+import { distance } from './math';
+import { updatePowerUps } from './powerups';
+import { currentFireInterval } from './shooting';
+import { step } from './step';
+import { createInitialState } from './state';
+import { enemyAt, groupPlayingState, groupState, input, member, progressOf } from './testUtils';
+import type { GameState, InputState } from './types';
+import { NO_INPUT } from './types';
+
+/** A fixed, busy input script; its result on seed 42 was recorded from the single-player code before co-op. */
+function scriptedInput(t: number): InputState {
+  const phase = Math.floor(t / 90) % 4;
+  return {
+    ...NO_INPUT,
+    action: t === 0,
+    fire: true,
+    up: phase === 0,
+    right: phase === 1,
+    down: phase === 2,
+    left: phase === 3,
+    aim: { x: (t * 37) % 960, y: (t * 53) % 640 },
+  };
+}
+
+function replay(state: GameState): unknown[] {
+  for (let t = 0; t < 4000; t++) {
+    step(state, [scriptedInput(t)]);
+    if (state.phase !== 'playing' && t > 0) break;
+  }
+  const p = member(state, 0);
+  return [state.phase, state.runTicks, state.wave, state.score, state.rng, state.hits, state.enemies.length, p.shotsFired, p.x, p.y, state.enemies[0], state.boss?.hp ?? null];
+}
+
+const BEFORE_CO_OP = ['shop', 2180, 4, 1260, -1207306401, 24, 5, 218, 480, 290, { x: 630.3194576967776, y: 367.5965244209682, tier: 2 }, null];
+
+describe('solo is unchanged', () => {
+  it('replays a recorded run exactly as the single-player code did', () => {
+    expect(replay(createInitialState(42))).toEqual(BEFORE_CO_OP);
+  });
+
+  it('a group with one player plays exactly like solo (P = 1 means no scaling)', () => {
+    const state = groupState(['Ana'], 42);
+    step(state, [input()]); // leave the shop's start guard behind
+    state.shopTicks = 1000;
+    state.phase = 'start'; // so the script's first Space starts the run, like solo
+    expect(replay(state)).toEqual(BEFORE_CO_OP);
+  });
+});
+
+describe('who plays a group run', () => {
+  it('starts every member near the centre, not on top of each other', () => {
+    const s = groupPlayingState(2);
+    expect(s.players.every((m) => m.inRun && !m.out)).toBe(true);
+    expect(distance(member(s, 0), member(s, 1))).toBeGreaterThan(2 * PLAYER_RADIUS);
+    for (const m of s.players) expect(distance(m, { x: 480, y: 320 })).toBeLessThanOrEqual(60.0001);
+  });
+
+  it('each character follows only its own input', () => {
+    const s = groupPlayingState(2);
+    const a = { ...member(s, 0) };
+    const b = { ...member(s, 1) };
+    step(s, [input({ right: true }), input()]);
+    expect(member(s, 0).x).toBeGreaterThan(a.x);
+    expect(member(s, 1).x).toBe(b.x);
+    expect(member(s, 1).y).toBe(b.y);
+  });
+
+  it('shares upgrade levels: every player fires at the group Attack Speed', () => {
+    const s = groupPlayingState(2);
+    s.progress = progressOf({ fireLevel: 3, cannons: [90, 270] });
+    expect(currentFireInterval(s, member(s, 0))).toBe(7);
+    expect(currentFireInterval(s, member(s, 1))).toBe(7);
+    s.enemies = [];
+    const aim = { x: 480, y: 0 };
+    step(s, [input({ fire: true, aim }), input({ fire: true, aim })]);
+    // Each player's 1st shot: no cannons yet (cannons fire on every 5th shot at level 0).
+    expect(s.bullets).toHaveLength(2);
+  });
+});
+
+describe('enemies, boss and spawns follow the nearest active player', () => {
+  it('an enemy moves toward the nearer player', () => {
+    const s = groupPlayingState(2);
+    Object.assign(member(s, 0), { x: 200, y: 320 });
+    Object.assign(member(s, 1), { x: 800, y: 320 });
+    s.enemies = [enemyAt(300, 320)];
+    moveEnemies(s);
+    expect(s.enemies[0]!.x).toBeLessThan(300);
+  });
+
+  it('ignores a player who is out', () => {
+    const s = groupPlayingState(2);
+    Object.assign(member(s, 0), { x: 200, y: 320, out: true });
+    Object.assign(member(s, 1), { x: 800, y: 320 });
+    s.enemies = [enemyAt(300, 320)];
+    moveEnemies(s);
+    expect(s.enemies[0]!.x).toBeGreaterThan(300);
+  });
+
+  it('the boss aims its volley at the nearest active player', () => {
+    const s = groupPlayingState(2);
+    s.boss = { x: 480, y: 320, hp: 50, maxHp: 50, shotTicks: 1 };
+    Object.assign(member(s, 0), { x: 330, y: 320 }); // 150 to the left
+    Object.assign(member(s, 1), { x: 880, y: 320 }); // 400 to the right
+    updateBoss(s);
+    expect(s.bossShots).toHaveLength(3);
+    for (const shot of s.bossShots) {
+      const deg = (Math.atan2(shot.vy, shot.vx) * 180) / Math.PI;
+      expect(Math.abs(Math.abs(deg) - 180)).toBeLessThanOrEqual(20.0001);
+    }
+  });
+
+  it('spawns enemies away from every player', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = groupPlayingState(2, seed);
+      Object.assign(member(s, 0), { x: 20, y: 320 });
+      Object.assign(member(s, 1), { x: 940, y: 320 });
+      s.wave = 3;
+      spawnWave(s);
+      for (const e of s.enemies) {
+        for (const m of s.players) expect(distance(e, m)).toBeGreaterThanOrEqual(ENEMY_MIN_SPAWN_DISTANCE);
+      }
+    }
+  });
+});
+
+describe('waves scale with players', () => {
+  it('uses round((2 + 2N) × (1 + 0.5 × (P − 1))) enemies and scales the boss the same way', () => {
+    expect(enemyCountForWave(1, 4)).toBe(10);
+    expect(enemyCountForWave(5, 2)).toBe(18);
+    expect(enemyCountForWave(3, 1)).toBe(8);
+    expect(bossHpForWave(5, 2)).toBe(75);
+    expect(bossHpForWave(10, 1)).toBe(100);
+  });
+
+  it('four players get 10 enemies in wave 1', () => {
+    expect(groupPlayingState(4).enemies).toHaveLength(10);
+  });
+
+  it('two players get 18 enemies and a 75-health boss on wave 5', () => {
+    const s = groupPlayingState(2);
+    s.wave = 5;
+    spawnWave(s);
+    expect(s.enemies).toHaveLength(18);
+    expect(s.boss?.hp).toBe(75);
+  });
+
+  it('keeps P for the whole run, even when players are out', () => {
+    const s = groupPlayingState(2);
+    member(s, 1).out = true;
+    s.wave = 2;
+    spawnWave(s);
+    expect(s.enemies).toHaveLength(9);
+  });
+});
+
+describe('out for the run', () => {
+  it('puts a hit player out while the run goes on', () => {
+    const s = groupPlayingState(2);
+    s.enemies = [enemyAt(member(s, 0).x, member(s, 0).y)];
+    resolveEnemyCollisions(s);
+    expect(member(s, 0).out).toBe(true);
+    expect(member(s, 1).out).toBe(false);
+    expect(s.phase).toBe('playing');
+  });
+
+  it('ends the run when the last player is hit, banking the team score once', () => {
+    const s = groupPlayingState(2);
+    member(s, 0).out = true;
+    s.score = 1200;
+    s.progress.coins = 300;
+    s.enemies = [enemyAt(member(s, 1).x, member(s, 1).y)];
+    resolveEnemyCollisions(s);
+    expect(s.phase).toBe('shop');
+    expect(s.progress.coins).toBe(1500);
+    resolveEnemyCollisions(s);
+    expect(s.progress.coins).toBe(1500);
+  });
+
+  it('a player who is out does not move or shoot', () => {
+    const s = groupPlayingState(2);
+    s.enemies = [];
+    const out = member(s, 0);
+    out.out = true;
+    const at = { x: out.x, y: out.y };
+    step(s, [input({ right: true, fire: true }), input()]);
+    expect({ x: out.x, y: out.y }).toEqual(at);
+    expect(s.bullets).toHaveLength(0);
+  });
+
+  it('a shield only protects its own player', () => {
+    const s = groupPlayingState(2);
+    member(s, 0).shielded = true;
+    s.enemies = [enemyAt(member(s, 0).x, member(s, 0).y), enemyAt(member(s, 1).x, member(s, 1).y)];
+    resolveEnemyCollisions(s);
+    expect(member(s, 0).out).toBe(false);
+    expect(member(s, 0).shielded).toBe(false);
+    expect(member(s, 1).out).toBe(true);
+  });
+});
+
+describe('team score', () => {
+  it('counts every player’s hits', () => {
+    const s = groupPlayingState(2);
+    s.enemies = [enemyAt(member(s, 0).x + 60, member(s, 0).y), enemyAt(member(s, 1).x + 60, member(s, 1).y)];
+    const aims = [0, 1].map((i) => ({ x: member(s, i).x + 300, y: member(s, i).y }));
+    for (let t = 0; t < 10; t++) step(s, [input({ fire: true, aim: aims[0]! }), input({ fire: true, aim: aims[1]! })]);
+    expect(s.hits).toBe(2);
+    expect(s.score).toBe(2 * SCORE_PER_HIT);
+  });
+});
+
+describe('pickups in a group', () => {
+  it('goes to the player who touches it, and only they get the effect', () => {
+    const s = groupPlayingState(2);
+    s.pickup = { x: member(s, 1).x, y: member(s, 1).y, kind: 'rapidFire', ageTicks: 0 };
+    updatePowerUps(s);
+    expect(s.pickup).toBeNull();
+    expect(member(s, 1).rapidFireTicks).toBeGreaterThan(0);
+    expect(member(s, 0).rapidFireTicks).toBe(0);
+  });
+
+  it('offers no Shield while every active player is shielded', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = groupPlayingState(2, seed);
+      for (const m of s.players) m.shielded = true;
+      s.pickupTimerTicks = PICKUP_SPAWN_INTERVAL_TICKS - 1;
+      updatePowerUps(s);
+      expect(s.pickup?.kind).not.toBe('shield');
+    }
+  });
+
+  it('can offer a Shield while one player is unshielded', () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = groupPlayingState(2, seed);
+      member(s, 0).shielded = true;
+      s.pickupTimerTicks = PICKUP_SPAWN_INTERVAL_TICKS - 1;
+      updatePowerUps(s);
+      kinds.add(s.pickup!.kind);
+    }
+    expect(kinds.has('shield')).toBe(true);
+  });
+});

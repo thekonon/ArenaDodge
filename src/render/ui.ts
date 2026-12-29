@@ -16,7 +16,9 @@ import {
 import { activeBoosts, bossHealth, isWaveWarning, secondsUntilNextWave } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
+import { isActive } from '../game/members';
 import type { GameState, PickupKind } from '../game/types';
+import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 
 const COLORS = {
   arena: '#141824',
@@ -57,7 +59,8 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 export interface Ui {
   /** Matches the UI canvas to the game canvas's CSS size, sharp on high-DPI screens. */
   resize(cssWidth: number, cssHeight: number): void;
-  draw(state: GameState): void;
+  /** Draws the screens for the player in slot `you` (solo: the only player). */
+  draw(state: GameState, you?: number): void;
 }
 
 export function createUi(canvas: HTMLCanvasElement): Ui {
@@ -87,7 +90,37 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.fillRect(x, y, w * Math.max(0, Math.min(1, share)), h);
   };
 
-  const drawHud = (state: GameState) => {
+  /** Group runs: a name tag above each character still in the run, in its slot colour. */
+  const drawNameTags = (state: GameState) => {
+    for (const p of state.players) {
+      if (isActive(p)) text(p.name, p.x, p.y - PLAYER_RADIUS - 16, 13, slotColor(p.slot));
+    }
+  };
+
+  /** A dot in each player's colour, their name, and how they're doing ("out", "ready", …). */
+  const drawPlayerList = (state: GameState, you: number | undefined, x: number, y: number, size: number) => {
+    for (const line of playerLines(state, you)) {
+      ctx.fillStyle = slotColor(line.slot);
+      circle(x + 5, y, 5);
+      ctx.fill();
+      const label = line.you ? `${line.name} (you)` : line.name;
+      text(label, x + 16, y, size, line.status === 'out' || line.status === 'watching' ? COLORS.dim : COLORS.text, 'left');
+      if (line.status) {
+        const w = (ctx.measureText(label).width ?? 0) + 8;
+        text(line.status === 'ready' ? '✓ ready' : line.status, x + 16 + w, y, size, line.status === 'ready' ? COLORS.shield : COLORS.dim, 'left');
+      }
+      y += size + 8;
+    }
+  };
+
+  const drawHud = (state: GameState, you?: number) => {
+    const me = viewer(state, you);
+    if (state.mode === 'group') {
+      drawNameTags(state);
+      drawPlayerList(state, you, 20, 52, 14);
+      const note = spectatorNote(state, you);
+      if (note) text(note, ARENA_WIDTH / 2, ARENA_HEIGHT - 28, 18, COLORS.warning);
+    }
     text(`Score ${state.score}`, 20, 24, 20, COLORS.text, 'left');
     text(`Wave ${state.wave}`, ARENA_WIDTH / 2, 24, 20, COLORS.text);
     const boss = bossHealth(state);
@@ -104,28 +137,32 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         isWaveWarning(state) ? COLORS.warning : COLORS.dim,
       );
     }
+    const shielded = me?.shielded ?? false;
     text(
-      state.player.shielded ? 'Shield ●' : 'Shield ○',
+      shielded ? 'Shield ●' : 'Shield ○',
       ARENA_WIDTH - 20,
       24,
       20,
-      state.player.shielded ? COLORS.shield : COLORS.dim,
+      shielded ? COLORS.shield : COLORS.dim,
       'right',
     );
     let y = 48;
-    for (const boost of activeBoosts(state)) {
+    for (const boost of me ? activeBoosts(state, me) : []) {
       text(`${BOOST_LABELS[boost.kind]} ${boost.seconds}s`, ARENA_WIDTH - 20, y, 16, PICKUP_COLORS[boost.kind], 'right');
       y += 22;
     }
   };
 
-  const drawShop = (state: GameState) => {
+  const drawShop = (state: GameState, you?: number) => {
     const { progress } = state;
+    const group = state.mode === 'group';
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
     const cx = ARENA_WIDTH / 2;
 
-    text('RUN OVER', cx, 118, 48, COLORS.enemy);
+    // A group that hasn't played yet gets ready instead of reading "run over".
+    if (group && state.runTicks === 0) text('GET READY', cx, 118, 48, COLORS.player);
+    else text('RUN OVER', cx, 118, 48, COLORS.enemy);
     text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 178, 24, COLORS.text);
     text(`+${state.lastRunCoins} coins  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
 
@@ -166,18 +203,37 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], y + 50);
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
+    if (group) {
+      // No reset in a group: the bank is shared. Instead, who is ready.
+      text(readyPrompt(state, you), cx, 500, 24, ready ? COLORS.player : COLORS.dim);
+      // Each name in its player's colour, with a green tick once they're ready.
+      const lines = playerLines(state, you);
+      ctx.font = `600 16px ${FONT}`;
+      const gap = 28;
+      const tick = ' ✓';
+      const tickWidth = ctx.measureText(tick).width;
+      const widths = lines.map((l) => ctx.measureText(l.name).width + (l.status === 'ready' ? tickWidth : 0));
+      let x = cx - (widths.reduce((a, b) => a + b, 0) + gap * (lines.length - 1)) / 2;
+      lines.forEach((l, i) => {
+        text(l.name, x, 540, 16, slotColor(l.slot), 'left');
+        if (l.status === 'ready') text(tick, x + widths[i]! - tickWidth, 540, 16, COLORS.shield, 'left');
+        x += widths[i]! + gap;
+      });
+      return;
+    }
     text('Press Space to start next run', cx, 500, 24, ready ? COLORS.player : COLORS.dim);
+    const resetArmed = state.players[0]?.resetArmed ?? false;
     text(
-      state.resetArmed ? 'Press R again to confirm reset' : 'R: reset progress',
+      resetArmed ? 'Press R again to confirm reset' : 'R: reset progress',
       cx,
       540,
       16,
-      state.resetArmed ? COLORS.enemy : COLORS.dim,
+      resetArmed ? COLORS.enemy : COLORS.dim,
     );
   };
 
   /** The cannon layout popup: the aim points up, each cannon is a numbered dot on the ring. */
-  const drawLayout = (state: GameState) => {
+  const drawLayout = (state: GameState, you?: number) => {
     const { cannons } = state.progress;
     const { x: cx, y: cy } = LAYOUT_CENTER;
     ctx.fillStyle = 'rgba(8, 10, 16, 0.6)';
@@ -217,7 +273,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
 
     cannons.forEach((angle, i) => {
       const dot = cannonDotPosition(angle);
-      const dragged = state.dragCannon === i;
+      const dragged = viewer(state, you)?.dragCannon === i;
       ctx.strokeStyle = COLORS.sideAim;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -256,7 +312,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       canvas.height = Math.round(cssHeight * dpr);
       scale = (cssWidth / ARENA_WIDTH) * dpr;
     },
-    draw(state) {
+    draw(state, you) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -268,10 +324,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
           ['Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space', 16, COLORS.dim],
         ]);
       } else if (state.phase === 'playing') {
-        drawHud(state);
+        drawHud(state, you);
       } else {
-        drawShop(state);
-        if (state.layoutOpen) drawLayout(state);
+        drawShop(state, you);
+        if (viewer(state, you)?.layoutOpen) drawLayout(state, you);
       }
     },
   };

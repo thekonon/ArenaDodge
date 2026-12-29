@@ -1,5 +1,8 @@
 export type Phase = 'start' | 'playing' | 'shop';
 
+/** Solo: one player in the browser, as always. Group: up to 4 players, run by the game server. */
+export type GameMode = 'solo' | 'group';
+
 export interface Vec {
   x: number;
   y: number;
@@ -61,6 +64,36 @@ export interface Player extends Vec {
   speedBoostTicks: number;
 }
 
+/** One player of the run: their character, their own gun state and their own shop screen state. */
+export interface Member extends Player {
+  /** 1–4; picks the colour tint. Solo is always slot 1. */
+  slot: number;
+  /** Shown on the name tag and in the player list ('' in solo). */
+  name: string;
+  /** Playing in the current or last run (false for a member who joined during it and watches). */
+  inRun: boolean;
+  /** Hit during this run: removed from the arena until the next run. */
+  out: boolean;
+  /** Group shop: has pressed Space to start the next run. */
+  ready: boolean;
+  /** Unit vector this player is aiming along. */
+  aimDir: Vec;
+  /** Ticks until this player's gun can fire again. */
+  fireCooldownTicks: number;
+  /** Main-gun shots this player fired this run; drives Piercing and the cannons. */
+  shotsFired: number;
+  /** True after the first R press in the shop; a second press resets progress (solo only). */
+  resetArmed: boolean;
+  /** Shop: whether this player's cannon layout popup is open. */
+  layoutOpen: boolean;
+  /** Popup: index of the cannon being dragged, or null. */
+  dragCannon: number | null;
+  /** Popup: an angle changed during the current drag (save on release). */
+  dragChanged: boolean;
+  /** Pointer state on the previous tick, so a press can be told from a hold. */
+  pointerWasDown: boolean;
+}
+
 /** 1 = red (1 hit) … 4 = white (4 hits). Radius and colour follow from the tier. */
 export type EnemyTier = 1 | 2 | 3 | 4;
 
@@ -99,6 +132,7 @@ export interface Pickup extends Vec {
 }
 
 export interface GameState {
+  mode: GameMode;
   phase: Phase;
   /** Seeded RNG state (mulberry32). */
   rng: number;
@@ -108,7 +142,10 @@ export interface GameState {
   /** Ticks elapsed in the current wave. */
   waveTicks: number;
   score: number;
-  player: Player;
+  /** Every player, in slot order of joining. Solo has exactly one. Inputs to `step` follow this order. */
+  players: Member[];
+  /** How many players started this run (P); fixed for the run, it scales the waves. */
+  runPlayerCount: number;
   enemies: Enemy[];
   /** The boss, while one is alive (boss waves only). */
   boss: Boss | null;
@@ -119,12 +156,6 @@ export interface GameState {
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
   bullets: Bullet[];
-  /** Unit vector the player is aiming along. */
-  aimDir: Vec;
-  /** Ticks until the gun can fire again. */
-  fireCooldownTicks: number;
-  /** Main-gun shots fired this run; drives Piercing and the Side Gun. */
-  shotsFired: number;
   /** Bullet hits on enemies this run (knock-downs and kills); each scores SCORE_PER_HIT. */
   hits: number;
   progress: Progress;
@@ -134,16 +165,6 @@ export interface GameState {
   lastRunCoins: number;
   /** Ticks since the shop opened (screen time, not game time). */
   shopTicks: number;
-  /** True after the first R press in the shop; a second press resets progress. */
-  resetArmed: boolean;
-  /** Shop: whether the cannon layout popup is open. */
-  layoutOpen: boolean;
-  /** Popup: index of the cannon being dragged, or null. */
-  dragCannon: number | null;
-  /** Popup: an angle changed during the current drag (save on release). */
-  dragChanged: boolean;
-  /** Pointer state on the previous tick, so a press can be told from a hold. */
-  pointerWasDown: boolean;
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({

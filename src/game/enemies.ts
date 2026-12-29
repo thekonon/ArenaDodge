@@ -19,12 +19,18 @@ import {
   TIER_UNLOCK_EVERY_WAVES,
   WAVE_DURATION_TICKS,
 } from './constants';
-import { distance } from './math';
+import { distanceToNearestActive, nearestActive, playerScale } from './members';
 import { nextRandom } from './rng';
 import type { EnemyTier, GameState, Vec } from './types';
 
-export function enemyCountForWave(wave: number): number {
-  return 2 + 2 * wave;
+/** Enemies in wave N for a run of P players: round((2 + 2N) × (1 + 0.5 × (P − 1))). */
+export function enemyCountForWave(wave: number, players = 1): number {
+  return Math.round((2 + 2 * wave) * playerScale(players));
+}
+
+/** Boss health on wave N for a run of P players: round(10 × N × (1 + 0.5 × (P − 1))). */
+export function bossHpForWave(wave: number, players = 1): number {
+  return Math.round(BOSS_HP_PER_WAVE * wave * playerScale(players));
 }
 
 export function enemySpeedForWave(wave: number): number {
@@ -69,9 +75,10 @@ function randomEdgePoint(state: GameState, r: number): Vec {
   return { x: r, y: r + h - t }; // left
 }
 
-function spawnPointAwayFromPlayer(state: GameState, r: number): Vec {
+/** An edge point at least ENEMY_MIN_SPAWN_DISTANCE from every active player, when the attempts allow. */
+function spawnPointAwayFromPlayers(state: GameState, r: number): Vec {
   let point = randomEdgePoint(state, r);
-  for (let i = 1; i < SPAWN_ATTEMPTS && distance(point, state.player) < ENEMY_MIN_SPAWN_DISTANCE; i++) {
+  for (let i = 1; i < SPAWN_ATTEMPTS && distanceToNearestActive(state, point) < ENEMY_MIN_SPAWN_DISTANCE; i++) {
     point = randomEdgePoint(state, r);
   }
   return point;
@@ -81,17 +88,17 @@ function spawnPointAwayFromPlayer(state: GameState, r: number): Vec {
 export function spawnWave(state: GameState): void {
   state.enemies = [];
   state.boss = null;
-  const count = enemyCountForWave(state.wave);
+  const count = enemyCountForWave(state.wave, state.runPlayerCount);
   const maxTier = maxTierForWave(state.wave);
   for (let i = 0; i < count; i++) {
     // Tier first, so the spawn inset can use that tier's radius.
     const tier = pickTier(state, maxTier);
-    state.enemies.push({ ...spawnPointAwayFromPlayer(state, enemyRadius(tier)), tier });
+    state.enemies.push({ ...spawnPointAwayFromPlayers(state, enemyRadius(tier)), tier });
   }
   // Last, so the usual enemies get the same RNG draws as on a wave without a boss.
   if (state.wave % BOSS_EVERY_WAVES === 0) {
-    const hp = BOSS_HP_PER_WAVE * state.wave;
-    state.boss = { ...spawnPointAwayFromPlayer(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
+    const hp = bossHpForWave(state.wave, state.runPlayerCount);
+    state.boss = { ...spawnPointAwayFromPlayers(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
   }
 }
 
@@ -116,10 +123,11 @@ export function shortenClearedWave(state: GameState): void {
   if (WAVE_DURATION_TICKS - state.waveTicks > clearedTicks) state.waveTicks = WAVE_DURATION_TICKS - clearedTicks;
 }
 
+/** Every enemy moves straight toward the nearest active player. */
 export function moveEnemies(state: GameState): void {
   const step = enemySpeedForWave(state.wave) * DT;
-  const target = state.player;
   for (const enemy of state.enemies) {
+    const target = nearestActive(state, enemy);
     const dx = target.x - enemy.x;
     const dy = target.y - enemy.y;
     const dist = Math.hypot(dx, dy);

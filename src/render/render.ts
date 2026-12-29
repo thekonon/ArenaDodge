@@ -1,9 +1,22 @@
-import { Application, Assets, Container, Graphics, Sprite, Spritesheet, TilingSprite, type SpritesheetData, type Texture } from 'pixi.js';
+import {
+  Application,
+  Assets,
+  ColorMatrixFilter,
+  Container,
+  Graphics,
+  Sprite,
+  Spritesheet,
+  TilingSprite,
+  type SpritesheetData,
+  type Texture,
+} from 'pixi.js';
 import { BOSS_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS } from '../game/constants';
+import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
 import type { GameState, PickupKind } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
+import { SLOT_HUES, viewer } from './players';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
 import { enemyFrame, pickupFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
 import { createUi } from './ui';
@@ -27,7 +40,8 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
 const BORDER_PX = 4;
 
 export interface Renderer {
-  draw(state: GameState): void;
+  /** Draws the game as seen by the player in slot `you` (solo: the only player). */
+  draw(state: GameState, you?: number): void;
 }
 
 /**
@@ -57,14 +71,14 @@ class Layer {
   }
 
   /** A sprite centred on (x, y) in arena units, at one texture pixel per game pixel. */
-  sprite(frame: FrameName, x: number, y: number, alpha = 1): void {
+  sprite(frame: FrameName | Texture, x: number, y: number, alpha = 1): void {
     let s = this.sprites.children[this.spriteCount] as Sprite | undefined;
     if (!s) {
       s = new Sprite({ anchor: 0.5, roundPixels: true });
       this.sprites.addChild(s);
     }
     this.spriteCount++;
-    s.texture = this.frames[frame];
+    s.texture = typeof frame === 'string' ? this.frames[frame] : frame;
     s.position.set(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL);
     s.alpha = alpha;
   }
@@ -104,6 +118,23 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   const frames = sheet.textures as Record<FrameName, Texture>;
   for (const t of Object.values(frames)) t.source.scaleMode = 'nearest';
 
+  // One player sprite per slot: the art itself for slot 1, hue-shifted copies (made once, here) for the rest.
+  const playerFrames = new Map<number, Texture>();
+  for (const [slot, hue] of Object.entries(SLOT_HUES)) {
+    if (hue === 0) {
+      playerFrames.set(Number(slot), frames.player);
+      continue;
+    }
+    const filter = new ColorMatrixFilter();
+    filter.hue(hue, false);
+    const source = new Sprite(frames.player);
+    source.filters = [filter];
+    const texture = app.renderer.generateTexture({ target: source, resolution: 1, antialias: false });
+    texture.source.scaleMode = 'nearest';
+    playerFrames.set(Number(slot), texture);
+    source.destroy();
+  }
+
   const ui = createUi(uiCanvas);
 
   // The game canvas: CSS size only, its drawing buffer stays 480×320 and the browser enlarges it without
@@ -138,8 +169,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   const layers = [world, playerLayer];
   app.stage.addChild(floor, ...layers.map((l) => l.root));
 
-  const drawWorld = (state: GameState) => {
-    const { pickup, player } = state;
+  const drawWorld = (state: GameState, you?: number) => {
+    const { pickup } = state;
+    const me = viewer(state, you);
     const g = world.g;
 
     if (pickup) {
@@ -163,34 +195,39 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     for (const shot of state.bossShots) world.sprite('boss-shot', shot.x, shot.y);
 
-    // Aim line: shows where shots will go even when the cursor is far away.
-    const aimLine = (dir: { x: number; y: number }, width: number, alpha: number) => {
-      g.moveTo(player.x + dir.x * (PLAYER_RADIUS + 4), player.y + dir.y * (PLAYER_RADIUS + 4))
-        .lineTo(player.x + dir.x * (PLAYER_RADIUS + 34), player.y + dir.y * (PLAYER_RADIUS + 34))
-        .stroke({ width, color: COLORS.aim, alpha });
-    };
-    aimLine(state.aimDir, 4, 0.45);
-    for (const angle of state.progress.cannons) aimLine(cannonDir(state.aimDir, angle), 2, 0.3);
-
-    if (player.speedBoostTicks > 0) {
-      g.circle(player.x, player.y, PLAYER_RADIUS + 11).stroke({ width: 2, color: COLORS.speed, alpha: 0.45 });
+    // Aim lines, only for your own character: they show where your shots will go.
+    if (me && isActive(me)) {
+      const aimLine = (dir: { x: number; y: number }, width: number, alpha: number) => {
+        g.moveTo(me.x + dir.x * (PLAYER_RADIUS + 4), me.y + dir.y * (PLAYER_RADIUS + 4))
+          .lineTo(me.x + dir.x * (PLAYER_RADIUS + 34), me.y + dir.y * (PLAYER_RADIUS + 34))
+          .stroke({ width, color: COLORS.aim, alpha });
+      };
+      aimLine(me.aimDir, 4, 0.45);
+      for (const angle of state.progress.cannons) aimLine(cannonDir(me.aimDir, angle), 2, 0.3);
     }
 
-    const flicker = player.invulnerableTicks > 0 && Math.floor(player.invulnerableTicks / 4) % 2 === 0;
-    playerLayer.sprite('player', player.x, player.y, flicker ? 0.35 : 1);
-    if (player.shielded) {
-      playerLayer.g.circle(player.x, player.y, PLAYER_RADIUS + 6).stroke({ width: 4, color: COLORS.shield });
+    // Every player still in the run, tinted by slot; yours is drawn last so it stays on top.
+    const players = state.players.filter(isActive).sort((a, b) => Number(a === me) - Number(b === me));
+    for (const p of players) {
+      if (p.speedBoostTicks > 0) {
+        g.circle(p.x, p.y, PLAYER_RADIUS + 11).stroke({ width: 2, color: COLORS.speed, alpha: 0.45 });
+      }
+      const flicker = p.invulnerableTicks > 0 && Math.floor(p.invulnerableTicks / 4) % 2 === 0;
+      playerLayer.sprite(playerFrames.get(p.slot) ?? frames.player, p.x, p.y, flicker ? 0.35 : 1);
+      if (p.shielded) {
+        playerLayer.g.circle(p.x, p.y, PLAYER_RADIUS + 6).stroke({ width: 4, color: COLORS.shield });
+      }
     }
   };
 
   return {
-    draw(state) {
+    draw(state, you) {
       for (const l of layers) l.begin();
       // The start screen shows only the floor behind its overlay, as before.
-      if (state.phase !== 'start') drawWorld(state);
+      if (state.phase !== 'start') drawWorld(state, you);
       for (const l of layers) l.end();
       app.render();
-      ui.draw(state);
+      ui.draw(state, you);
     },
   };
 }

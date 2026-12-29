@@ -48,11 +48,11 @@ describe('Wave spawning', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const s = createInitialState(seed);
       startRun(s);
-      s.player.x = 14; // next to the left edge
+      s.players[0]!.x = 14; // next to the left edge
       s.wave = 5;
       spawnWave(s);
       for (const e of s.enemies) {
-        expect(distance(e, s.player)).toBeGreaterThanOrEqual(200);
+        expect(distance(e, s.players[0]!)).toBeGreaterThanOrEqual(200);
         const r = enemyRadius(e.tier);
         const onEdge =
           Math.abs(e.x - r) < 1e-9 || Math.abs(e.y - r) < 1e-9 ||

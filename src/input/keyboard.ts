@@ -24,13 +24,23 @@ const CLOSE_KEYS = new Set(['Escape']);
 const RESET_KEYS = new Set(['KeyR']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
+/**
+ * Whether a key event comes from a lobby text field or button (or other form control), where the keys
+ * belong to that control: typing a name with spaces must not start or play the game.
+ */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as { tagName?: unknown; isContentEditable?: unknown } | null;
+  if (!el || typeof el.tagName !== 'string') return false;
+  return ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName.toUpperCase()) || el.isContentEditable === true;
+}
+
 export interface Keyboard {
   /** Current held keys, plus one-tick presses since the last call. Aim and the mouse button come from the mouse. */
   consume(): Omit<InputState, 'aim' | 'pointerDown'>;
   dispose(): void;
 }
 
-export function createKeyboard(target: Window): Keyboard {
+export function createKeyboard(target: Pick<Window, 'addEventListener' | 'removeEventListener'>): Keyboard {
   const held = new Set<string>();
   let actionPressed = false;
   let buy1Pressed = false;
@@ -43,6 +53,7 @@ export function createKeyboard(target: Window): Keyboard {
   let resetPressed = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (isTypingTarget(e.target)) return;
     if (NO_SCROLL_KEYS.has(e.code)) e.preventDefault();
     if (!e.repeat) {
       if (ACTION_KEYS.has(e.code)) actionPressed = true;

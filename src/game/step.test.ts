@@ -11,7 +11,7 @@ describe('Start screen', () => {
     runTicks(state, { right: true }, 120);
     expect(state.phase).toBe('start');
     expect(state.runTicks).toBe(0);
-    expect(state.player.x).toBe(480);
+    expect(state.players[0]!.x).toBe(480);
   });
 
   it('pressing Space starts a run with the player centred, wave 1, score 0', () => {
@@ -20,7 +20,7 @@ describe('Start screen', () => {
     expect(state.phase).toBe('playing');
     expect(state.wave).toBe(1);
     expect(state.score).toBe(0);
-    expect({ x: state.player.x, y: state.player.y }).toEqual({ x: 480, y: 320 });
+    expect({ x: state.players[0]!.x, y: state.players[0]!.y }).toEqual({ x: 480, y: 320 });
   });
 });
 
@@ -41,14 +41,14 @@ describe('Starting the next run from the shop', () => {
     state.progress = progressOf({ coins: 420, speedLevel: 2, fireLevel: 1 });
     state.score = 999;
     state.wave = 5;
-    state.player.shielded = true;
-    state.player.rapidFireTicks = 300;
-    state.player.speedBoostTicks = 200;
+    state.players[0]!.shielded = true;
+    state.players[0]!.rapidFireTicks = 300;
+    state.players[0]!.speedBoostTicks = 200;
     state.pickup = { x: 100, y: 100, ageTicks: 0, kind: 'shield' };
     state.bullets = [{ x: 500, y: 300, vx: 600, vy: 0, damage: 1 }];
     state.hits = 4;
-    state.fireCooldownTicks = 7;
-    state.aimDir = { x: 0, y: -1 };
+    state.players[0]!.fireCooldownTicks = 7;
+    state.players[0]!.aimDir = { x: 0, y: -1 };
     const oldEnemies = state.enemies;
 
     step(state, input({ action: true }));
@@ -58,13 +58,13 @@ describe('Starting the next run from the shop', () => {
     expect(state.wave).toBe(1);
     expect(state.runTicks).toBe(0);
     expect(state.pickup).toBeNull();
-    expect(state.player.shielded).toBe(false);
-    expect(state.player.rapidFireTicks).toBe(0);
-    expect(state.player.speedBoostTicks).toBe(0);
+    expect(state.players[0]!.shielded).toBe(false);
+    expect(state.players[0]!.rapidFireTicks).toBe(0);
+    expect(state.players[0]!.speedBoostTicks).toBe(0);
     expect(state.bullets).toEqual([]);
     expect(state.hits).toBe(0);
-    expect(state.fireCooldownTicks).toBe(0);
-    expect(state.aimDir).toEqual({ x: 1, y: 0 });
+    expect(state.players[0]!.fireCooldownTicks).toBe(0);
+    expect(state.players[0]!.aimDir).toEqual({ x: 1, y: 0 });
     expect(state.enemies).not.toBe(oldEnemies);
     expect(state.enemies).toHaveLength(4);
     expect(state.progress).toEqual(progressOf({ coins: 420, speedLevel: 2, fireLevel: 1 }));
@@ -75,22 +75,22 @@ describe('Boosts through the game loop', () => {
   it('a collected Speed Boost lasts 599 boosted ticks, then normal speed on tick 600', () => {
     const state = playingState();
     state.enemies = [];
-    state.pickup = { x: state.player.x, y: state.player.y, ageTicks: 0, kind: 'speed' };
+    state.pickup = { x: state.players[0]!.x, y: state.players[0]!.y, ageTicks: 0, kind: 'speed' };
     step(state, input()); // collected this tick, without moving
-    expect(state.player.speedBoostTicks).toBe(600);
-    state.player.x = 100;
-    state.player.invulnerableTicks = 1_000_000;
+    expect(state.players[0]!.speedBoostTicks).toBe(600);
+    state.players[0]!.x = 100;
+    state.players[0]!.invulnerableTicks = 1_000_000;
     state.pickupTimerTicks = -1_000_000; // no new pickup can spawn and reset the boost
     for (let t = 1; t < 600; t++) {
-      const before = state.player.x;
+      const before = state.players[0]!.x;
       step(state, input({ right: true }));
-      if (state.player.x >= 960 - 14) state.player.x = 100;
-      else expect(state.player.x - before).toBeCloseTo(6, 6);
+      if (state.players[0]!.x >= 960 - 14) state.players[0]!.x = 100;
+      else expect(state.players[0]!.x - before).toBeCloseTo(6, 6);
     }
-    const before = state.player.x;
+    const before = state.players[0]!.x;
     step(state, input({ right: true }));
-    expect(state.player.speedBoostTicks).toBe(0);
-    expect(state.player.x - before).toBeCloseTo(4, 6);
+    expect(state.players[0]!.speedBoostTicks).toBe(0);
+    expect(state.players[0]!.x - before).toBeCloseTo(4, 6);
   });
 });
 
@@ -98,16 +98,16 @@ describe('Clearing a wave early through the game loop', () => {
   /** Wave 2, 5 s in, with a single red enemy right of the player and the gun ready to fire at it. */
   function wave2WithOneEnemy() {
     const s = playingState();
-    s.player.invulnerableTicks = 1_000_000;
+    s.players[0]!.invulnerableTicks = 1_000_000;
     s.wave = 2;
     s.waveTicks = 5 * 60;
-    s.enemies = [enemyAt(s.player.x + 40, s.player.y)];
+    s.enemies = [enemyAt(s.players[0]!.x + 40, s.players[0]!.y)];
     return s;
   }
 
   it('shooting the last enemy shows 3 s in amber at once, and wave 3 starts 180 ticks later', () => {
     const s = wave2WithOneEnemy();
-    const aim = { x: 960, y: s.player.y };
+    const aim = { x: 960, y: s.players[0]!.y };
     let ticks = 0;
     while (s.enemies.length > 0 && ticks < 60) {
       step(s, input({ fire: true, aim }));
@@ -127,11 +127,11 @@ describe('Clearing a wave early through the game loop', () => {
 
   it('a shield absorbing the last enemy with 10 s left drops the time to 3 s', () => {
     const s = playingState();
-    s.player.shielded = true;
+    s.players[0]!.shielded = true;
     s.waveTicks = 5 * 60;
-    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
+    s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y)];
     step(s, input());
-    expect(s.player.shielded).toBe(false);
+    expect(s.players[0]!.shielded).toBe(false);
     expect(s.enemies).toHaveLength(0);
     expect(secondsUntilNextWave(s)).toBe(3);
   });
@@ -139,7 +139,7 @@ describe('Clearing a wave early through the game loop', () => {
   it('dying on the clearing tick goes to the shop without touching the wave timer', () => {
     const s = playingState();
     s.waveTicks = 5 * 60;
-    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
+    s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y)];
     step(s, input());
     expect(s.phase).toBe('shop');
     expect(s.waveTicks).toBe(5 * 60 + 1);

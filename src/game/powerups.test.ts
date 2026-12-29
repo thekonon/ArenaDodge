@@ -13,7 +13,7 @@ describe('Shield pickup appears', () => {
       expect(s.pickup).toBeNull();
       updatePowerUps(s);
       expect(s.pickup).not.toBeNull();
-      expect(distance(s.pickup!, s.player)).toBeGreaterThanOrEqual(150);
+      expect(distance(s.pickup!, s.players[0]!)).toBeGreaterThanOrEqual(150);
     }
   });
 
@@ -21,7 +21,7 @@ describe('Shield pickup appears', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 300; seed++) {
       const s = playingState(seed);
-      s.player.shielded = true;
+      s.players[0]!.shielded = true;
       for (let t = 0; t < PICKUP_SPAWN_INTERVAL_TICKS; t++) updatePowerUps(s);
       expect(s.pickup).not.toBeNull();
       seen.add(s.pickup!.kind);
@@ -65,61 +65,61 @@ describe('Shield pickup appears', () => {
 describe('Collecting a pickup', () => {
   it('touching the pickup removes it and shields the player', () => {
     const s = playingState();
-    s.pickup = { x: s.player.x + 20, y: s.player.y, ageTicks: 0, kind: 'shield' };
+    s.pickup = { x: s.players[0]!.x + 20, y: s.players[0]!.y, ageTicks: 0, kind: 'shield' };
     updatePowerUps(s);
     expect(s.pickup).toBeNull();
-    expect(s.player.shielded).toBe(true);
+    expect(s.players[0]!.shielded).toBe(true);
   });
 });
 
 describe('Collecting boosts', () => {
   it('Rapid Fire becomes active with 10 s remaining', () => {
     const s = playingState();
-    s.pickup = { x: s.player.x, y: s.player.y, ageTicks: 0, kind: 'rapidFire' };
+    s.pickup = { x: s.players[0]!.x, y: s.players[0]!.y, ageTicks: 0, kind: 'rapidFire' };
     updatePowerUps(s);
     expect(s.pickup).toBeNull();
-    expect(s.player.rapidFireTicks).toBe(BOOST_DURATION_TICKS);
-    expect(s.player.shielded).toBe(false);
+    expect(s.players[0]!.rapidFireTicks).toBe(BOOST_DURATION_TICKS);
+    expect(s.players[0]!.shielded).toBe(false);
   });
 
   it('Speed Boost becomes active with 10 s remaining', () => {
     const s = playingState();
-    s.pickup = { x: s.player.x, y: s.player.y, ageTicks: 0, kind: 'speed' };
+    s.pickup = { x: s.players[0]!.x, y: s.players[0]!.y, ageTicks: 0, kind: 'speed' };
     updatePowerUps(s);
     expect(s.pickup).toBeNull();
-    expect(s.player.speedBoostTicks).toBe(BOOST_DURATION_TICKS);
+    expect(s.players[0]!.speedBoostTicks).toBe(BOOST_DURATION_TICKS);
   });
 });
 
 describe('Boost duration and refresh', () => {
   it('a boost runs out after 10 s', () => {
     const s = playingState();
-    s.player.speedBoostTicks = BOOST_DURATION_TICKS;
+    s.players[0]!.speedBoostTicks = BOOST_DURATION_TICKS;
     for (let t = 0; t < BOOST_DURATION_TICKS - 1; t++) updateBoosts(s);
-    expect(s.player.speedBoostTicks).toBeGreaterThan(0);
+    expect(s.players[0]!.speedBoostTicks).toBeGreaterThan(0);
     updateBoosts(s);
-    expect(s.player.speedBoostTicks).toBe(0);
+    expect(s.players[0]!.speedBoostTicks).toBe(0);
     updateBoosts(s);
-    expect(s.player.speedBoostTicks).toBe(0);
+    expect(s.players[0]!.speedBoostTicks).toBe(0);
   });
 
   it('collecting the same boost again resets it to 10 s, without stacking', () => {
     const s = playingState();
-    s.player.rapidFireTicks = 4 * 60;
-    s.pickup = { x: s.player.x, y: s.player.y, ageTicks: 0, kind: 'rapidFire' };
+    s.players[0]!.rapidFireTicks = 4 * 60;
+    s.pickup = { x: s.players[0]!.x, y: s.players[0]!.y, ageTicks: 0, kind: 'rapidFire' };
     updatePowerUps(s);
-    expect(s.player.rapidFireTicks).toBe(BOOST_DURATION_TICKS);
+    expect(s.players[0]!.rapidFireTicks).toBe(BOOST_DURATION_TICKS);
   });
 
   it('Shield, Rapid Fire and Speed Boost can all be active at once', () => {
     const s = playingState();
-    s.player.shielded = true;
-    s.pickup = { x: s.player.x, y: s.player.y, ageTicks: 0, kind: 'rapidFire' };
+    s.players[0]!.shielded = true;
+    s.pickup = { x: s.players[0]!.x, y: s.players[0]!.y, ageTicks: 0, kind: 'rapidFire' };
     updatePowerUps(s);
-    s.pickup = { x: s.player.x, y: s.player.y, ageTicks: 0, kind: 'speed' };
+    s.pickup = { x: s.players[0]!.x, y: s.players[0]!.y, ageTicks: 0, kind: 'speed' };
     updatePowerUps(s);
-    expect(s.player.shielded).toBe(true);
-    expect(s.player.rapidFireTicks).toBeGreaterThan(0);
-    expect(s.player.speedBoostTicks).toBeGreaterThan(0);
+    expect(s.players[0]!.shielded).toBe(true);
+    expect(s.players[0]!.rapidFireTicks).toBeGreaterThan(0);
+    expect(s.players[0]!.speedBoostTicks).toBeGreaterThan(0);
   });
 });

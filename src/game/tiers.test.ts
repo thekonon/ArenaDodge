@@ -97,8 +97,8 @@ describe('Wave spawning with tiers', () => {
   it('strong enemies are not slower', () => {
     const s = playingState();
     s.enemies = [enemyAt(780, 100, 1), enemyAt(780, 540, 4)];
-    s.player.x = 480;
-    s.player.y = 320;
+    s.players[0]!.x = 480;
+    s.players[0]!.y = 320;
     const before = s.enemies.map((e) => ({ ...e }));
     moveEnemies(s);
     const moved = s.enemies.map((e, i) => Math.hypot(e.x - before[i]!.x, e.y - before[i]!.y));
@@ -166,20 +166,20 @@ describe('Scoring per hit', () => {
 describe('Contact uses the tier radius', () => {
   it('a white enemy 28 units away touches the player; a red one does not', () => {
     const red = playingState();
-    red.enemies = [enemyAt(red.player.x + 28, red.player.y, 1)]; // 14 + 12 = 26 < 28
+    red.enemies = [enemyAt(red.players[0]!.x + 28, red.players[0]!.y, 1)]; // 14 + 12 = 26 < 28
     resolveEnemyCollisions(red);
     expect(red.phase).toBe('playing');
 
     const white = playingState();
-    white.enemies = [enemyAt(white.player.x + 28, white.player.y, 4)]; // 14 + 18 = 32 > 28
+    white.enemies = [enemyAt(white.players[0]!.x + 28, white.players[0]!.y, 4)]; // 14 + 18 = 32 > 28
     resolveEnemyCollisions(white);
     expect(white.phase).toBe('shop');
   });
 
   it('a shield removes a white enemy outright and scores nothing', () => {
     const s = playingState();
-    s.player.shielded = true;
-    s.enemies = [enemyAt(s.player.x + 5, s.player.y, 4)];
+    s.players[0]!.shielded = true;
+    s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y, 4)];
     resolveEnemyCollisions(s);
     updateScore(s);
     expect(s.phase).toBe('playing');

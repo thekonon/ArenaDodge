@@ -1,6 +1,6 @@
-import { ARENA_HEIGHT, ARENA_WIDTH } from './constants';
 import { spawnWave } from './enemies';
-import type { GameState, Progress } from './types';
+import { createMember, isActive, resetShopUi, startPosition } from './members';
+import type { GameMode, GameState, Progress } from './types';
 
 export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
   coins: 0,
@@ -12,22 +12,21 @@ export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
   cannons: Object.freeze([]) as unknown as number[],
 });
 
-export function createInitialState(seed: number, progress: Progress = DEFAULT_PROGRESS): GameState {
+/**
+ * A new game. Solo starts on the start screen with its one player; a group starts in its shop with
+ * no players yet (the server adds them as they join).
+ */
+export function createInitialState(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo'): GameState {
   return {
-    phase: 'start',
+    mode,
+    phase: mode === 'solo' ? 'start' : 'shop',
     rng: seed | 0,
     runTicks: 0,
     wave: 1,
     waveTicks: 0,
     score: 0,
-    player: {
-      x: ARENA_WIDTH / 2,
-      y: ARENA_HEIGHT / 2,
-      shielded: false,
-      invulnerableTicks: 0,
-      rapidFireTicks: 0,
-      speedBoostTicks: 0,
-    },
+    players: mode === 'solo' ? [{ ...createMember(1, ''), inRun: true }] : [],
+    runPlayerCount: 1,
     enemies: [],
     boss: null,
     bossShots: [],
@@ -35,35 +34,39 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
     pickup: null,
     pickupTimerTicks: 0,
     bullets: [],
-    aimDir: { x: 1, y: 0 },
-    fireCooldownTicks: 0,
-    shotsFired: 0,
     hits: 0,
     progress: { ...progress, cannons: [...progress.cannons] },
     progressRevision: 0,
     lastRunCoins: 0,
     shopTicks: 0,
-    resetArmed: false,
-    layoutOpen: false,
-    dragCannon: null,
-    dragChanged: false,
-    pointerWasDown: false,
   };
 }
 
-/** Resets everything except the RNG and long-term progress, and begins wave 1. */
+/**
+ * Resets everything except the RNG and long-term progress, and begins wave 1. Every member plays,
+ * spread around the centre (solo: exactly in the centre).
+ */
 export function startRun(state: GameState): void {
+  const count = state.players.length;
+  state.players.forEach((m, i) => {
+    Object.assign(m, startPosition(i, count));
+    m.inRun = true;
+    m.out = false;
+    m.shielded = false;
+    m.invulnerableTicks = 0;
+    m.rapidFireTicks = 0;
+    m.speedBoostTicks = 0;
+    m.aimDir = { x: 1, y: 0 };
+    m.fireCooldownTicks = 0;
+    m.shotsFired = 0;
+    resetShopUi(m);
+  });
+  state.runPlayerCount = state.players.filter(isActive).length;
   state.phase = 'playing';
   state.runTicks = 0;
   state.wave = 1;
   state.waveTicks = 0;
   state.score = 0;
-  state.player.x = ARENA_WIDTH / 2;
-  state.player.y = ARENA_HEIGHT / 2;
-  state.player.shielded = false;
-  state.player.invulnerableTicks = 0;
-  state.player.rapidFireTicks = 0;
-  state.player.speedBoostTicks = 0;
   state.enemies = [];
   state.boss = null;
   state.bossShots = [];
@@ -71,13 +74,6 @@ export function startRun(state: GameState): void {
   state.pickup = null;
   state.pickupTimerTicks = 0;
   state.bullets = [];
-  state.aimDir = { x: 1, y: 0 };
-  state.fireCooldownTicks = 0;
-  state.shotsFired = 0;
   state.hits = 0;
-  state.resetArmed = false;
-  state.layoutOpen = false;
-  state.dragCannon = null;
-  state.dragChanged = false;
   spawnWave(state);
 }

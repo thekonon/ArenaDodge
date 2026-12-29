@@ -1,0 +1,263 @@
+/// <reference types="node" />
+/**
+ * The game server: serves the built game, and runs every group's game over a WebSocket.
+ */
+import { randomInt, randomUUID } from 'node:crypto';
+import { createReadStream, statSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, resolve, sep } from 'node:path';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { TICKS_PER_SECOND } from '../src/game/constants';
+import { DEFAULT_PROGRESS } from '../src/game/state';
+import {
+  MAX_MESSAGE_BYTES,
+  parseClientMessage,
+  toSnapshot,
+  WS_PATH,
+  type ClientMessage,
+  type ServerMessage,
+} from '../src/net/messages';
+import { GroupSession } from './session';
+import { createStore } from './store';
+
+/** Messages a connection may send per second; the rest are dropped. */
+const MAX_MESSAGES_PER_SECOND = 200;
+/** Most groups the server keeps, so a flood of "create" can't fill the disk. */
+const MAX_GROUPS = 200;
+/** A client this far behind on data gets no snapshot until it catches up. */
+const MAX_BUFFERED_BYTES = 1 << 20;
+const TICK_MS = 1000 / TICKS_PER_SECOND;
+/** Most ticks a group catches up in one go after the process was busy. */
+const MAX_CATCH_UP_TICKS = 5;
+
+const CONTENT_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.wasm': 'application/wasm',
+};
+
+export interface ServerOptions {
+  port: number;
+  host?: string;
+  /** The built game (Vite's dist/). */
+  distDir: string;
+  /** Where groups.json lives. */
+  dataDir: string;
+  log?: (msg: string) => void;
+  saveDebounceMs?: number;
+}
+
+export interface RunningServer {
+  port: number;
+  close(): Promise<void>;
+}
+
+interface Client {
+  ws: WebSocket;
+  name: string | null;
+  group: GroupSession | null;
+  slot: number;
+  windowStart: number;
+  windowCount: number;
+}
+
+/** The file under `root` for a request path, or null if it would leave `root` or can't be decoded. */
+export function resolveStaticPath(root: string, urlPath: string): string | null {
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(new URL(urlPath, 'http://x').pathname);
+  } catch {
+    return null;
+  }
+  if (pathname.includes('\0')) return null;
+  const base = resolve(root);
+  const file = resolve(join(base, pathname));
+  return file === base || file.startsWith(base + sep) ? file : null;
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function serveStatic(distDir: string, req: IncomingMessage, res: ServerResponse): void {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+  const resolved = resolveStaticPath(distDir, req.url ?? '/');
+  if (!resolved) {
+    res.writeHead(400).end();
+    return;
+  }
+  // Anything that isn't a built file gets the game page.
+  const file = isFile(resolved) ? resolved : join(resolve(distDir), 'index.html');
+  if (!isFile(file)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('The game is not built. Run npm run server.');
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  if (req.method === 'HEAD') res.end();
+  else createReadStream(file).pipe(res);
+}
+
+export function startServer(options: ServerOptions): Promise<RunningServer> {
+  const log = options.log ?? ((msg: string) => console.log(msg));
+  const store = createStore(options.dataDir, { debounceMs: options.saveDebounceMs, warn: log });
+  const groups = new Map<string, GroupSession>();
+  for (const g of store.load()) groups.set(g.id, new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31)));
+  const clients = new Set<Client>();
+
+  const saveGroups = () =>
+    store.scheduleSave(() => [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress })));
+
+  const send = (client: Client, msg: ServerMessage) => {
+    if (client.ws.readyState === client.ws.OPEN) client.ws.send(JSON.stringify(msg));
+  };
+
+  let lobbyJson = '';
+  /** Sends the group list to everyone, if it changed since the last time. */
+  const broadcastLobby = (force = false) => {
+    const list = [...groups.values()].map((g) => g.info()).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    const json = JSON.stringify({ t: 'lobby', groups: list } satisfies ServerMessage);
+    if (json === lobbyJson && !force) return;
+    lobbyJson = json;
+    for (const c of clients) if (c.ws.readyState === c.ws.OPEN) c.ws.send(json);
+  };
+
+  const leaveGroup = (client: Client) => {
+    const group = client.group;
+    if (!group) return;
+    group.removeMember(client.slot);
+    client.group = null;
+    if (group.takeProgressChange()) saveGroups();
+  };
+
+  const joinGroup = (client: Client, group: GroupSession) => {
+    const slot = group.addMember(client.name!);
+    if (slot === null) {
+      send(client, { t: 'error', message: 'That group is full.' });
+      return;
+    }
+    client.group = group;
+    client.slot = slot;
+    send(client, { t: 'joined', groupId: group.id, groupName: group.name, slot });
+  };
+
+  const handle = (client: Client, msg: ClientMessage) => {
+    switch (msg.t) {
+      case 'hello':
+        client.name = msg.name;
+        return;
+      case 'create': {
+        if (!client.name) return send(client, { t: 'error', message: 'Choose a name first.' });
+        if (groups.size >= MAX_GROUPS) return send(client, { t: 'error', message: 'There are too many groups.' });
+        leaveGroup(client);
+        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31));
+        groups.set(group.id, group);
+        saveGroups();
+        joinGroup(client, group);
+        return;
+      }
+      case 'join': {
+        if (!client.name) return send(client, { t: 'error', message: 'Choose a name first.' });
+        const group = groups.get(msg.groupId);
+        if (!group) return send(client, { t: 'error', message: 'That group no longer exists.' });
+        if (client.group === group) return;
+        leaveGroup(client);
+        joinGroup(client, group);
+        return;
+      }
+      case 'leave':
+        leaveGroup(client);
+        send(client, { t: 'left' });
+        return;
+      case 'input':
+        client.group?.setInput(client.slot, msg.input);
+        return;
+    }
+  };
+
+  const http = createServer((req, res) => serveStatic(options.distDir, req, res));
+  const wss = new WebSocketServer({ server: http, path: WS_PATH, maxPayload: MAX_MESSAGE_BYTES });
+
+  wss.on('connection', (ws) => {
+    const client: Client = { ws, name: null, group: null, slot: 0, windowStart: Date.now(), windowCount: 0 };
+    clients.add(client);
+    ws.send(lobbyJson || JSON.stringify({ t: 'lobby', groups: [] }));
+    ws.on('message', (data, isBinary) => {
+      if (isBinary) return;
+      const now = Date.now();
+      if (now - client.windowStart >= 1000) {
+        client.windowStart = now;
+        client.windowCount = 0;
+      }
+      if (++client.windowCount > MAX_MESSAGES_PER_SECOND) return;
+      const msg = parseClientMessage(data.toString());
+      if (msg) handle(client, msg);
+      broadcastLobby();
+    });
+    ws.on('close', () => {
+      leaveGroup(client);
+      clients.delete(client);
+      broadcastLobby();
+    });
+    ws.on('error', () => ws.terminate());
+  });
+
+  // One fixed-step loop for every group with members: 60 ticks per second, then a snapshot to each member.
+  let last = performance.now();
+  let acc = 0;
+  const loop = setInterval(() => {
+    const now = performance.now();
+    acc = Math.min(acc + (now - last), TICK_MS * MAX_CATCH_UP_TICKS);
+    last = now;
+    if (acc < TICK_MS) return;
+    let ticks = 0;
+    while (acc >= TICK_MS) {
+      acc -= TICK_MS;
+      ticks++;
+    }
+    for (const group of groups.values()) {
+      if (group.memberCount === 0) continue;
+      for (let i = 0; i < ticks; i++) group.tick();
+      if (group.takeProgressChange()) saveGroups();
+      const stateJson = JSON.stringify(toSnapshot(group.state));
+      for (const c of clients) {
+        if (c.group !== group || c.ws.readyState !== c.ws.OPEN || c.ws.bufferedAmount > MAX_BUFFERED_BYTES) continue;
+        c.ws.send(`{"t":"snap","you":${c.slot},"state":${stateJson}}`);
+      }
+    }
+    broadcastLobby();
+  }, 4);
+
+  return new Promise((resolvePromise, reject) => {
+    http.once('error', reject);
+    http.listen(options.port, options.host ?? '0.0.0.0', () => {
+      const port = (http.address() as AddressInfo).port;
+      resolvePromise({
+        port,
+        close: () =>
+          new Promise<void>((done) => {
+            clearInterval(loop);
+            for (const c of clients) c.ws.terminate();
+            wss.close();
+            store.flush();
+            http.close(() => done());
+          }),
+      });
+    });
+  });
+}

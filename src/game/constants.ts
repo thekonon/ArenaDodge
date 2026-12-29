@@ -92,3 +92,10 @@ export const LAYOUT_PICK_RADIUS = 24;
 export const SPEED_PER_LEVEL = 24;
 /** Start presses are ignored this long after the shop opens (0.5 s). */
 export const SHOP_INPUT_GUARD_TICKS = TICKS_PER_SECOND / 2;
+
+/** Most players a group can have connected at once. */
+export const MAX_GROUP_PLAYERS = 4;
+/** Each player beyond the first adds this share of a wave's enemies and its boss's health. */
+export const EXTRA_PLAYER_SCALE = 0.5;
+/** Group runs start the players spread on a circle of this radius around the arena centre. */
+export const PLAYER_START_SPREAD = 60;

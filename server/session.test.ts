@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { SHOP_INPUT_GUARD_TICKS } from '../src/game/constants';
+import { DEFAULT_PROGRESS } from '../src/game/state';
+import { NO_INPUT } from '../src/game/types';
+import { GroupSession } from './session';
+
+const session = (coins = 0) => new GroupSession('g1', 'Friday', { ...DEFAULT_PROGRESS, cannons: [], coins }, 7);
+
+function passGuard(s: GroupSession) {
+  for (let i = 0; i < SHOP_INPUT_GUARD_TICKS; i++) s.tick();
+}
+
+describe('GroupSession', () => {
+  it('reports its lobby info', () => {
+    const s = session();
+    s.addMember('Ana');
+    expect(s.info()).toEqual({ id: 'g1', name: 'Friday', members: 1, full: false, inRun: false });
+  });
+
+  it('refuses a fifth member', () => {
+    const s = session();
+    for (const n of ['A', 'B', 'C', 'D']) expect(s.addMember(n)).not.toBeNull();
+    expect(s.full).toBe(true);
+    expect(s.addMember('E')).toBeNull();
+  });
+
+  it('a buy pressed between two ticks happens exactly once', () => {
+    const s = session(400);
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.setInput(slot, { ...NO_INPUT, buy1: true });
+    s.setInput(slot, { ...NO_INPUT }); // key-up state sent before the next tick
+    s.tick();
+    s.tick();
+    expect(s.progress.speedLevel).toBe(1);
+    expect(s.progress.coins).toBe(250);
+    expect(s.takeProgressChange()).toBe(true);
+    expect(s.takeProgressChange()).toBe(false);
+  });
+
+  it('keeps held keys and the last aim between inputs', () => {
+    const s = session();
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.inRun).toBe(true);
+    s.setInput(slot, { ...NO_INPUT, right: true, aim: { x: 900, y: 320 } });
+    s.setInput(slot, { ...NO_INPUT, right: true, aim: null });
+    const x = s.state.players[0]!.x;
+    s.tick();
+    expect(s.state.players[0]!.x).toBeGreaterThan(x);
+    expect(s.state.players[0]!.aimDir.x).toBeCloseTo(1, 1);
+  });
+
+  it('ignores input for a slot that is not a member', () => {
+    const s = session(400);
+    s.addMember('Ana');
+    passGuard(s);
+    s.setInput(3, { ...NO_INPUT, buy1: true });
+    s.tick();
+    expect(s.progress.speedLevel).toBe(0);
+  });
+
+  it('when every member leaves mid-run, the run is banked and nobody is left to tick for', () => {
+    const s = session();
+    const a = s.addMember('Ana')!;
+    const b = s.addMember('Ben')!;
+    passGuard(s);
+    s.setInput(a, { ...NO_INPUT, action: true });
+    s.setInput(b, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.inRun).toBe(true);
+    for (let i = 0; i < 120; i++) s.tick();
+    const score = s.state.score;
+    expect(score).toBeGreaterThan(0);
+    s.removeMember(a);
+    s.removeMember(b);
+    expect(s.inRun).toBe(false);
+    expect(s.progress.coins).toBe(score);
+    expect(s.memberCount).toBe(0);
+    expect(s.takeProgressChange()).toBe(true);
+  });
+});

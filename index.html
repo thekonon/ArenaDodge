@@ -13,6 +13,29 @@
       #game { image-rendering: pixelated; image-rendering: crisp-edges; }
       /* HUD and screens on top at full resolution; the mouse goes through to the game canvas. */
       #ui { position: absolute; left: 0; top: 0; pointer-events: none; }
+      /* Lobby: under the start screen's title, sized with the game (1em = 16 arena units, set from script). */
+      #lobby { position: absolute; left: 50%; top: 68%; transform: translateX(-50%); width: 54em; display: grid;
+        grid-template-columns: 1fr 1fr; gap: 0 2.5em; color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      #lobby[hidden] { display: none; }
+      .lobby-col { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
+      #lobby label, #lobby h2 { font-size: 0.85em; font-weight: 600; color: #8a94a8; margin: 0.3em 0 0; }
+      #lobby h2 { margin-top: 0.3em; }
+      #lobby input { font: inherit; font-size: 1em; padding: 0.3em 0.5em; background: #141824; color: #e8ecf4;
+        border: 2px solid #3a4560; border-radius: 0.35em; min-width: 0; }
+      #lobby input:focus { outline: none; border-color: #5ad1ff; }
+      #lobby button { font: inherit; font-size: 0.95em; font-weight: 600; padding: 0.3em 0.9em; border-radius: 0.35em;
+        border: 2px solid #5ad1ff; background: transparent; color: #5ad1ff; cursor: pointer; }
+      #lobby button.primary { background: #5ad1ff; color: #0b0d12; }
+      #lobby button:disabled { border-color: #3a4560; color: #3a4560; background: transparent; cursor: default; }
+      .lobby-create { display: flex; gap: 0.5em; }
+      .lobby-create input { flex: 1; }
+      .lobby-message { margin: 0.2em 0 0; color: #ffb347; font-size: 0.85em; min-height: 1.2em; }
+      .lobby-status { margin: 0; color: #8a94a8; font-size: 0.85em; }
+      .lobby-status:empty { display: none; }
+      .lobby-groups { list-style: none; margin: 0; padding: 0; max-height: 8.2em; overflow-y: auto; }
+      .lobby-groups li { display: flex; align-items: center; gap: 0.6em; padding: 0.2em 0; border-bottom: 1px solid #1c2232; }
+      .g-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .g-info { color: #8a94a8; font-size: 0.85em; white-space: nowrap; }
       .graphics-error { color: #e8ecf4; font: 600 18px system-ui, sans-serif; max-width: 32em; text-align: center; }
     </style>
   </head>

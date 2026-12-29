@@ -9,15 +9,20 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "sprites": "node scripts/generate-sprites.mjs"
+    "sprites": "node scripts/generate-sprites.mjs",
+    "build:server": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir",
+    "server": "npm run build && npm run build:server && node dist-server/main.js",
+    "server:start": "node dist-server/main.js"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "pixi.js": "^8.24.0"
+    "pixi.js": "^8.24.0",
+    "ws": "^8.23.4"
   }
 }

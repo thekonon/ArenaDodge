@@ -18,32 +18,32 @@ describe('Aiming with the mouse', () => {
   it('aim follows the cursor (straight up)', () => {
     const s = playingState();
     updateAim(s, input({ aim: { x: 480, y: 100 } }));
-    expect(s.aimDir.x).toBeCloseTo(0, 9);
-    expect(s.aimDir.y).toBeCloseTo(-1, 9);
+    expect(s.players[0]!.aimDir.x).toBeCloseTo(0, 9);
+    expect(s.players[0]!.aimDir.y).toBeCloseTo(-1, 9);
   });
 
   it('keeps the last aim when the cursor leaves the game (aim stays at last point)', () => {
     const s = playingState();
     updateAim(s, input({ aim: { x: 480, y: 100 } }));
     // The mouse module keeps reporting the last point over the game; the player moves, aim re-targets it.
-    s.player.x = 380;
+    s.players[0]!.x = 380;
     updateAim(s, input({ aim: { x: 480, y: 100 } }));
-    expect(s.aimDir.x).toBeGreaterThan(0);
-    expect(s.aimDir.y).toBeLessThan(0);
+    expect(s.players[0]!.aimDir.x).toBeGreaterThan(0);
+    expect(s.players[0]!.aimDir.y).toBeLessThan(0);
   });
 
   it('points right before the cursor has been over the game', () => {
     const s = playingState();
     updateAim(s, input({ aim: null }));
-    expect(s.aimDir).toEqual({ x: 1, y: 0 });
+    expect(s.players[0]!.aimDir).toEqual({ x: 1, y: 0 });
   });
 
   it('keeps the previous direction when the cursor is on the centre', () => {
     const s = playingState();
     updateAim(s, input({ aim: { x: 480, y: 100 } }));
-    const before = { ...s.aimDir };
+    const before = { ...s.players[0]!.aimDir };
     updateAim(s, input({ aim: { x: 480, y: 320 } }));
-    expect(s.aimDir).toEqual(before);
+    expect(s.players[0]!.aimDir).toEqual(before);
   });
 });
 
@@ -54,7 +54,7 @@ describe('Holding Space fires', () => {
 
   it('fires exactly 12 bullets in 1 second with Rapid Fire', () => {
     const s = playingState();
-    s.player.rapidFireTicks = 600;
+    s.players[0]!.rapidFireTicks = 600;
     expect(fireFor(s, { fire: true }, 60)).toBe(12);
   });
 
@@ -73,7 +73,7 @@ describe('Holding Space fires', () => {
   it('level 5 with Rapid Fire has an interval of 3 and fires 20 in 1 second', () => {
     const s = playingState();
     s.progress.fireLevel = 5;
-    s.player.rapidFireTicks = 600;
+    s.players[0]!.rapidFireTicks = 600;
     expect(currentFireInterval(s)).toBe(3);
     expect(fireFor(s, { fire: true }, 60)).toBe(20);
   });
@@ -158,7 +158,7 @@ describe('Bullets destroy enemies', () => {
     s.bullets = [{ x: 500, y: 320, vx: 600, vy: 0, damage: 1 }];
     bulletsTick(s, 10);
     expect(s.pickup).toEqual({ x: 520, y: 320, ageTicks: 0, kind: 'shield' });
-    expect(s.player.shielded).toBe(false);
+    expect(s.players[0]!.shielded).toBe(false);
     expect(s.bullets).toHaveLength(1);
   });
 

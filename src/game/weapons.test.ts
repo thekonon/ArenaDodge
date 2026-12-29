@@ -9,7 +9,7 @@ import type { Bullet, GameState } from './types';
 function fireShots(s: GameState, shots: number): Bullet[] {
   const fired: Bullet[] = [];
   const held = input({ fire: true });
-  while (s.shotsFired < shots) {
+  while (s.players[0]!.shotsFired < shots) {
     const before = s.bullets.length;
     fire(s, held);
     fired.push(...s.bullets.slice(before));
@@ -41,7 +41,7 @@ describe('Piercing upgrade: which shots pierce', () => {
     const s = playingState();
     fireShots(s, 7);
     startRun(s);
-    expect(s.shotsFired).toBe(0);
+    expect(s.players[0]!.shotsFired).toBe(0);
   });
 });
 
@@ -55,7 +55,7 @@ describe('Cannons fire', () => {
   it('cannon 1 at 180°, aiming right: the 5th shot also fires a bullet to the left', () => {
     const s = playingState();
     s.progress = progressOf({ cannons: [180] });
-    s.aimDir = { x: 1, y: 0 };
+    s.players[0]!.aimDir = { x: 1, y: 0 };
     const fired = fireShots(s, 5);
     expect(fired).toHaveLength(6);
     const side = fired.filter((b) => !isMain(b));
@@ -68,7 +68,7 @@ describe('Cannons fire', () => {
   it('3 cannons at 90°, 180°, 270° fire right, back and left of the aim together', () => {
     const s = playingState();
     s.progress = progressOf({ cannons: [90, 180, 270] });
-    s.aimDir = { x: 1, y: 0 }; // aiming right: right of the aim is down on screen
+    s.players[0]!.aimDir = { x: 1, y: 0 }; // aiming right: right of the aim is down on screen
     const volley = fireShots(s, 5).slice(5);
     expect(volley).toHaveLength(3);
     const dirs = volley.map((b) => [Math.round(b.vx / 600) + 0, Math.round(b.vy / 600) + 0]); // + 0 turns -0 into 0

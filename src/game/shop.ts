@@ -13,8 +13,9 @@ import {
   UPGRADE_MAX_LEVEL,
   UPGRADE_PRICE_STEP,
 } from './constants';
+import { resetShopUi } from './members';
 import { DEFAULT_PROGRESS } from './state';
-import type { GameState, Progress } from './types';
+import type { GameState, Member, Progress } from './types';
 
 export type Upgrade = 'speed' | 'fire' | 'pierce' | 'cannon' | 'cannonSpeed';
 
@@ -64,22 +65,19 @@ export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   return true;
 }
 
-/** Ends the run: opens the shop and banks the final score into the wallet, exactly once. */
+/** Ends the run: opens the shop and banks the final (team) score into the wallet, exactly once. */
 export function endRun(state: GameState): void {
   state.phase = 'shop';
   state.lastRunCoins = state.score;
   state.progress.coins += state.score;
   state.progressRevision++;
   state.shopTicks = 0;
-  state.resetArmed = false;
-  state.layoutOpen = false;
-  state.dragCannon = null;
-  state.dragChanged = false;
+  for (const m of state.players) resetShopUi(m);
 }
 
 /** Wipes the wallet and every upgrade, and removes every cannon. */
-export function resetProgress(state: GameState): void {
+export function resetProgress(state: GameState, m: Member = state.players[0]!): void {
   state.progress = { ...DEFAULT_PROGRESS, cannons: [] };
   state.progressRevision++;
-  state.resetArmed = false;
+  m.resetArmed = false;
 }

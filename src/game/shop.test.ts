@@ -84,7 +84,7 @@ describe('Cannons upgrade', () => {
     s.progress = progressOf({ coins: 5000, cannons: [180] });
     step(s, input({ buy3: true, buy4: true, layout: true }));
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180] }));
-    expect(s.layoutOpen).toBe(false);
+    expect(s.players[0]!.layoutOpen).toBe(false);
   });
 });
 
@@ -166,7 +166,7 @@ describe('Shop opens after every death / Banking the score', () => {
     s.progress.coins = wallet;
     s.score = score;
     s.wave = 3;
-    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
+    s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y)];
     resolveEnemyCollisions(s);
     return s;
   }
@@ -196,7 +196,7 @@ describe('Shop opens after every death / Banking the score', () => {
     step(s, input({ action: true })); // leave without buying
     expect(s.progress.coins).toBe(500);
     s.score = 300;
-    s.enemies = [enemyAt(s.player.x + 5, s.player.y)];
+    s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y)];
     resolveEnemyCollisions(s);
     expect(s.progress.coins).toBe(800);
   });
@@ -205,7 +205,7 @@ describe('Shop opens after every death / Banking the score', () => {
     const s = playingState();
     s.enemies = [];
     runTicks(s, {}, 59); // score 0, next tick crosses 1 s
-    s.enemies = [enemyAt(s.player.x + 5, s.player.y)]; // overlapping after this tick's movement
+    s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y)]; // overlapping after this tick's movement
     step(s, input());
     expect(s.phase).toBe('shop');
     expect(s.score).toBe(10);
@@ -243,11 +243,11 @@ describe('Resetting progress', () => {
       progressOf({ coins: 900, speedLevel: 3, fireLevel: 2, pierceLevel: 2, cannonSpeedLevel: 3, cannons: [90, 180] }),
     );
     step(s, input({ reset: true }));
-    expect(s.resetArmed).toBe(true);
+    expect(s.players[0]!.resetArmed).toBe(true);
     expect(s.progress.coins).toBe(900);
     step(s, input({ reset: true }));
     expect(s.progress).toEqual(progressOf({ coins: 0, speedLevel: 0, fireLevel: 0 }));
-    expect(s.resetArmed).toBe(false);
+    expect(s.players[0]!.resetArmed).toBe(false);
   });
 
   it('a single R followed by starting the next run resets nothing and cancels the request', () => {
@@ -257,6 +257,6 @@ describe('Resetting progress', () => {
     step(s, input({ action: true }));
     expect(s.phase).toBe('playing');
     expect(s.progress).toEqual(progressOf({ coins: 900, speedLevel: 3, fireLevel: 2 }));
-    expect(s.resetArmed).toBe(false);
+    expect(s.players[0]!.resetArmed).toBe(false);
   });
 });

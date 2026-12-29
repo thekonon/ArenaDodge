@@ -9,9 +9,10 @@ import {
   PLAYER_RADIUS,
   SPAWN_ATTEMPTS,
 } from './constants';
-import { circlesOverlap, distance } from './math';
+import { circlesOverlap } from './math';
+import { activePlayers, distanceToNearestActive } from './members';
 import { nextRandom } from './rng';
-import type { GameState, PickupKind, Vec } from './types';
+import type { GameState, Member, PickupKind, Vec } from './types';
 
 function randomArenaPoint(state: GameState): Vec {
   return {
@@ -20,15 +21,16 @@ function randomArenaPoint(state: GameState): Vec {
   };
 }
 
-/** Picks a pickup kind with equal chance among those eligible: no Shield while already shielded. */
+/** Picks a pickup kind with equal chance among those eligible: no Shield while every active player is shielded. */
 function chooseKind(state: GameState): PickupKind {
-  const eligible: PickupKind[] = state.player.shielded ? ['rapidFire', 'speed'] : ['shield', 'rapidFire', 'speed'];
+  const allShielded = activePlayers(state).every((m) => m.shielded);
+  const eligible: PickupKind[] = allShielded ? ['rapidFire', 'speed'] : ['shield', 'rapidFire', 'speed'];
   return eligible[Math.floor(nextRandom(state) * eligible.length)]!;
 }
 
 function spawnPickup(state: GameState): void {
   let point = randomArenaPoint(state);
-  for (let i = 1; i < SPAWN_ATTEMPTS && distance(point, state.player) < PICKUP_MIN_SPAWN_DISTANCE; i++) {
+  for (let i = 1; i < SPAWN_ATTEMPTS && distanceToNearestActive(state, point) < PICKUP_MIN_SPAWN_DISTANCE; i++) {
     point = randomArenaPoint(state);
   }
   state.pickup = { ...point, ageTicks: 0, kind: chooseKind(state) };
@@ -47,23 +49,26 @@ export function updatePowerUps(state: GameState): void {
     if (!state.pickup) spawnPickup(state);
   }
 
-  if (state.pickup && circlesOverlap(state.player, PLAYER_RADIUS, state.pickup, PICKUP_RADIUS)) {
-    collect(state, state.pickup.kind);
+  // The first active player (in player order) touching it takes it; the effect is theirs alone.
+  const pickup = state.pickup;
+  const taker = pickup && activePlayers(state).find((m) => circlesOverlap(m, PLAYER_RADIUS, pickup, PICKUP_RADIUS));
+  if (pickup && taker) {
+    collect(taker, pickup.kind);
     state.pickup = null;
   }
 }
 
-function collect(state: GameState, kind: PickupKind): void {
-  const p = state.player;
+function collect(p: Member, kind: PickupKind): void {
   if (kind === 'shield') p.shielded = true;
   // Collecting a boost always resets it to the full duration; it never stacks.
   else if (kind === 'rapidFire') p.rapidFireTicks = BOOST_DURATION_TICKS;
   else p.speedBoostTicks = BOOST_DURATION_TICKS;
 }
 
-/** Counts active boosts down by one tick. */
+/** Counts every active player's boosts down by one tick. */
 export function updateBoosts(state: GameState): void {
-  const p = state.player;
-  if (p.rapidFireTicks > 0) p.rapidFireTicks--;
-  if (p.speedBoostTicks > 0) p.speedBoostTicks--;
+  for (const p of activePlayers(state)) {
+    if (p.rapidFireTicks > 0) p.rapidFireTicks--;
+    if (p.speedBoostTicks > 0) p.speedBoostTicks--;
+  }
 }

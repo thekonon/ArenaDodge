@@ -4,7 +4,7 @@ import { playingState, runTicks } from './testUtils';
 /** A run in which enemies can't end the game, so we can measure score over time. */
 function safeRun() {
   const s = playingState();
-  s.player.invulnerableTicks = 1_000_000;
+  s.players[0]!.invulnerableTicks = 1_000_000;
   return s;
 }
 
