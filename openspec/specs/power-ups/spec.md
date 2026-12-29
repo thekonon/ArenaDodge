@@ -45,7 +45,7 @@ When the player character touches a pickup, the pickup SHALL disappear and its e
 - **THEN** the pickup disappears and Speed Boost is active with 10 seconds remaining
 
 ### Requirement: Shield absorbs one hit
-When a shielded player touches an enemy, the shield SHALL be used up instead of the run ending. That enemy is removed, whatever its tier, and the player can't be hurt for the next 1 second.
+When a shielded player touches an enemy, the boss or a boss shot, the shield SHALL be used up instead of the run ending, and the player can't be hurt for the next 1 second. An enemy that hits the shield is removed whatever its tier, and so is a boss shot. The boss stays where it is with its health unchanged.
 
 #### Scenario: Shield saves the player
 - **WHEN** a shielded player touches an enemy
@@ -62,6 +62,14 @@ When a shielded player touches an enemy, the shield SHALL be used up instead of 
 #### Scenario: Unshielded again after the safety window
 - **WHEN** an enemy touches the player more than 1 second after the shield broke, with no new shield collected
 - **THEN** the run ends
+
+#### Scenario: Shield stops a boss shot
+- **WHEN** a boss shot touches a shielded player
+- **THEN** the run continues, the player is no longer shielded, and that shot is removed
+
+#### Scenario: Shield against the boss
+- **WHEN** a shielded player touches the boss
+- **THEN** the run continues, the shield is used up, and the boss stays with its health unchanged
 
 ### Requirement: Boost duration and refresh
 A boost SHALL stay active for 10 seconds of game time after it is collected, then end. Collecting a boost that is already active SHALL reset its time remaining to 10 seconds, without making the boost any stronger. Rapid Fire, Speed Boost and the Shield are independent, so any combination can be active at once.

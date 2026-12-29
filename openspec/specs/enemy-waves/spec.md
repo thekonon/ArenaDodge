@@ -7,7 +7,7 @@ Defines how enemies arrive in timed waves, how they chase the player, and how ea
 ## Requirements
 
 ### Requirement: Timed waves
-A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 starts as soon as the run starts. When a wave's 15 seconds end, the next wave starts at once and the wave number goes up by one. If every enemy of the current wave is gone (shot, or removed by a shield) while more than 3 seconds of the wave remain, the time left SHALL drop to exactly 3 seconds, so the next wave starts 3 seconds after the arena was cleared. If 3 seconds or less remain, the wave's time is not changed.
+A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 starts as soon as the run starts. When a wave's 15 seconds end, the next wave starts at once and the wave number goes up by one. If every enemy of the current wave is gone (shot, or removed by a shield) and no boss is alive while more than 3 seconds remain, the time left SHALL drop to exactly 3 seconds. If 3 seconds or less remain, the wave's time is not changed.
 
 #### Scenario: First wave
 - **WHEN** a run starts
@@ -32,6 +32,10 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 #### Scenario: Wave bonus still paid
 - **WHEN** a wave is cleared early and the next wave begins
 - **THEN** the score goes up by the usual 100 for the wave
+
+#### Scenario: Enemies gone but the boss is alive
+- **WHEN** the last usual enemy of wave 5 is destroyed while the boss is still alive
+- **THEN** the time left is not changed
 
 ### Requirement: Wave spawning
 At the start of wave N, the enemies from the previous wave SHALL be removed. Then 2 + 2×N new enemies SHALL spawn, so wave 1 has 4 enemies, wave 2 has 6 and so on. Each spawns at a random point on the arena edge that is at least 200 units from the player. Each new enemy SHALL get a random tier between 1 and the wave's highest unlocked tier U. Tier k is chosen with weight U − k + 1, so lower tiers are more common: with U = 2 the odds are 2/3 and 1/3, and with U = 4 they are 40%, 30%, 20% and 10%.
@@ -99,3 +103,14 @@ The highest tier that can spawn in wave N SHALL be min(4, 1 + floor((N − 1) / 
 #### Scenario: Tier 4 is the last
 - **WHEN** wave 12 starts
 - **THEN** no enemy is above tier 4
+
+### Requirement: Boss waves wait for the boss
+In a boss wave, the wave timer SHALL stop while the boss is alive, so the wave never ends on time while the boss lives. When the boss dies, the time left SHALL be set to exactly 3 seconds, whatever enemies remain, and the next wave starts after those 3 seconds. Enemies still alive then are removed as at the start of any wave.
+
+#### Scenario: Boss survives past 15 seconds
+- **WHEN** 40 seconds have passed in wave 5 and the boss is still alive
+- **THEN** wave 5 is still in progress
+
+#### Scenario: Boss killed
+- **WHEN** the boss of wave 5 is killed while 4 usual enemies are still alive
+- **THEN** wave 6 begins 3 seconds later and those 4 enemies are removed

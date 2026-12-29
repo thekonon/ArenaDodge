@@ -14,7 +14,7 @@ When the page loads, the game SHALL show a start screen with the game's title an
 - **THEN** a run starts with the character in the centre, wave 1 beginning and a score of 0
 
 ### Requirement: Touching an enemy ends the run
-Two objects SHALL count as touching when their circles overlap. If an unshielded player touches an enemy outside the post-shield safety window, the run SHALL end at once and the game SHALL switch to the shop screen.
+Two objects SHALL count as touching when their circles overlap. If an unshielded player touches an enemy, the boss or a boss shot outside the post-shield safety window, the run SHALL end at once and the game SHALL switch to the shop screen.
 
 #### Scenario: Caught by an enemy
 - **WHEN** an unshielded player's circle overlaps an enemy's circle
@@ -24,8 +24,16 @@ Two objects SHALL count as touching when their circles overlap. If an unshielded
 - **WHEN** an enemy passes close to the player without the circles overlapping
 - **THEN** the run continues
 
+#### Scenario: Hit by a boss shot
+- **WHEN** a boss shot touches an unshielded player
+- **THEN** the run ends and the shop screen appears
+
+#### Scenario: Caught by the boss
+- **WHEN** an unshielded player touches the boss
+- **THEN** the run ends and the shop screen appears
+
 ### Requirement: Scoring
-During a run, the score SHALL go up by 10 points for each whole second of game time survived, by 100 points each time a wave ends and the next one begins, and by 25 points for each enemy tier removed by a bullet. A normal bullet hit removes one tier, whether it knocks the enemy down or destroys it, and a piercing bullet can remove two. Enemies removed in other ways (a shield absorbing the hit, or a wave ending) score nothing.
+During a run, the score SHALL go up by 10 points for each whole second of game time survived, by 100 points each time a wave ends and the next one begins, by 25 points for each enemy tier or boss health point removed by a bullet, and by the boss kill bonus. A normal bullet hit removes one tier, and a piercing bullet can remove two. Enemies removed in other ways (a shield absorbing the hit, or a wave ending) score nothing.
 
 #### Scenario: Surviving the first wave
 - **WHEN** the player survives the full 15 seconds of wave 1 and wave 2 begins
@@ -47,8 +55,12 @@ During a run, the score SHALL go up by 10 points for each whole second of game t
 - **WHEN** a shielded player's shield absorbs an enemy hit
 - **THEN** the score does not go up for that enemy
 
+#### Scenario: Hitting the boss scores
+- **WHEN** a piercing bullet takes 2 health from the boss
+- **THEN** the score goes up by 50
+
 ### Requirement: HUD
-While a run is in progress, the game SHALL show the current score, the current wave number, whether the player is shielded, each active boost with its whole seconds remaining rounded up, and the number of whole seconds until the next wave starts, rounded up (from 15 down to 1). During the final 3 seconds before the next wave, the countdown SHALL be shown in a warning colour that differs from the rest of the HUD text.
+While a run is in progress, the game SHALL show the score, the wave number, whether the player is shielded, each active boost with its whole seconds left rounded up, and the whole seconds until the next wave, rounded up (15 down to 1). In the final 3 seconds before the next wave the countdown SHALL use a warning colour. While a boss is alive, the countdown SHALL be replaced by a boss health bar labelled with its health, such as `BOSS 37/50`.
 
 #### Scenario: HUD updates
 - **WHEN** the player collects a Shield during wave 2
@@ -85,6 +97,14 @@ While a run is in progress, the game SHALL show the current score, the current w
 #### Scenario: Countdown restarts with each wave
 - **WHEN** wave 2 ends and wave 3 begins
 - **THEN** the HUD shows 15 seconds until the next wave
+
+#### Scenario: Boss health bar
+- **WHEN** the wave-5 boss has 37 of its 50 health left
+- **THEN** the HUD shows a boss health bar labelled `BOSS 37/50` instead of the countdown
+
+#### Scenario: Countdown returns after the boss
+- **WHEN** the boss is killed
+- **THEN** the health bar is gone and the HUD shows 3 seconds until the next wave in the warning colour
 
 ### Requirement: Same speed on every display
 How fast the game runs SHALL be the same whatever the display's frame rate. While the browser tab is hidden, the game SHALL not advance, and coming back to the tab SHALL not make the game jump ahead.
