@@ -123,3 +123,27 @@ describe('touch sticks in a session', () => {
     expect(p.x).toBe(x2);
   });
 });
+
+describe('ranks and run ends', () => {
+  it('a rank changes only between runs, and a run end is reported once with who played', () => {
+    const s = session();
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    s.setRank(ana, 3);
+    expect(s.state.players[0]!.rank).toBe(3);
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.state.phase).toBe('playing');
+    expect(s.takeEndedRun()).toBeNull();
+    s.setRank(ana, 9);
+    expect(s.state.players[0]!.rank).toBe(3);
+    s.removeMember(ben);
+    s.removeMember(ana);
+    expect(s.state.phase).toBe('shop');
+    const ended = s.takeEndedRun();
+    expect(ended?.slots).toEqual([]);
+    expect(s.takeEndedRun()).toBeNull();
+  });
+});

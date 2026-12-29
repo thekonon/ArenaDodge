@@ -1,3 +1,5 @@
+import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
+import { accountStorage, createAccountApi } from './account/api';
 import { createInitialState } from './game/state';
 import { step } from './game/step';
 import type { GameState, InputState, Vec } from './game/types';
@@ -11,6 +13,7 @@ import { canLeave, createLeaveButton } from './lobby/leaveButton';
 import { createLobby } from './lobby/lobby';
 import { startLoop } from './loop';
 import { createNetClient, serverUrl } from './net/client';
+import { SIGN_IN_EXPIRED } from './net/messages';
 import { ARENA_HEIGHT, ARENA_WIDTH } from './game/constants';
 import { viewer } from './render/players';
 import { createRenderer, type Renderer } from './render/render';
@@ -77,6 +80,28 @@ function startGame(renderer: Renderer): void {
     net.leave();
   });
 
+  // Accounts: the panel on the start screen (and your total in the shop); your rank sets the solo bonus.
+  const accountApi = createAccountApi(accountStorage());
+  const accountPanel = createAccountPanel(stage, gameCanvas, accountApi);
+  let soloRank = 0;
+  accountPanel.onChange((s) => {
+    lobby.setAccountName(s.kind === 'signedIn' ? s.account.nickname : null);
+    soloRank = s.kind === 'signedIn' ? s.account.rank : 0;
+  });
+  const checkAccount = () => void accountApi.me().then((r) => accountPanel.apply(r));
+  checkAccount();
+  /** A solo run just ended: add its score to your total, if signed in. */
+  const creditSoloRun = (score: number) => {
+    if (accountPanel.status.kind !== 'signedIn') return;
+    void accountApi.soloRun(score).then((r) => {
+      if (r.kind === 'ok') accountPanel.apply(r);
+      else if (r.kind === 'offline') accountPanel.setNote(NOT_SAVED_TEXT);
+      else if (r.status === 401) accountPanel.expired(SIGN_IN_EXPIRED);
+      else accountPanel.setNote(r.message);
+    });
+  };
+  let lastSoloPhase = solo.phase;
+
   const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
   const backToLobby = (message: string) => {
@@ -86,7 +111,11 @@ function startGame(renderer: Renderer): void {
 
   const net = createNetClient(serverUrl(location), {
     status(connected) {
-      if (connected) return;
+      if (connected) {
+        // The server is back: accounts work again.
+        if (accountPanel.status.kind === 'offline') checkAccount();
+        return;
+      }
       lobby.setGroups(null);
       if (mode.kind !== 'solo') backToLobby('Lost the connection to the game server.');
     },
@@ -97,13 +126,16 @@ function startGame(renderer: Renderer): void {
     },
     left: () => backToLobby(''),
     error(message) {
+      // A stale sign-in: the server plays you as a guest; the panel asks you to sign in again.
+      if (message === SIGN_IN_EXPIRED) return accountPanel.expired(message);
       if (mode.kind === 'joining') mode = { kind: 'solo' };
       lobby.setMessage(message);
     },
     snapshot(you, state) {
       if (mode.kind === 'group') mode = { kind: 'group', you, view: { ...state, rng: 0 } };
     },
-  });
+    account: (account) => accountPanel.apply({ kind: 'ok', account }),
+  }, () => accountApi.token);
 
   // A hidden or unfocused tab sends one all-keys-off input, so your character doesn't keep running.
   let sendingInput = true;
@@ -212,7 +244,11 @@ function startGame(renderer: Renderer): void {
       if (mode.kind === 'group') {
         if (sendingInput && !document.hidden) net.sendInput(input);
       } else if (mode.kind === 'solo') {
+        // Your rank counts from the next run; a run in progress keeps the rank it started with.
+        if (solo.phase !== 'playing') solo.players[0]!.rank = soloRank;
         step(solo, input);
+        if (lastSoloPhase === 'playing' && solo.phase !== 'playing') creditSoloRun(solo.score);
+        lastSoloPhase = solo.phase;
         // The simulation never touches storage; it bumps a revision and we save here.
         if (solo.progressRevision !== savedRevision) {
           saveProgress(storage, solo.progress);
@@ -221,6 +257,8 @@ function startGame(renderer: Renderer): void {
       }
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
       lobby.setVisible(!inGroup && solo.phase === 'start');
+      const shopNow = current()?.state.phase === 'shop' && !(current() && viewer(current()!.state, current()!.you)?.layoutOpen);
+      accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');
       leaveButton.setVisible(mode.kind === 'group' && canLeave(true, mode.view, mode.you));
       leaveButton.setLabel(prompts(touchMode.on).leave);
       // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over the layout popup).

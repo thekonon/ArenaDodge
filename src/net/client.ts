@@ -1,5 +1,6 @@
 /** The browser's connection to the game server: lobby updates, joining groups, inputs and snapshots. */
 import type { InputState } from '../game/types';
+import type { AccountView } from './accountMessages';
 import { parseServerMessage, WS_PATH, type ClientMessage, type GroupInfo, type Snapshot } from './messages';
 
 /** How long to wait before trying the server again. */
@@ -13,6 +14,8 @@ export interface NetEvents {
   left(): void;
   error(message: string): void;
   snapshot(you: number, state: Snapshot): void;
+  /** Your account after a group run was added to your total. */
+  account?(account: AccountView): void;
 }
 
 export interface NetClient {
@@ -29,7 +32,7 @@ export function serverUrl(location: Pick<Location, 'protocol' | 'host'>): string
 }
 
 /** Connects, and keeps trying again every few seconds while the server can't be reached. */
-export function createNetClient(url: string, events: NetEvents): NetClient {
+export function createNetClient(url: string, events: NetEvents, token: () => string | null = () => null): NetClient {
   let socket: WebSocket | null = null;
   let connected = false;
 
@@ -48,6 +51,7 @@ export function createNetClient(url: string, events: NetEvents): NetClient {
       else if (msg.t === 'joined') events.joined(msg.groupName, msg.slot);
       else if (msg.t === 'left') events.left();
       else if (msg.t === 'error') events.error(msg.message);
+      else if (msg.t === 'account') events.account?.(msg.account);
       else events.snapshot(msg.you, msg.state);
     };
     ws.onclose = () => {
@@ -66,6 +70,11 @@ export function createNetClient(url: string, events: NetEvents): NetClient {
   const send = (msg: ClientMessage) => {
     if (socket && connected) socket.send(JSON.stringify(msg));
   };
+  // With a sign-in, the server plays you under your account's nickname and credits your runs.
+  const hello = (name: string) => {
+    const t = token();
+    send(t ? { t: 'hello', name, token: t } : { t: 'hello', name });
+  };
 
   connect();
   return {
@@ -73,11 +82,11 @@ export function createNetClient(url: string, events: NetEvents): NetClient {
       return connected;
     },
     create(playerName, groupName) {
-      send({ t: 'hello', name: playerName });
+      hello(playerName);
       send({ t: 'create', name: groupName });
     },
     join(playerName, groupId) {
-      send({ t: 'hello', name: playerName });
+      hello(playerName);
       send({ t: 'join', groupId });
     },
     leave: () => send({ t: 'leave' }),

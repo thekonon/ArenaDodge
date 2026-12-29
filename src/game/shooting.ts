@@ -14,6 +14,7 @@ import {
 import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
+import { rankFactor } from './ranks';
 import type { GameState, InputState, Member, Vec } from './types';
 
 /**
@@ -114,7 +115,10 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   if (shot % cannonEvery === 0) {
     for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), 1);
   }
-  m.fireCooldownTicks = currentFireInterval(state, m);
+  // Added, not set: at rank 0 the cooldown is exactly 0 here so this is the same as setting it; with a
+  // rank bonus the interval is fractional and what is left of the last tick carries over.
+  const interval = currentFireInterval(state, m);
+  m.fireCooldownTicks += m.rank > 0 ? interval / rankFactor(m.rank) : interval;
 }
 
 function isOutsideArena(b: Vec): boolean {

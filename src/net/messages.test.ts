@@ -126,3 +126,16 @@ describe('touch sticks in inputs', () => {
     expect(sanitizeInput({ up: true })).toEqual({ ...NO_INPUT, up: true });
   });
 });
+
+describe('sign-ins in messages', () => {
+  it('keeps a well-formed token on hello and drops a malformed one', () => {
+    expect(parseClientMessage('{"t":"hello","name":"Ana","token":"abc_DEF-123"}')).toEqual({ t: 'hello', name: 'Ana', token: 'abc_DEF-123' });
+    expect(parseClientMessage('{"t":"hello","name":"Ana","token":"no spaces!"}')).toEqual({ t: 'hello', name: 'Ana' });
+    expect(parseClientMessage(JSON.stringify({ t: 'hello', name: 'Ana', token: 'a'.repeat(101) }))).toEqual({ t: 'hello', name: 'Ana' });
+  });
+
+  it('reads the account message', () => {
+    const account = { nickname: 'Ana', email: 'ana@example.com', totalScore: 45_600, rank: 2 };
+    expect(parseServerMessage(JSON.stringify({ t: 'account', account }))).toEqual({ t: 'account', account });
+  });
+});

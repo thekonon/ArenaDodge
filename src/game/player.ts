@@ -8,12 +8,17 @@ import {
   SPEED_PER_LEVEL,
 } from './constants';
 import { clamp } from './math';
+import { rankFactor } from './ranks';
 import type { GameState, InputState, Member } from './types';
 
-/** Movement speed in units per second: 240 + 24 per Movement Speed level, ×1.5 while Speed Boost is active. */
+/**
+ * Movement speed in units per second: 240 + 24 per Movement Speed level, ×1.5 while Speed Boost is
+ * active, × the rank bonus.
+ */
 export function currentPlayerSpeed(state: GameState, m: Member = state.players[0]!): number {
   const base = PLAYER_SPEED + SPEED_PER_LEVEL * state.progress.speedLevel;
-  return m.speedBoostTicks > 0 ? base * SPEED_BOOST_MULTIPLIER : base;
+  const boosted = m.speedBoostTicks > 0 ? base * SPEED_BOOST_MULTIPLIER : base;
+  return m.rank > 0 ? boosted * rankFactor(m.rank) : boosted;
 }
 
 /**

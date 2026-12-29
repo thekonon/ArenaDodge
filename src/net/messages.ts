@@ -5,6 +5,7 @@
 import { ARENA_HEIGHT, ARENA_WIDTH } from '../game/constants';
 import type { GameState, InputState } from '../game/types';
 import { NO_INPUT } from '../game/types';
+import type { AccountView } from './accountMessages';
 
 /** Path of the WebSocket on the game server (proxied there by the dev server). */
 export const WS_PATH = '/ws';
@@ -13,9 +14,14 @@ export const MAX_MESSAGE_BYTES = 4096;
 export const PLAYER_NAME_MAX = 16;
 export const GROUP_NAME_MAX = 20;
 const GROUP_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+/** A sign-in token as the server hands them out (base64url). */
+export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+/** Sent when a hello carries a sign-in the server doesn't know (signed out elsewhere, or reset). */
+export const SIGN_IN_EXPIRED = 'Your sign-in has expired. Please sign in again.';
 
 export type ClientMessage =
-  | { t: 'hello'; name: string }
+  /** `token`: the browser's sign-in, if any; the server then uses the account's nickname as the name. */
+  | { t: 'hello'; name: string; token?: string }
   | { t: 'create'; name: string }
   | { t: 'join'; groupId: string }
   | { t: 'leave' }
@@ -38,6 +44,8 @@ export type ServerMessage =
   | { t: 'lobby'; groups: GroupInfo[] }
   | { t: 'joined'; groupId: string; groupName: string; slot: number }
   | { t: 'left' }
+  /** Your account after a group run was added to your total score. */
+  | { t: 'account'; account: AccountView }
   | { t: 'error'; message: string }
   /** `you` is the receiver's slot. */
   | { t: 'snap'; you: number; state: Snapshot };
@@ -119,7 +127,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
   switch (r.t) {
     case 'hello': {
       const name = cleanName(r.name, PLAYER_NAME_MAX);
-      return name ? { t: 'hello', name } : null;
+      if (!name) return null;
+      return typeof r.token === 'string' && TOKEN_PATTERN.test(r.token) ? { t: 'hello', name, token: r.token } : { t: 'hello', name };
     }
     case 'create': {
       const name = cleanName(r.name, GROUP_NAME_MAX);
@@ -142,7 +151,7 @@ export function parseServerMessage(text: string): ServerMessage | null {
     const raw: unknown = JSON.parse(text);
     if (typeof raw !== 'object' || raw === null) return null;
     const t = (raw as { t?: unknown }).t;
-    return t === 'lobby' || t === 'joined' || t === 'left' || t === 'error' || t === 'snap' ? (raw as ServerMessage) : null;
+    return t === 'lobby' || t === 'joined' || t === 'left' || t === 'error' || t === 'snap' || t === 'account' ? (raw as ServerMessage) : null;
   } catch {
     return null;
   }

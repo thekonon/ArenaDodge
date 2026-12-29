@@ -90,8 +90,13 @@ export interface Member extends Player {
   ready: boolean;
   /** Unit vector this player is aiming along. */
   aimDir: Vec;
-  /** Ticks until this player's gun can fire again. */
+  /**
+   * Ticks until this player's gun can fire again. Whole numbers at rank 0; with a rank bonus the
+   * interval is fractional and the remainder carries over to the next shot.
+   */
   fireCooldownTicks: number;
+  /** Account rank 0–10 (0 for guests): ×(1 + 0.03 × rank) movement speed and fire rate. Changes only between runs. */
+  rank: number;
   /** Main-gun shots this player fired this run; drives Piercing and the cannons. */
   shotsFired: number;
   /** True after the first R press in the shop; a second press resets progress (solo only). */

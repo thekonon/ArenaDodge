@@ -13,11 +13,15 @@ import { DEFAULT_PROGRESS } from '../src/game/state';
 import {
   MAX_MESSAGE_BYTES,
   parseClientMessage,
+  SIGN_IN_EXPIRED,
   toSnapshot,
   WS_PATH,
   type ClientMessage,
   type ServerMessage,
 } from '../src/net/messages';
+import { rankForTotal } from '../src/game/ranks';
+import { createAccountStore, viewOf, type AccountStore } from './accounts';
+import { createApi } from './api';
 import { GroupSession } from './session';
 import { createStore } from './store';
 
@@ -51,7 +55,7 @@ export interface ServerOptions {
   host?: string;
   /** The built game (Vite's dist/). */
   distDir: string;
-  /** Where groups.json lives. */
+  /** Where groups.json and accounts.json live. */
   dataDir: string;
   log?: (msg: string) => void;
   saveDebounceMs?: number;
@@ -59,12 +63,16 @@ export interface ServerOptions {
 
 export interface RunningServer {
   port: number;
+  /** The accounts, for the host's commands in the server window. */
+  accounts: AccountStore;
   close(): Promise<void>;
 }
 
 interface Client {
   ws: WebSocket;
   name: string | null;
+  /** The signed-in account, from the hello's token; null for a guest. */
+  accountId: string | null;
   group: GroupSession | null;
   slot: number;
   windowStart: number;
@@ -120,6 +128,10 @@ function serveStatic(distDir: string, req: IncomingMessage, res: ServerResponse)
 export function startServer(options: ServerOptions): Promise<RunningServer> {
   const log = options.log ?? ((msg: string) => console.log(msg));
   const store = createStore(options.dataDir, { debounceMs: options.saveDebounceMs, warn: log });
+  const accounts = createAccountStore(options.dataDir, { warn: log });
+  const api = createApi(accounts, { log });
+  // Where accounts are kept (back up this file); also shows the server is a build with accounts.
+  log(`[accounts] saved in ${join(options.dataDir, 'accounts.json')}`);
   const groups = new Map<string, GroupSession>();
   for (const g of store.load()) groups.set(g.id, new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31)));
   const clients = new Set<Client>();
@@ -141,11 +153,26 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     for (const c of clients) if (c.ws.readyState === c.ws.OPEN) c.ws.send(json);
   };
 
+  /** Adds a finished group run's score to every signed-in member who played it, and updates their rank. */
+  const creditRun = (group: GroupSession) => {
+    const ended = group.takeEndedRun();
+    if (!ended) return;
+    for (const c of clients) {
+      if (c.group !== group || !c.accountId || !ended.slots.includes(c.slot)) continue;
+      const account = accounts.addScore(c.accountId, ended.score);
+      if (!account) continue;
+      group.setRank(c.slot, rankForTotal(account.totalScore));
+      send(c, { t: 'account', account: viewOf(account) });
+    }
+  };
+
   const leaveGroup = (client: Client) => {
     const group = client.group;
     if (!group) return;
     group.removeMember(client.slot);
     client.group = null;
+    // The last player leaving ends the run: the others who played it (if any are still here) get it.
+    creditRun(group);
     if (group.takeProgressChange()) saveGroups();
   };
 
@@ -157,14 +184,21 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     }
     client.group = group;
     client.slot = slot;
+    const account = client.accountId ? accounts.byId(client.accountId) : null;
+    if (account) group.setRank(slot, rankForTotal(account.totalScore));
     send(client, { t: 'joined', groupId: group.id, groupName: group.name, slot });
   };
 
   const handle = (client: Client, msg: ClientMessage) => {
     switch (msg.t) {
-      case 'hello':
-        client.name = msg.name;
+      case 'hello': {
+        // A signed-in player always plays under their nickname, whatever name the page sent.
+        const account = msg.token ? accounts.byToken(msg.token) : null;
+        client.accountId = account?.id ?? null;
+        client.name = account?.nickname ?? msg.name;
+        if (msg.token && !account) send(client, { t: 'error', message: SIGN_IN_EXPIRED });
         return;
+      }
       case 'create': {
         if (!client.name) return send(client, { t: 'error', message: 'Choose a name first.' });
         if (groups.size >= MAX_GROUPS) return send(client, { t: 'error', message: 'There are too many groups.' });
@@ -194,11 +228,13 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     }
   };
 
-  const http = createServer((req, res) => serveStatic(options.distDir, req, res));
+  const http = createServer((req, res) => {
+    if (!api(req, res)) serveStatic(options.distDir, req, res);
+  });
   const wss = new WebSocketServer({ server: http, path: WS_PATH, maxPayload: MAX_MESSAGE_BYTES });
 
   wss.on('connection', (ws) => {
-    const client: Client = { ws, name: null, group: null, slot: 0, windowStart: Date.now(), windowCount: 0 };
+    const client: Client = { ws, name: null, accountId: null, group: null, slot: 0, windowStart: Date.now(), windowCount: 0 };
     clients.add(client);
     ws.send(lobbyJson || JSON.stringify({ t: 'lobby', groups: [] }));
     ws.on('message', (data, isBinary) => {
@@ -236,7 +272,10 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     }
     for (const group of groups.values()) {
       if (group.memberCount === 0) continue;
-      for (let i = 0; i < ticks; i++) group.tick();
+      for (let i = 0; i < ticks; i++) {
+        group.tick();
+        creditRun(group);
+      }
       if (group.takeProgressChange()) saveGroups();
       const stateJson = JSON.stringify(toSnapshot(group.state));
       for (const c of clients) {
@@ -253,12 +292,14 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
       const port = (http.address() as AddressInfo).port;
       resolvePromise({
         port,
+        accounts,
         close: () =>
           new Promise<void>((done) => {
             clearInterval(loop);
             for (const c of clients) c.ws.terminate();
             wss.close();
             store.flush();
+            accounts.flush();
             http.close(() => done());
           }),
       });

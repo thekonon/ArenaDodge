@@ -20,7 +20,7 @@
       /* Touch mode: touches never scroll, zoom, select text or open the long-press menu. */
       html.touch, html.touch body { touch-action: none; overscroll-behavior: none; }
       html.touch #stage { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-      html.touch #lobby input { touch-action: manipulation; user-select: text; -webkit-user-select: text; }
+      html.touch #lobby input, html.touch #account input { touch-action: manipulation; user-select: text; -webkit-user-select: text; }
       html.touch .lobby-groups { touch-action: pan-y; }
       #stage { position: relative; }
       canvas { display: block; }
@@ -33,15 +33,15 @@
         grid-template-columns: 1fr 1fr; gap: 0 2.5em; color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
       #lobby[hidden] { display: none; }
       .lobby-col { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
-      #lobby label, #lobby h2 { font-size: 0.85em; font-weight: 600; color: #8a94a8; margin: 0.3em 0 0; }
+      #lobby label, #lobby h2, #account label { font-size: 0.85em; font-weight: 600; color: #8a94a8; margin: 0.3em 0 0; }
       #lobby h2 { margin-top: 0.3em; }
-      #lobby input { font: inherit; font-size: 1em; padding: 0.3em 0.5em; background: #141824; color: #e8ecf4;
+      #lobby input, #account input { font: inherit; font-size: 1em; padding: 0.3em 0.5em; background: #141824; color: #e8ecf4;
         border: 2px solid #3a4560; border-radius: 0.35em; min-width: 0; }
-      #lobby input:focus { outline: none; border-color: #5ad1ff; }
-      #lobby button { font: inherit; font-size: 0.95em; font-weight: 600; padding: 0.3em 0.9em; border-radius: 0.35em;
+      #lobby input:focus, #account input:focus { outline: none; border-color: #5ad1ff; }
+      #lobby button, #account button { font: inherit; font-size: 0.95em; font-weight: 600; padding: 0.3em 0.9em; border-radius: 0.35em;
         border: 2px solid #5ad1ff; background: transparent; color: #5ad1ff; cursor: pointer; }
-      #lobby button.primary { background: #5ad1ff; color: #0b0d12; }
-      #lobby button:disabled { border-color: #3a4560; color: #3a4560; background: transparent; cursor: default; }
+      #lobby button.primary, #account button.primary { background: #5ad1ff; color: #0b0d12; }
+      #lobby button:disabled, #account button:disabled { border-color: #3a4560; color: #3a4560; background: transparent; cursor: default; }
       .lobby-create { display: flex; gap: 0.5em; }
       .lobby-create input { flex: 1; }
       .lobby-message { margin: 0.2em 0 0; color: #ffb347; font-size: 0.85em; min-height: 1.2em; }
@@ -51,6 +51,24 @@
       .lobby-groups li { display: flex; align-items: center; gap: 0.6em; padding: 0.2em 0; border-bottom: 1px solid #1c2232; }
       .g-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .g-info { color: #8a94a8; font-size: 0.85em; white-space: nowrap; }
+      /* Account panel: top of the start screen, above the title, sized like the lobby. */
+      #account { position: absolute; left: 3em; top: 4%; width: 54em; color: #e8ecf4;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      /* In touch mode the auto-fire button sits at the top right: end the panel before it. */
+      html.touch #account { width: 44em; }
+      #account[hidden], #account [hidden] { display: none !important; }
+      #account label { margin: 0; }
+      .account-summary { display: flex; align-items: center; gap: 0.8em; }
+      .account-line { flex: 1; margin: 0; font-size: 0.95em; color: #c8d0e0; }
+      .account-buttons { display: flex; gap: 0.5em; }
+      .account-note { margin: 0.3em 0 0; color: #ffb347; font-size: 0.85em; }
+      .account-note:empty { display: none; }
+      .account-form { display: flex; flex-direction: column; gap: 0.35em; margin: 0; padding: 0.7em 1em;
+        background: rgba(11, 13, 18, 0.94); border: 2px solid #3a4560; border-radius: 0.5em; }
+      .account-fields { display: flex; gap: 0.8em; }
+      .account-field { flex: 1; display: flex; flex-direction: column; gap: 0.2em; min-width: 0; }
+      .account-hint { margin: 0; color: #8a94a8; font-size: 0.8em; }
+      .account-error { margin: 0; color: #ff8a8a; font-size: 0.85em; min-height: 1.1em; }
       /* Leave group: bottom left of the group shop, sized like the lobby (1em = 16 arena units). */
       #leave-group { position: absolute; left: 1.25em; top: 92%; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }

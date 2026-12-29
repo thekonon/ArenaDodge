@@ -17,6 +17,8 @@ export class GroupSession {
   readonly state: GameState;
   private readonly pending = new Map<number, InputState>();
   private savedRevision: number;
+  /** The phase when `takeEndedRun` last looked, to notice a run ending. */
+  private lastPhase: GameState['phase'];
 
   constructor(
     readonly id: string,
@@ -26,6 +28,7 @@ export class GroupSession {
   ) {
     this.state = createInitialState(seed, progress, 'group');
     this.savedRevision = this.state.progressRevision;
+    this.lastPhase = this.state.phase;
   }
 
   get progress(): Progress {
@@ -80,6 +83,24 @@ export class GroupSession {
       for (const flag of ONE_TICK_FLAGS) held[flag] = false;
       this.pending.set(slot, held);
     }
+  }
+
+  /**
+   * Once after a run ends (by the last player being hit, or leaving): its team score and the slots of
+   * the members who played it, including those who were out. Watchers who joined during it aren't listed.
+   */
+  takeEndedRun(): { score: number; slots: number[] } | null {
+    const ended = this.lastPhase === 'playing' && this.state.phase !== 'playing';
+    this.lastPhase = this.state.phase;
+    if (!ended) return null;
+    return { score: this.state.score, slots: this.state.players.filter((m) => m.inRun).map((m) => m.slot) };
+  }
+
+  /** Sets a member's account rank, unless they are playing a run right now (rank changes only between runs). */
+  setRank(slot: number, rank: number): void {
+    const m = this.state.players.find((p) => p.slot === slot);
+    if (!m || (this.state.phase === 'playing' && m.inRun)) return;
+    m.rank = rank;
   }
 
   /** True once after each change to the wallet or upgrades, so the caller knows to save. */

@@ -16,6 +16,8 @@ export interface Lobby {
   setGroups(groups: GroupInfo[] | null): void;
   /** A message under the buttons (an error, or why you're back in the lobby); null clears it. */
   setMessage(text: string | null): void;
+  /** Signed in: the name field hides and this nickname is used; null brings the field back. */
+  setAccountName(nickname: string | null): void;
 }
 
 /** An element with the given properties (e.g. `textContent`, never HTML) and children. */
@@ -32,6 +34,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
   const soloButton = el('button', { type: 'button', className: 'primary' }, 'Play solo');
   const createButton = el('button', { type: 'submit' }, 'Create group');
   const message = el('p', { className: 'lobby-message' });
+  const nameLabel = el('label', { htmlFor: 'lobby-name' }, 'Your name');
   const status = el('p', { className: 'lobby-status' });
   const list = el('ul', { className: 'lobby-groups' });
 
@@ -42,7 +45,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     el(
       'div',
       { className: 'lobby-col' },
-      el('label', { htmlFor: 'lobby-name' }, 'Your name'),
+      nameLabel,
       nameInput,
       soloButton,
       el('label', { htmlFor: 'lobby-group' }, 'New group'),
@@ -54,7 +57,8 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
   stage.append(root);
 
   let groups: GroupInfo[] | null = null;
-  const playerName = () => validPlayerName(nameInput.value);
+  let accountName: string | null = null;
+  const playerName = () => accountName ?? validPlayerName(nameInput.value);
 
   const render = () => {
     const name = playerName();
@@ -111,6 +115,11 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     },
     setMessage(text) {
       message.textContent = text ?? '';
+    },
+    setAccountName(nickname) {
+      accountName = nickname;
+      nameLabel.hidden = nameInput.hidden = nickname !== null;
+      render();
     },
   };
 }
