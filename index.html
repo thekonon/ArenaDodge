@@ -36,6 +36,11 @@
       .lobby-groups li { display: flex; align-items: center; gap: 0.6em; padding: 0.2em 0; border-bottom: 1px solid #1c2232; }
       .g-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .g-info { color: #8a94a8; font-size: 0.85em; white-space: nowrap; }
+      /* Leave group: bottom left of the group shop, sized like the lobby (1em = 16 arena units). */
+      #leave-group { position: absolute; left: 1.25em; top: 92%; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }
+      #leave-group:hover { border-color: #ff5a6a; color: #ff5a6a; }
+      #leave-group[hidden] { display: none; }
       .graphics-error { color: #e8ecf4; font: 600 18px system-ui, sans-serif; max-width: 32em; text-align: center; }
     </style>
   </head>

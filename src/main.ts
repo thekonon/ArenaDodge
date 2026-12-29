@@ -4,6 +4,7 @@ import type { GameState } from './game/types';
 import { NO_INPUT } from './game/types';
 import { createKeyboard } from './input/keyboard';
 import { createMouse } from './input/mouse';
+import { canLeave, createLeaveButton } from './lobby/leaveButton';
 import { createLobby } from './lobby/lobby';
 import { startLoop } from './loop';
 import { createNetClient, serverUrl } from './net/client';
@@ -25,7 +26,12 @@ const solo = createInitialState(Date.now(), loadProgress(storage));
 let savedRevision = solo.progressRevision;
 
 /** Group play: the server runs the game; we send inputs and draw its latest snapshot. */
-type Mode = { kind: 'solo' } | { kind: 'joining' } | { kind: 'group'; you: number; view: GameState | null };
+type Mode =
+  | { kind: 'solo' }
+  | { kind: 'joining' }
+  | { kind: 'group'; you: number; view: GameState | null }
+  /** Leave was sent; waiting for the server's reply (a lost connection also ends this). */
+  | { kind: 'leaving'; you: number; view: GameState | null };
 let mode: Mode = { kind: 'solo' };
 
 function startGame(renderer: Renderer): void {
@@ -44,6 +50,13 @@ function startGame(renderer: Renderer): void {
       mode = { kind: 'joining' };
       net.join(player, groupId);
     },
+  });
+
+  const leaveButton = createLeaveButton(stage, gameCanvas, () => {
+    if (mode.kind !== 'group') return;
+    // One leave per click: the button is hidden and the mode changes until the server replies.
+    mode = { kind: 'leaving', you: mode.you, view: mode.view };
+    net.leave();
   });
 
   const backToLobby = (message: string) => {
@@ -97,10 +110,12 @@ function startGame(renderer: Renderer): void {
           savedRevision = solo.progressRevision;
         }
       }
-      lobby.setVisible(mode.kind !== 'group' && solo.phase === 'start');
+      const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
+      lobby.setVisible(!inGroup && solo.phase === 'start');
+      leaveButton.setVisible(mode.kind === 'group' && canLeave(true, mode.view, mode.you));
     },
     () => {
-      if (mode.kind === 'group' && mode.view) renderer.draw(mode.view, mode.you);
+      if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you);
       else renderer.draw(solo);
     },
   );
