@@ -25,6 +25,22 @@ export const WAVE_DURATION_TICKS = 15 * TICKS_PER_SECOND;
 /** Once a wave's enemies are all gone, at most this many seconds remain before the next wave. */
 export const CLEARED_WAVE_SECONDS = 3;
 
+/** Every BOSS_EVERY_WAVES-th wave also spawns a boss with BOSS_HP_PER_WAVE × wave health. */
+export const BOSS_EVERY_WAVES = 5;
+export const BOSS_HP_PER_WAVE = 10;
+export const BOSS_RADIUS = 40;
+/** Boss chase speed, units per second (half a wave-1 enemy's). */
+export const BOSS_SPEED = 45;
+/** A volley every 2 s, the first 2 s after the boss spawns. */
+export const BOSS_SHOT_INTERVAL_TICKS = 2 * TICKS_PER_SECOND;
+export const BOSS_SHOTS_PER_VOLLEY = 3;
+/** Each shot is turned from the direction to the player by a random angle up to this, either way. */
+export const BOSS_SHOT_SPREAD_DEG = 20;
+export const BOSS_SHOT_SPEED = 200;
+export const BOSS_SHOT_RADIUS = 5;
+/** Killing a boss adds BOSS_BONUS_PER_WAVE × wave to the score. */
+export const BOSS_BONUS_PER_WAVE = 50;
+
 export const PICKUP_RADIUS = 10;
 export const PICKUP_SPAWN_INTERVAL_TICKS = 10 * TICKS_PER_SECOND;
 export const PICKUP_LIFETIME_TICKS = 7 * TICKS_PER_SECOND;

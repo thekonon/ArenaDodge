@@ -76,6 +76,20 @@ export interface Bullet extends Vec {
   damage: number;
 }
 
+/** The boss of a boss wave: a big, slow circle with health points instead of a tier. */
+export interface Boss extends Vec {
+  hp: number;
+  maxHp: number;
+  /** Ticks until its next volley. */
+  shotTicks: number;
+}
+
+/** A shot fired by the boss; flies straight until it leaves the arena. */
+export interface BossShot extends Vec {
+  vx: number;
+  vy: number;
+}
+
 export type PickupKind = 'shield' | 'rapidFire' | 'speed';
 
 export interface Pickup extends Vec {
@@ -96,6 +110,11 @@ export interface GameState {
   score: number;
   player: Player;
   enemies: Enemy[];
+  /** The boss, while one is alive (boss waves only). */
+  boss: Boss | null;
+  bossShots: BossShot[];
+  /** Boss kill bonus points earned this run. */
+  bossBonus: number;
   pickup: Pickup | null;
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;

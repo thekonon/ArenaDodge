@@ -1,6 +1,7 @@
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  BOSS_RADIUS,
   BULLET_RADIUS,
   BULLET_SPEED,
   DT,
@@ -9,6 +10,7 @@ import {
   PIERCE_EVERY_SHOTS,
   CANNON_EVERY_SHOTS_BY_LEVEL,
 } from './constants';
+import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import type { GameState, InputState, Vec } from './types';
 
@@ -88,25 +90,31 @@ function closestOnSegment(p: Vec, a: Vec, b: Vec): { t: number; dist: number } {
   return { t, dist: Math.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby)) };
 }
 
-/** Index of the enemy hit first along a→b (smallest t), or −1. */
-function firstEnemyOnPath(state: GameState, a: Vec, b: Vec): number {
-  let best = -1;
+type Target = { kind: 'enemy'; index: number } | { kind: 'boss' };
+
+/** The enemy or boss hit first along a→b (smallest t), or null. */
+function firstTargetOnPath(state: GameState, a: Vec, b: Vec): Target | null {
+  let best: Target | null = null;
   let bestT = Infinity;
   state.enemies.forEach((enemy, i) => {
     const { t, dist } = closestOnSegment(enemy, a, b);
     if (dist < BULLET_RADIUS + enemyRadius(enemy.tier) && t < bestT) {
-      best = i;
+      best = { kind: 'enemy', index: i };
       bestT = t;
     }
   });
+  if (state.boss) {
+    const { t, dist } = closestOnSegment(state.boss, a, b);
+    if (dist < BULLET_RADIUS + BOSS_RADIUS && t < bestT) best = { kind: 'boss' };
+  }
   return best;
 }
 
 /**
  * Moves bullets, then resolves hits with a swept test along each bullet's path this tick, so a
  * fast bullet can't skip past an enemy. A hit removes min(damage, tier) tiers from the nearest
- * enemy on the path and spends that much damage; a bullet with damage left (a piercing bullet that
- * popped a red) searches the same path again for one more enemy.
+ * enemy on the path (or min(damage, health) from the boss) and spends that much damage; a bullet
+ * with damage left (a piercing bullet that popped a red) searches the same path again.
  */
 export function updateBullets(state: GameState): void {
   const survivors = [];
@@ -116,8 +124,13 @@ export function updateBullets(state: GameState): void {
     bullet.y += bullet.vy * DT;
 
     while (bullet.damage > 0) {
-      const hitIndex = firstEnemyOnPath(state, from, bullet);
-      if (hitIndex < 0) break;
+      const target = firstTargetOnPath(state, from, bullet);
+      if (!target) break;
+      if (target.kind === 'boss') {
+        bullet.damage -= damageBoss(state, bullet.damage);
+        continue;
+      }
+      const hitIndex = target.index;
       const enemy = state.enemies[hitIndex]!;
       const applied = Math.min(bullet.damage, enemy.tier);
       bullet.damage -= applied;

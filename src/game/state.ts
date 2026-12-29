@@ -29,6 +29,9 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
       speedBoostTicks: 0,
     },
     enemies: [],
+    boss: null,
+    bossShots: [],
+    bossBonus: 0,
     pickup: null,
     pickupTimerTicks: 0,
     bullets: [],
@@ -62,6 +65,9 @@ export function startRun(state: GameState): void {
   state.player.rapidFireTicks = 0;
   state.player.speedBoostTicks = 0;
   state.enemies = [];
+  state.boss = null;
+  state.bossShots = [];
+  state.bossBonus = 0;
   state.pickup = null;
   state.pickupTimerTicks = 0;
   state.bullets = [];

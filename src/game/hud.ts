@@ -21,6 +21,11 @@ export function activeBoosts(state: GameState): ActiveBoost[] {
   return boosts;
 }
 
+/** The boss's health for the HUD bar, or null when no boss is alive. */
+export function bossHealth(state: GameState): { hp: number; max: number } | null {
+  return state.boss ? { hp: state.boss.hp, max: state.boss.maxHp } : null;
+}
+
 /** True during the final seconds before the next wave, when the HUD shows the countdown in the warning colour. */
 export function isWaveWarning(state: GameState): boolean {
   return secondsUntilNextWave(state) <= WAVE_WARNING_SECONDS;

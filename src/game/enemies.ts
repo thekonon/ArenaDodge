@@ -1,6 +1,10 @@
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  BOSS_EVERY_WAVES,
+  BOSS_HP_PER_WAVE,
+  BOSS_RADIUS,
+  BOSS_SHOT_INTERVAL_TICKS,
   CLEARED_WAVE_SECONDS,
   DT,
   ENEMY_BASE_SPEED,
@@ -73,9 +77,10 @@ function spawnPointAwayFromPlayer(state: GameState, r: number): Vec {
   return point;
 }
 
-/** Removes the previous wave's enemies and spawns the current wave's. */
+/** Removes the previous wave's enemies and spawns the current wave's; every 5th wave adds a boss. */
 export function spawnWave(state: GameState): void {
   state.enemies = [];
+  state.boss = null;
   const count = enemyCountForWave(state.wave);
   const maxTier = maxTierForWave(state.wave);
   for (let i = 0; i < count; i++) {
@@ -83,10 +88,16 @@ export function spawnWave(state: GameState): void {
     const tier = pickTier(state, maxTier);
     state.enemies.push({ ...spawnPointAwayFromPlayer(state, enemyRadius(tier)), tier });
   }
+  // Last, so the usual enemies get the same RNG draws as on a wave without a boss.
+  if (state.wave % BOSS_EVERY_WAVES === 0) {
+    const hp = BOSS_HP_PER_WAVE * state.wave;
+    state.boss = { ...spawnPointAwayFromPlayer(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
+  }
 }
 
-/** Advances the wave timer. Returns true when a new wave started this tick. */
+/** Advances the wave timer, which stands still while a boss is alive. Returns true when a new wave started this tick. */
 export function advanceWave(state: GameState): boolean {
+  if (state.boss) return false;
   state.waveTicks++;
   if (state.waveTicks < WAVE_DURATION_TICKS) return false;
   state.wave++;
@@ -100,7 +111,7 @@ export function advanceWave(state: GameState): boolean {
  * Never adds time: with that much or less already left, the wave is unchanged.
  */
 export function shortenClearedWave(state: GameState): void {
-  if (state.enemies.length > 0) return;
+  if (state.enemies.length > 0 || state.boss) return;
   const clearedTicks = CLEARED_WAVE_SECONDS * TICKS_PER_SECOND;
   if (WAVE_DURATION_TICKS - state.waveTicks > clearedTicks) state.waveTicks = WAVE_DURATION_TICKS - clearedTicks;
 }

@@ -1,0 +1,92 @@
+import {
+  ARENA_HEIGHT,
+  ARENA_WIDTH,
+  BOSS_BONUS_PER_WAVE,
+  BOSS_SHOT_INTERVAL_TICKS,
+  BOSS_SHOT_RADIUS,
+  BOSS_SHOT_SPEED,
+  BOSS_SHOT_SPREAD_DEG,
+  BOSS_SHOTS_PER_VOLLEY,
+  BOSS_SPEED,
+  CLEARED_WAVE_SECONDS,
+  DT,
+  TICKS_PER_SECOND,
+  WAVE_DURATION_TICKS,
+} from './constants';
+import { nextRandom } from './rng';
+import type { BossShot, GameState } from './types';
+
+function isShotOutside(s: BossShot): boolean {
+  return (
+    s.x < -BOSS_SHOT_RADIUS ||
+    s.y < -BOSS_SHOT_RADIUS ||
+    s.x > ARENA_WIDTH + BOSS_SHOT_RADIUS ||
+    s.y > ARENA_HEIGHT + BOSS_SHOT_RADIUS
+  );
+}
+
+/** Fires one volley from the boss centre: each shot aims at the player, turned by its own random ±spread. */
+function fireVolley(state: GameState): void {
+  const boss = state.boss!;
+  const toPlayer = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+  const spread = (BOSS_SHOT_SPREAD_DEG * Math.PI) / 180;
+  for (let i = 0; i < BOSS_SHOTS_PER_VOLLEY; i++) {
+    const angle = toPlayer + (nextRandom(state) * 2 - 1) * spread;
+    state.bossShots.push({
+      x: boss.x,
+      y: boss.y,
+      vx: Math.cos(angle) * BOSS_SHOT_SPEED,
+      vy: Math.sin(angle) * BOSS_SHOT_SPEED,
+    });
+  }
+}
+
+/**
+ * Once per playing tick: moves the boss shots (dropping those that left the arena), then moves the
+ * boss toward the player and counts down to its next volley. Shots fired this tick move from the next.
+ */
+export function updateBoss(state: GameState): void {
+  for (const shot of state.bossShots) {
+    shot.x += shot.vx * DT;
+    shot.y += shot.vy * DT;
+  }
+  state.bossShots = state.bossShots.filter((s) => !isShotOutside(s));
+
+  const boss = state.boss;
+  if (!boss) return;
+  const step = BOSS_SPEED * DT;
+  const dx = state.player.x - boss.x;
+  const dy = state.player.y - boss.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= step) {
+    boss.x = state.player.x;
+    boss.y = state.player.y;
+  } else {
+    boss.x += (dx / dist) * step;
+    boss.y += (dy / dist) * step;
+  }
+
+  boss.shotTicks--;
+  if (boss.shotTicks <= 0) {
+    fireVolley(state);
+    boss.shotTicks = BOSS_SHOT_INTERVAL_TICKS;
+  }
+}
+
+/**
+ * Takes up to `damage` health from the boss and returns how much it took. Each point counts as a hit.
+ * At 0 health the boss is removed, the kill bonus is banked and the next wave starts in 3 s.
+ */
+export function damageBoss(state: GameState, damage: number): number {
+  const boss = state.boss;
+  if (!boss) return 0;
+  const applied = Math.min(damage, boss.hp);
+  boss.hp -= applied;
+  state.hits += applied;
+  if (boss.hp <= 0) {
+    state.boss = null;
+    state.bossBonus += BOSS_BONUS_PER_WAVE * state.wave;
+    state.waveTicks = WAVE_DURATION_TICKS - CLEARED_WAVE_SECONDS * TICKS_PER_SECOND;
+  }
+  return applied;
+}

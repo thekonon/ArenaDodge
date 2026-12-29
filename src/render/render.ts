@@ -1,6 +1,8 @@
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  BOSS_RADIUS,
+  BOSS_SHOT_RADIUS,
   BULLET_RADIUS,
   CANNON_EVERY_SHOTS_BY_LEVEL,
   CANNON_MAX,
@@ -16,7 +18,7 @@ import {
   PLAYER_RADIUS,
 } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
-import { activeBoosts, isWaveWarning, secondsUntilNextWave } from '../game/hud';
+import { activeBoosts, bossHealth, isWaveWarning, secondsUntilNextWave } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { cannonDir } from '../game/shooting';
 import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
@@ -39,6 +41,10 @@ const COLORS = {
   text: '#e8ecf4',
   dim: '#8a94a8',
   overlay: 'rgba(8, 10, 16, 0.72)',
+  /** Deeper violet than the Speed Boost, so the two don't get confused. */
+  boss: '#8f4dff',
+  bossShot: '#ff8c1a',
+  bossBarBack: 'rgba(143, 77, 255, 0.25)',
 };
 /** Yellow is deeper than the bullets and green darker than the Shield pickup, so they don't get confused. */
 const ENEMY_COLORS: Record<EnemyTier, string> = {
@@ -156,6 +162,14 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     ctx.restore();
   };
 
+  /** A health bar: a faint full-width back with the filled share in boss violet. */
+  const drawBar = (x: number, y: number, w: number, h: number, share: number) => {
+    ctx.fillStyle = COLORS.bossBarBack;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = COLORS.boss;
+    ctx.fillRect(x, y, w * Math.max(0, Math.min(1, share)), h);
+  };
+
   const drawWorld = (state: GameState) => {
     const { pickup, player } = state;
 
@@ -175,6 +189,24 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       ctx.fillStyle = ENEMY_COLORS[e.tier];
       circle(e.x, e.y, enemyRadius(e.tier));
       ctx.fill();
+    }
+
+    if (state.boss) {
+      const b = state.boss;
+      ctx.fillStyle = COLORS.boss;
+      circle(b.x, b.y, BOSS_RADIUS);
+      ctx.fill();
+      drawBar(b.x - 40, b.y - BOSS_RADIUS - 14, 80, 6, b.hp / b.maxHp);
+    }
+
+    // Boss shots: small orange dots with a dark rim, so they stand out over enemies and the boss.
+    ctx.fillStyle = COLORS.bossShot;
+    ctx.strokeStyle = COLORS.arena;
+    ctx.lineWidth = 1.5;
+    for (const shot of state.bossShots) {
+      circle(shot.x, shot.y, BOSS_SHOT_RADIUS);
+      ctx.fill();
+      ctx.stroke();
     }
 
     // Aim line: shows where shots will go even when the cursor is far away.
@@ -215,13 +247,20 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const drawHud = (state: GameState) => {
     text(`Score ${state.score}`, 20, 24, 20, COLORS.text, 'left');
     text(`Wave ${state.wave}`, ARENA_WIDTH / 2, 24, 20, COLORS.text);
-    text(
-      `Next wave in ${secondsUntilNextWave(state)}s`,
-      ARENA_WIDTH / 2,
-      48,
-      16,
-      isWaveWarning(state) ? COLORS.warning : COLORS.dim,
-    );
+    const boss = bossHealth(state);
+    if (boss) {
+      // While a boss is alive the wave timer stands still, so its health bar takes the countdown's place.
+      drawBar(ARENA_WIDTH / 2 - 120, 42, 240, 16, boss.hp / boss.max);
+      text(`BOSS ${boss.hp}/${boss.max}`, ARENA_WIDTH / 2, 50, 13, COLORS.text);
+    } else {
+      text(
+        `Next wave in ${secondsUntilNextWave(state)}s`,
+        ARENA_WIDTH / 2,
+        48,
+        16,
+        isWaveWarning(state) ? COLORS.warning : COLORS.dim,
+      );
+    }
     text(
       state.player.shielded ? 'Shield ●' : 'Shield ○',
       ARENA_WIDTH - 20,

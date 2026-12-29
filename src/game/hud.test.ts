@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
-import { activeBoosts, isWaveWarning, secondsUntilNextWave } from './hud';
+import { activeBoosts, bossHealth, isWaveWarning, secondsUntilNextWave } from './hud';
 import { playingState } from './testUtils';
 
 describe('HUD next-wave countdown', () => {
@@ -68,5 +68,17 @@ describe('HUD active boosts', () => {
       { kind: 'rapidFire', seconds: 10 },
       { kind: 'speed', seconds: 1 },
     ]);
+  });
+});
+
+describe('Boss health bar', () => {
+  it('is null with no boss alive', () => {
+    expect(bossHealth(playingState())).toBeNull();
+  });
+
+  it('shows the boss health and maximum', () => {
+    const s = playingState();
+    s.boss = { x: 100, y: 100, hp: 37, maxHp: 50, shotTicks: 60 };
+    expect(bossHealth(s)).toEqual({ hp: 37, max: 50 });
   });
 });
