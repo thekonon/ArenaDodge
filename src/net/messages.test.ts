@@ -49,6 +49,13 @@ describe('parseClientMessage', () => {
 });
 
 describe('sanitizeInput', () => {
+  it('accepts auto-fire only when exactly true', () => {
+    expect(sanitizeInput({ autoFire: true }).autoFire).toBe(true);
+    expect(sanitizeInput({ autoFire: 1 }).autoFire).toBe(false);
+    expect(sanitizeInput({ autoFire: 'yes' }).autoFire).toBe(false);
+    expect(sanitizeInput({}).autoFire).toBe(false);
+  });
+
   it('clamps an aim outside the arena', () => {
     expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: 640 });
   });

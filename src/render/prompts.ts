@@ -35,4 +35,7 @@ const TOUCH: Prompts = {
   leave: 'Leave group',
 };
 
-export const prompts = (touch: boolean): Prompts => (touch ? TOUCH : KEYS);
+const TOUCH_AUTO_FIRE: Prompts = { ...TOUCH, help: 'Left thumb: move  ·  Auto-fire on: right thumb to aim yourself' };
+
+/** The wording for keys or touch; with touch auto-fire on, the help line says so. */
+export const prompts = (touch: boolean, autoFire = false): Prompts => (touch ? (autoFire ? TOUCH_AUTO_FIRE : TOUCH) : KEYS);

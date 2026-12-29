@@ -16,7 +16,15 @@ describe('prompts', () => {
   });
 
   it('never mention a key in touch mode', () => {
-    for (const text of Object.values(prompts(true))) expect(text).not.toMatch(/Space|Esc|\bR\b|\(L\)|WASD|C:/);
+    for (const text of [...Object.values(prompts(true)), ...Object.values(prompts(true, true))]) {
+      expect(text).not.toMatch(/Space|Esc|\bR\b|\(L\)|WASD|C:/);
+    }
+  });
+
+  it('the touch help line says when auto-fire is on, and keys ignore it', () => {
+    expect(prompts(true, true).help).toBe('Left thumb: move  ·  Auto-fire on: right thumb to aim yourself');
+    expect(prompts(true, true).start).toBe('Tap Play solo to start');
+    expect(prompts(false, true)).toEqual(prompts(false));
   });
 
   it('the group ready prompt follows the mode', () => {

@@ -62,7 +62,7 @@ export interface Ui {
   /** Matches the UI canvas to the game canvas's CSS size, sharp on high-DPI screens. */
   resize(cssWidth: number, cssHeight: number): void;
   /** Draws the screens for the player in slot `you` (solo: the only player); `touch` picks the wording. */
-  draw(state: GameState, you?: number, touch?: boolean): void;
+  draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
 }
 
 /** In touch mode no text is drawn smaller than this many CSS pixels. */
@@ -319,7 +319,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       cssPerUnit = cssWidth / ARENA_WIDTH;
       scale = cssPerUnit * dpr;
     },
-    draw(state, you, touchMode = false) {
+    draw(state, you, touchMode = false, autoFire = false) {
       touch = touchMode;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -329,7 +329,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
           ['ARENA DODGE', 56, COLORS.text],
           ['Dodge the waves. Grab shields.', 20, COLORS.dim],
           [prompts(touch).start, 24, COLORS.player],
-          [prompts(touch).help, 16, COLORS.dim],
+          [prompts(touch, autoFire).help, 16, COLORS.dim],
         ]);
       } else if (state.phase === 'playing') {
         drawHud(state, you);

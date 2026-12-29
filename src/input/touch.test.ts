@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMouse } from './mouse';
-import { stickReach, stickVector, TouchTracker } from './touch';
+import { createTouch, stickReach, stickVector, TouchTracker } from './touch';
 
 const viewport = { width: 844, height: 390 };
 const R = stickReach(viewport.height); // 390 / 7 ≈ 55.7
@@ -96,6 +96,28 @@ describe('TouchTracker', () => {
     t.down(5, 300, 300, 0);
     t.move(5, 320, 310);
     expect(t.firstPointer()).toEqual({ x: 320, y: 310 });
+  });
+});
+
+describe('touches on buttons', () => {
+  it('give no tap and no stick, so a button tap is never also a game tap', () => {
+    const win = Object.assign(new EventTarget(), { innerWidth: 844, innerHeight: 390 });
+    const taps: unknown[] = [];
+    const touch = createTouch(win as unknown as Window, () => {}, (at) => taps.push(at));
+    const pointer = (type: string, onButton: boolean) => {
+      const e = Object.assign(new Event(type), { pointerType: 'touch', pointerId: 1, clientX: 700, clientY: 40 });
+      if (onButton) Object.defineProperty(e, 'target', { value: { tagName: 'BUTTON' } });
+      return e;
+    };
+    win.dispatchEvent(pointer('pointerdown', true));
+    expect(touch.tracker.sticks()).toEqual({ move: null, aim: null });
+    win.dispatchEvent(pointer('pointerup', true));
+    expect(taps).toEqual([]);
+    // The same tap off the button counts.
+    win.dispatchEvent(pointer('pointerdown', false));
+    win.dispatchEvent(pointer('pointerup', false));
+    expect(taps).toHaveLength(1);
+    touch.dispose();
   });
 });
 

@@ -17,6 +17,11 @@ export interface InputState {
   action: boolean;
   /** Space is held (firing). Enter does not fire. */
   fire: boolean;
+  /**
+   * Touch auto-fire is on: while the aim stick isn't pushed (`aimDir` unset), the character aims at
+   * the nearest enemy or boss and fires; with none in the arena it holds fire.
+   */
+  autoFire: boolean;
   /** Last known cursor position over the game, in arena units; null until the cursor has been over it. */
   aim: Vec | null;
   /** Shop: buy the next Movement Speed level (key 1). */
@@ -181,6 +186,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   right: false,
   action: false,
   fire: false,
+  autoFire: false,
   aim: null,
   buy1: false,
   buy2: false,

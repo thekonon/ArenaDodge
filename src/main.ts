@@ -18,6 +18,8 @@ import { prompts } from './render/prompts';
 import { shopTapAction } from './render/shopLayout';
 import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
+import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
+import { createAutoFireButton } from './ui/autoFireButton';
 
 const canvas = document.getElementById('game');
 const uiCanvas = document.getElementById('ui');
@@ -74,6 +76,8 @@ function startGame(renderer: Renderer): void {
     mode = { kind: 'leaving', you: mode.you, view: mode.view };
     net.leave();
   });
+
+  const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
   const backToLobby = (message: string) => {
     mode = { kind: 'solo' };
@@ -177,7 +181,8 @@ function startGame(renderer: Renderer): void {
         return;
       }
       uprightSent = false;
-      const input: InputState = { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown() };
+      const input: InputState = { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown(), autoFire: false };
+      const autoFire = touchMode.on && autoFireButton.on;
       const view = current();
       // A fresh mouse press in the shop works like a tap (inside the popup it starts a drag instead).
       if (input.pointerDown && !mouseWasDown) tapAt(input.aim);
@@ -186,8 +191,10 @@ function startGame(renderer: Renderer): void {
         const controls = touch.tracker.controls();
         if (view?.state.phase === 'playing') {
           input.move = controls.move;
-          input.aimDir = controls.aimDir;
+          // With auto-fire, the aim stick counts only while pushed; released, auto-aim takes over.
+          input.aimDir = autoFire && !controls.fire ? null : controls.aimDir;
           input.fire = input.fire || controls.fire;
+          input.autoFire = autoFire;
         } else {
           // Between runs the sticks rest, and the next run aims right until the aim stick is used.
           touch.tracker.resetAim();
@@ -216,10 +223,17 @@ function startGame(renderer: Renderer): void {
       lobby.setVisible(!inGroup && solo.phase === 'start');
       leaveButton.setVisible(mode.kind === 'group' && canLeave(true, mode.view, mode.you));
       leaveButton.setLabel(prompts(touchMode.on).leave);
+      // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over the layout popup).
+      const shown = current();
+      const phase = shown?.state.phase;
+      autoFireButton.setVisible(
+        touchMode.on &&
+          ((phase === 'start' && !inGroup) || (phase === 'shop' && !!shown && !viewer(shown.state, shown.you)?.layoutOpen)),
+      );
     },
     () => {
-      if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you, touchMode.on);
-      else renderer.draw(solo, undefined, touchMode.on);
+      if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you, touchMode.on, autoFireButton.on);
+      else renderer.draw(solo, undefined, touchMode.on, autoFireButton.on);
       // The sticks show only while they work: in touch mode, during a run.
       overlay?.draw(touchMode.on && current()?.state.phase === 'playing' ? touch.tracker.sticks() : null);
     },

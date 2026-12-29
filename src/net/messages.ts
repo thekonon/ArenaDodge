@@ -61,6 +61,7 @@ const INPUT_FLAGS = [
   'right',
   'action',
   'fire',
+  'autoFire',
   'buy1',
   'buy2',
   'buy3',

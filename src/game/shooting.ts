@@ -14,6 +14,37 @@ import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import type { GameState, InputState, Member, Vec } from './types';
 
+/** The nearest enemy or boss to the member, by distance between centres (first found on a tie), or null. */
+export function autoTarget(state: GameState, m: Member): Vec | null {
+  let best: Vec | null = null;
+  let bestDist = Infinity;
+  for (const t of state.boss ? [...state.enemies, state.boss] : state.enemies) {
+    const d = Math.hypot(t.x - m.x, t.y - m.y);
+    if (d < bestDist) {
+      best = t;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+const pushed = (dir: Vec | null | undefined): boolean => !!dir && (dir.x !== 0 || dir.y !== 0);
+
+/**
+ * The input the gun uses this tick: with auto-fire on, the aim stick not pushed and a target in the
+ * arena, it aims at the nearest target and fires; otherwise the input as it is.
+ */
+export function withAutoFire(state: GameState, input: InputState, m: Member): InputState {
+  if (!input.autoFire || pushed(input.aimDir)) return input;
+  const target = autoTarget(state, m);
+  if (!target) return input;
+  const dx = target.x - m.x;
+  const dy = target.y - m.y;
+  // At zero distance there's no direction: keep the current aim.
+  const aimDir = dx === 0 && dy === 0 ? null : { x: dx, y: dy };
+  return { ...input, aimDir, fire: true };
+}
+
 /**
  * Points the aim along the aim stick when it is set, otherwise from the player toward the cursor;
  * keeps the previous aim if neither is usable.

@@ -41,7 +41,7 @@ const BORDER_PX = 4;
 
 export interface Renderer {
   /** Draws the game as seen by the player in slot `you` (solo: the only player); `touch` picks the wording. */
-  draw(state: GameState, you?: number, touch?: boolean): void;
+  draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
   /** Touch mode fills the screen (exact fit) instead of using a whole-number zoom. */
   setTouchMode(on: boolean): void;
 }
@@ -240,13 +240,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       touchMode = on;
       resize();
     },
-    draw(state, you, touch) {
+    draw(state, you, touch, autoFire) {
       for (const l of layers) l.begin();
       // The start screen shows only the floor behind its overlay, as before.
       if (state.phase !== 'start') drawWorld(state, you);
       for (const l of layers) l.end();
       app.render();
-      ui.draw(state, you, touch);
+      ui.draw(state, you, touch, autoFire);
     },
   };
 }

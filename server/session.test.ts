@@ -84,6 +84,25 @@ describe('GroupSession', () => {
 });
 
 describe('touch sticks in a session', () => {
+  it('holds auto-fire across ticks until the next input', () => {
+    const s = session();
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    s.state.enemies = [{ x: 900, y: 40, tier: 4 }];
+    s.setInput(slot, { ...NO_INPUT, autoFire: true });
+    s.tick();
+    s.tick();
+    const p = s.state.players[0]!;
+    expect(p.shotsFired).toBe(1);
+    for (let i = 0; i < 10; i++) s.tick();
+    expect(p.shotsFired).toBe(2);
+    s.setInput(slot, { ...NO_INPUT });
+    for (let i = 0; i < 20; i++) s.tick();
+    expect(p.shotsFired).toBe(2);
+  });
+
   it('are held values: the latest input replaces them, and leaving them out clears them', () => {
     const s = session();
     const slot = s.addMember('Ana')!;

@@ -36,7 +36,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 export interface Keyboard {
   /** Current held keys, plus one-tick presses since the last call. Aim and the mouse button come from the mouse. */
-  consume(): Omit<InputState, 'aim' | 'pointerDown'>;
+  consume(): Omit<InputState, 'aim' | 'pointerDown' | 'autoFire'>;
   dispose(): void;
 }
 
@@ -86,7 +86,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
 
   return {
     consume() {
-      const state: Omit<InputState, 'aim' | 'pointerDown'> = {
+      const state: Omit<InputState, 'aim' | 'pointerDown' | 'autoFire'> = {
         up: isHeld('up'),
         down: isHeld('down'),
         left: isHeld('left'),
