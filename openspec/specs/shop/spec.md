@@ -5,7 +5,7 @@ Defines the shop that opens after every death, where the player spends banked co
 
 ## Requirements
 ### Requirement: Shop opens after every death
-When a run ends, the game SHALL switch to the shop screen. The shop shows the final score and the wave reached, the coins earned from that run, the wallet total, and every upgrade with its current level or ownership, its effect, and the cost of its next step (or MAX / OWNED when there is nothing left to buy). For an owned Side Gun it also shows the current angle and that Q and E turn it. No game time passes while the shop is open.
+When a run ends, the game SHALL switch to the shop screen. The shop shows the final score and the wave reached, the coins earned from that run, the wallet total, and every upgrade with its current level or count, its effect, and the cost of its next step (or MAX when there is nothing left to buy). While at least one cannon is owned, it also shows that C opens the cannon layout. No game time passes while the shop is open.
 
 #### Scenario: Dying opens the shop
 - **WHEN** the run ends with a score of 640 in wave 3
@@ -16,8 +16,8 @@ When a run ends, the game SHALL switch to the shop screen. The shop shows the fi
 - **THEN** enemies, bullets and timers do not advance
 
 #### Scenario: New upgrades are listed
-- **WHEN** the shop opens with Piercing at level 1 and the Side Gun owned at 90°
-- **THEN** it shows Piercing at level 1 of 3 with its next level costing 600 coins, and the Side Gun as OWNED at 90°
+- **WHEN** the shop opens with Piercing at level 1 and 2 cannons owned
+- **THEN** it shows Piercing at level 1 of 3 with its next level costing 600 coins, the cannons at 2 of 4 with the next costing 1,000 coins, and the hint that C opens the cannon layout
 
 ### Requirement: Upgrade prices
 Movement Speed and Attack Speed SHALL each have levels 0 to 5. Buying level N of either SHALL cost 150 × N coins, so 150, 300, 450, 600 and 750 for levels 1 to 5. Either one at level 5 cannot be bought any further.
@@ -35,7 +35,7 @@ Movement Speed and Attack Speed SHALL each have levels 0 to 5. Buying level N of
 - **THEN** the shop shows it as MAX and it cannot be bought
 
 ### Requirement: Buying an upgrade
-In the shop, pressing 1 SHALL try to buy the next Movement Speed level, 2 the next Attack Speed level, 3 the next Piercing level, and 4 the Side Gun. A purchase succeeds only if there is something left to buy and the wallet holds at least the price. A successful purchase takes the price from the wallet and raises that upgrade by one level, or marks the Side Gun as owned. Otherwise nothing changes.
+In the shop, with the cannon layout closed, pressing 1 SHALL try to buy the next Movement Speed level, 2 the next Attack Speed level, 3 the next Piercing level, and 4 the next cannon. A purchase succeeds only if there is something left to buy and the wallet holds at least the price. A successful purchase takes the price from the wallet and raises that upgrade by one level, or adds the next cannon. Otherwise nothing changes.
 
 #### Scenario: Affordable purchase
 - **WHEN** the wallet holds 500 coins, Movement Speed is at level 1, and the player presses 1
@@ -79,11 +79,11 @@ Pressing Space or Enter in the shop SHALL start a brand-new run, with everything
 - **THEN** the shop stays open
 
 ### Requirement: Resetting progress
-Pressing R in the shop SHALL ask for confirmation, and pressing R again while still in the shop SHALL reset the wallet to 0 coins, every upgrade to level 0, and the Side Gun to not owned with its angle back at 180°. Leaving the shop before confirming SHALL cancel the request.
+Pressing R in the shop, with the cannon layout closed, SHALL ask for confirmation, and pressing R again while still in the shop SHALL reset the wallet to 0 coins, every upgrade to level 0, and remove every cannon. Leaving the shop before confirming SHALL cancel the request.
 
 #### Scenario: Confirmed reset
 - **WHEN** the player presses R and then R again in the shop
-- **THEN** the wallet holds 0 coins, every upgrade is at level 0, and the Side Gun is not owned
+- **THEN** the wallet holds 0 coins, every upgrade is at level 0, and no cannon is owned
 
 #### Scenario: Single press does not reset
 - **WHEN** the player presses R once and then starts the next run
@@ -108,28 +108,55 @@ Piercing SHALL have levels 0 to 3, and buying level N SHALL cost 300 × N coins 
 - **WHEN** Piercing is at level 1
 - **THEN** its next level costs 600 coins
 
-### Requirement: Side Gun upgrade
-The Side Gun SHALL be a one-time purchase costing 500 coins. Once bought, it stays owned and the shop shows it as OWNED. Its angle starts at 180°, straight behind the aim.
+### Requirement: Cannons upgrade
+The player SHALL be able to own up to 4 cannons, bought one at a time with key 4. Cannon 1 is the former Side Gun. The cannons cost 500, 750, 1,000 and 1,250 coins in order, and start at 180°, 90°, 270° and 45° from the aim respectively. Once all 4 are owned, the shop shows the cannons as MAX.
 
 #### Scenario: Buying the Side Gun
-- **WHEN** the wallet holds 700 coins, the Side Gun is not owned, and the player presses 4
-- **THEN** the Side Gun is owned, its angle is 180°, and the wallet holds 200 coins
+- **WHEN** the wallet holds 700 coins, no cannon is owned, and the player presses 4
+- **THEN** cannon 1, the former Side Gun, is owned at 180° and the wallet holds 200 coins
+
+#### Scenario: Buying the next cannon
+- **WHEN** the wallet holds 1,000 coins, 1 cannon is owned, and the player presses 4
+- **THEN** cannon 2 is owned at 90° and the wallet holds 250 coins
 
 #### Scenario: Already owned
-- **WHEN** the Side Gun is owned and the player presses 4
-- **THEN** nothing changes
+- **WHEN** all 4 cannons are owned and the player presses 4
+- **THEN** nothing changes and the shop shows the cannons as MAX
 
-### Requirement: Turning the Side Gun
-While the Side Gun is owned, each press of E in the shop SHALL turn its angle 15° clockwise from the aim, and each press of Q 15° anticlockwise. The angle stays between 15° and 345°: turning past either end wraps round to the other, skipping 0°. While the Side Gun is not owned, Q and E do nothing.
+### Requirement: Opening the cannon layout
+While at least one cannon is owned, pressing C in the shop SHALL open the cannon layout popup over the shop, and pressing C or Esc while it is open SHALL close it. While the popup is open, keys 1 to 4, R, Space and Enter SHALL do nothing. With no cannon owned, C does nothing.
 
-#### Scenario: Turning clockwise
-- **WHEN** the Side Gun angle is 180° and the player presses E twice
-- **THEN** the angle is 210°
+#### Scenario: Opening
+- **WHEN** 2 cannons are owned and the player presses C in the shop
+- **THEN** the cannon layout popup opens, showing both cannons
 
-#### Scenario: Wrapping past 0
-- **WHEN** the Side Gun angle is 345° and the player presses E
-- **THEN** the angle is 15°
+#### Scenario: Space is ignored while open
+- **WHEN** the popup is open and the player presses Space
+- **THEN** the popup stays open and the next run does not start
 
-#### Scenario: Not owned
-- **WHEN** the Side Gun is not owned and the player presses Q
-- **THEN** nothing changes
+#### Scenario: Closing
+- **WHEN** the popup is open and the player presses Esc
+- **THEN** the popup closes and the shop works as before
+
+#### Scenario: No cannons
+- **WHEN** no cannon is owned and the player presses C
+- **THEN** nothing happens
+
+### Requirement: Placing cannons in the layout
+The popup SHALL show the character in the middle of a ring, an arrow at the top of the ring for the aim direction, and a numbered dot on the ring for each owned cannon at its angle, measured clockwise from the aim. Pressing the mouse button on a dot and moving the mouse SHALL move that cannon round the ring to the cursor's angle, rounded to the nearest 15° but never 0°, the main gun's direction. Releasing the button SHALL keep the new angle. Several cannons may share an angle.
+
+#### Scenario: Dragging a cannon
+- **WHEN** cannon 1 is at 180° and the player drags its dot to the right-hand side of the ring
+- **THEN** cannon 1's angle becomes 90°
+
+#### Scenario: Snapping to 15°
+- **WHEN** the player releases a dragged dot at 98° from the aim
+- **THEN** the cannon's angle is 105°
+
+#### Scenario: Never on the main gun
+- **WHEN** the player drags a dot to the top of the ring, slightly left of the aim arrow, where it would round to 0°
+- **THEN** the cannon's angle is 345°, and on the right of the arrow it would be 15°
+
+#### Scenario: Pressing away from the dots
+- **WHEN** the player presses the mouse button where there is no dot
+- **THEN** no cannon moves

@@ -109,17 +109,21 @@ A piercing bullet SHALL carry 2 damage, and a normal bullet 1. When a bullet hit
 - **WHEN** a piercing bullet hits a tier-1 enemy and then a tier-2 enemy
 - **THEN** the red enemy is removed, the yellow enemy becomes tier 1, and the bullet is removed
 
-### Requirement: Side Gun fires
-While the Side Gun is owned and Space is held, every 5th main-gun shot of a run (shots 5, 10, 15 and so on) SHALL also fire one normal bullet in the Side Gun's direction: the aim direction turned clockwise by the Side Gun angle. Side Gun bullets move and hit like normal bullets, and are never piercing. During a run a faint second aim line SHALL show the Side Gun's direction.
+### Requirement: Cannons fire
+While Space is held, every 5th main-gun shot of a run (shots 5, 10, 15 and so on) SHALL also fire one normal bullet from each owned cannon, all at the same moment, each in its cannon's direction: the aim direction turned clockwise by that cannon's angle. Cannon bullets move and hit like normal bullets, and are never piercing. During a run, each owned cannon SHALL have a faint aim line showing its direction.
 
 #### Scenario: Behind the player
-- **WHEN** the Side Gun angle is 180°, the player aims right, and the 5th main-gun shot of the run is fired
+- **WHEN** cannon 1 is at 180°, the player aims right, and the 5th main-gun shot of the run is fired
 - **THEN** a second bullet is fired to the left at the same moment
 
+#### Scenario: Several cannons fire together
+- **WHEN** 3 cannons are owned at 90°, 180° and 270° and the 5th main-gun shot is fired
+- **THEN** 3 cannon bullets are fired at the same moment, to the right of, behind and to the left of the aim
+
 #### Scenario: One side shot per five main shots
-- **WHEN** the Side Gun is owned and the player fires 10 main-gun shots in a run
-- **THEN** exactly 2 Side Gun bullets are fired
+- **WHEN** 2 cannons are owned and the player fires 10 main-gun shots in a run
+- **THEN** exactly 4 cannon bullets are fired
 
 #### Scenario: Not owned
-- **WHEN** the Side Gun is not owned
+- **WHEN** no cannon is owned
 - **THEN** only main-gun bullets are fired
