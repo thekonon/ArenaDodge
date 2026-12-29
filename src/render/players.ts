@@ -2,6 +2,7 @@
 import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
 import { isActive } from '../game/members';
 import type { GameState, Member } from '../game/types';
+import { prompts } from './prompts';
 
 /**
  * How far each slot's player sprite is turned round the colour wheel from the art's own cyan (slot 1),
@@ -40,12 +41,13 @@ export function playerLines(state: GameState, you?: number): PlayerLine[] {
 }
 
 /** The group shop's prompt: how to get ready, and who we're waiting for. */
-export function readyPrompt(state: GameState, you?: number): string {
+export function readyPrompt(state: GameState, you?: number, touch = false): string {
   const me = viewer(state, you);
   const waiting = state.players.filter((m) => !m.ready).length;
-  if (state.shopTicks < SHOP_INPUT_GUARD_TICKS) return 'Press Space when ready';
+  const ask = prompts(touch).whenReady;
+  if (state.shopTicks < SHOP_INPUT_GUARD_TICKS) return ask;
   if (me?.ready) return waiting === 0 ? 'Starting…' : `Ready · waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}`;
-  return 'Press Space when ready';
+  return ask;
 }
 
 /** A line for a member who isn't in the arena during a run, or null if they are playing. */

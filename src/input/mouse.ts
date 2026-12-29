@@ -14,7 +14,9 @@ export function createMouse(canvas: HTMLCanvasElement): Mouse {
   let last: Vec | null = null;
   let down = false;
 
+  // Fingers belong to the touch controls (sticks and taps), never to the mouse aim or drag.
   const onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
     const rect = canvas.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
@@ -24,12 +26,12 @@ export function createMouse(canvas: HTMLCanvasElement): Mouse {
   };
 
   const onDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.pointerType === 'touch') return;
     onMove(e); // a click without a prior move still knows where it is
     down = true;
   };
   const onUp = (e: PointerEvent) => {
-    if (e.type === 'pointerup' && e.button !== 0) return;
+    if (e.pointerType === 'touch' || (e.type === 'pointerup' && e.button !== 0)) return;
     down = false;
   };
 

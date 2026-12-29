@@ -65,7 +65,8 @@ export class GroupSession {
   setInput(slot: number, input: InputState): void {
     if (!this.state.players.some((m) => m.slot === slot)) return;
     const prev = this.pending.get(slot) ?? NO_INPUT;
-    const next: InputState = { ...input, aim: input.aim ?? prev.aim };
+    // The sticks (move, aimDir) are held values like the keys: each input replaces them.
+    const next: InputState = { ...input, aim: input.aim ?? prev.aim, move: input.move ?? null, aimDir: input.aimDir ?? null };
     for (const flag of ONE_TICK_FLAGS) next[flag] = input[flag] || prev[flag];
     this.pending.set(slot, next);
   }

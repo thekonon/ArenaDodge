@@ -14,8 +14,17 @@ import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import type { GameState, InputState, Member, Vec } from './types';
 
-/** Points the aim from the player toward the cursor; keeps the previous aim if there's no usable cursor. */
+/**
+ * Points the aim along the aim stick when it is set, otherwise from the player toward the cursor;
+ * keeps the previous aim if neither is usable.
+ */
 export function updateAim(state: GameState, input: InputState, m: Member = state.players[0]!): void {
+  const dir = input.aimDir;
+  if (dir) {
+    const length = Math.hypot(dir.x, dir.y);
+    if (length > 0 && Number.isFinite(length)) m.aimDir = { x: dir.x / length, y: dir.y / length };
+    return;
+  }
   if (!input.aim) return;
   const dx = input.aim.x - m.x;
   const dy = input.aim.y - m.y;

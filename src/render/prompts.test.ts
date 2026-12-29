@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
+import { groupState } from '../game/testUtils';
+import { readyPrompt } from './players';
+import { prompts } from './prompts';
+
+describe('prompts', () => {
+  it('name keys normally and say tap in touch mode', () => {
+    expect(prompts(false).start).toBe('Press Space to start');
+    expect(prompts(true).start).toBe('Tap Play solo to start');
+    expect(prompts(true).nextRun).toBe('Tap here to start next run');
+    expect(prompts(true).reset).toBe('Tap to reset progress');
+    expect(prompts(true).confirmReset).toBe('Tap again to confirm reset');
+    expect(prompts(true).leave).toBe('Leave group');
+    expect(prompts(true).help).toBe('Left thumb: move  ·  Right thumb: aim and fire');
+  });
+
+  it('never mention a key in touch mode', () => {
+    for (const text of Object.values(prompts(true))) expect(text).not.toMatch(/Space|Esc|\bR\b|\(L\)|WASD|C:/);
+  });
+
+  it('the group ready prompt follows the mode', () => {
+    const s = groupState(['Ana', 'Ben']);
+    s.shopTicks = SHOP_INPUT_GUARD_TICKS;
+    expect(readyPrompt(s, 1)).toBe('Press Space when ready');
+    expect(readyPrompt(s, 1, true)).toBe('Tap here when ready');
+  });
+});

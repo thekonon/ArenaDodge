@@ -74,6 +74,13 @@ const INPUT_FLAGS = [
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
+/** Two finite numbers as a vector, or null. */
+function finiteVec(raw: unknown): { x: number; y: number } | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { x, y } = raw as Record<string, unknown>;
+  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
 /**
  * An input from untrusted data: each key flag is used only if it is exactly true (anything else is
  * off), and the aim only if it is two finite numbers, clamped to the arena.
@@ -83,13 +90,17 @@ export function sanitizeInput(raw: unknown): InputState {
   if (typeof raw !== 'object' || raw === null) return input;
   const r = raw as Record<string, unknown>;
   for (const flag of INPUT_FLAGS) input[flag] = r[flag] === true;
-  const aim = r.aim;
-  if (typeof aim === 'object' && aim !== null) {
-    const { x, y } = aim as Record<string, unknown>;
-    if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
-      input.aim = { x: clamp(x, 0, ARENA_WIDTH), y: clamp(y, 0, ARENA_HEIGHT) };
-    }
+  const aim = finiteVec(r.aim);
+  if (aim) input.aim = { x: clamp(aim.x, 0, ARENA_WIDTH), y: clamp(aim.y, 0, ARENA_HEIGHT) };
+  // The movement stick: at most full strength, so a client can't move faster than the keyboard.
+  const move = finiteVec(r.move);
+  if (move) {
+    const length = Math.hypot(move.x, move.y);
+    input.move = length > 1 ? { x: move.x / length, y: move.y / length } : move;
   }
+  // The aim stick: any direction but none.
+  const aimDir = finiteVec(r.aimDir);
+  if (aimDir && (aimDir.x !== 0 || aimDir.y !== 0)) input.aimDir = aimDir;
   return input;
 }
 

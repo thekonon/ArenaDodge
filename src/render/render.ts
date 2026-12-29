@@ -40,8 +40,10 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
 const BORDER_PX = 4;
 
 export interface Renderer {
-  /** Draws the game as seen by the player in slot `you` (solo: the only player). */
-  draw(state: GameState, you?: number): void;
+  /** Draws the game as seen by the player in slot `you` (solo: the only player); `touch` picks the wording. */
+  draw(state: GameState, you?: number, touch?: boolean): void;
+  /** Touch mode fills the screen (exact fit) instead of using a whole-number zoom. */
+  setTouchMode(on: boolean): void;
 }
 
 /**
@@ -139,8 +141,20 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
   // The game canvas: CSS size only, its drawing buffer stays 480×320 and the browser enlarges it without
   // smoothing. The UI canvas gets the same CSS size with a full-resolution buffer.
+  // The room the game has: the page body minus its padding, which keeps clear of notches (safe areas).
+  let touchMode = false;
+  const available = () => {
+    const body = document.body;
+    const css = getComputedStyle(body);
+    const px = (v: string) => Number.parseFloat(v) || 0;
+    return {
+      width: body.clientWidth - px(css.paddingLeft) - px(css.paddingRight),
+      height: body.clientHeight - px(css.paddingTop) - px(css.paddingBottom),
+    };
+  };
   const resize = () => {
-    const zoom = fitZoom(window.innerWidth, window.innerHeight);
+    const room = available();
+    const zoom = fitZoom(room.width, room.height, touchMode);
     const cssWidth = Math.floor(VIEW_WIDTH * zoom);
     const cssHeight = Math.floor(VIEW_HEIGHT * zoom);
     canvas.style.width = `${cssWidth}px`;
@@ -221,13 +235,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   };
 
   return {
-    draw(state, you) {
+    setTouchMode(on) {
+      if (on === touchMode) return;
+      touchMode = on;
+      resize();
+    },
+    draw(state, you, touch) {
       for (const l of layers) l.begin();
       // The start screen shows only the floor behind its overlay, as before.
       if (state.phase !== 'start') drawWorld(state, you);
       for (const l of layers) l.end();
       app.render();
-      ui.draw(state, you);
+      ui.draw(state, you, touch);
     },
   };
 }

@@ -40,7 +40,11 @@ const CONTENT_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
+
+/** The Content-Type the server sends for a file name. */
+export const contentTypeFor = (file: string): string => CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
 
 export interface ServerOptions {
   port: number;
@@ -106,7 +110,7 @@ function serveStatic(distDir: string, req: IncomingMessage, res: ServerResponse)
     return;
   }
   res.writeHead(200, {
-    'Content-Type': CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+    'Content-Type': contentTypeFor(file),
     'X-Content-Type-Options': 'nosniff',
   });
   if (req.method === 'HEAD') res.end();

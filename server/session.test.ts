@@ -82,3 +82,25 @@ describe('GroupSession', () => {
     expect(s.takeProgressChange()).toBe(true);
   });
 });
+
+describe('touch sticks in a session', () => {
+  it('are held values: the latest input replaces them, and leaving them out clears them', () => {
+    const s = session();
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    s.state.enemies = [];
+    const p = s.state.players[0]!;
+    s.setInput(slot, { ...NO_INPUT, move: { x: 1, y: 0 }, aimDir: { x: 0, y: 1 } });
+    const x = p.x;
+    s.tick();
+    s.tick();
+    expect(p.x).toBeGreaterThan(x + 7);
+    expect(p.aimDir).toEqual({ x: 0, y: 1 });
+    s.setInput(slot, { ...NO_INPUT });
+    const x2 = p.x;
+    s.tick();
+    expect(p.x).toBe(x2);
+  });
+});

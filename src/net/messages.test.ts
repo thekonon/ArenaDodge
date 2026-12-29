@@ -78,3 +78,30 @@ describe('server messages', () => {
     expect(snap.players).toHaveLength(1);
   });
 });
+
+describe('touch sticks in inputs', () => {
+  it('keeps a movement stick up to full strength and rescales a longer one', () => {
+    expect(sanitizeInput({ move: { x: 0.3, y: -0.4 } }).move).toEqual({ x: 0.3, y: -0.4 });
+    const long = sanitizeInput({ move: { x: 30, y: 40 } }).move!;
+    expect(long.x).toBeCloseTo(0.6, 9);
+    expect(long.y).toBeCloseTo(0.8, 9);
+  });
+
+  it('drops a non-finite or wrongly typed movement stick', () => {
+    expect(sanitizeInput({ move: { x: NaN, y: 0 } }).move).toBeNull();
+    expect(sanitizeInput({ move: { x: '1', y: 0 } }).move).toBeNull();
+    expect(sanitizeInput({ move: [1, 0] }).move).toBeNull();
+  });
+
+  it('drops an aim stick that points nowhere', () => {
+    expect(sanitizeInput({ aimDir: { x: 0, y: 0 } }).aimDir).toBeNull();
+    expect(sanitizeInput({ aimDir: { x: Infinity, y: 0 } }).aimDir).toBeNull();
+    // Huge but finite is still a direction (the rules normalise it).
+    expect(sanitizeInput({ aimDir: { x: 1e308, y: 1e308 } }).aimDir).toEqual({ x: 1e308, y: 1e308 });
+    expect(sanitizeInput({ aimDir: { x: 0, y: -2 } }).aimDir).toEqual({ x: 0, y: -2 });
+  });
+
+  it('an input without the sticks has them null, as before', () => {
+    expect(sanitizeInput({ up: true })).toEqual({ ...NO_INPUT, up: true });
+  });
+});

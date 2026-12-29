@@ -37,6 +37,13 @@ export interface InputState {
   pointerDown: boolean;
   /** Shop: reset progress (key R; needs a second press to confirm). */
   reset: boolean;
+  /**
+   * Touch movement stick: direction and strength, length 0–1 (1 = full speed). When set with a length
+   * above 0 it is used instead of the movement keys. Absent or null: the keys decide.
+   */
+  move?: Vec | null;
+  /** Touch aim stick: the direction to aim along, used instead of the cursor. Absent or null: the cursor decides. */
+  aimDir?: Vec | null;
 }
 
 /** Long-term progress that survives runs and page reloads. */
@@ -184,4 +191,6 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   close: false,
   pointerDown: false,
   reset: false,
+  move: null,
+  aimDir: null,
 });

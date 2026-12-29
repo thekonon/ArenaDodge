@@ -1,14 +1,22 @@
 import { createInitialState } from './game/state';
 import { step } from './game/step';
-import type { GameState } from './game/types';
+import type { GameState, InputState, Vec } from './game/types';
 import { NO_INPUT } from './game/types';
 import { createKeyboard } from './input/keyboard';
+import { enterFullscreen } from './input/fullscreen';
 import { createMouse } from './input/mouse';
+import { createTouch } from './input/touch';
+import { createTouchMode } from './input/touchMode';
 import { canLeave, createLeaveButton } from './lobby/leaveButton';
 import { createLobby } from './lobby/lobby';
 import { startLoop } from './loop';
 import { createNetClient, serverUrl } from './net/client';
+import { ARENA_HEIGHT, ARENA_WIDTH } from './game/constants';
+import { viewer } from './render/players';
 import { createRenderer, type Renderer } from './render/render';
+import { prompts } from './render/prompts';
+import { shopTapAction } from './render/shopLayout';
+import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 
 const canvas = document.getElementById('game');
@@ -38,15 +46,23 @@ function startGame(renderer: Renderer): void {
   const keyboard = createKeyboard(window);
   const mouse = createMouse(gameCanvas);
 
+  // Only on touch screens; `touchMode` is set up below, before any tap can arrive.
+  const goFullscreen = () => {
+    if (touchMode.on) enterFullscreen();
+  };
+
   const lobby = createLobby(stage, gameCanvas, storage, {
     solo: () => {
+      goFullscreen();
       if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
     },
     create: (player, group) => {
+      goFullscreen();
       mode = { kind: 'joining' };
       net.create(player, group);
     },
     join: (player, groupId) => {
+      goFullscreen();
       mode = { kind: 'joining' };
       net.join(player, groupId);
     },
@@ -97,9 +113,95 @@ function startGame(renderer: Renderer): void {
   });
   window.addEventListener('focus', () => (sendingInput = true));
 
+  /** The game as this screen sees it: the solo game, or the group's latest snapshot. */
+  const current = (): { state: GameState; you: number | undefined } | null => {
+    if (mode.kind === 'group' || mode.kind === 'leaving') return mode.view ? { state: mode.view, you: mode.you } : null;
+    return { state: solo, you: undefined };
+  };
+
+  /** A viewport point (CSS pixels) in arena units, or null when it is off the game. */
+  const toArena = (p: Vec): Vec | null => {
+    const r = gameCanvas.getBoundingClientRect();
+    const x = ((p.x - r.left) / r.width) * ARENA_WIDTH;
+    const y = ((p.y - r.top) / r.height) * ARENA_HEIGHT;
+    return x < 0 || y < 0 || x > ARENA_WIDTH || y > ARENA_HEIGHT ? null : { x, y };
+  };
+
+  // Taps and clicks on the shop stand for keys; their flags are added to the next tick's input.
+  let tapFlags: Partial<InputState> = {};
+  const tapAt = (arenaPoint: Vec | null) => {
+    const view = current();
+    if (!arenaPoint || !view) return;
+    const flags = shopTapAction(view.state, view.you, arenaPoint);
+    tapFlags = { ...tapFlags, ...flags };
+    return flags;
+  };
+
+  const touchMode = createTouchMode(window);
+  touchMode.onChange((on) => {
+    document.documentElement.classList.toggle('touch', on);
+    renderer.setTouchMode(on);
+  });
+  // No long-press menu over the game on touch screens.
+  stage.addEventListener('contextmenu', (e) => {
+    if (touchMode.on) e.preventDefault();
+  });
+  // A tap on the shop's start or ready prompt also asks for fullscreen again (it's a user gesture).
+  const touch = createTouch(window, () => {}, (at) => {
+    if (tapAt(toArena(at))?.action) goFullscreen();
+  });
+  let mouseWasDown = false;
+  const touchCanvas = document.getElementById('touch');
+  const overlay = touchCanvas instanceof HTMLCanvasElement ? createTouchOverlay(touchCanvas) : null;
+
+  // Touch mode on an upright screen: cover everything and take no input. Solo waits (no step, so
+  // no game time passes); a group member sends one all-off input and then nothing, so they stand
+  // still while the run goes on.
+  const rotateCover = document.getElementById('rotate');
+  let upright = false;
+  const checkUpright = () => {
+    upright = touchMode.on && window.innerHeight > window.innerWidth;
+    if (rotateCover) rotateCover.hidden = !upright;
+  };
+  window.addEventListener('resize', checkUpright);
+  touchMode.onChange(checkUpright);
+  let uprightSent = false;
+
   startLoop(
     () => {
-      const input = { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown() };
+      if (upright) {
+        if (mode.kind === 'group' && !uprightSent) net.sendInput(NO_INPUT);
+        uprightSent = true;
+        keyboard.consume();
+        tapFlags = {};
+        return;
+      }
+      uprightSent = false;
+      const input: InputState = { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown() };
+      const view = current();
+      // A fresh mouse press in the shop works like a tap (inside the popup it starts a drag instead).
+      if (input.pointerDown && !mouseWasDown) tapAt(input.aim);
+      mouseWasDown = input.pointerDown;
+      if (touchMode.on) {
+        const controls = touch.tracker.controls();
+        if (view?.state.phase === 'playing') {
+          input.move = controls.move;
+          input.aimDir = controls.aimDir;
+          input.fire = input.fire || controls.fire;
+        } else {
+          // Between runs the sticks rest, and the next run aims right until the aim stick is used.
+          touch.tracker.resetAim();
+          // In the cannon layout popup a finger drags like the mouse.
+          const finger = touch.tracker.firstPointer();
+          const arenaFinger = finger && toArena(finger);
+          if (view && viewer(view.state, view.you)?.layoutOpen && arenaFinger) {
+            input.pointerDown = true;
+            input.aim = arenaFinger;
+          }
+        }
+      }
+      Object.assign(input, tapFlags);
+      tapFlags = {};
       if (mode.kind === 'group') {
         if (sendingInput && !document.hidden) net.sendInput(input);
       } else if (mode.kind === 'solo') {
@@ -113,10 +215,13 @@ function startGame(renderer: Renderer): void {
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
       lobby.setVisible(!inGroup && solo.phase === 'start');
       leaveButton.setVisible(mode.kind === 'group' && canLeave(true, mode.view, mode.you));
+      leaveButton.setLabel(prompts(touchMode.on).leave);
     },
     () => {
-      if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you);
-      else renderer.draw(solo);
+      if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you, touchMode.on);
+      else renderer.draw(solo, undefined, touchMode.on);
+      // The sticks show only while they work: in touch mode, during a run.
+      overlay?.draw(touchMode.on && current()?.state.phase === 'playing' ? touch.tracker.sticks() : null);
     },
   );
 }

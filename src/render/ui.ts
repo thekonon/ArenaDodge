@@ -19,6 +19,8 @@ import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../gam
 import { isActive } from '../game/members';
 import type { GameState, PickupKind } from '../game/types';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
+import { prompts } from './prompts';
+import { CANNON_HINT_Y, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
 
 const COLORS = {
   arena: '#141824',
@@ -59,15 +61,21 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 export interface Ui {
   /** Matches the UI canvas to the game canvas's CSS size, sharp on high-DPI screens. */
   resize(cssWidth: number, cssHeight: number): void;
-  /** Draws the screens for the player in slot `you` (solo: the only player). */
-  draw(state: GameState, you?: number): void;
+  /** Draws the screens for the player in slot `you` (solo: the only player); `touch` picks the wording. */
+  draw(state: GameState, you?: number, touch?: boolean): void;
 }
+
+/** In touch mode no text is drawn smaller than this many CSS pixels. */
+export const MIN_TOUCH_TEXT_PX = 10;
 
 export function createUi(canvas: HTMLCanvasElement): Ui {
   const maybeCtx = canvas.getContext('2d');
   if (!maybeCtx) throw new Error('Canvas 2D not supported');
   const ctx: CanvasRenderingContext2D = maybeCtx;
   let scale = 1;
+  /** CSS pixels per arena unit, and whether the small-text minimum applies (touch mode). */
+  let cssPerUnit = 1;
+  let touch = false;
 
   const circle = (x: number, y: number, r: number) => {
     ctx.beginPath();
@@ -75,6 +83,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   };
 
   const text = (s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center') => {
+    if (touch) size = Math.max(size, MIN_TOUCH_TEXT_PX / cssPerUnit);
     ctx.font = `600 ${size}px ${FONT}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
@@ -187,11 +196,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 515, y, 20, COLORS.text, 'left');
       priceText(cost, 'MAX', y);
     };
-    let y = 256;
-    for (const row of rows) {
-      levelRow(row, y);
-      y += 42;
-    }
+    rows.forEach((row, i) => levelRow(row, ROW_Y[i]!));
+    const y = ROW_Y[3];
     const owned = progress.cannons.length;
     text('[4]', 110, y, 22, COLORS.player, 'left');
     text('Cannons', 165, y, 22, COLORS.text, 'left');
@@ -199,13 +205,13 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const rate = cannonSpeedEffect(progress.cannonSpeedLevel);
     text(owned === 0 ? 'none yet' : rate === 'every shot' ? rate : `${rate} shot`, 515, y, 20, COLORS.text, 'left');
     priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
-    if (owned > 0) text('C: cannon layout', 165, y + 23, 15, COLORS.player, 'left');
-    levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], y + 50);
+    if (owned > 0) text(prompts(touch).cannonLayout, 165, CANNON_HINT_Y, 15, COLORS.player, 'left');
+    levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[4]);
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
     if (group) {
       // No reset in a group: the bank is shared. Instead, who is ready.
-      text(readyPrompt(state, you), cx, 500, 24, ready ? COLORS.player : COLORS.dim);
+      text(readyPrompt(state, you, touch), cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
       // Each name in its player's colour, with a green tick once they're ready.
       const lines = playerLines(state, you);
       ctx.font = `600 16px ${FONT}`;
@@ -215,18 +221,18 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       const widths = lines.map((l) => ctx.measureText(l.name).width + (l.status === 'ready' ? tickWidth : 0));
       let x = cx - (widths.reduce((a, b) => a + b, 0) + gap * (lines.length - 1)) / 2;
       lines.forEach((l, i) => {
-        text(l.name, x, 540, 16, slotColor(l.slot), 'left');
-        if (l.status === 'ready') text(tick, x + widths[i]! - tickWidth, 540, 16, COLORS.shield, 'left');
+        text(l.name, x, RESET_Y, 16, slotColor(l.slot), 'left');
+        if (l.status === 'ready') text(tick, x + widths[i]! - tickWidth, RESET_Y, 16, COLORS.shield, 'left');
         x += widths[i]! + gap;
       });
       return;
     }
-    text('Press Space to start next run', cx, 500, 24, ready ? COLORS.player : COLORS.dim);
+    text(prompts(touch).nextRun, cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
     const resetArmed = state.players[0]?.resetArmed ?? false;
     text(
-      resetArmed ? 'Press R again to confirm reset' : 'R: reset progress',
+      resetArmed ? prompts(touch).confirmReset : prompts(touch).reset,
       cx,
-      540,
+      RESET_Y,
       16,
       resetArmed ? COLORS.enemy : COLORS.dim,
     );
@@ -242,7 +248,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.strokeStyle = COLORS.border;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(cx - 250, cy - 250, 500, 540, 14);
+    ctx.roundRect(POPUP_PANEL.x, POPUP_PANEL.y, POPUP_PANEL.w, POPUP_PANEL.h, 14);
     ctx.fill();
     ctx.stroke();
     text('Cannon layout', cx, cy - 214, 26, COLORS.text);
@@ -290,7 +296,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       text(`${angle}°`, cx + (out.x - cx) * k, cy + (out.y - cy) * k + 5, 14, COLORS.dim);
     });
 
-    text('Drag a cannon to move it  ·  C / Esc: close', cx, cy + 270, 15, COLORS.dim);
+    text(prompts(touch).closeLayout, cx, cy + 270, 15, COLORS.dim);
   };
 
   const drawOverlay = (lines: [string, number, string][]) => {
@@ -310,9 +316,11 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       canvas.style.height = `${cssHeight}px`;
       canvas.width = Math.round(cssWidth * dpr);
       canvas.height = Math.round(cssHeight * dpr);
-      scale = (cssWidth / ARENA_WIDTH) * dpr;
+      cssPerUnit = cssWidth / ARENA_WIDTH;
+      scale = cssPerUnit * dpr;
     },
-    draw(state, you) {
+    draw(state, you, touchMode = false) {
+      touch = touchMode;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -320,8 +328,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         drawOverlay([
           ['ARENA DODGE', 56, COLORS.text],
           ['Dodge the waves. Grab shields.', 20, COLORS.dim],
-          ['Press Space to start', 24, COLORS.player],
-          ['Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space', 16, COLORS.dim],
+          [prompts(touch).start, 24, COLORS.player],
+          [prompts(touch).help, 16, COLORS.dim],
         ]);
       } else if (state.phase === 'playing') {
         drawHud(state, you);

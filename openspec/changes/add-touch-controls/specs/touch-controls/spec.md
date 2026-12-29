@@ -1,0 +1,148 @@
+# Spec Delta
+
+## Purpose
+
+Defines playing on phones and tablets: when the game is in touch mode, the twin-stick movement and aim controls, tapping instead of keys on the other screens, the touch wording, fullscreen and landscape, and how the page fits and holds still on a touch screen.
+
+## ADDED Requirements
+
+### Requirement: Touch mode
+The game SHALL be in touch mode after the screen is touched, and from the start when the device's main pointer is a finger. Pressing a key or moving a mouse leaves touch mode, and touching again returns to it. Touch mode changes only the controls, wording and screen fit; the game rules are the same.
+
+#### Scenario: Phone opens the game
+- **WHEN** the game is opened on a phone
+- **THEN** it starts in touch mode
+
+#### Scenario: Tablet with a keyboard
+- **WHEN** a player in touch mode presses a key on an attached keyboard
+- **THEN** touch mode ends and the keyboard prompts are shown
+
+#### Scenario: Touch laptop
+- **WHEN** a player on a laptop touches the screen
+- **THEN** touch mode starts
+
+### Requirement: Movement stick
+In touch mode during a run, a finger placed on the left half of the screen SHALL start a movement stick there, with a reach R of one seventh of the screen's height, at least 40 screen pixels. Dragging moves the character in the drag's direction at full speed × min(1, distance / R), and not at all within 0.1 × R. Lifting the finger stops the character. While the stick is pushed, it is used instead of the movement keys.
+
+#### Scenario: Full push
+- **WHEN** the stick is dragged R or further to the right for 1 second of game time, with no upgrades
+- **THEN** the character's x position increases by 240 units
+
+#### Scenario: Half push
+- **WHEN** the stick is dragged 0.5 × R to the right for 1 second of game time, with no upgrades
+- **THEN** the character's x position increases by 120 units
+
+#### Scenario: Diagonal is not faster
+- **WHEN** the stick is dragged 2 × R up and to the right for 1 second, with no upgrades
+- **THEN** the character moves 240 units in total
+
+#### Scenario: Resting thumb
+- **WHEN** the thumb rests within 0.1 × R of where it touched down
+- **THEN** the character does not move
+
+#### Scenario: Upgrades and boosts still count
+- **WHEN** the stick is pushed fully while Speed Boost is active, with no upgrades
+- **THEN** the character moves 360 units per second
+
+### Requirement: Aim stick
+In touch mode during a run, a finger placed on the right half of the screen SHALL start an aim stick there, with the same reach and dead zone as the movement stick. While it is dragged beyond its dead zone, the aim points in the drag's direction and the character fires as if Space were held. Releasing it, or returning within the dead zone, stops firing and keeps the last aim.
+
+#### Scenario: Aim and fire
+- **WHEN** the aim stick is dragged straight up for 1 second of game time, with no upgrades
+- **THEN** the aim points straight up and exactly 6 bullets are fired upward
+
+#### Scenario: Touch without dragging
+- **WHEN** a finger rests on the right half without moving beyond the dead zone
+- **THEN** no bullet is fired
+
+#### Scenario: Releasing keeps the aim
+- **WHEN** the aim stick is released after aiming left
+- **THEN** firing stops and the aim stays pointing left
+
+### Requirement: Both thumbs at once
+Each stick SHALL follow only the finger that started it, so moving and aiming work at the same time. A finger that lands on a half whose stick is already in use is ignored, and so is a third finger. Each stick is drawn faintly while in use, its base where the finger landed and its knob under the finger, also in the bars beside the arena.
+
+#### Scenario: Strafing
+- **WHEN** the left thumb pushes the movement stick right while the right thumb aims up
+- **THEN** the character moves right while firing upward
+
+#### Scenario: Extra finger
+- **WHEN** a second finger lands on the left half while the movement stick is in use
+- **THEN** the movement stick keeps following the first finger
+
+### Requirement: Tapping instead of keys
+On the start screen and in the shop, a tap (touch or mouse click) SHALL do what its key does:
+- a shop upgrade row buys it (1–5);
+- "C: cannon layout" opens the popup, and a tap outside the popup panel closes it;
+- the start prompt starts the next run in solo, or toggles your ready mark in a group;
+- the reset hint works like R.
+
+The shop's 0.5-second start guard applies to taps too.
+
+#### Scenario: Buying with a tap
+- **WHEN** the player taps the Movement Speed row with enough coins
+- **THEN** Movement Speed goes up one level, as with key 1
+
+#### Scenario: Next run with a tap
+- **WHEN** a solo player taps the start prompt 1 second after the shop opened
+- **THEN** a new run starts
+
+#### Scenario: Tap during the guard
+- **WHEN** a solo player taps the start prompt 0.2 seconds after the shop opened
+- **THEN** the shop stays open
+
+#### Scenario: Ready in a group
+- **WHEN** a group member taps the ready prompt
+- **THEN** their ready mark is toggled, as with Space
+
+#### Scenario: Reset needs two taps
+- **WHEN** a solo player taps the reset hint once and then once more
+- **THEN** progress is reset only after the second tap
+
+#### Scenario: Closing the cannon layout
+- **WHEN** the popup is open and the player taps outside its panel
+- **THEN** the popup closes
+
+### Requirement: Touch wording
+In touch mode the screens SHALL say tap instead of naming keys. The start screen says "Tap Play solo to start". The shop says "Tap here to start next run", or "Tap here when ready" in a group. The reset hint says "Tap to reset progress" and then "Tap again to confirm reset". The leave button reads "Leave group", and the start screen's help line says "Left thumb: move · Right thumb: aim and fire".
+
+#### Scenario: Shop on a phone
+- **WHEN** the solo shop opens in touch mode
+- **THEN** it shows "Tap here to start next run" and no mention of Space
+
+### Requirement: Fullscreen in landscape
+In touch mode, a tap on Play solo, Create group, Join, or the shop's start or ready prompt SHALL ask the browser for fullscreen and a landscape lock, whenever the page is not already fullscreen. A browser that refuses or lacks fullscreen just keeps playing in the page. The page has a web app manifest, so a game added to the home screen opens fullscreen in landscape.
+
+#### Scenario: First tap goes fullscreen
+- **WHEN** a player on an Android phone taps Play solo
+- **THEN** the game goes fullscreen in landscape and the run starts
+
+#### Scenario: Back to fullscreen
+- **WHEN** a player left fullscreen and then taps the shop's start prompt
+- **THEN** the game asks for fullscreen again
+
+#### Scenario: No fullscreen available
+- **WHEN** the browser has no fullscreen for pages
+- **THEN** the run starts normally in the browser page
+
+### Requirement: Landscape only
+While the game is in touch mode and the screen is taller than wide, it SHALL show "Turn your device sideways" over everything and take no input from you. A solo run pauses until the device is turned back; in a group you stand still while the run goes on.
+
+#### Scenario: Turning a phone upright mid-run
+- **WHEN** a solo player turns the phone upright during a run and back 5 seconds later
+- **THEN** the run continues from where it was, with no game time passed
+
+#### Scenario: Upright in a group
+- **WHEN** a group member turns the phone upright during a run
+- **THEN** their character stops moving and firing while the others play on
+
+### Requirement: Page holds still on touch screens
+In touch mode, touches on the game SHALL never scroll or zoom the page, select text or open the long-press menu, and the arena and its screens keep clear of notches and rounded corners. Text on the game's screens is never smaller than 10 screen pixels.
+
+#### Scenario: Pinch on the arena
+- **WHEN** a player pinches with two fingers on the arena
+- **THEN** the page does not zoom, and the fingers work the sticks
+
+#### Scenario: Small text on a phone
+- **WHEN** the game is shown 585 pixels wide on a phone
+- **THEN** name tags and hints are drawn at least 10 screen pixels tall

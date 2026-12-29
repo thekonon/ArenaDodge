@@ -16,13 +16,28 @@ export function currentPlayerSpeed(state: GameState, m: Member = state.players[0
   return m.speedBoostTicks > 0 ? base * SPEED_BOOST_MULTIPLIER : base;
 }
 
+/**
+ * Moves the character one tick: along the movement stick if it is pushed (speed × its strength, at
+ * most full speed), otherwise along the held keys at full speed (diagonals normalised).
+ */
 export function movePlayer(state: GameState, input: InputState, p: Member = state.players[0]!): void {
-  const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  const stick = input.move;
+  const stickLength = stick ? Math.hypot(stick.x, stick.y) : 0;
+  let dx: number;
+  let dy: number;
+  let strength = 1;
+  if (stick && stickLength > 0) {
+    dx = stick.x;
+    dy = stick.y;
+    strength = Math.min(1, stickLength);
+  } else {
+    dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  }
   if (dx === 0 && dy === 0) return;
 
   const length = Math.hypot(dx, dy);
-  const step = currentPlayerSpeed(state, p) * DT;
+  const step = currentPlayerSpeed(state, p) * strength * DT;
   // Each axis is clamped on its own, so pushing into a wall still lets you slide along it.
   p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, ARENA_WIDTH - PLAYER_RADIUS);
   p.y = clamp(p.y + (dy / length) * step, PLAYER_RADIUS, ARENA_HEIGHT - PLAYER_RADIUS);

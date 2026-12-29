@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import type { ServerMessage } from '../src/net/messages';
 import { NO_INPUT } from '../src/game/types';
-import { resolveStaticPath, startServer, type RunningServer } from './app';
+import { contentTypeFor, resolveStaticPath, startServer, type RunningServer } from './app';
 
 let root: string;
 let server: RunningServer;
@@ -78,6 +78,11 @@ class TestClient {
 }
 
 describe('static files', () => {
+  it('serves the web app manifest with its own type', () => {
+    expect(contentTypeFor('manifest.webmanifest')).toMatch(/^application\/manifest\+json/);
+    expect(contentTypeFor('icon-192.png')).toBe('image/png');
+  });
+
   it('serves the game page', async () => {
     const res = await get('/');
     expect(res.status).toBe(200);

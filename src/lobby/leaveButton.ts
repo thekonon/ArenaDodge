@@ -12,6 +12,8 @@ export function canLeave(inGroup: boolean, view: Pick<GameState, 'phase' | 'play
 
 export interface LeaveButton {
   setVisible(visible: boolean): void;
+  /** The label: with its key, or without it in touch mode. */
+  setLabel(label: string): void;
 }
 
 /** Builds the button in `stage`, sized with the game canvas like the lobby (1em = 16 arena units). */
@@ -42,6 +44,9 @@ export function createLeaveButton(stage: HTMLElement, canvas: HTMLCanvasElement,
   return {
     setVisible(visible) {
       button.hidden = !visible;
+    },
+    setLabel(label) {
+      if (button.textContent !== label) button.textContent = label;
     },
   };
 }

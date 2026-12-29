@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sprites": "node scripts/generate-sprites.mjs",
+    "icons": "node scripts/generate-icon.mjs",
     "build:server": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir",
     "server": "npm run build && npm run build:server && node dist-server/main.js",
     "server:start": "node dist-server/main.js"

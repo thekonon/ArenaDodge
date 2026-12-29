@@ -2,11 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Arena Dodge</title>
+    <!-- Added to the home screen, the game opens fullscreen in landscape (also where pages can't go fullscreen). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0b0d12" />
     <style>
       html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; }
-      body { display: flex; align-items: center; justify-content: center; }
+      /* The padding keeps the game clear of notches and rounded corners; the game fits inside it. */
+      body { display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      /* Touch mode: touches never scroll, zoom, select text or open the long-press menu. */
+      html.touch, html.touch body { touch-action: none; overscroll-behavior: none; }
+      html.touch #stage { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      html.touch #lobby input { touch-action: manipulation; user-select: text; -webkit-user-select: text; }
+      html.touch .lobby-groups { touch-action: pan-y; }
       #stage { position: relative; }
       canvas { display: block; }
       /* The world draws at 480×320 and is enlarged by CSS: keep every pixel a sharp block. */
@@ -41,6 +56,14 @@
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }
       #leave-group:hover { border-color: #ff5a6a; color: #ff5a6a; }
       #leave-group[hidden] { display: none; }
+      /* Touch sticks: over the whole window, never in the way of touches. */
+      #touch { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+      /* Touch mode on an upright screen: the game waits under this until the device is turned. */
+      #rotate { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 0.8em; background: #0b0d12; color: #e8ecf4; font: 600 22px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
+        touch-action: none; }
+      #rotate[hidden] { display: none; }
+      #rotate .turn { font-size: 56px; line-height: 1; color: #5ad1ff; }
       .graphics-error { color: #e8ecf4; font: 600 18px system-ui, sans-serif; max-width: 32em; text-align: center; }
     </style>
   </head>
@@ -49,6 +72,8 @@
       <canvas id="game"></canvas>
       <canvas id="ui"></canvas>
     </div>
+    <canvas id="touch"></canvas>
+    <div id="rotate" hidden><div class="turn">&#x21bb;</div><div>Turn your device sideways</div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
