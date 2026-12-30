@@ -204,11 +204,13 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     const cx = SCREEN_WIDTH / 2;
 
-    // A group that hasn't played yet gets ready instead of reading "run over".
-    if (group && state.runTicks === 0) text('GET READY', cx, 118, 48, COLORS.player);
+    // A paused run says so; a group that hasn't played yet gets ready instead of reading "run over".
+    if (state.paused) text('PAUSED', cx, 118, 48, COLORS.player);
+    else if (group && state.runTicks === 0) text('GET READY', cx, 118, 48, COLORS.player);
     else text('RUN OVER', cx, 118, 48, COLORS.enemy);
     text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 178, 24, COLORS.text);
-    text(`+${state.lastRunCoins} coins  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
+    const earned = state.paused ? `+${state.bankedScore} coins so far` : `+${state.lastRunCoins} coins`;
+    text(`${earned}  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
 
     const everyText = (every: number) =>
       every === 0 ? 'off' : every === 1 ? 'every shot' : `every ${every}${every === 2 ? 'nd' : every === 3 ? 'rd' : 'th'}`;
@@ -260,6 +262,11 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         if (l.status === 'ready') text(tick, x + widths[i]! - tickWidth, RESET_Y, 16, COLORS.shield, 'left');
         x += widths[i]! + gap;
       });
+      return;
+    }
+    if (state.paused) {
+      // No reset mid-run, so no reset hint.
+      text(prompts(touch).resume, cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
       return;
     }
     text(prompts(touch).nextRun, cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
@@ -366,9 +373,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
           [prompts(touch).start, 24, COLORS.player],
           [prompts(touch, autoFire).help, 16, COLORS.dim],
         ]);
-      } else if (state.phase === 'playing') {
+      } else if (state.phase === 'playing' && !state.paused) {
         drawHud(state, you);
       } else {
+        // The shop after a run, or over a paused run (drawn frozen and dimmed behind it).
         drawShop(state, you);
         if (viewer(state, you)?.layoutOpen) drawLayout(state, you);
       }

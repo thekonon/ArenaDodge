@@ -9,7 +9,7 @@ export const grenadeLabel = (count: number): string => `Grenade ×${count}`;
 
 /** How many grenades the button shows, or null when it is hidden: touch mode, a run, you in it, holding some. */
 export function grenadeButtonCount(touchOn: boolean, state: GameState | undefined, me: Member | null | undefined): number | null {
-  if (!touchOn || !state || state.phase !== 'playing' || !me || !isActive(me) || me.grenades <= 0) return null;
+  if (!touchOn || !state || state.phase !== 'playing' || state.paused || !me || !isActive(me) || me.grenades <= 0) return null;
   return me.grenades;
 }
 

@@ -3,6 +3,7 @@
  * (`shopTapAction`) both use these numbers, so a tap always lands on what is drawn there.
  */
 import { LAYOUT_CENTER } from '../game/constants';
+import { inShopScreen } from '../game/shop';
 import type { GameState, InputState, Vec } from '../game/types';
 import { viewer } from './players';
 
@@ -33,7 +34,7 @@ const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5'] as const;
  * starts or toggles ready, and the reset hint resets (solo). Empty when the tap hits nothing.
  */
 export function shopTapAction(state: GameState, you: number | undefined, point: Vec): Partial<InputState> {
-  if (state.phase !== 'shop') return {};
+  if (!inShopScreen(state)) return {};
   const me = viewer(state, you);
   if (me?.layoutOpen) return inBox(point, POPUP_PANEL) ? {} : { close: true };
   if (state.progress.cannons.length > 0 && inBox(point, CANNON_HINT_BOX)) return { layout: true };
@@ -42,6 +43,7 @@ export function shopTapAction(state: GameState, you: number | undefined, point: 
     if (row >= 0) return { [BUY_KEYS[row]!]: true };
   }
   if (inBox(point, PROMPT_BOX)) return { action: true };
-  if (state.mode === 'solo' && inBox(point, RESET_BOX)) return { reset: true };
+  // No reset hint in a group or in the pause shop, so nothing to tap there.
+  if (state.mode === 'solo' && !state.paused && inBox(point, RESET_BOX)) return { reset: true };
   return {};
 }

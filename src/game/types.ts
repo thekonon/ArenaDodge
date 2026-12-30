@@ -56,6 +56,8 @@ export interface InputState {
   grenade: boolean;
   /** Fire the laser (key 2 or the touch button); read only during a run. */
   laser: boolean;
+  /** Pause the run into the shop (key P or the touch button); in the pause shop it resumes (or marks ready). */
+  pause: boolean;
 }
 
 /** Long-term progress that survives runs and page reloads. */
@@ -247,6 +249,10 @@ export interface GameState {
   progressRevision: number;
   /** Coins the last run added to the wallet, for the shop screen. */
   lastRunCoins: number;
+  /** The run is paused into the shop (phase stays 'playing'): no game time passes until it resumes. */
+  paused: boolean;
+  /** The part of this run's score already banked into the wallet (by pausing), so nothing is banked twice. */
+  bankedScore: number;
   /** Ticks since the shop opened (screen time, not game time). */
   shopTicks: number;
 }
@@ -273,4 +279,5 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   aimDir: null,
   grenade: false,
   laser: false,
+  pause: false,
 });

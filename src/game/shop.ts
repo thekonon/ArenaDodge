@@ -65,12 +65,28 @@ export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   return true;
 }
 
+/**
+ * Banks the run's score not yet in the wallet (everything since the run started or was last paused),
+ * so across any number of pauses every point is banked exactly once.
+ */
+export function bankScore(state: GameState): void {
+  state.progress.coins += Math.max(0, state.score - state.bankedScore);
+  state.bankedScore = state.score;
+  state.progressRevision++;
+}
+
+/** Whether a shop screen is shown: the shop after a run, or a run paused into the shop. */
+export function inShopScreen(state: Pick<GameState, 'phase' | 'paused'>): boolean {
+  return state.phase === 'shop' || (state.phase === 'playing' && state.paused);
+}
+
 /** Ends the run: opens the shop and banks the final (team) score into the wallet, exactly once. */
 export function endRun(state: GameState): void {
   state.phase = 'shop';
+  state.paused = false;
+  // The whole run's score, for the shop's line, though pausing may have banked part of it already.
   state.lastRunCoins = state.score;
-  state.progress.coins += state.score;
-  state.progressRevision++;
+  bankScore(state);
   state.shopTicks = 0;
   for (const m of state.players) resetShopUi(m);
 }

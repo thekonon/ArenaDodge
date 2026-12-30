@@ -151,6 +151,32 @@ describe('GroupSession', () => {
     expect(cameraOf(snap, a!).x).toBeLessThan(cameraOf(snap, b!).x);
   });
 
+  it('a P sent between ticks pauses once, with no run end, and the snapshot carries the pause', () => {
+    const s = session();
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    for (let i = 0; i < 120; i++) {
+      for (const m of s.state.players) m.invulnerableTicks = 1e9;
+      s.tick();
+    }
+    expect(s.takeEndedRun()).toBeNull();
+    s.setInput(ben, { ...NO_INPUT, pause: true });
+    s.setInput(ben, { ...NO_INPUT }); // key-up sent before the next tick
+    s.tick();
+    expect(s.state.paused).toBe(true);
+    expect(s.inRun).toBe(true);
+    expect(s.takeEndedRun()).toBeNull();
+    expect(JSON.parse(JSON.stringify(toSnapshot(s.state))).paused).toBe(true);
+    // Held for a while: still paused, not toggled back.
+    for (let i = 0; i < 60; i++) s.tick();
+    expect(s.state.paused).toBe(true);
+    expect(s.takeEndedRun()).toBeNull();
+  });
+
   it('keeps held keys and the last aim between inputs', () => {
     const s = session();
     const slot = s.addMember('Ana')!;

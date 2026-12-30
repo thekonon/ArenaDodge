@@ -22,6 +22,7 @@ const BUY5_KEYS = new Set(['Digit5', 'Numpad5']);
 const LAYOUT_KEYS = new Set(['KeyC']);
 const CLOSE_KEYS = new Set(['Escape']);
 const RESET_KEYS = new Set(['KeyR']);
+const PAUSE_KEYS = new Set(['KeyP']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
@@ -53,6 +54,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let layoutPressed = false;
   let closePressed = false;
   let resetPressed = false;
+  let pausePressed = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return;
@@ -69,6 +71,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
       if (CLOSE_KEYS.has(e.code)) closePressed = true;
       if (RESET_KEYS.has(e.code)) resetPressed = true;
+      if (PAUSE_KEYS.has(e.code)) pausePressed = true;
     }
     held.add(e.code);
   };
@@ -107,6 +110,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         reset: resetPressed,
         grenade: grenadePressed,
         laser: laserPressed,
+        pause: pausePressed,
       };
       actionPressed = false;
       buy1Pressed = false;
@@ -119,6 +123,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       layoutPressed = false;
       closePressed = false;
       resetPressed = false;
+      pausePressed = false;
       return state;
     },
     dispose() {

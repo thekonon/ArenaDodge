@@ -1,6 +1,7 @@
 /** Who is who on screen: colour per slot, whose view this is, and the lines for the player list. */
 import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
 import { isActive } from '../game/members';
+import { inShopScreen } from '../game/shop';
 import type { GameState, Member } from '../game/types';
 import { prompts } from './prompts';
 
@@ -28,7 +29,7 @@ export interface PlayerLine {
   you: boolean;
 }
 
-/** One line per member for the HUD and the group shop. */
+/** One line per member for the HUD and the group shop (after a run or paused). */
 export function playerLines(state: GameState, you?: number): PlayerLine[] {
   const me = viewer(state, you);
   return state.players.map((m) => ({
@@ -36,7 +37,7 @@ export function playerLines(state: GameState, you?: number): PlayerLine[] {
     slot: m.slot,
     you: m === me,
     status:
-      state.phase === 'shop' ? (m.ready ? 'ready' : '') : !m.inRun ? 'watching' : m.out ? 'out' : '',
+      inShopScreen(state) ? (m.ready ? 'ready' : '') : !m.inRun ? 'watching' : m.out ? 'out' : '',
   }));
 }
 
@@ -44,15 +45,18 @@ export function playerLines(state: GameState, you?: number): PlayerLine[] {
 export function readyPrompt(state: GameState, you?: number, touch = false): string {
   const me = viewer(state, you);
   const waiting = state.players.filter((m) => !m.ready).length;
-  const ask = prompts(touch).whenReady;
+  const ask = state.paused ? prompts(touch).resumeReady : prompts(touch).whenReady;
   if (state.shopTicks < SHOP_INPUT_GUARD_TICKS) return ask;
-  if (me?.ready) return waiting === 0 ? 'Starting…' : `Ready · waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}`;
+  if (me?.ready) {
+    if (waiting === 0) return state.paused ? 'Resuming…' : 'Starting…';
+    return `Ready · waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}`;
+  }
   return ask;
 }
 
 /** A line for a member who isn't in the arena during a run, or null if they are playing. */
 export function spectatorNote(state: GameState, you?: number): string | null {
   const me = viewer(state, you);
-  if (state.phase !== 'playing' || !me || isActive(me)) return null;
+  if (state.phase !== 'playing' || state.paused || !me || isActive(me)) return null;
   return me.inRun ? 'You are out · watching the others' : 'Watching · you play from the next run';
 }

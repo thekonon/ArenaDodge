@@ -4,6 +4,9 @@ export interface Prompts {
   help: string;
   nextRun: string;
   whenReady: string;
+  /** The pause shop's prompt (solo), and its ready prompt (group). */
+  resume: string;
+  resumeReady: string;
   reset: string;
   confirmReset: string;
   cannonLayout: string;
@@ -13,9 +16,11 @@ export interface Prompts {
 
 const KEYS: Prompts = {
   start: 'Press Space to start',
-  help: 'Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2',
+  help: 'Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Pause and shop: P',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
+  resume: 'Press P or Space to resume',
+  resumeReady: 'Press P or Space when ready',
   reset: 'R: reset progress',
   confirmReset: 'Press R again to confirm reset',
   cannonLayout: 'C: cannon layout',
@@ -28,6 +33,8 @@ const TOUCH: Prompts = {
   help: 'Left thumb: move  ·  Right thumb: aim and fire',
   nextRun: 'Tap here to start next run',
   whenReady: 'Tap here when ready',
+  resume: 'Tap here to resume',
+  resumeReady: 'Tap here when ready',
   reset: 'Tap to reset progress',
   confirmReset: 'Tap again to confirm reset',
   cannonLayout: 'Tap: cannon layout',

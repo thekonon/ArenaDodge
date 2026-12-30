@@ -16,6 +16,15 @@ describe('keyboard', () => {
     expect(isTypingTarget(null)).toBe(false);
   });
 
+  it('P is one pause press, however long it is held', () => {
+    const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
+    const keyboard = createKeyboard(page as unknown as Window);
+    page.dispatchEvent(key('keydown', 'KeyP'));
+    expect(keyboard.consume().pause).toBe(true);
+    page.dispatchEvent(key('keydown', 'KeyP', true));
+    expect(keyboard.consume().pause).toBe(false);
+  });
+
   it('plays keys pressed on the page', () => {
     const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
     const keyboard = createKeyboard(page as unknown as Window);

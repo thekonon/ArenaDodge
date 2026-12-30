@@ -26,6 +26,8 @@ import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
 import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
+import { createPauseButton, pauseButtonShown } from './ui/pauseButton';
+import { inShopScreen } from './game/shop';
 
 const canvas = document.getElementById('game');
 const uiCanvas = document.getElementById('ui');
@@ -107,6 +109,7 @@ function startGame(renderer: Renderer): void {
 
   const grenadeButton = createGrenadeButton(stage, gameCanvas);
   const laserButton = createLaserButton(stage, gameCanvas);
+  const pauseButton = createPauseButton(stage, gameCanvas);
 
   const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
@@ -227,7 +230,7 @@ function startGame(renderer: Renderer): void {
       mouseWasDown = input.pointerDown;
       if (touchMode.on) {
         const controls = touch.tracker.controls();
-        if (view?.state.phase === 'playing') {
+        if (view?.state.phase === 'playing' && !view.state.paused) {
           input.move = controls.move;
           // With auto-fire, the aim stick counts only while pushed; released, auto-aim takes over.
           input.aimDir = autoFire && !controls.fire ? null : controls.aimDir;
@@ -253,6 +256,8 @@ function startGame(renderer: Renderer): void {
       if (grenadeButton.takeTap()) input.grenade = true;
       // And one on the Laser button fires it, like key 2.
       if (laserButton.takeTap()) input.laser = true;
+      // And one on the Pause button pauses into the shop, like P.
+      if (pauseButton.takeTap()) input.pause = true;
       if (mode.kind === 'group') {
         if (sendingInput && !document.hidden) net.sendInput(input);
       } else if (mode.kind === 'solo') {
@@ -278,16 +283,18 @@ function startGame(renderer: Renderer): void {
       const phase = shown?.state.phase;
       grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
+      pauseButton.show(pauseButtonShown(touchMode.on, shown?.state));
       autoFireButton.setVisible(
         touchMode.on &&
-          ((phase === 'start' && !inGroup) || (phase === 'shop' && !!shown && !viewer(shown.state, shown.you)?.layoutOpen)),
+          ((phase === 'start' && !inGroup) || (!!shown && inShopScreen(shown.state) && !viewer(shown.state, shown.you)?.layoutOpen)),
       );
     },
     () => {
       if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you, touchMode.on, autoFireButton.on);
       else renderer.draw(solo, undefined, touchMode.on, autoFireButton.on);
       // The sticks show only while they work: in touch mode, during a run.
-      overlay?.draw(touchMode.on && current()?.state.phase === 'playing' ? touch.tracker.sticks() : null);
+      const run = current()?.state;
+      overlay?.draw(touchMode.on && run?.phase === 'playing' && !run.paused ? touch.tracker.sticks() : null);
     },
   );
 }

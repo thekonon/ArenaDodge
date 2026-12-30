@@ -51,6 +51,12 @@ describe('parseClientMessage', () => {
 });
 
 describe('sanitizeInput', () => {
+  it('keeps the pause press only when exactly true', () => {
+    expect(sanitizeInput({ pause: true }).pause).toBe(true);
+    expect(sanitizeInput({ pause: 'yes' }).pause).toBe(false);
+    expect(sanitizeInput({}).pause).toBe(false);
+  });
+
   it('keeps the grenade press only when exactly true', () => {
     expect(sanitizeInput({ grenade: true }).grenade).toBe(true);
     expect(sanitizeInput({ grenade: 1 }).grenade).toBe(false);

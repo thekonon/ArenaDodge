@@ -111,8 +111,8 @@ export function toMapAim(aim: Vec | null, camera: Vec): Vec | null {
 
 /**
  * The aim a member's input should carry: during a run the map position under the cursor; otherwise
- * (shop, start screen) the screen position as it is, since the shop's popups are laid out on screen.
+ * (shop, pause shop, start screen) the screen position as it is, since the shop's popups are laid out on screen.
  */
 export function inputAim(state: GameState, m: Member | undefined, aim: Vec | null): Vec | null {
-  return state.phase === 'playing' && m ? toMapAim(aim, cameraOf(state, m)) : aim;
+  return state.phase === 'playing' && !state.paused && m ? toMapAim(aim, cameraOf(state, m)) : aim;
 }

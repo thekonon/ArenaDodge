@@ -9,7 +9,7 @@ export const laserLabel = (): string => 'Laser';
 
 /** How many lasers the button shows (1), or null when it is hidden: touch mode, a run, you in it, holding one. */
 export function laserButtonCount(touchOn: boolean, state: GameState | undefined, me: Member | null | undefined): number | null {
-  if (!touchOn || !state || state.phase !== 'playing' || !me || !isActive(me) || me.lasers <= 0) return null;
+  if (!touchOn || !state || state.phase !== 'playing' || state.paused || !me || !isActive(me) || me.lasers <= 0) return null;
   return me.lasers;
 }
 

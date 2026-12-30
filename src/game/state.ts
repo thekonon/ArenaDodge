@@ -51,6 +51,8 @@ export function createInitialState(
     progress: { ...progress, cannons: [...progress.cannons] },
     progressRevision: 0,
     lastRunCoins: 0,
+    paused: false,
+    bankedScore: 0,
     shopTicks: 0,
   };
 }
@@ -88,6 +90,8 @@ export function startRun(state: GameState): void {
   state.shooters = [];
   state.shooterShots = [];
   state.bossBonus = 0;
+  state.paused = false;
+  state.bankedScore = 0;
   state.pickup = null;
   state.pickupTimerTicks = 0;
   state.grenades = [];
