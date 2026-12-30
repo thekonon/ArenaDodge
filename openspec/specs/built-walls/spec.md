@@ -66,8 +66,12 @@ Each player SHALL have at most 2 of their walls standing at once. While 2 stand,
 - **THEN** they can buy and place another
 
 ### Requirement: Built walls last for the run
-A placed wall SHALL stay through wave changes until destroyed or the run ends. When a new run starts, no built wall stands.
+A placed wall SHALL stay through wave changes until destroyed, the group teleports (see `teleport-mode`) or the run ends. When a new run starts, no built wall stands.
 
 #### Scenario: New run
 - **WHEN** a new run starts
 - **THEN** no built walls are standing
+
+#### Scenario: Left behind
+- **WHEN** a group teleports to another map
+- **THEN** no built walls are standing there
