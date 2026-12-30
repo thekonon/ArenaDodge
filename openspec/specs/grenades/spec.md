@@ -18,7 +18,7 @@ Each player SHALL hold 0 to 3 grenades. Collecting a Grenade pickup adds one, up
 - **THEN** the player holds 0 grenades
 
 ### Requirement: Throwing a grenade
-During a run, each press of 1 SHALL throw one grenade if the player is still in the run and holds at least one: the count drops by one and the grenade flies straight for 0.5 seconds of game time, then explodes where it lands. With a mouse it lands at the cursor, at most 300 units from where it was thrown; on touch screens, 200 units out along the aim direction. It never lands outside the arena. In the shop, key 1 still buys Movement Speed.
+During a run, each press of 1 SHALL throw one grenade if the player is still in the run and holds at least one: the count drops by one and the grenade flies straight for 0.5 seconds of game time, then explodes where it lands. With a mouse it lands at the cursor, at most 300 units from where it was thrown; on touch screens, 200 units out along the aim direction. It never lands outside the arena. In the shop, key 1 still buys Extra Life.
 
 #### Scenario: Throw at the cursor
 - **WHEN** a player holding 1 grenade presses 1 with the cursor 200 units to their right
@@ -38,7 +38,7 @@ During a run, each press of 1 SHALL throw one grenade if the player is still in 
 
 #### Scenario: Key 1 in the shop
 - **WHEN** a player holding 1 grenade presses 1 in the shop with enough coins
-- **THEN** Movement Speed is bought and no grenade is thrown
+- **THEN** Extra Life is bought and no grenade is thrown
 
 #### Scenario: Thrower caught
 - **WHEN** a group member throws a grenade and is caught before it lands

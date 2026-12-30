@@ -37,7 +37,7 @@ Pausing SHALL bank the run's score so far into the wallet, and the pause shop sh
 - **THEN** the wallet has gained exactly 600 coins
 
 ### Requirement: Shopping while paused
-In the pause shop the player SHALL be able to buy upgrades with keys 1 to 5 and open the cannon layout with C, as in the shop after a run. Upgrades take effect as soon as the run continues. Reset progress (R) does nothing, and no reset hint is shown.
+In the pause shop the player SHALL be able to buy upgrades with keys 1 to 6, buy a turret or a wall with 7 or 8, and open the cannon layout with C, as in the shop after a run. Upgrades take effect as soon as the run continues. Reset progress (R) does nothing, and no reset hint is shown.
 
 #### Scenario: Faster at once
 - **WHEN** the player pauses, buys Attack Speed level 1, and resumes

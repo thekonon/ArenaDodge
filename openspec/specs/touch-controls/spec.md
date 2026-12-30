@@ -72,7 +72,7 @@ Each stick SHALL follow only the finger that started it, so moving and aiming wo
 
 ### Requirement: Tapping instead of keys
 On the start screen and in the shop, a tap (touch or mouse click) SHALL do what its key does:
-- a shop upgrade row buys it (1–5);
+- a shop row buys it (1–8);
 - "C: cannon layout" opens the popup, and a tap outside the popup panel closes it;
 - the start prompt starts the next run in solo, or toggles your ready mark in a group;
 - the reset hint works like R.
@@ -81,7 +81,7 @@ The shop's 0.5-second start guard applies to taps too. In the pause shop the pro
 
 #### Scenario: Buying with a tap
 - **WHEN** the player taps the Movement Speed row with enough coins
-- **THEN** Movement Speed goes up one level, as with key 1
+- **THEN** Movement Speed goes up one level, as with key 2
 
 #### Scenario: Next run with a tap
 - **WHEN** a solo player taps the start prompt 1 second after the shop opened

@@ -83,10 +83,10 @@ Every player still in the run SHALL get one life, up to their maximum, each time
 - **THEN** they have 3 lives
 
 ### Requirement: Extra Life upgrade
-The shop SHALL offer Extra Life on key 8, with levels 0 to 3: level 1 costs 400 coins, level 2 costs 800 and level 3 costs 1,200; at level 3 it shows MAX and can't be bought. It is bought like any upgrade, saved with the progress (an older save loads at level 0) and cleared by a progress reset. Bought in the pause shop, the new life is also added at once to every player still in the run.
+The shop SHALL offer Extra Life on key 1, the first row of the upgrades, with levels 0 to 3: level 1 costs 400 coins, level 2 costs 800 and level 3 costs 1,200; at level 3 it shows MAX and can't be bought. It is bought like any upgrade, saved with the progress (an older save loads at level 0) and cleared by a progress reset. Bought in the pause shop, the new life is also added at once to every player still in the run.
 
 #### Scenario: Buying Extra Life
-- **WHEN** the wallet holds 500 coins, Extra Life is at level 0, and the player presses 8
+- **WHEN** the wallet holds 500 coins, Extra Life is at level 0, and the player presses 1
 - **THEN** Extra Life becomes level 1 and the wallet holds 100 coins
 
 #### Scenario: Bought while paused
@@ -95,7 +95,7 @@ The shop SHALL offer Extra Life on key 8, with levels 0 to 3: level 1 costs 400 
 
 #### Scenario: Tapping the row
 - **WHEN** a touch player taps the Extra Life row
-- **THEN** it works like pressing 8
+- **THEN** it works like pressing 1
 
 ### Requirement: Lives in a group
 In a group the Extra Life level SHALL be shared like every upgrade, but each player has their own lives, their own kill count and their own refills. A player who joins during a run watches until the next run, as before.
