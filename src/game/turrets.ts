@@ -1,4 +1,5 @@
 /** Turrets: placing one (key 3 and a click, or the touch button), what it shoots, and what wears it down. */
+import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
   BOSS_SHOT_RADIUS,
@@ -97,6 +98,7 @@ export function updateTurrets(state: GameState): void {
       const e = state.enemies[i]!;
       if (!circlesOverlap(t, TURRET_RADIUS, e, enemyRadius(e.tier))) continue;
       state.enemies.splice(i--, 1);
+      creditKill(state, t.owner);
       t.hp--;
     }
     const boss = state.boss;
@@ -124,6 +126,7 @@ export function updateTurrets(state: GameState): void {
       vx: dir.x * BULLET_SPEED,
       vy: dir.y * BULLET_SPEED,
       damage: 1,
+      owner: t.owner,
     });
     t.cooldownTicks = TURRET_FIRE_INTERVAL_TICKS;
   }

@@ -1,5 +1,20 @@
-import { TICKS_PER_SECOND, WAVE_DURATION_TICKS, WAVE_WARNING_SECONDS } from './constants';
+import { KILLS_PER_LIFE, TICKS_PER_SECOND, WAVE_DURATION_TICKS, WAVES_PER_LIFE, WAVE_WARNING_SECONDS } from './constants';
+import { maxLives } from './members';
 import type { GameState, Member, PickupKind } from './types';
+
+/**
+ * The player's lives as hearts (♥ for each held, ♡ up to the maximum) and how far the next life is,
+ * or null when they can't hold more than 1 (nothing about lives is shown then).
+ */
+export function livesHud(state: GameState, m: Member): { hearts: string; next: string } | null {
+  const max = maxLives(state);
+  if (max <= 1) return null;
+  const held = Math.max(0, Math.min(max, m.lives));
+  return {
+    hearts: '♥'.repeat(held) + '♡'.repeat(max - held),
+    next: `next ♥: ${KILLS_PER_LIFE - m.killsTowardLife} kills · ${WAVES_PER_LIFE - m.wavesTowardLife} waves`,
+  };
+}
 
 /** Whole seconds until the next wave starts, rounded up: 15 at the start of a wave, never 0. */
 export function secondsUntilNextWave(state: GameState): number {

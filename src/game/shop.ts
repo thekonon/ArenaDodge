@@ -1,4 +1,6 @@
 import {
+  LIFE_MAX_LEVEL,
+  LIFE_PRICES,
   CANNON_DEFAULT_ANGLES,
   CANNON_MAX,
   CANNON_PRICES,
@@ -15,11 +17,11 @@ import {
   UPGRADE_MAX_LEVEL,
   UPGRADE_PRICE_STEP,
 } from './constants';
-import { resetShopUi } from './members';
+import { activePlayers, resetShopUi } from './members';
 import { DEFAULT_PROGRESS } from './state';
 import type { GameState, Member, Progress } from './types';
 
-export type Upgrade = 'speed' | 'fire' | 'pierce' | 'cannon' | 'cannonSpeed';
+export type Upgrade = 'speed' | 'fire' | 'pierce' | 'cannon' | 'cannonSpeed' | 'life';
 
 function levelPrice(level: number, max: number, step: number): number | null {
   return level >= max ? null : step * (level + 1);
@@ -38,6 +40,8 @@ export function upgradeCost(progress: Progress, upgrade: Upgrade): number | null
       return progress.cannons.length >= CANNON_MAX ? null : CANNON_PRICES[progress.cannons.length]!;
     case 'cannonSpeed':
       return levelPrice(progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, CANNON_SPEED_PRICE_STEP);
+    case 'life':
+      return progress.lifeLevel >= LIFE_MAX_LEVEL ? null : LIFE_PRICES[progress.lifeLevel]!;
   }
 }
 
@@ -61,6 +65,11 @@ export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   else if (upgrade === 'fire') p.fireLevel++;
   else if (upgrade === 'pierce') p.pierceLevel++;
   else if (upgrade === 'cannonSpeed') p.cannonSpeedLevel++;
+  else if (upgrade === 'life') {
+    p.lifeLevel++;
+    // Bought during a paused run: everyone still in it gets the new life at once.
+    if (state.paused) for (const m of activePlayers(state)) m.lives++;
+  }
   // The list is replaced, never pushed to, so no copy of progress ever shares it.
   else p.cannons = [...p.cannons, CANNON_DEFAULT_ANGLES[p.cannons.length]!];
   state.progressRevision++;

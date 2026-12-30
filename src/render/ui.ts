@@ -4,6 +4,7 @@ import {
   CANNON_EVERY_SHOTS_BY_LEVEL,
   CANNON_MAX,
   CANNON_SPEED_MAX_LEVEL,
+  LIFE_MAX_LEVEL,
   LAYOUT_CENTER,
   LAYOUT_DOT_RADIUS,
   LAYOUT_RING_RADIUS,
@@ -13,7 +14,7 @@ import {
   SHOP_INPUT_GUARD_TICKS,
   UPGRADE_MAX_LEVEL,
 } from '../game/constants';
-import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, secondsUntilNextWave } from '../game/hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
@@ -186,6 +187,13 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       'right',
     );
     let y = 48;
+    // Lives, when Extra Life lets the player hold more than 1: hearts, and how far the next one is.
+    const lives = me ? livesHud(state, me) : null;
+    if (lives) {
+      text(lives.hearts, SCREEN_WIDTH - 20, y, 20, COLORS.enemy, 'right');
+      text(lives.next, SCREEN_WIDTH - 20, y + 22, 13, COLORS.dim, 'right');
+      y += 46;
+    }
     const grenades = me ? grenadeCount(state, me) : 0;
     if (grenades > 0) {
       text(`Grenades ${grenades}`, SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS.grenade, 'right');
@@ -254,6 +262,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
     if (owned > 0) text(prompts(touch).cannonLayout, 165, CANNON_HINT_Y, 15, COLORS.player, 'left');
     levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[4]);
+    const livesEffect = (lv: number) => `${1 + lv} ${lv === 0 ? 'life' : 'lives'}`;
+    levelRow(['8', 'life', 'Extra Life', progress.lifeLevel, LIFE_MAX_LEVEL, livesEffect], ROW_Y[7]);
     // The consumables: what you hold or have standing, and a price, MAX, "2/2 placed" or "pause only".
     consumableRows(state, you).forEach((row, i) => {
       const y = ROW_Y[5 + i]!;

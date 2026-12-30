@@ -41,6 +41,8 @@ export interface InputState {
   buy6: boolean;
   /** Pause shop: buy a wall and start placing it (key 7). */
   buy7: boolean;
+  /** Shop: buy the next Extra Life level (key 8). */
+  buy8: boolean;
   /** During a run: start or stop placing a turret (key 3). */
   turret: boolean;
   /** During a run (touch): place a turret at once, ahead along the aim. */
@@ -89,6 +91,8 @@ export interface Progress {
   cannons: number[];
   /** Turrets held in solo, 0–TURRET_MAX_HELD (a group's members hold their own in `Member.turrets`). */
   turrets: number;
+  /** Extra Life level, 0–LIFE_MAX_LEVEL: every run starts with 1 + this many lives. */
+  lifeLevel: number;
 }
 
 export interface Player extends Vec {
@@ -142,6 +146,12 @@ export interface Member extends Player {
   pointerWasDown: boolean;
   /** Turrets this member holds in a group, 0–TURRET_MAX_HELD (solo uses `Progress.turrets`). */
   turrets: number;
+  /** Lives held this run, counting the current one: a hit costs one while 2 or more are left. */
+  lives: number;
+  /** Kills this run since the last kill refill (0–99); the 100th gives a life. */
+  killsTowardLife: number;
+  /** Waves passed this run since the last wave refill (0–4); the 5th gives a life. */
+  wavesTowardLife: number;
   /** What this member is placing: a turret (during a run) or a wall (in the pause shop), or nothing. */
   placing: 'turret' | 'wall' | null;
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
@@ -172,6 +182,8 @@ export interface Bullet extends Vec {
   vy: number;
   /** Damage left to deal: 1 for a normal bullet, 2 for a piercing one. Removed at 0. */
   damage: number;
+  /** Slot of the player whose gun, cannon or turret fired it: its kills count for them. */
+  owner?: number;
 }
 
 /** The boss of a boss wave: a big, slow circle with health points instead of a tier. */
@@ -211,6 +223,8 @@ export interface ThrownGrenade extends Vec {
   toX: number;
   toY: number;
   ageTicks: number;
+  /** Slot of the player who threw it: its kills count for them. */
+  owner?: number;
 }
 
 /** A wall: an axis-aligned rectangle with its top-left corner at (x, y). Nothing passes through it. */
@@ -319,6 +333,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   buy5: false,
   buy6: false,
   buy7: false,
+  buy8: false,
   turret: false,
   turretTap: false,
   rotate: false,

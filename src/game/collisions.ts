@@ -1,6 +1,7 @@
 import {
   BOSS_RADIUS,
   BOSS_SHOT_RADIUS,
+  LIFE_INVULNERABLE_TICKS,
   PLAYER_RADIUS,
   SHIELD_INVULNERABLE_TICKS,
   SHOOTER_RADIUS,
@@ -14,20 +15,28 @@ import { endRun } from './shop';
 import type { GameState, Member } from './types';
 
 /**
- * Uses up the shield for one hit if the player has it (starting the safety window) and returns true;
- * returns false when the hit puts the player out.
+ * Takes one hit for the player if anything can: the shield first (1 s of safety), else a spare life
+ * (2 s of safety). Returns true when it was taken, so whatever hit them is removed (the boss stays);
+ * false when the hit puts the player out (no shield, last life).
  */
 function absorb(p: Member): boolean {
-  if (!p.shielded) return false;
-  p.shielded = false;
-  p.invulnerableTicks = SHIELD_INVULNERABLE_TICKS;
-  return true;
+  if (p.shielded) {
+    p.shielded = false;
+    p.invulnerableTicks = SHIELD_INVULNERABLE_TICKS;
+    return true;
+  }
+  if (p.lives >= 2) {
+    p.lives--;
+    p.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
+    return true;
+  }
+  return false;
 }
 
 /**
- * One player's contact with enemies, shooters, the boss, boss shots and shooter shots. The shield
- * absorbs one hit (removing the enemy, shooter or shot; the boss stays), the safety window that
- * follows covers them all, and otherwise the player is out. Returns whether they were put out.
+ * One player's contact with enemies, shooters, the boss, boss shots and shooter shots. The shield or
+ * a spare life absorbs one hit (removing the enemy, shooter or shot; the boss stays), the safety
+ * window that follows covers them all, and otherwise the player is out. Returns whether they were put out.
  */
 function resolvePlayer(state: GameState, p: Member): boolean {
   if (p.invulnerableTicks > 0) p.invulnerableTicks--;

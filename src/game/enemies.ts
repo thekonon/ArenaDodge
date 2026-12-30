@@ -1,3 +1,4 @@
+import { creditWave } from './lives';
 import {
   BOSS_EVERY_WAVES,
   BOSS_HP_PER_WAVE,
@@ -229,6 +230,7 @@ export function advanceWave(state: GameState): boolean {
   if (state.waveTicks < WAVE_DURATION_TICKS) return false;
   state.wave++;
   state.waveTicks = 0;
+  creditWave(state);
   spawnWave(state);
   return true;
 }

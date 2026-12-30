@@ -66,6 +66,15 @@ export const PICKUP_MIN_SPAWN_DISTANCE = 150;
 
 export const SHIELD_INVULNERABLE_TICKS = 1 * TICKS_PER_SECOND;
 
+/** Extra Life: levels 0–3 raise the lives a run starts with from 1 to 4; level N costs LIFE_PRICES[N - 1]. */
+export const LIFE_MAX_LEVEL = 3;
+export const LIFE_PRICES = [400, 800, 1200] as const;
+/** Safety after losing a life, like after a shield breaks but longer. */
+export const LIFE_INVULNERABLE_TICKS = 2 * TICKS_PER_SECOND;
+/** A life back for every this many kills, and for every this many waves passed. */
+export const KILLS_PER_LIFE = 100;
+export const WAVES_PER_LIFE = 5;
+
 export const SCORE_PER_SECOND = 10;
 export const SCORE_PER_WAVE = 100;
 

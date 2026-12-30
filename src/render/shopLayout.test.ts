@@ -34,6 +34,7 @@ describe('shop taps', () => {
       { buy5: true },
       { buy6: true },
       { buy7: true },
+      { buy8: true },
     ]);
     // The price at the right end of the row counts too.
     expect(shopTapAction(s, undefined, { x: 840, y: ROW_Y[0] })).toEqual({ buy1: true });
@@ -84,6 +85,16 @@ describe('shop taps', () => {
     step(s, input(tap));
     expect(s.progress.coins).toBe(0);
     expect(shopTapAction(groupState(['Ana']), 1, { x: 480, y: RESET_Y })).toEqual({});
+  });
+
+  it('row 8, the prompt, the reset hint and the map line never share a tap', () => {
+    const s = soloShop();
+    const at = (y: number) => shopTapAction(s, undefined, { x: 480, y });
+    for (let y = ROW_Y[7] - 16; y <= ROW_Y[7] + 17; y++) expect(at(y)).toEqual({ buy8: true });
+    expect(at(PROMPT_Y)).toEqual({ action: true });
+    expect(at(RESET_Y)).toEqual({ reset: true });
+    expect(at(MAP_LINE_Y)).toEqual({ mapMenu: true });
+    expect(ROW_Y[7] + 17).toBeLessThan(PROMPT_Y - 20);
   });
 
   it('the map line opens the map popup, except in the pause shop', () => {

@@ -8,8 +8,8 @@ import { heldTurrets, inShopScreen, turretCost } from '../game/shop';
 import type { GameState, InputState, Vec } from '../game/types';
 import { viewer } from './players';
 
-/** Centre line of each shop row, for keys 1 to 7 (a wider gap after Cannons for its layout hint). */
-export const ROW_Y = [244, 278, 312, 346, 392, 426, 460] as const;
+/** Centre line of each shop row, for keys 1 to 8 (a wider gap after Cannons for its layout hint). */
+export const ROW_Y = [244, 278, 312, 346, 392, 426, 460, 494] as const;
 /** The upgrade rows span this width, from the key label to the price. */
 export const ROW_LEFT = 100;
 export const ROW_RIGHT = 860;
@@ -18,12 +18,12 @@ const ROW_HALF_HEIGHT = 17;
 export const CANNON_HINT_Y = 369;
 const CANNON_HINT_BOX = { x: 160, y: CANNON_HINT_Y - 10, w: 180, h: 20 };
 /** The start or ready prompt, and under it the reset hint (solo) or the ready names (group). */
-export const PROMPT_Y = 520;
-export const RESET_Y = 556;
-const PROMPT_BOX = { x: 200, y: PROMPT_Y - 22, w: 560, h: 44 };
+export const PROMPT_Y = 534;
+export const RESET_Y = 566;
+const PROMPT_BOX = { x: 200, y: PROMPT_Y - 20, w: 560, h: 38 };
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
 /** The map line under the prompt (shop after a run only): the current map, and how to change it. */
-export const MAP_LINE_Y = 596;
+export const MAP_LINE_Y = 604;
 const MAP_LINE_BOX = { x: 260, y: MAP_LINE_Y - 14, w: 440, h: 28 };
 /** The "Choose map" popup: its panel and its five cards in a row, in `MAP_ORDER`. */
 export const MAP_POPUP_PANEL = { x: 50, y: 150, w: 860, h: 330 } as const;
@@ -77,7 +77,7 @@ export function consumableRows(state: GameState, you: number | undefined): Consu
 
 const inBox = (p: Vec, b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
-const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7'] as const;
+const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8'] as const;
 
 /**
  * The key a tap (or click) at `point` stands for in the shop seen by player `you`, as input flags:

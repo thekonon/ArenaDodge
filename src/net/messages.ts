@@ -83,6 +83,7 @@ const INPUT_FLAGS = [
   'buy5',
   'buy6',
   'buy7',
+  'buy8',
   'turret',
   'turretTap',
   'rotate',

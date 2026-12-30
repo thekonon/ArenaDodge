@@ -1,4 +1,5 @@
 /** Grenades: throwing one (key 1 or the touch button), its flight, and the blast where it lands. */
+import { creditKill } from './lives';
 import {
   BLAST_SHOW_TICKS,
   BOSS_RADIUS,
@@ -47,7 +48,7 @@ export function throwGrenade(state: GameState, input: InputState, m: Member): vo
   if (!input.grenade || m.grenades <= 0) return;
   m.grenades--;
   const to = grenadeTarget(input, m, state.walls, mapOf(state));
-  state.grenades.push({ x: m.x, y: m.y, fromX: m.x, fromY: m.y, toX: to.x, toY: to.y, ageTicks: 0 });
+  state.grenades.push({ x: m.x, y: m.y, fromX: m.x, fromY: m.y, toX: to.x, toY: to.y, ageTicks: 0, owner: m.slot });
 }
 
 /** Ages blasts, moves grenades in flight, and explodes those that land this tick. */
@@ -61,7 +62,7 @@ export function updateGrenades(state: GameState): void {
     const t = Math.min(1, g.ageTicks / GRENADE_FLIGHT_TICKS);
     g.x = g.fromX + (g.toX - g.fromX) * t;
     g.y = g.fromY + (g.toY - g.fromY) * t;
-    if (g.ageTicks >= GRENADE_FLIGHT_TICKS) explode(state, { x: g.toX, y: g.toY });
+    if (g.ageTicks >= GRENADE_FLIGHT_TICKS) explode(state, { x: g.toX, y: g.toY }, g.owner);
     else flying.push(g);
   }
   state.grenades = flying;
@@ -72,17 +73,19 @@ export function updateGrenades(state: GameState): void {
  * takes up to GRENADE_BOSS_DAMAGE from the boss without ever killing it. Players are not touched.
  * A wall between the blast and a thing (centre to centre) shelters it.
  */
-export function explode(state: GameState, at: Vec): void {
+export function explode(state: GameState, at: Vec, owner?: number): void {
   const open = (p: Vec) => clearLine(state.walls, at, p);
   const inReach = (p: Vec) => distance(p, at) <= GRENADE_BLAST_RADIUS && open(p);
   state.enemies = state.enemies.filter((e) => {
     if (!inReach(e)) return true;
     state.hits += e.tier;
+    creditKill(state, owner);
     return false;
   });
   state.shooters = state.shooters.filter((sh) => {
     if (!inReach(sh)) return true;
     state.hits += sh.hp;
+    creditKill(state, owner);
     return false;
   });
   state.bossShots = state.bossShots.filter((s) => !inReach(s));

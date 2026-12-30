@@ -1,4 +1,4 @@
-import { CANNON_ANGLE_STEP, CANNON_MAX, CANNON_SPEED_MAX_LEVEL, PIERCE_MAX_LEVEL, TURRET_MAX_HELD, UPGRADE_MAX_LEVEL } from './constants';
+import { CANNON_ANGLE_STEP, CANNON_MAX, CANNON_SPEED_MAX_LEVEL, LIFE_MAX_LEVEL, PIERCE_MAX_LEVEL, TURRET_MAX_HELD, UPGRADE_MAX_LEVEL } from './constants';
 import { DEFAULT_PROGRESS } from './state';
 import type { Progress } from './types';
 
@@ -38,6 +38,7 @@ export function parseProgress(raw: unknown): Progress {
   const pierceLevel = r.pierceLevel ?? DEFAULT_PROGRESS.pierceLevel;
   const cannonSpeedLevel = r.cannonSpeedLevel ?? DEFAULT_PROGRESS.cannonSpeedLevel;
   const turrets = r.turrets ?? DEFAULT_PROGRESS.turrets;
+  const lifeLevel = r.lifeLevel ?? DEFAULT_PROGRESS.lifeLevel;
   const cannons = parseCannons(r);
   const valid =
     isIntIn(r.coins, 0, Number.MAX_SAFE_INTEGER) &&
@@ -46,6 +47,7 @@ export function parseProgress(raw: unknown): Progress {
     isIntIn(pierceLevel, 0, PIERCE_MAX_LEVEL) &&
     isIntIn(cannonSpeedLevel, 0, CANNON_SPEED_MAX_LEVEL) &&
     isIntIn(turrets, 0, TURRET_MAX_HELD) &&
+    isIntIn(lifeLevel, 0, LIFE_MAX_LEVEL) &&
     cannons !== null;
   if (!valid) return defaults();
   return {
@@ -56,5 +58,6 @@ export function parseProgress(raw: unknown): Progress {
     cannonSpeedLevel: cannonSpeedLevel as number,
     cannons: cannons!,
     turrets: turrets as number,
+    lifeLevel: lifeLevel as number,
   };
 }

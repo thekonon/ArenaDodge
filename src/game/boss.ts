@@ -1,3 +1,4 @@
+import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
   BOSS_BONUS_PER_WAVE,
@@ -78,7 +79,7 @@ export function updateBoss(state: GameState): void {
  * Takes up to `damage` health from the boss and returns how much it took. Each point counts as a hit.
  * At 0 health the boss is removed, the kill bonus is banked and the next wave starts in 3 s.
  */
-export function damageBoss(state: GameState, damage: number): number {
+export function damageBoss(state: GameState, damage: number, owner?: number): number {
   const boss = state.boss;
   if (!boss) return 0;
   const applied = Math.min(damage, boss.hp);
@@ -86,6 +87,8 @@ export function damageBoss(state: GameState, damage: number): number {
   state.hits += applied;
   if (boss.hp <= 0) {
     state.boss = null;
+    // Defeating the boss is one kill for whoever dealt the last hit.
+    creditKill(state, owner);
     state.bossBonus += BOSS_BONUS_PER_WAVE * state.wave;
     state.waveTicks = WAVE_DURATION_TICKS - CLEARED_WAVE_SECONDS * TICKS_PER_SECOND;
   }

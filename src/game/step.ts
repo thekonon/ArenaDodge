@@ -169,6 +169,7 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
   if (input.buy4) buyUpgrade(state, 'cannon');
   if (input.buy5) buyUpgrade(state, 'cannonSpeed');
   if (input.buy6) buyTurret(state, m);
+  if (input.buy8) buyUpgrade(state, 'life');
   if (input.buy7 && buyWall(state, m)) return;
   // In the pause shop P resumes as well as Space; in the shop after a run P does nothing.
   const startPressed = (input.action || (state.paused && input.pause)) && state.shopTicks >= SHOP_INPUT_GUARD_TICKS;

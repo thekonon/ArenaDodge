@@ -29,9 +29,17 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     dragChanged: false,
     pointerWasDown: false,
     turrets: 0,
+    lives: 1,
+    killsTowardLife: 0,
+    wavesTowardLife: 0,
     placing: null,
     wallVertical: false,
   };
+}
+
+/** The lives every run starts with: 1, plus one per Extra Life level. */
+export function maxLives(state: Pick<GameState, 'progress'>): number {
+  return 1 + state.progress.lifeLevel;
 }
 
 /** Still in the arena this run: started it and not hit. (A member who leaves is removed from the list.) */

@@ -46,12 +46,17 @@ describe('Loading older saves', () => {
 
   it('the parsed result drops the old Side Gun fields', () => {
     const p = parseProgress({ coins: 5, speedLevel: 0, fireLevel: 0, sideGun: true, sideAngle: 90 });
-    expect(Object.keys(p).sort()).toEqual(['cannonSpeedLevel', 'cannons', 'coins', 'fireLevel', 'pierceLevel', 'speedLevel', 'turrets']);
+    expect(Object.keys(p).sort()).toEqual(['cannonSpeedLevel', 'cannons', 'coins', 'fireLevel', 'lifeLevel', 'pierceLevel', 'speedLevel', 'turrets']);
   });
 
   it('keeps a full valid save with a cannon list', () => {
-    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannonSpeedLevel: 4, cannons: [180, 90, 15, 345], turrets: 2 };
+    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannonSpeedLevel: 4, cannons: [180, 90, 15, 345], turrets: 2, lifeLevel: 3 };
     expect(parseProgress(full)).toEqual(full);
+  });
+
+  it('a save from before Extra Life is at level 0; an invalid level is a bad save', () => {
+    expect(parseProgress({ coins: 50, speedLevel: 1, fireLevel: 0 }).lifeLevel).toBe(0);
+    for (const lifeLevel of [4, -1, 1.5, '2']) expect(parseProgress({ coins: 50, speedLevel: 1, fireLevel: 0, lifeLevel })).toEqual({ ...DEFAULT_PROGRESS, cannons: [] });
   });
 
   it('a save from before turrets holds none', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState, startRun } from './state';
+import { createInitialState, DEFAULT_PROGRESS, startRun } from './state';
 
 describe('state', () => {
   it('starts on the start screen', () => {
@@ -30,5 +30,16 @@ describe('state', () => {
     expect(state.builtWalls).toEqual([]);
     expect(state.progress.turrets).toBe(2);
     expect(state.players[0]!.placing).toBeNull();
+  });
+});
+
+describe('lives at the start of a run', () => {
+  it('every player starts with 1 life plus one per Extra Life level, and fresh refill counters', () => {
+    for (const lifeLevel of [0, 2]) {
+      const s = createInitialState(1, { ...DEFAULT_PROGRESS, cannons: [], lifeLevel });
+      Object.assign(s.players[0]!, { lives: 0, killsTowardLife: 50, wavesTowardLife: 3 });
+      startRun(s);
+      expect(s.players[0]).toMatchObject({ lives: 1 + lifeLevel, killsTowardLife: 0, wavesTowardLife: 0 });
+    }
   });
 });

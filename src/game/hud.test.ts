@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
-import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, secondsUntilNextWave } from './hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave } from './hud';
 import { playingState } from './testUtils';
 
 describe('HUD grenade count', () => {
@@ -97,5 +97,19 @@ describe('Boss health bar', () => {
     const s = playingState();
     s.boss = { x: 100, y: 100, hp: 37, maxHp: 50, shotTicks: 60 };
     expect(bossHealth(s)).toEqual({ hp: 37, max: 50 });
+  });
+});
+
+describe('HUD lives', () => {
+  it('shows nothing about lives at Extra Life level 0', () => {
+    const s = playingState();
+    expect(livesHud(s, s.players[0]!)).toBeNull();
+  });
+
+  it('shows held and empty hearts, and how far the next life is', () => {
+    const s = playingState();
+    s.progress.lifeLevel = 3;
+    Object.assign(s.players[0]!, { lives: 2, killsTowardLife: 63, wavesTowardLife: 2 });
+    expect(livesHud(s, s.players[0]!)).toEqual({ hearts: '♥♥♡♡', next: 'next ♥: 37 kills · 3 waves' });
   });
 });

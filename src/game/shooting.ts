@@ -1,3 +1,4 @@
+import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
   BULLET_RADIUS,
@@ -92,13 +93,14 @@ export function isPiercingShot(pierceLevel: number, shot: number): boolean {
   return every > 0 && shot % every === 0;
 }
 
-function pushBullet(state: GameState, from: Vec, dir: Vec, damage: number): void {
+function pushBullet(state: GameState, from: Member, dir: Vec, damage: number): void {
   state.bullets.push({
     x: from.x,
     y: from.y,
     vx: dir.x * BULLET_SPEED,
     vy: dir.y * BULLET_SPEED,
     damage,
+    owner: from.slot,
   });
 }
 
@@ -179,7 +181,7 @@ export function updateBullets(state: GameState): void {
       const target = firstTargetOnPath(state, from, bullet, tWall);
       if (!target) break;
       if (target.kind === 'boss') {
-        bullet.damage -= damageBoss(state, bullet.damage);
+        bullet.damage -= damageBoss(state, bullet.damage, bullet.owner);
         continue;
       }
       if (target.kind === 'shooter') {
@@ -188,7 +190,10 @@ export function updateBullets(state: GameState): void {
         bullet.damage -= applied;
         state.hits += applied;
         sh.hp -= applied;
-        if (sh.hp <= 0) state.shooters.splice(target.index, 1);
+        if (sh.hp <= 0) {
+          state.shooters.splice(target.index, 1);
+          creditKill(state, bullet.owner);
+        }
         continue;
       }
       const hitIndex = target.index;
@@ -196,8 +201,10 @@ export function updateBullets(state: GameState): void {
       const applied = Math.min(bullet.damage, enemy.tier);
       bullet.damage -= applied;
       state.hits += applied;
-      if (applied >= enemy.tier) state.enemies.splice(hitIndex, 1);
-      else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
+      if (applied >= enemy.tier) {
+        state.enemies.splice(hitIndex, 1);
+        creditKill(state, bullet.owner);
+      } else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
     }
     if (bullet.damage > 0 && tWall === Infinity && !isOutsideArena(bullet, map)) survivors.push(bullet);
   }

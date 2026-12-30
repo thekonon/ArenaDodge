@@ -1,4 +1,5 @@
 /** The laser: fired with key 2 (or the touch button), it clears the whole arena at once and hurts the boss. */
+import { creditKill } from './lives';
 import { LASER_BOSS_DAMAGE, LASER_SHOW_TICKS } from './constants';
 import { damageBoss } from './boss';
 import type { GameState, InputState, Member, Vec } from './types';
@@ -16,13 +17,19 @@ export function fireLaser(state: GameState, input: InputState, m: Member): void 
     ...state.shooters.map((sh) => ({ x: sh.x, y: sh.y })),
     ...(state.boss ? [{ x: state.boss.x, y: state.boss.y }] : []),
   ];
-  for (const e of state.enemies) state.hits += e.tier;
-  for (const sh of state.shooters) state.hits += sh.hp;
+  for (const e of state.enemies) {
+    state.hits += e.tier;
+    creditKill(state, m.slot);
+  }
+  for (const sh of state.shooters) {
+    state.hits += sh.hp;
+    creditKill(state, m.slot);
+  }
   state.enemies = [];
   state.shooters = [];
   state.bossShots = [];
   state.shooterShots = [];
-  damageBoss(state, LASER_BOSS_DAMAGE);
+  damageBoss(state, LASER_BOSS_DAMAGE, m.slot);
   state.laserBeams.push({ x: m.x, y: m.y, targets, ageTicks: 0 });
 }
 

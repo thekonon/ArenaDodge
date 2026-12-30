@@ -1,5 +1,5 @@
 import { spawnWave } from './enemies';
-import { createMember, isActive, resetShopUi, startPosition } from './members';
+import { createMember, isActive, maxLives, resetShopUi, startPosition } from './members';
 import { DEFAULT_MAP_ID, MAPS, mapOf } from './maps';
 import type { GameMode, GameState, MapId, Progress } from './types';
 
@@ -12,6 +12,7 @@ export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
   // Frozen too: the cannon list is only ever replaced, never changed in place.
   cannons: Object.freeze([]) as unknown as number[],
   turrets: 0,
+  lifeLevel: 0,
 });
 
 /**
@@ -80,6 +81,9 @@ export function startRun(state: GameState): void {
     m.grenades = 0;
     m.lasers = 0;
     m.placing = null;
+    m.lives = maxLives(state);
+    m.killsTowardLife = 0;
+    m.wavesTowardLife = 0;
     resetShopUi(m);
   });
   state.runPlayerCount = state.players.filter(isActive).length;
