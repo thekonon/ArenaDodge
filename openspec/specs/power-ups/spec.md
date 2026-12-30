@@ -7,7 +7,7 @@ Defines how power-ups appear in the arena, how the player collects them, and wha
 ## Requirements
 
 ### Requirement: Pickup appears
-Every 10 seconds of game time, if no pickup is in the arena, a pickup SHALL appear at a random spot inside the arena, at least 150 units from the player. Its type SHALL be drawn from the eligible types: Shield, Rapid Fire, Speed Boost and Grenade with equal weight, Laser with half that weight. Not eligible: Shield while shielded, Grenade while holding 3, Laser while holding one (in a group, only when that is so for every active player). A pickup not collected within 7 seconds SHALL disappear.
+Every 10 seconds of game time, if no pickup is in the arena, a pickup SHALL appear at least 150 units from the player, placed by the map (see `game-maps`). Its type SHALL be drawn from the eligible types: Shield, Rapid Fire, Speed Boost and Grenade with equal weight, Laser with half that weight. Not eligible: Shield while shielded, Grenade while holding 3, Laser while holding one (in a group: for every active player). A pickup not collected within 7 seconds SHALL disappear.
 
 #### Scenario: Pickup appears
 - **WHEN** 10 seconds pass with no pickup in the arena

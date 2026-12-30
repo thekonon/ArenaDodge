@@ -7,7 +7,7 @@ Random wall segments that stand in the arena for every third wave from wave 2: h
 ## Requirements
 
 ### Requirement: Wall waves
-Waves 2, 5, 8, 11 and every third wave after them SHALL have walls. A new random layout appears when such a wave starts and disappears when the next wave starts; other waves have no walls. A run always starts without walls. In a group every member sees the same walls.
+On maps that have random wave walls, waves 2, 5, 8, 11 and every third wave after them SHALL have walls; Divide has none, only its fixed walls (see `game-maps`). A new random layout appears when such a wave starts and disappears when the next wave starts; other waves have no walls. A run always starts without walls. In a group every member sees the same walls.
 
 #### Scenario: Walls on wave 2
 - **WHEN** wave 2 starts
@@ -24,6 +24,10 @@ Waves 2, 5, 8, 11 and every third wave after them SHALL have walls. A new random
 #### Scenario: No walls on other waves
 - **WHEN** waves 1, 3, 4, 6 or 7 are in progress
 - **THEN** the arena has no walls
+
+#### Scenario: Not on Divide
+- **WHEN** wave 2 starts on Divide
+- **THEN** no random walls appear; the map's fixed walls stay
 
 ### Requirement: Wall layout
 A wall wave SHALL have 4 to 6 walls, fewer only when there is no room. Each is a straight horizontal or vertical bar 120 to 260 units long and 20 units thick. Every wall stays at least 100 units from the arena edges and from every other wall, and at least 40 units clear of every player, enemy, shooter, boss and pickup present when it appears. So every open spot in the arena can be reached, even by the boss.

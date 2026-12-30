@@ -11,7 +11,7 @@ When the page loads, the game SHALL show a start screen with the game's title, t
 
 #### Scenario: Starting the first run
 - **WHEN** the player presses Space on the start screen
-- **THEN** a run starts with the character in the centre, wave 1 beginning and a score of 0
+- **THEN** a run starts with the character at the map's start point, wave 1 beginning and a score of 0
 
 #### Scenario: Typing a name
 - **WHEN** the player types a name containing a space into the lobby's name field

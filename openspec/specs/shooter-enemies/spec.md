@@ -7,7 +7,7 @@ Defines the shooter: a slow enemy that fires slow glowing shots at the players. 
 ## Requirements
 
 ### Requirement: Shooters in a wave
-From wave 3, max(1, floor(T / 4)) of a wave's T enemies SHALL be shooters and the rest close-combat enemies; waves 1–2 have no shooters. Shooters spawn like other enemies: at a random edge point at least 200 units from every player still in the run. A shooter takes min(4, 1 + floor((N − 3) / 4)) bullet hits in wave N: 1 in waves 3–6, 2 in 7–10, 3 in 11–14 and 4 from wave 15. Each hit scores like a hit on any enemy.
+From wave 3, max(1, floor(T / 4)) of a wave's T enemies SHALL be shooters and the rest close-combat enemies; waves 1–2 have no shooters. Shooters spawn like other enemies (see `enemy-waves`, "Wave spawning"): at least 200 units from every player still in the run, just off-screen on Divide. A shooter takes min(4, 1 + floor((N − 3) / 4)) bullet hits in wave N: 1 in waves 3–6, 2 in 7–10, 3 in 11–14 and 4 from wave 15. Each hit scores like a hit on any enemy.
 
 #### Scenario: Wave 3
 - **WHEN** wave 3 starts in solo

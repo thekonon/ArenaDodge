@@ -152,7 +152,7 @@ In touch mode, touches on the game SHALL never scroll or zoom the page, select t
 - **THEN** name tags and hints are drawn at least 10 screen pixels tall
 
 ### Requirement: Auto-fire option
-In touch mode, the start screen and the shop SHALL show a button reading "Auto-fire: off" or "Auto-fire: on". Tapping it switches the option, which is saved on the device. During a run in touch mode with auto-fire on and the aim stick not pushed, the character aims at the nearest enemy or boss and fires as if Space were held; with none in the arena it holds fire. Pushing the aim stick aims and fires as usual.
+In touch mode, the start screen and the shop SHALL show a button reading "Auto-fire: off" or "Auto-fire: on". Tapping it switches the option, which is saved on the device. During a run in touch mode with auto-fire on and the aim stick not pushed, the character aims at the nearest enemy, shooter or boss on that player's screen and fires as if Space were held; with none on screen it holds fire, even if some are elsewhere on the map. Pushing the aim stick aims and fires as usual.
 
 #### Scenario: Turning it on
 - **WHEN** a touch player taps "Auto-fire: off" on the start screen
@@ -177,3 +177,7 @@ In touch mode, the start screen and the shop SHALL show a button reading "Auto-f
 #### Scenario: Not on desktop
 - **WHEN** the game leaves touch mode after a key press
 - **THEN** the button is hidden and the character fires only while Space is held
+
+#### Scenario: Off-screen enemies are ignored
+- **WHEN** auto-fire is on and the only enemy is outside the player's view
+- **THEN** no bullet is fired

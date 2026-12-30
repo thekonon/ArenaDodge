@@ -7,7 +7,7 @@ Defines the bosses that appear every 5 waves: when they spawn, how they move, th
 ## Requirements
 
 ### Requirement: Boss waves
-Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, after the usual enemies, one boss SHALL spawn at a random edge point at least 200 units from every player still in the run. A boss is a circle with a radius of 40 units and 10 × the wave number health points (50 on wave 5, 100 on wave 10), scaled for group runs as in "Waves scale with players". Only one boss is ever in the arena.
+Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, after the usual enemies, one boss SHALL spawn like the usual enemies (see `enemy-waves`, "Wave spawning"): at least 200 units from every player still in the run, just off-screen on Divide. A boss is a circle with a radius of 40 units and 10 × the wave number health points (50 on wave 5, 100 on wave 10), scaled for group runs as in "Waves scale with players". Only one boss is ever in the arena.
 
 #### Scenario: First boss
 - **WHEN** wave 5 starts
@@ -22,8 +22,8 @@ Every wave whose number is a multiple of 5 SHALL be a boss wave. At its start, a
 - **THEN** no boss spawns
 
 #### Scenario: Not on top of the player
-- **WHEN** the player stands next to an arena edge as wave 5 starts
-- **THEN** the boss does not appear within 200 units of the player
+- **WHEN** the player stands next to the map's edge as wave 5 starts
+- **THEN** the boss does not appear within 200 units of the player, nor on their screen
 
 ### Requirement: Boss movement
 While alive, the boss SHALL move toward the current position of the nearest player still in the run at 45 units per second, changing direction continuously as players move: straight at that player, or around walls when one is in the way (see `arena-walls`). Its speed is the same on every boss wave, whatever the speed of that wave's enemies. The boss may overlap enemies.

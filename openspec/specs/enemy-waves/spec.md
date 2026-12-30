@@ -38,7 +38,7 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 - **THEN** the time left is not changed
 
 ### Requirement: Wave spawning
-At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2×N enemies SHALL spawn (wave 1 has 4, wave 2 has 6), scaled for group runs as in "Waves scale with players"; from wave 3 some are shooters (see `shooter-enemies`). Each spawns at a random edge point at least 200 units from every player still in the run. Each close-combat enemy gets a random tier from 1 to the wave's highest unlocked tier U, tier k with weight U − k + 1.
+At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2×N enemies SHALL spawn, scaled for group runs as in "Waves scale with players"; from wave 3 some are shooters (see `shooter-enemies`). Each spawns at least 200 units from every player still in the run, placed by the map (see `game-maps`). Each close-combat enemy gets a random tier from 1 to the wave's highest unlocked tier U, tier k with weight U − k + 1.
 
 #### Scenario: Enemy count in wave 3
 - **WHEN** wave 3 starts
@@ -49,8 +49,8 @@ At the start of wave N, the previous wave's enemies SHALL be removed. Then 2 + 2
 - **THEN** those 4 enemies are removed and only wave 2's 6 enemies remain
 
 #### Scenario: No spawning on top of the player
-- **WHEN** the player is standing next to an arena edge as a wave starts
-- **THEN** no enemy appears within 200 units of the player
+- **WHEN** the player is standing next to the map's edge as a wave starts
+- **THEN** no enemy appears within 200 units of the player, nor on their screen
 
 #### Scenario: Lower tiers are more common
 - **WHEN** many wave-7 spawns are counted over a long run of seeds
