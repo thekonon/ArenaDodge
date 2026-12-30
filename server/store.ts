@@ -16,6 +16,8 @@ export interface SavedGroup {
   progress: Progress;
   /** The group's map; a save from before maps could be chosen gives Divide. */
   mapId: MapId;
+  /** Since when (epoch ms) the group has been empty, or null (someone was in it, or an older save). */
+  emptySince: number | null;
 }
 
 interface SaveFile {
@@ -85,7 +87,8 @@ export function createStore(dataDir: string, options: { debounceMs?: number; war
         seen.add(id);
         // Invalid progress gives that group the defaults, as with a damaged browser save.
         const mapId = isMapId(entry.mapId) ? entry.mapId : DEFAULT_MAP_ID;
-        groups.push({ id, name, progress: parseProgress(entry.progress), mapId });
+        const emptySince = typeof entry.emptySince === 'number' && Number.isFinite(entry.emptySince) ? entry.emptySince : null;
+        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, emptySince });
       }
       return groups;
     },

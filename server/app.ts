@@ -22,6 +22,7 @@ import {
 import { rankForTotal } from '../src/game/ranks';
 import { createAccountStore, viewOf, type AccountStore } from './accounts';
 import { createApi } from './api';
+import { EMPTY_GROUP_GRACE_MS, isExpired, loadedEmptySince } from './emptyGroups';
 import { GroupSession } from './session';
 import { createStore } from './store';
 
@@ -59,6 +60,10 @@ export interface ServerOptions {
   dataDir: string;
   log?: (msg: string) => void;
   saveDebounceMs?: number;
+  /** How long a group with no one in it is kept (default 5 minutes); shorter in tests. */
+  emptyGroupGraceMs?: number;
+  /** The clock for empty groups (epoch ms); a fake one in tests. */
+  now?: () => number;
 }
 
 export interface RunningServer {
@@ -132,12 +137,32 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   const api = createApi(accounts, { log });
   // Where accounts are kept (back up this file); also shows the server is a build with accounts.
   log(`[accounts] saved in ${join(options.dataDir, 'accounts.json')}`);
+  const now = options.now ?? Date.now;
+  const graceMs = options.emptyGroupGraceMs ?? EMPTY_GROUP_GRACE_MS;
   const groups = new Map<string, GroupSession>();
-  for (const g of store.load()) groups.set(g.id, new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId));
   const clients = new Set<Client>();
 
   const saveGroups = () =>
-    store.scheduleSave(() => [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId })));
+    store.scheduleSave(() =>
+      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, emptySince: g.emptySince })),
+    );
+
+  // Nobody is connected after a start, so every loaded group is empty: its saved time goes on counting,
+  // or its clock starts now; one whose time ran out while the server was stopped is dropped.
+  let startChanged = false;
+  for (const g of store.load()) {
+    const emptySince = loadedEmptySince(g.emptySince, now());
+    if (emptySince !== g.emptySince) startChanged = true;
+    if (isExpired(emptySince, now(), graceMs)) {
+      log(`[groups] removed empty group "${g.name}"`);
+      startChanged = true;
+      continue;
+    }
+    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId);
+    group.emptySince = emptySince;
+    groups.set(g.id, group);
+  }
+  if (startChanged) saveGroups();
 
   const send = (client: Client, msg: ServerMessage) => {
     if (client.ws.readyState === client.ws.OPEN) client.ws.send(JSON.stringify(msg));
@@ -173,7 +198,10 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     client.group = null;
     // The last player leaving ends the run: the others who played it (if any are still here) get it.
     creditRun(group);
-    if (group.takeProgressChange()) saveGroups();
+    const emptied = group.memberCount === 0 && group.emptySince === null;
+    // An empty group is removed after the grace period; its clock is saved so a restart keeps counting.
+    if (emptied) group.emptySince = now();
+    if (group.takeProgressChange() || emptied) saveGroups();
   };
 
   const joinGroup = (client: Client, group: GroupSession) => {
@@ -184,6 +212,10 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     }
     client.group = group;
     client.slot = slot;
+    if (group.emptySince !== null) {
+      group.emptySince = null;
+      saveGroups();
+    }
     const account = client.accountId ? accounts.byId(client.accountId) : null;
     if (account) group.setRank(slot, rankForTotal(account.totalScore));
     send(client, { t: 'joined', groupId: group.id, groupName: group.name, slot });
@@ -286,6 +318,23 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     broadcastLobby();
   }, 4);
 
+  // Removes groups nobody has been in for the grace period, and tells everyone.
+  const sweep = setInterval(
+    () => {
+      let removed = false;
+      for (const [id, group] of groups) {
+        if (group.memberCount > 0 || !isExpired(group.emptySince, now(), graceMs)) continue;
+        groups.delete(id);
+        log(`[groups] removed empty group "${group.name}"`);
+        removed = true;
+      }
+      if (!removed) return;
+      saveGroups();
+      broadcastLobby();
+    },
+    Math.min(1000, Math.max(10, graceMs / 4)),
+  );
+
   return new Promise((resolvePromise, reject) => {
     http.once('error', reject);
     http.listen(options.port, options.host ?? '0.0.0.0', () => {
@@ -296,6 +345,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         close: () =>
           new Promise<void>((done) => {
             clearInterval(loop);
+            clearInterval(sweep);
             for (const c of clients) c.ws.terminate();
             wss.close();
             store.flush();

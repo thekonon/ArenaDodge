@@ -16,6 +16,8 @@ const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layou
 
 export class GroupSession {
   readonly state: GameState;
+  /** Since when (epoch ms) no one has been in the group, or null while someone is; set by the server. */
+  emptySince: number | null = null;
   private readonly pending = new Map<number, InputState>();
   private savedRevision: number;
   /** The phase when `takeEndedRun` last looked, to notice a run ending. */
