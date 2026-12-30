@@ -7,6 +7,7 @@ import {
   BOSS_SHOT_SPEED,
   BULLET_SPEED,
   ENEMY_MIN_SPAWN_DISTANCE,
+  PATH_CELL,
   PICKUP_MIN_SPAWN_DISTANCE,
   PICKUP_RADIUS,
   PICKUP_SPAWN_INTERVAL_TICKS,
@@ -16,16 +17,19 @@ import {
   SHOOTER_RADIUS,
   SHOOTER_SHOT_SPEED,
   SPAWN_BAND,
+  SPAWN_DETOUR_FACTOR,
+  SPAWN_DETOUR_SLACK,
+  TICKS_PER_SECOND,
   WAVE_DURATION_TICKS,
 } from './constants';
-import { advanceWave, enemyRadius, spawnStats, spawnWave } from './enemies';
+import { advanceWave, enemyRadius, moveEnemies, spawnStats, spawnWave } from './enemies';
 import { updateShooters } from './shooters';
 import { updatePowerUps } from './powerups';
 import { autoTarget, updateBullets, withAutoFire } from './shooting';
 import { step } from './step';
 import { enemyAt, groupPlayingState, input, member, playingState } from './testUtils';
 import type { GameState, InputState, Vec } from './types';
-import { clearPathFieldCache, distanceToRect, openCellsFor, pathField, pathFieldStats } from './walls';
+import { clearPathFieldCache, distanceToRect, openCellsFor, pathField, pathFieldStats, walkDistance } from './walls';
 
 const divide = MAPS.divide;
 
@@ -237,7 +241,7 @@ describe('Enemies spawn just off-screen on Divide', () => {
     ],
   ];
 
-  it('every enemy, shooter and boss of a wave is inside the map, off every view, near one, clear of walls and players', () => {
+  it('every enemy, shooter and boss of a wave is inside the map, off every view, near one, clear of walls and players, with a short way in', () => {
     const fallbacks = spawnStats.fallbacks;
     let spawned = 0;
     const problems: string[] = [];
@@ -250,16 +254,18 @@ describe('Enemies spawn just off-screen on Divide', () => {
           spawnWave(s);
           const views = s.players.map((m) => viewOf(s, m));
           const all = [
-            ...s.enemies.map((e) => ({ p: e as Vec, r: enemyRadius(e.tier) })),
-            ...s.shooters.map((e) => ({ p: e as Vec, r: SHOOTER_RADIUS })),
-            ...(s.boss ? [{ p: s.boss as Vec, r: BOSS_RADIUS }] : []),
+            ...s.enemies.map((e) => ({ p: e as Vec, r: enemyRadius(e.tier), cls: 'small' as const })),
+            ...s.shooters.map((e) => ({ p: e as Vec, r: SHOOTER_RADIUS, cls: 'small' as const })),
+            ...(s.boss ? [{ p: s.boss as Vec, r: BOSS_RADIUS, cls: 'boss' as const }] : []),
           ];
-          for (const { p, r } of all) {
+          for (const { p, r, cls } of all) {
             spawned++;
             const fail = (why: string) => problems.push(`seed ${seed} wave ${wave} ${JSON.stringify(layout)} ${why} at ${p.x},${p.y}`);
             if (p.x < r || p.y < r || p.x > divide.width - r || p.y > divide.height - r) fail('outside the map');
             if (views.some((v) => inView(v, p, r))) fail('on a screen');
             if (!views.some((v) => inView(v, p, SPAWN_BAND + r))) fail('far from every view');
+            const straight = Math.min(...s.players.map((m) => Math.hypot(m.x - p.x, m.y - p.y)));
+            if (walkDistance(s, p, cls) > SPAWN_DETOUR_FACTOR * straight + SPAWN_DETOUR_SLACK) fail('behind a wall (long way in)');
             if (s.walls.some((w) => distanceToRect(p, w) < r + 10)) fail('near a wall');
             if (s.players.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < ENEMY_MIN_SPAWN_DISTANCE)) fail('near a player');
           }
@@ -269,7 +275,7 @@ describe('Enemies spawn just off-screen on Divide', () => {
     expect(problems.slice(0, 5)).toEqual([]);
     expect(spawned).toBeGreaterThan(5000);
     expect(spawnStats.fallbacks - fallbacks).toBe(0);
-  });
+  }, 20000);
 
   it('a run on Divide starts with its first wave out of sight', () => {
     const s = playingState(7, 'divide');
@@ -358,5 +364,78 @@ describe('Aim in map positions', () => {
   it('on the old arena the aim is unchanged during a run too', () => {
     const s = playingState(1);
     expect(inputAim(s, member(s, 0), { x: 700, y: 30 })).toEqual({ x: 700, y: 30 });
+  });
+});
+
+describe('Walking distance to the players', () => {
+  it('next to the player it is about the straight distance', () => {
+    const s = playingState(1, 'divide');
+    const at = { x: 960 + 300, y: 1440 + 100 };
+    const straight = Math.hypot(300, 100);
+    const walk = walkDistance(s, at, 'small');
+    expect(walk).toBeGreaterThanOrEqual(straight - 2 * PATH_CELL);
+    expect(walk).toBeLessThan(straight * 1.1 + PATH_CELL);
+  });
+
+  it('just above the long wall, with the player just below it, it is far beyond the detour limit', () => {
+    const s = playingState(1, 'divide');
+    Object.assign(member(s, 0), { x: 960, y: 1000 });
+    const at = { x: 960, y: 900 };
+    const straight = Math.hypot(0, 100);
+    expect(walkDistance(s, at, 'small')).toBeGreaterThan(SPAWN_DETOUR_FACTOR * straight + SPAWN_DETOUR_SLACK + 1000);
+    expect(walkDistance(s, at, 'boss')).toBeGreaterThan(walkDistance(s, at, 'small'));
+  });
+
+  it('inside a wall there is no way', () => {
+    const s = playingState(1, 'divide');
+    expect(walkDistance(s, { x: 500, y: 960 }, 'small')).toBe(Infinity);
+    expect(walkDistance(s, { x: 2040, y: 1200 }, 'boss')).toBe(Infinity);
+  });
+});
+
+describe('Spawns have a short way in', () => {
+  it('with the player just below the long wall, nothing of waves 1–15 appears above it', () => {
+    const above: string[] = [];
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = playingState(seed, 'divide');
+      Object.assign(member(s, 0), { x: 960, y: 990 });
+      for (let wave = 1; wave <= 15; wave++) {
+        s.wave = wave;
+        spawnWave(s);
+        for (const p of [...s.enemies, ...s.shooters, ...(s.boss ? [s.boss] : [])]) {
+          if (p.y < 950) above.push(`seed ${seed} wave ${wave} at ${Math.round(p.x)},${Math.round(p.y)}`);
+        }
+      }
+    }
+    expect(above).toEqual([]);
+  }, 20000);
+
+  it("a boss wave's boss has a short way in for its own size", () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      for (const at of [{ x: 960, y: 1440 }, { x: 2000, y: 1000 }, { x: 2400, y: 300 }]) {
+        const s = playingState(seed, 'divide');
+        Object.assign(member(s, 0), at);
+        s.wave = 5;
+        spawnWave(s);
+        const b = s.boss!;
+        const straight = Math.hypot(b.x - at.x, b.y - at.y);
+        expect(walkDistance(s, b, 'boss')).toBeLessThanOrEqual(SPAWN_DETOUR_FACTOR * straight + SPAWN_DETOUR_SLACK);
+      }
+    }
+  });
+
+  it('on wave 1 every enemy reaches a player standing still in the start room within 16 seconds', () => {
+    const late: string[] = [];
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = playingState(seed, 'divide');
+      const p = member(s, 0);
+      const pending = new Set(s.enemies);
+      for (let t = 0; t < 16 * TICKS_PER_SECOND && pending.size > 0; t++) {
+        moveEnemies(s);
+        for (const e of pending) if (Math.hypot(e.x - p.x, e.y - p.y) < PLAYER_RADIUS + enemyRadius(e.tier) + 2) pending.delete(e);
+      }
+      for (const e of pending) late.push(`seed ${seed} enemy at ${Math.round(e.x)},${Math.round(e.y)}`);
+    }
+    expect(late).toEqual([]);
   });
 });

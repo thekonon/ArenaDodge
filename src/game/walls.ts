@@ -205,14 +205,29 @@ function cellOf(g: Grid, p: Vec): number {
   return r * g.cols + c;
 }
 
-/** Which cells a mover of the class can stand in: its centre at least r from every wall and edge. */
-const openCache = new WeakMap<readonly Wall[], Map<string, Uint8Array>>();
+/** A wall layout as text, the same for equal layouts in different arrays (memoised per array). */
+const layoutKeys = new WeakMap<readonly Wall[], string>();
+function layoutKey(walls: readonly Wall[]): string {
+  let key = layoutKeys.get(walls);
+  if (key === undefined) {
+    key = walls.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
+    layoutKeys.set(walls, key);
+  }
+  return key;
+}
+
+/**
+ * Which cells a mover of the class can stand in: its centre at least r from every wall and edge.
+ * Cached by the layout's content, so a map's fixed walls (a new array every wave) are worked out once.
+ * Few layouts are ever live at once; the cache is emptied when it grows past OPEN_CACHE_SIZE.
+ */
+const OPEN_CACHE_SIZE = 64;
+const openCache = new Map<string, Uint8Array>();
 function openCells(walls: readonly Wall[], cls: SizeClass, g: Grid): Uint8Array {
-  let byKey = openCache.get(walls);
-  if (!byKey) openCache.set(walls, (byKey = new Map()));
-  const key = `${g.cols}x${g.rows}:${cls}`;
-  const cached = byKey.get(key);
+  const key = `${g.cols}x${g.rows}:${cls}:${layoutKey(walls)}`;
+  const cached = openCache.get(key);
   if (cached) return cached;
+  if (openCache.size >= OPEN_CACHE_SIZE) openCache.clear();
   const r = CLASS_RADIUS[cls];
   const open = new Uint8Array(g.cols * g.rows);
   for (let i = 0; i < open.length; i++) {
@@ -220,7 +235,7 @@ function openCells(walls: readonly Wall[], cls: SizeClass, g: Grid): Uint8Array 
     const inside = p.x >= r && p.y >= r && p.x <= g.width - r && p.y <= g.height - r;
     open[i] = inside && walls.every((w) => distanceToRect(p, w) >= r) ? 1 : 0;
   }
-  byKey.set(key, open);
+  openCache.set(key, open);
   return open;
 }
 
@@ -361,6 +376,15 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
   }
   byKey.set(slot, { key, dist });
   return dist;
+}
+
+/**
+ * The walking distance from p to the nearest active player for a mover of the class, round the walls,
+ * in arena units (measured on the path grid: from p's cell); Infinity where no way is known.
+ */
+export function walkDistance(state: GameState, p: Vec, cls: SizeClass): number {
+  const g = gridOf(state);
+  return pathField(state, cls)[cellOf(g, p)]! * PATH_CELL;
 }
 
 /** Moves p by `step` toward `to`, landing on it if it is that close. */

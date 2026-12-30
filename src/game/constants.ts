@@ -75,6 +75,16 @@ export const SPAWN_ATTEMPTS = 20;
 /** On maps that spawn off-screen: how far past a player's view (beyond the mover's radius) enemies appear. */
 export const SPAWN_BAND = 300;
 
+/**
+ * On maps that spawn off-screen: a spot is used only if its walking way round the walls to the nearest
+ * player is at most SPAWN_DETOUR_FACTOR × the straight distance + SPAWN_DETOUR_SLACK (the slack covers
+ * the path grid's rounding), so nothing appears behind a wall. More attempts there, since part of the
+ * band can be behind a wall.
+ */
+export const SPAWN_DETOUR_FACTOR = 1.3;
+export const SPAWN_DETOUR_SLACK = 60;
+export const OFFSCREEN_SPAWN_ATTEMPTS = 60;
+
 export const BULLET_SPEED = 600;
 export const BULLET_RADIUS = 4;
 export const FIRE_INTERVAL_TICKS = 10;

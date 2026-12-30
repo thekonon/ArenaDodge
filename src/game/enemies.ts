@@ -18,8 +18,11 @@ import {
   SHOOTER_MAX_HITS,
   SHOOTER_RADIUS,
   SHOOTERS_FROM_WAVE,
+  OFFSCREEN_SPAWN_ATTEMPTS,
   SPAWN_ATTEMPTS,
   SPAWN_BAND,
+  SPAWN_DETOUR_FACTOR,
+  SPAWN_DETOUR_SLACK,
   TICKS_PER_SECOND,
   TIER_UNLOCK_EVERY_WAVES,
   WAVE_DURATION_TICKS,
@@ -29,7 +32,7 @@ import { nextRandom } from './rng';
 import type { EnemyTier, GameState, Vec } from './types';
 import { inView, mapOf, type Rect, viewOf } from './maps';
 import { clamp } from './math';
-import { chaseStep, distanceToRect, generateWalls, isWallWave, pushOutOfWalls } from './walls';
+import { chaseStep, distanceToRect, generateWalls, isWallWave, pushOutOfWalls, type SizeClass, walkDistance } from './walls';
 
 /** Enemies in wave N for a run of P players: round((2 + 2N) × (1 + 0.5 × (P − 1))). */
 export function enemyCountForWave(wave: number, players = 1): number {
@@ -137,29 +140,41 @@ function randomBandPoint(state: GameState, view: Rect, r: number): Vec | null {
 
 /**
  * Just off-screen near a random active player: fully outside every player's view, at least r + 10
- * from every wall and ENEMY_MIN_SPAWN_DISTANCE from every player. If the attempts run out, the last
- * point is clamped into the map and pushed out of walls.
+ * from every wall and ENEMY_MIN_SPAWN_DISTANCE from every player, and with a short way in: walking
+ * round the walls (for a mover of the class) to the nearest player at most SPAWN_DETOUR_FACTOR × the
+ * straight distance + SPAWN_DETOUR_SLACK. If the attempts run out, the point that met the other rules
+ * with the smallest detour; failing that, the last point, clamped into the map and pushed out of walls.
  */
-function offscreenPoint(state: GameState, r: number): Vec {
+function offscreenPoint(state: GameState, r: number, cls: SizeClass): Vec {
   const players = activePlayers(state);
   if (players.length === 0) return edgePointAwayFromPlayers(state, r);
   const views = players.map((m) => viewOf(state, m));
   const map = mapOf(state);
   let last: Vec | null = null;
-  for (let i = 0; i < SPAWN_ATTEMPTS; i++) {
+  let best: Vec | null = null;
+  let bestExcess = Infinity;
+  for (let i = 0; i < OFFSCREEN_SPAWN_ATTEMPTS; i++) {
     const near = players.length > 1 ? Math.floor(nextRandom(state) * players.length) : 0;
     const p = randomBandPoint(state, views[near]!, r);
     if (!p) continue;
     last = p;
+    const straight = distanceToNearestActive(state, p);
     if (
-      views.every((v) => !inView(v, p, r)) &&
-      state.walls.every((w) => distanceToRect(p, w) >= r + 10) &&
-      distanceToNearestActive(state, p) >= ENEMY_MIN_SPAWN_DISTANCE
+      views.some((v) => inView(v, p, r)) ||
+      state.walls.some((w) => distanceToRect(p, w) < r + 10) ||
+      straight < ENEMY_MIN_SPAWN_DISTANCE
     ) {
-      return p;
+      continue;
+    }
+    const excess = walkDistance(state, p, cls) - (SPAWN_DETOUR_FACTOR * straight + SPAWN_DETOUR_SLACK);
+    if (excess <= 0) return p;
+    if (excess < bestExcess) {
+      bestExcess = excess;
+      best = p;
     }
   }
   spawnStats.fallbacks++;
+  if (best) return best;
   const p = last ?? { x: map.width / 2, y: map.height / 2 };
   p.x = clamp(p.x, r, map.width - r);
   p.y = clamp(p.y, r, map.height - r);
@@ -168,8 +183,8 @@ function offscreenPoint(state: GameState, r: number): Vec {
 }
 
 /** Where a new enemy of radius r appears, by the map's spawn rule. */
-function spawnPoint(state: GameState, r: number): Vec {
-  return mapOf(state).spawns === 'offscreen' ? offscreenPoint(state, r) : edgePointAwayFromPlayers(state, r);
+function spawnPoint(state: GameState, r: number, cls: SizeClass = 'small'): Vec {
+  return mapOf(state).spawns === 'offscreen' ? offscreenPoint(state, r, cls) : edgePointAwayFromPlayers(state, r);
 }
 
 /**
@@ -199,7 +214,7 @@ export function spawnWave(state: GameState): void {
   // Last, so the usual enemies get the same RNG draws as on a wave without a boss.
   if (state.wave % BOSS_EVERY_WAVES === 0) {
     const hp = bossHpForWave(state.wave, state.runPlayerCount);
-    state.boss = { ...spawnPoint(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
+    state.boss = { ...spawnPoint(state, BOSS_RADIUS, 'boss'), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
   }
   // Very last, so everything above draws exactly as on a wave without walls. The map's own walls
   // always stand; random ones only on maps that have them.

@@ -113,41 +113,44 @@ const CLASSIC_RUN = [
  * The same two replays on Divide, where a run is played since the scrolling map came (recorded on
  * 2026-12-30). The script's aim is the same map points as before, so on Divide it mostly fires up and
  * to the left from the start room. Enemies come from just off-screen and walk around the walls.
+ * Re-recorded the same day when spawns got a short way in: enemies no longer appear behind the
+ * walls (the first recording had four waiting on the far side of the upright wall), so they reach
+ * the player sooner and the run now ends in wave 2.
  */
 const WAVES_1_2 = [
-  'playing',
-  1799,
+  'shop',
+  1280,
   2,
-  490,
-  880024200,
+  410,
+  1823989555,
   4,
-  180,
-  960,
-  1444,
+  128,
+  1320,
+  1168,
   [
-    { x: 2069.999999999999, y: 1255.1687499001177, tier: 1 },
-    { x: 2069.999999999999, y: 1494.6753146840774, tier: 1 },
-    { x: 2069.9948976064525, y: 673.9129784518364, tier: 1 },
-    { x: 2069.969164411588, y: 640.7086091841066, tier: 1 },
-    { x: 1765.8736312510873, y: 1521.9241888825459, tier: 1 },
+    { x: 1226.136050376972, y: 1227.3997644286928, tier: 1 },
+    { x: 1109.1340985760992, y: 1190.057118350743, tier: 1 },
+    { x: 1225.129262244262, y: 1233.6573128927623, tier: 1 },
+    { x: 1306.5363522484477, y: 1188.9313891350093, tier: 1 },
+    { x: 1195.5715844231067, y: 1235.4713130865284, tier: 1 },
   ],
 ];
 
 const RECORDED_RUN = [
   'shop',
-  1924,
-  3,
-  620,
-  -1335188795,
-  4,
-  6,
-  193,
-  1100,
-  1084,
-  { x: 692.3350755783996, y: 1651.1100594868306, tier: 1 },
-  null,
+  1280,
   2,
-  1,
+  410,
+  1823989555,
+  4,
+  5,
+  128,
+  1320,
+  1168,
+  { x: 1226.136050376972, y: 1227.3997644286928, tier: 1 },
+  null,
+  0,
+  0,
 ];
 
 describe('solo is unchanged', () => {
