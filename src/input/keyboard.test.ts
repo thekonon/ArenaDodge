@@ -30,6 +30,8 @@ describe('keyboard', () => {
     ['Digit6', ['buy6']],
     ['Digit7', ['buy7']],
     ['Digit8', ['buy8']],
+    ['Digit9', ['buy9']],
+    ['Numpad9', ['buy9']],
     ['KeyR', ['reset', 'rotate']],
     ['KeyM', ['mapMenu']],
   ] as const)('%s is one press of %j', (code, flags) => {

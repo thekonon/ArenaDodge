@@ -4,7 +4,7 @@
  */
 import { BUILT_WALL_HP, BUILT_WALL_LENGTH, BUILT_WALL_MAX, BUILT_WALL_THICKNESS, LAYOUT_CENTER, TURRET_HP, TURRET_MAX_HELD } from '../game/constants';
 import { standingWalls, wallCost } from '../game/builtWalls';
-import { heldTurrets, inShopScreen, turretCost } from '../game/shop';
+import { heldTurrets, inShopScreen, outPlayers, reviveCost, turretCost } from '../game/shop';
 import type { GameState, InputState, Vec } from '../game/types';
 import { viewer } from './players';
 
@@ -26,7 +26,21 @@ const CANNON_HINT_BOX = { x: 160, y: CANNON_HINT_Y - 10, w: 180, h: 20 };
 /** The start or ready prompt, and under it the reset hint (solo) or the ready names (group). */
 export const PROMPT_Y = 552;
 export const RESET_Y = 582;
-const PROMPT_BOX = { x: 200, y: PROMPT_Y - 20, w: 560, h: 36 };
+/** A group's pause shop has one more group under row 8: its label, and row 9 (Revive). */
+export const TEAM_LABEL_Y = 538;
+export const REVIVE_ROW_Y = 562;
+
+/** Whether the Team group is shown: only in a group's paused run. */
+export const hasTeamRow = (state: Pick<GameState, 'mode' | 'paused'>): boolean => state.mode === 'group' && state.paused;
+
+/**
+ * Where the prompt and the line under it (reset hint or names) are. The Team group pushes them down
+ * into the space of the map line, which a paused run doesn't show.
+ */
+export function promptLines(state: Pick<GameState, 'mode' | 'paused'>): { promptY: number; namesY: number } {
+  return hasTeamRow(state) ? { promptY: 600, namesY: 626 } : { promptY: PROMPT_Y, namesY: RESET_Y };
+}
+const promptBox = (y: number) => ({ x: 200, y: y - 20, w: 560, h: 36 });
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
 /** The map line under the prompt (shop after a run only): the current map, and how to change it. */
 export const MAP_LINE_Y = 612;
@@ -81,6 +95,20 @@ export function consumableRows(state: GameState, you: number | undefined): Consu
   ];
 }
 
+/** Row 9 (Revive) of a group's pause shop: whom it would bring back, or that nobody is out. */
+export function reviveRow(state: GameState): ConsumableRow {
+  const out = outPlayers(state);
+  const cost = reviveCost(state);
+  return {
+    key: '9',
+    name: out[0] ? `Revive ${out[0].name}` : 'Revive',
+    have: `${out.length} out`,
+    effect: 'back with 1 life',
+    price: cost === null ? 'nobody is out' : `${cost} coins`,
+    cost,
+  };
+}
+
 const inBox = (p: Vec, b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
 const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8'] as const;
@@ -107,8 +135,9 @@ export function shopTapAction(state: GameState, you: number | undefined, point: 
   if (point.x >= ROW_LEFT && point.x <= ROW_RIGHT) {
     const row = ROW_Y.findIndex((y) => Math.abs(point.y - y) <= ROW_HALF_HEIGHT);
     if (row >= 0) return { [BUY_KEYS[row]!]: true };
+    if (hasTeamRow(state) && Math.abs(point.y - REVIVE_ROW_Y) <= ROW_HALF_HEIGHT) return { buy9: true };
   }
-  if (inBox(point, PROMPT_BOX)) return { action: true };
+  if (inBox(point, promptBox(promptLines(state).promptY))) return { action: true };
   // No reset hint in a group or in the pause shop, so nothing to tap there.
   if (state.mode === 'solo' && !state.paused && inBox(point, RESET_BOX)) return { reset: true };
   return {};

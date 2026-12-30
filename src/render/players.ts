@@ -24,7 +24,7 @@ export function viewer(state: Pick<GameState, 'players'>, you?: number): Member 
 export interface PlayerLine {
   name: string;
   slot: number;
-  /** '', 'out', 'watching' during a run; 'ready' or '' in the shop. */
+  /** '', 'out', 'watching' during a run (also while paused); 'ready' or '' for those the shop waits for. */
   status: string;
   you: boolean;
 }
@@ -37,14 +37,16 @@ export function playerLines(state: GameState, you?: number): PlayerLine[] {
     slot: m.slot,
     you: m === me,
     status:
-      inShopScreen(state) ? (m.ready ? 'ready' : '') : !m.inRun ? 'watching' : m.out ? 'out' : '',
+      state.phase === 'playing' && !isActive(m) ? (m.inRun ? 'out' : 'watching') : inShopScreen(state) && m.ready ? 'ready' : '',
   }));
 }
 
 /** The group shop's prompt: how to get ready, and who we're waiting for. */
 export function readyPrompt(state: GameState, you?: number, touch = false): string {
   const me = viewer(state, you);
-  const waiting = state.players.filter((m) => !m.ready).length;
+  // A paused run waits only for the players still in it.
+  if (state.paused && me && !isActive(me)) return prompts(touch).resumeWaiting;
+  const waiting = state.players.filter((m) => !m.ready && (!state.paused || isActive(m))).length;
   const ask = state.paused ? prompts(touch).resumeReady : prompts(touch).whenReady;
   if (state.shopTicks < SHOP_INPUT_GUARD_TICKS) return ask;
   if (me?.ready) {

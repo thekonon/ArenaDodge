@@ -71,6 +71,7 @@ export function startRun(state: GameState): void {
     Object.assign(m, startPosition(i, count, mapOf(state).start));
     m.inRun = true;
     m.out = false;
+    m.outTick = null;
     m.shielded = false;
     m.invulnerableTicks = 0;
     m.rapidFireTicks = 0;

@@ -9,6 +9,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     name,
     inRun: false,
     out: false,
+    outTick: null,
     ready: false,
     x: at.x,
     y: at.y,

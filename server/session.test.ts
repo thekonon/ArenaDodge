@@ -241,6 +241,22 @@ describe('GroupSession', () => {
     expect(snap.players[0]!.placing).toBeNull();
   });
 
+  it('one press of 9 revives exactly one player, however long until its key-up', () => {
+    const s = session(0);
+    const slots = ['Ana', 'Ben', 'Cy'].map((n) => s.addMember(n)!);
+    passGuard(s);
+    for (const slot of slots) s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    for (const i of [1, 2]) Object.assign(s.state.players[i]!, { out: true, outTick: i });
+    s.setInput(slots[0]!, { ...NO_INPUT, pause: true });
+    s.tick();
+    s.state.progress.coins = 25_000;
+    s.setInput(slots[0]!, { ...NO_INPUT, buy9: true });
+    for (let i = 0; i < 5; i++) s.tick();
+    expect(s.state.players.map((m) => m.out)).toEqual([false, false, true]);
+    expect(s.state.progress.coins).toBe(15_000);
+  });
+
   it('keeps held keys and the last aim between inputs', () => {
     const s = session();
     const slot = s.addMember('Ana')!;

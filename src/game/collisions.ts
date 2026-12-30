@@ -97,11 +97,13 @@ function resolvePlayer(state: GameState, p: Member): boolean {
 
 /**
  * Resolves contact for every active player, in player order. A player who is hit is out for the
- * run; when no player is left (in solo: the only one is out), the run ends.
+ * run (unless revived); when no player is left (in solo: the only one is out), the run ends.
  */
 export function resolveEnemyCollisions(state: GameState): void {
   for (const p of activePlayers(state)) {
-    if (resolvePlayer(state, p)) p.out = true;
+    if (!resolvePlayer(state, p)) continue;
+    p.out = true;
+    p.outTick = state.runTicks;
   }
   endRunIfEveryoneOut(state);
 }

@@ -22,6 +22,7 @@ const BUY5_KEYS = new Set(['Digit5', 'Numpad5']);
 const BUY6_KEYS = new Set(['Digit6', 'Numpad6']);
 const BUY7_KEYS = new Set(['Digit7', 'Numpad7']);
 const BUY8_KEYS = new Set(['Digit8', 'Numpad8']);
+const BUY9_KEYS = new Set(['Digit9', 'Numpad9']);
 const LAYOUT_KEYS = new Set(['KeyC']);
 const CLOSE_KEYS = new Set(['Escape']);
 const MAP_MENU_KEYS = new Set(['KeyM']);
@@ -63,6 +64,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let buy6Pressed = false;
   let buy7Pressed = false;
   let buy8Pressed = false;
+  let buy9Pressed = false;
   let turretPressed = false;
   let rotatePressed = false;
   let layoutPressed = false;
@@ -76,17 +78,18 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
     if (NO_SCROLL_KEYS.has(e.code)) e.preventDefault();
     if (!e.repeat) {
       if (ACTION_KEYS.has(e.code)) actionPressed = true;
-      // Key 1 buys Movement Speed in the shop and throws a grenade during a run.
+      // Key 1 buys Extra Life in the shop and throws a grenade during a run.
       if (BUY1_KEYS.has(e.code)) buy1Pressed = grenadePressed = true;
       // Key 2 likewise buys in the shop and fires the laser during a run.
       if (BUY2_KEYS.has(e.code)) buy2Pressed = laserPressed = true;
-      // Key 3 buys Piercing in the shop and starts (or stops) placing a turret during a run.
+      // Key 3 buys Attack Speed in the shop and starts (or stops) placing a turret during a run.
       if (BUY3_KEYS.has(e.code)) buy3Pressed = turretPressed = true;
       if (BUY4_KEYS.has(e.code)) buy4Pressed = true;
       if (BUY5_KEYS.has(e.code)) buy5Pressed = true;
       if (BUY6_KEYS.has(e.code)) buy6Pressed = true;
       if (BUY7_KEYS.has(e.code)) buy7Pressed = true;
       if (BUY8_KEYS.has(e.code)) buy8Pressed = true;
+      if (BUY9_KEYS.has(e.code)) buy9Pressed = true;
       if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
       if (MAP_MENU_KEYS.has(e.code)) mapMenuPressed = true;
       if (CLOSE_KEYS.has(e.code)) closePressed = true;
@@ -129,6 +132,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         buy6: buy6Pressed,
         buy7: buy7Pressed,
         buy8: buy8Pressed,
+        buy9: buy9Pressed,
         turret: turretPressed,
         rotate: rotatePressed,
         layout: layoutPressed,
@@ -150,6 +154,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       buy6Pressed = false;
       buy7Pressed = false;
       buy8Pressed = false;
+      buy9Pressed = false;
       turretPressed = false;
       rotatePressed = false;
       layoutPressed = false;

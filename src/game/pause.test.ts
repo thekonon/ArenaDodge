@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { bankScore, endRun, inShopScreen } from './shop';
+import { addMember, removeMember } from './group';
 import { currentFireInterval } from './shooting';
 import { createInitialState, startRun } from './state';
 import { step } from './step';
@@ -184,6 +185,11 @@ describe('Pausing a group run', () => {
     return s;
   };
 
+  const pausedPastGuard = (s: GameState) => {
+    step(s, [input({ pause: true })]);
+    for (let t = 0; t < SHOP_INPUT_GUARD_TICKS; t++) step(s, [input()]);
+  };
+
   it("any member's P pauses the run for everyone and banks the team score into the shared wallet", () => {
     const s = groupRun();
     s.progress.coins = 0;
@@ -193,19 +199,62 @@ describe('Pausing a group run', () => {
     expect(s.progress.coins).toBe(score);
   });
 
-  it('the run continues only when every member is ready, including one who is out', () => {
+  it('the run continues when every player still in it is ready, without the one who is out', () => {
     const s = groupRun();
     member(s, 1).out = true;
     step(s, [input({ pause: true }), input(), input()]);
     for (let t = 0; t < SHOP_INPUT_GUARD_TICKS; t++) step(s, [input(), input(), input()]);
+    // Ana gets ready; Ben is out, so his press sets no mark, and Cy is still awaited.
     step(s, [input({ pause: true }), input({ action: true }), input()]);
     expect(s.paused).toBe(true);
-    expect(s.players.map((m) => m.ready)).toEqual([true, true, false]);
+    expect(s.players.map((m) => m.ready)).toEqual([true, false, false]);
     const ticks = s.runTicks;
     step(s, [input(), input(), input({ action: true })]);
     expect(s.paused).toBe(false);
     expect(s.runTicks).toBe(ticks);
     expect(s.players.every((m) => !m.ready)).toBe(true);
+  });
+
+  it('does not wait for a member who joined during the run and watches', () => {
+    const s = groupRun();
+    addMember(s, 'Dee');
+    pausedPastGuard(s);
+    step(s, [input({ action: true }), input({ action: true }), input({ action: true }), input()]);
+    expect(s.paused).toBe(false);
+  });
+
+  it('continues when the last player it waited for leaves', () => {
+    const s = groupRun();
+    member(s, 1).out = true;
+    pausedPastGuard(s);
+    step(s, [input({ action: true }), input(), input()]);
+    expect(s.paused).toBe(true);
+    removeMember(s, 3);
+    step(s, [input(), input()]);
+    expect([s.phase, s.paused]).toEqual(['playing', false]);
+  });
+
+  it('after the run, the next one still waits for everyone', () => {
+    const s = groupRun();
+    member(s, 1).out = true;
+    endRun(s);
+    for (let t = 0; t < SHOP_INPUT_GUARD_TICKS; t++) step(s, [input(), input(), input()]);
+    step(s, [input({ action: true }), input(), input({ action: true })]);
+    expect(s.phase).toBe('shop');
+    step(s, [input(), input({ action: true }), input()]);
+    expect(s.phase).toBe('playing');
+  });
+
+  it('a wall a player who is out was placing is refunded when the run continues', () => {
+    const s = groupRun();
+    member(s, 1).out = true;
+    pausedPastGuard(s);
+    s.progress.coins = 500;
+    step(s, [input(), input({ buy8: true }), input()]);
+    expect([member(s, 1).placing, s.progress.coins]).toEqual(['wall', 300]);
+    step(s, [input({ action: true }), input(), input({ action: true })]);
+    expect([s.paused, member(s, 1).placing, s.progress.coins]).toEqual([false, null, 500]);
+    expect(s.builtWalls).toEqual([]);
   });
 
   it('ready presses in the first 0.5 s do not count', () => {

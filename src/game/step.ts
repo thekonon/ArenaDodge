@@ -12,11 +12,11 @@ import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { closeLayout, openLayout, updateLayoutPointer } from './layout';
 import { setMap } from './mapChoice';
 import { MAP_ORDER } from './maps';
-import { isActive, resetShopUi } from './members';
-import { bankScore, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
+import { activePlayers, isActive, resetShopUi } from './members';
+import { bankScore, buyRevive, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
 import { startRun } from './state';
 import { updateTurretPlacement, updateTurrets } from './turrets';
-import { buyWall, updateWallPlacement } from './builtWalls';
+import { buyWall, cancelWall, updateWallPlacement } from './builtWalls';
 import type { GameState, InputState, Member } from './types';
 import { NO_INPUT } from './types';
 
@@ -91,7 +91,8 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
 /**
  * The shop, after a run or with the run paused: no game time passes. Each member handles their own keys
  * in player order (so two buys on one tick are paid one after the other). Solo starts the next run (or
- * resumes the paused one) on Space; a group does when every member is ready.
+ * resumes the paused one) on Space; a group starts one when every member is ready, and resumes when
+ * every player still in the run is.
  */
 function stepShop(state: GameState, inputFor: InputFor): void {
   state.shopTicks++;
@@ -123,12 +124,20 @@ function pauseRun(state: GameState): void {
 /** Continues the paused run exactly where it stopped; nothing of the run itself changes. */
 function resumeRun(state: GameState): void {
   state.paused = false;
-  for (const m of state.players) resetShopUi(m);
+  for (const m of state.players) {
+    resetShopUi(m);
+    // Only someone who isn't in the run can still be placing a wall now: they get its price back.
+    cancelWall(state, m);
+  }
 }
 
-/** Every member is ready (and there is at least one), after the shop's start guard. */
+/**
+ * Everyone we wait for is ready (and there is at least one), after the shop's start guard: every
+ * member before a new run, only the players still in the run to resume a paused one.
+ */
 function allReady(state: GameState): boolean {
-  return state.shopTicks >= SHOP_INPUT_GUARD_TICKS && state.players.length > 0 && state.players.every((m) => m.ready);
+  const awaited = state.paused ? activePlayers(state) : state.players;
+  return state.shopTicks >= SHOP_INPUT_GUARD_TICKS && awaited.length > 0 && awaited.every((m) => m.ready);
 }
 
 function stepMemberShop(state: GameState, m: Member, input: InputState): void {
@@ -163,7 +172,7 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
     m.mapMenuOpen = true;
     return;
   }
-  // Keys follow the shop's rows: upgrades 1–6, then the placeable items 7 and 8.
+  // Keys follow the shop's rows: upgrades 1–6, the placeable items 7 and 8, and Revive 9.
   if (input.buy1) buyUpgrade(state, 'life');
   if (input.buy2) buyUpgrade(state, 'speed');
   if (input.buy3) buyUpgrade(state, 'fire');
@@ -171,12 +180,14 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
   if (input.buy5) buyUpgrade(state, 'cannon');
   if (input.buy6) buyUpgrade(state, 'cannonSpeed');
   if (input.buy7) buyTurret(state, m);
+  if (input.buy9) buyRevive(state, m);
   if (input.buy8 && buyWall(state, m)) return;
   // In the pause shop P resumes as well as Space; in the shop after a run P does nothing.
   const startPressed = (input.action || (state.paused && input.pause)) && state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
   if (state.mode === 'group') {
     // No reset in a group, so no one can wipe the shared bank; Space toggles your ready mark.
-    if (startPressed) m.ready = !m.ready;
+    // A paused run doesn't wait for members who are out or watching, so they have no mark to set.
+    if (startPressed && (!state.paused || isActive(m))) m.ready = !m.ready;
     return;
   }
   if (state.paused) {

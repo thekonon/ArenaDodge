@@ -25,16 +25,20 @@ import { screenCamera } from './camera';
 import { prompts } from './prompts';
 import {
   CANNON_HINT_Y,
+  type ConsumableRow,
   consumableRows,
+  hasTeamRow,
   MAP_CARD_BOXES,
   MAP_LINE_Y,
   MAP_POPUP_PANEL,
   PLACEABLE_LABEL_Y,
   POPUP_PANEL,
-  PROMPT_Y,
-  RESET_Y,
+  promptLines,
+  REVIVE_ROW_Y,
+  reviveRow,
   ROW_RIGHT,
   ROW_Y,
+  TEAM_LABEL_Y,
   UPGRADES_LABEL_Y,
 } from './shopLayout';
 import { drawMapCard } from './mapCard';
@@ -104,13 +108,26 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.arc(x, y, r, 0, Math.PI * 2);
   };
 
+  /** Sets the font for a text size, never smaller than the minimum in touch mode. */
+  const setFont = (size: number) => {
+    ctx.font = `600 ${touch ? Math.max(size, MIN_TOUCH_TEXT_PX / cssPerUnit) : size}px ${FONT}`;
+  };
+
   const text = (s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center') => {
-    if (touch) size = Math.max(size, MIN_TOUCH_TEXT_PX / cssPerUnit);
-    ctx.font = `600 ${size}px ${FONT}`;
+    setFont(size);
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillText(s, x, y);
+  };
+
+  /** `s` shortened with "…" until it is at most `width` wide at this text size. */
+  const fitted = (s: string, size: number, width: number): string => {
+    setFont(size);
+    if (ctx.measureText(s).width <= width) return s;
+    const chars = [...s];
+    while (chars.length > 1 && ctx.measureText(`${chars.join('')}…`).width > width) chars.pop();
+    return `${chars.join('').trimEnd()}…`;
   };
 
   /** A health bar: a faint full-width back with the filled share in boss violet. */
@@ -295,16 +312,21 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     levelRow(['6', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[5]);
     // The placeable items: what you hold or have standing, and a price, MAX, "2/2 placed" or "pause only".
     groupLabel('PLACEABLE', PLACEABLE_LABEL_Y);
-    consumableRows(state, you).forEach((row, i) => {
-      const y = ROW_Y[6 + i]!;
+    const itemRow = (row: ConsumableRow, y: number) => {
       text(`[${row.key}]`, 110, y, 22, COLORS.player, 'left');
-      text(row.name, 165, y, 22, COLORS.text, 'left');
+      text(fitted(row.name, 22, 250), 165, y, 22, COLORS.text, 'left');
       text(row.have, 425, y, 20, COLORS.dim, 'left');
       text(row.effect, 542, y, 20, COLORS.text, 'left');
       const color =
         row.cost !== null ? (progress.coins >= row.cost ? COLORS.warning : COLORS.dim) : row.price === 'MAX' || row.price.endsWith('placed') ? COLORS.shield : COLORS.dim;
       text(row.price, 850, y, 20, color, 'right');
-    });
+    };
+    consumableRows(state, you).forEach((row, i) => itemRow(row, ROW_Y[6 + i]!));
+    if (hasTeamRow(state)) {
+      groupLabel('TEAM', TEAM_LABEL_Y);
+      itemRow(reviveRow(state), REVIVE_ROW_Y);
+    }
+    const { promptY, namesY } = promptLines(state);
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
     // The map is changed only between runs, so a paused run shows no map line.
@@ -314,33 +336,36 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     }
     if (group) {
       // No reset in a group: the bank is shared. Instead, who is ready.
-      text(readyPrompt(state, you, touch), cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
-      // Each name in its player's colour, with a green tick once they're ready.
+      text(readyPrompt(state, you, touch), cx, promptY, 24, ready ? COLORS.player : COLORS.dim);
+      // Each name in its player's colour, then a green tick once they're ready, or a dim "out" or "watching".
       const lines = playerLines(state, you);
-      ctx.font = `600 16px ${FONT}`;
+      setFont(16);
       const gap = 28;
-      const tick = ' ✓';
-      const tickWidth = ctx.measureText(tick).width;
-      const widths = lines.map((l) => ctx.measureText(l.name).width + (l.status === 'ready' ? tickWidth : 0));
+      const marks = lines.map((l) => (l.status === 'ready' ? ' ✓' : l.status && ` (${l.status})`));
+      const markWidths = marks.map((mark) => ctx.measureText(mark).width);
+      // Very long names are shortened to an equal share of the line, so all of them stay on screen.
+      const share = (SCREEN_WIDTH - 40 - gap * (lines.length - 1) - markWidths.reduce((a, b) => a + b, 0)) / lines.length;
+      const names = lines.map((l) => fitted(l.name, 16, share));
+      const widths = names.map((name, i) => ctx.measureText(name).width + markWidths[i]!);
       let x = cx - (widths.reduce((a, b) => a + b, 0) + gap * (lines.length - 1)) / 2;
       lines.forEach((l, i) => {
-        text(l.name, x, RESET_Y, 16, slotColor(l.slot), 'left');
-        if (l.status === 'ready') text(tick, x + widths[i]! - tickWidth, RESET_Y, 16, COLORS.shield, 'left');
+        text(names[i]!, x, namesY, 16, slotColor(l.slot), 'left');
+        if (marks[i]) text(marks[i]!, x + widths[i]! - markWidths[i]!, namesY, 16, l.status === 'ready' ? COLORS.shield : COLORS.dim, 'left');
         x += widths[i]! + gap;
       });
       return;
     }
     if (state.paused) {
       // No reset mid-run, so no reset hint.
-      text(prompts(touch).resume, cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
+      text(prompts(touch).resume, cx, promptY, 24, ready ? COLORS.player : COLORS.dim);
       return;
     }
-    text(prompts(touch).nextRun, cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
+    text(prompts(touch).nextRun, cx, promptY, 24, ready ? COLORS.player : COLORS.dim);
     const resetArmed = state.players[0]?.resetArmed ?? false;
     text(
       resetArmed ? prompts(touch).confirmReset : prompts(touch).reset,
       cx,
-      RESET_Y,
+      namesY,
       16,
       resetArmed ? COLORS.enemy : COLORS.dim,
     );

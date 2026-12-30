@@ -1,4 +1,5 @@
 import {
+  LIFE_INVULNERABLE_TICKS,
   LIFE_MAX_LEVEL,
   LIFE_PRICES,
   CANNON_DEFAULT_ANGLES,
@@ -10,6 +11,7 @@ import {
   PIERCE_MAX_LEVEL,
   PIERCE_PRICE_STEP,
   PLAYER_SPEED,
+  REVIVE_PRICE,
   SPEED_PER_LEVEL,
   TICKS_PER_SECOND,
   TURRET_MAX_HELD,
@@ -17,7 +19,7 @@ import {
   UPGRADE_MAX_LEVEL,
   UPGRADE_PRICE_STEP,
 } from './constants';
-import { activePlayers, resetShopUi } from './members';
+import { activePlayers, isActive, resetShopUi } from './members';
 import { DEFAULT_PROGRESS } from './state';
 import type { GameState, Member, Progress } from './types';
 
@@ -103,6 +105,44 @@ export function buyTurret(state: GameState, m: Member): boolean {
   state.progress.coins -= cost;
   setHeldTurrets(state, m, heldTurrets(state, m) + 1);
   state.progressRevision++;
+  return true;
+}
+
+/** The players who are out of the run and could be revived, the longest out first (then by slot). */
+export function outPlayers(state: GameState): Member[] {
+  return state.players.filter((m) => m.inRun && m.out).sort((a, b) => (a.outTick ?? 0) - (b.outTick ?? 0) || a.slot - b.slot);
+}
+
+/** Price of reviving the longest-out player, or null when no one can be: only in a group's paused run. */
+export function reviveCost(state: GameState): number | null {
+  return state.mode === 'group' && state.phase === 'playing' && state.paused && outPlayers(state).length > 0 ? REVIVE_PRICE : null;
+}
+
+/**
+ * Revives the longest-out player from the shared wallet. They come back with one life and 2 s of
+ * safety, exactly where a teammate stands (the buyer, or the lowest slot still in the run): always
+ * open floor, and players don't block each other. They keep what they carried but no shield or boosts.
+ */
+export function buyRevive(state: GameState, buyer: Member): boolean {
+  const cost = reviveCost(state);
+  if (cost === null || state.progress.coins < cost) return false;
+  const m = outPlayers(state)[0]!;
+  const beside = isActive(buyer) ? buyer : activePlayers(state).sort((a, b) => a.slot - b.slot)[0];
+  if (!beside) return false;
+  state.progress.coins -= cost;
+  state.progressRevision++;
+  m.x = beside.x;
+  m.y = beside.y;
+  m.out = false;
+  m.outTick = null;
+  m.lives = 1;
+  m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
+  m.shielded = false;
+  m.rapidFireTicks = 0;
+  m.speedBoostTicks = 0;
+  m.fireCooldownTicks = 0;
+  // Back in the run, so the group waits for them too.
+  m.ready = false;
   return true;
 }
 

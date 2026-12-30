@@ -27,22 +27,24 @@ export interface InputState {
   autoFire: boolean;
   /** Last known cursor position over the game, in arena units; null until the cursor has been over it. */
   aim: Vec | null;
-  /** Shop: buy the next Movement Speed level (key 1). */
+  /** Shop: buy the next Extra Life level (key 1). */
   buy1: boolean;
-  /** Shop: buy the next Attack Speed level (key 2). */
+  /** Shop: buy the next Movement Speed level (key 2). */
   buy2: boolean;
-  /** Shop: buy the next Piercing level (key 3). */
+  /** Shop: buy the next Attack Speed level (key 3). */
   buy3: boolean;
-  /** Shop: buy the next cannon (key 4). */
+  /** Shop: buy the next Piercing level (key 4). */
   buy4: boolean;
-  /** Shop: buy the next Cannon Speed level (key 5). */
+  /** Shop: buy the next cannon (key 5). */
   buy5: boolean;
-  /** Shop: buy a turret (key 6). */
+  /** Shop: buy the next Cannon Speed level (key 6). */
   buy6: boolean;
-  /** Pause shop: buy a wall and start placing it (key 7). */
+  /** Shop: buy a turret (key 7). */
   buy7: boolean;
-  /** Shop: buy the next Extra Life level (key 8). */
+  /** Pause shop: buy a wall and start placing it (key 8). */
   buy8: boolean;
+  /** Group's pause shop: revive the teammate who has been out longest (key 9). */
+  buy9: boolean;
   /** During a run: start or stop placing a turret (key 3). */
   turret: boolean;
   /** During a run (touch): place a turret at once, ahead along the aim. */
@@ -113,8 +115,10 @@ export interface Member extends Player {
   name: string;
   /** Playing in the current or last run (false for a member who joined during it and watches). */
   inRun: boolean;
-  /** Hit during this run: removed from the arena until the next run. */
+  /** Hit during this run: removed from the arena until revived or the next run. */
   out: boolean;
+  /** The run tick they went out on (the longest out is revived first), or null while not out. */
+  outTick: number | null;
   /** Group shop: has pressed Space to start the next run. */
   ready: boolean;
   /** Unit vector this player is aiming along. */
@@ -334,6 +338,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   buy6: false,
   buy7: false,
   buy8: false,
+  buy9: false,
   turret: false,
   turretTap: false,
   rotate: false,

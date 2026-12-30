@@ -194,6 +194,8 @@ export const TURRET_TOUCH_STEP = 10;
 
 /** Built walls: bought in the pause shop and placed at once, at most BUILT_WALL_MAX standing per player. */
 export const WALL_PRICE = 200;
+/** Bringing a teammate who is out back into the paused run. */
+export const REVIVE_PRICE = 10_000;
 export const BUILT_WALL_LENGTH = 160;
 export const BUILT_WALL_THICKNESS = 20;
 export const BUILT_WALL_HP = 10;

@@ -12,7 +12,7 @@ import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import type { GroupInfo } from '../src/net/messages';
 
 /** Keys that count for a single tick: pressed between two ticks, they must still reach the next one. */
-const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'buy8', 'turret', 'turretTap', 'rotate', 'place'] as const;
+const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'buy8', 'buy9', 'turret', 'turretTap', 'rotate', 'place'] as const;
 
 export class GroupSession {
   readonly state: GameState;
