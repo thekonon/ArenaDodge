@@ -31,7 +31,7 @@ A run SHALL be split into waves that each last 15 seconds of game time. Wave 1 s
 
 #### Scenario: Wave bonus still paid
 - **WHEN** a wave is cleared early and the next wave begins
-- **THEN** the score goes up by the usual 100 for the wave
+- **THEN** the score goes up by the usual 60 for the wave
 
 #### Scenario: Enemies gone but the boss is alive
 - **WHEN** the last usual enemy of wave 5 is destroyed while the boss is still alive
