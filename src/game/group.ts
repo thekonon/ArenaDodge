@@ -1,6 +1,7 @@
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
 import { mapOf } from './maps';
+import { cancelWall } from './builtWalls';
 import { createMember } from './members';
 import type { GameState, Member } from './types';
 
@@ -23,6 +24,9 @@ export function addMember(state: GameState, name: string): Member | null {
  * score is banked. Members waiting in the shop no longer wait for their ready mark.
  */
 export function removeMember(state: GameState, slot: number): void {
+  // A wall still being placed is refunded to the shared wallet.
+  const leaving = state.players.find((m) => m.slot === slot);
+  if (leaving) cancelWall(state, leaving);
   state.players = state.players.filter((m) => m.slot !== slot);
   endRunIfEveryoneOut(state);
 }

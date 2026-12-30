@@ -15,14 +15,14 @@ import {
 } from '../game/constants';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, secondsUntilNextWave } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
-import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
+import { fireRateAtLevel, heldTurrets, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameState, PickupKind } from '../game/types';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
 import { screenCamera } from './camera';
 import { prompts } from './prompts';
-import { CANNON_HINT_Y, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
+import { CANNON_HINT_Y, consumableRows, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
 
 const COLORS = {
   arena: '#141824',
@@ -43,6 +43,8 @@ const COLORS = {
   overlay: 'rgba(8, 10, 16, 0.72)',
   /** Deeper violet than the Speed Boost, so the two don't get confused. */
   boss: '#8f4dff',
+  /** Turret steel, as in its sprite. */
+  turret: '#b4c0d8',
   bossShot: '#ff8c1a',
   bossBarBack: 'rgba(143, 77, 255, 0.25)',
 };
@@ -191,6 +193,12 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       text('Laser', SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS.laser, 'right');
       y += 22;
     }
+    const turrets = me ? heldTurrets(state, me) : 0;
+    if (turrets > 0) {
+      text(`Turrets ${turrets}`, SCREEN_WIDTH - 20, y, 16, COLORS.turret, 'right');
+      y += 22;
+    }
+    if (me?.placing === 'turret') text(prompts(touch).placeTurret, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 28, 18, COLORS.player);
     for (const boost of me ? activeBoosts(state, me) : []) {
       text(`${BOOST_LABELS[boost.kind]} ${boost.seconds}s`, SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS[boost.kind], 'right');
       y += 22;
@@ -229,8 +237,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       const cost = upgradeCost(progress, upgrade);
       text(`[${key}]`, 110, y, 22, COLORS.player, 'left');
       text(name, 165, y, 22, COLORS.text, 'left');
-      text(`Lv ${level}/${max}`, 430, y, 20, COLORS.dim, 'left');
-      text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 515, y, 20, COLORS.text, 'left');
+      text(`Lv ${level}/${max}`, 425, y, 20, COLORS.dim, 'left');
+      text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 542, y, 20, COLORS.text, 'left');
       priceText(cost, 'MAX', y);
     };
     rows.forEach((row, i) => levelRow(row, ROW_Y[i]!));
@@ -238,12 +246,23 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const owned = progress.cannons.length;
     text('[4]', 110, y, 22, COLORS.player, 'left');
     text('Cannons', 165, y, 22, COLORS.text, 'left');
-    text(`${owned}/${CANNON_MAX}`, 430, y, 20, COLORS.dim, 'left');
+    text(`${owned}/${CANNON_MAX}`, 425, y, 20, COLORS.dim, 'left');
     const rate = cannonSpeedEffect(progress.cannonSpeedLevel);
-    text(owned === 0 ? 'none yet' : rate === 'every shot' ? rate : `${rate} shot`, 515, y, 20, COLORS.text, 'left');
+    text(owned === 0 ? 'none yet' : rate === 'every shot' ? rate : `${rate} shot`, 542, y, 20, COLORS.text, 'left');
     priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
     if (owned > 0) text(prompts(touch).cannonLayout, 165, CANNON_HINT_Y, 15, COLORS.player, 'left');
     levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[4]);
+    // The consumables: what you hold or have standing, and a price, MAX, "2/2 placed" or "pause only".
+    consumableRows(state, you).forEach((row, i) => {
+      const y = ROW_Y[5 + i]!;
+      text(`[${row.key}]`, 110, y, 22, COLORS.player, 'left');
+      text(row.name, 165, y, 22, COLORS.text, 'left');
+      text(row.have, 425, y, 20, COLORS.dim, 'left');
+      text(row.effect, 542, y, 20, COLORS.text, 'left');
+      const color =
+        row.cost !== null ? (progress.coins >= row.cost ? COLORS.warning : COLORS.dim) : row.price === 'MAX' || row.price.endsWith('placed') ? COLORS.shield : COLORS.dim;
+      text(row.price, 850, y, 20, color, 'right');
+    });
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
     if (group) {
@@ -341,6 +360,15 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     text(prompts(touch).closeLayout, cx, cy + 270, 15, COLORS.dim);
   };
 
+  /** Placing a wall over the paused run: the run shows through, with a title and how to place it. */
+  const drawWallPlacement = () => {
+    ctx.fillStyle = 'rgba(8, 10, 16, 0.55)';
+    ctx.fillRect(0, 0, SCREEN_WIDTH, 64);
+    ctx.fillRect(0, SCREEN_HEIGHT - 56, SCREEN_WIDTH, 56);
+    text(prompts(touch).placeWallTitle, SCREEN_WIDTH / 2, 32, 28, COLORS.player);
+    text(prompts(touch).placeWall, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 28, 18, COLORS.text);
+  };
+
   const drawOverlay = (lines: [string, number, string][]) => {
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -375,6 +403,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         ]);
       } else if (state.phase === 'playing' && !state.paused) {
         drawHud(state, you);
+      } else if (state.paused && viewer(state, you)?.placing === 'wall') {
+        drawWallPlacement();
       } else {
         // The shop after a run, or over a paused run (drawn frozen and dimmed behind it).
         drawShop(state, you);

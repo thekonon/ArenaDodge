@@ -89,6 +89,15 @@ const PALETTE = {
   i: '#ff3b3b',
   p: '#8c1020',
   w: '#ffe0e0',
+  // built walls: the same bricks as the walls, in the players' cyan, so you can tell yours apart
+  1: '#7fd3e6', // lit top-left edge
+  2: '#3f8ea6', // stone
+  3: '#2a6278', // shaded bottom-right edge
+  4: '#12303d', // mortar
+  // turret steel
+  5: '#b4c0d8',
+  6: '#66749a',
+  7: '#2e3650',
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -332,6 +341,22 @@ const wall = [
   'kkkkkkkkkk',
 ];
 
+/** A built wall's tile: the wall tile's bricks in the built-wall colours. */
+const BUILT = { h: '1', q: '2', x: '3', k: '4' };
+const wallBuilt = wall.map((row) => [...row].map((ch) => BUILT[ch] ?? ch).join(''));
+
+/** A turret: a steel disc with a dark ring and a glowing cyan eye (it's on your side). */
+function turret() {
+  const size = 16;
+  const cells = disc(size, '6', '7', '5');
+  for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 14) set(cells, x, y, '7');
+  for (let y = 5; y <= 10; y++) for (let x = 5; x <= 10; x++) if ((x - 7.5) ** 2 + (y - 7.5) ** 2 <= 7) set(cells, x, y, 'C');
+  for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) set(cells, x, y, 'L');
+  // four bolts round the rim
+  for (const [x, y] of [[7, 1], [1, 7], [14, 8], [8, 14]]) set(cells, x, y, '5');
+  return toStrings(cells);
+}
+
 const SPRITES = {
   player,
   'enemy-1': enemy(12, 1, 'R', 'r', 'Q'),
@@ -354,6 +379,8 @@ const SPRITES = {
   floor,
   border,
   wall,
+  'wall-built': wallBuilt,
+  turret: turret(),
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -7,7 +7,7 @@ import {
 } from './constants';
 import { mapOf } from './maps';
 import { clamp } from './math';
-import { pushOutOfWalls } from './walls';
+import { blockers, pushOutOfWalls } from './walls';
 import { rankFactor } from './ranks';
 import type { GameState, InputState, Member } from './types';
 
@@ -48,5 +48,5 @@ export function movePlayer(state: GameState, input: InputState, p: Member = stat
   p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, map.width - PLAYER_RADIUS);
   p.y = clamp(p.y + (dy / length) * step, PLAYER_RADIUS, map.height - PLAYER_RADIUS);
   // Walls work the same way: only the part of the move into a wall is undone.
-  pushOutOfWalls(state.walls, p, PLAYER_RADIUS);
+  pushOutOfWalls(blockers(state), p, PLAYER_RADIUS);
 }

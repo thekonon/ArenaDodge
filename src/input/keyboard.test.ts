@@ -25,6 +25,22 @@ describe('keyboard', () => {
     expect(keyboard.consume().pause).toBe(false);
   });
 
+  it.each([
+    ['Digit3', ['buy3', 'turret']],
+    ['Digit6', ['buy6']],
+    ['Digit7', ['buy7']],
+    ['KeyR', ['reset', 'rotate']],
+  ] as const)('%s is one press of %j', (code, flags) => {
+    const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
+    const keyboard = createKeyboard(page as unknown as Window);
+    page.dispatchEvent(key('keydown', code));
+    const first = keyboard.consume();
+    for (const flag of flags) expect(first[flag]).toBe(true);
+    page.dispatchEvent(key('keydown', code, true));
+    const held = keyboard.consume();
+    for (const flag of flags) expect(held[flag]).toBe(false);
+  });
+
   it('plays keys pressed on the page', () => {
     const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
     const keyboard = createKeyboard(page as unknown as Window);

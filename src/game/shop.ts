@@ -10,6 +10,8 @@ import {
   PLAYER_SPEED,
   SPEED_PER_LEVEL,
   TICKS_PER_SECOND,
+  TURRET_MAX_HELD,
+  TURRET_PRICE,
   UPGRADE_MAX_LEVEL,
   UPGRADE_PRICE_STEP,
 } from './constants';
@@ -65,6 +67,36 @@ export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   return true;
 }
 
+/** Turrets a member holds: in solo they are part of the saved progress, in a group the member's own. */
+export function heldTurrets(state: GameState, m: Member): number {
+  return state.mode === 'solo' ? state.progress.turrets : m.turrets;
+}
+
+/** Sets how many turrets a member holds (solo: in the saved progress, so it is saved too). */
+export function setHeldTurrets(state: GameState, m: Member, count: number): void {
+  if (state.mode === 'solo') {
+    state.progress.turrets = count;
+    state.progressRevision++;
+  } else {
+    m.turrets = count;
+  }
+}
+
+/** Price of a turret for the member, or null when they already hold the most (MAX). */
+export function turretCost(state: GameState, m: Member): number | null {
+  return heldTurrets(state, m) >= TURRET_MAX_HELD ? null : TURRET_PRICE;
+}
+
+/** Buys a turret for the member from the (shared) wallet if they can hold one more. Returns whether it bought. */
+export function buyTurret(state: GameState, m: Member): boolean {
+  const cost = turretCost(state, m);
+  if (cost === null || state.progress.coins < cost) return false;
+  state.progress.coins -= cost;
+  setHeldTurrets(state, m, heldTurrets(state, m) + 1);
+  state.progressRevision++;
+  return true;
+}
+
 /**
  * Banks the run's score not yet in the wallet (everything since the run started or was last paused),
  * so across any number of pauses every point is banked exactly once.
@@ -91,9 +123,10 @@ export function endRun(state: GameState): void {
   for (const m of state.players) resetShopUi(m);
 }
 
-/** Wipes the wallet and every upgrade, and removes every cannon. */
+/** Wipes the wallet and every upgrade, and removes every cannon and held turret. */
 export function resetProgress(state: GameState, m: Member = state.players[0]!): void {
   state.progress = { ...DEFAULT_PROGRESS, cannons: [] };
+  m.turrets = 0;
   state.progressRevision++;
   m.resetArmed = false;
 }

@@ -5,6 +5,7 @@ import {
   PICKUP_RADIUS,
   PLAYER_RADIUS,
   SHOOTER_RADIUS,
+  TURRET_RADIUS,
   WALL_ATTEMPTS,
   WALL_CLEARANCE,
   WALL_EVERY_WAVES,
@@ -20,7 +21,7 @@ import { enemyRadius } from './enemies';
 import { activePlayers } from './members';
 import { nextRandom } from './rng';
 import { mapOf } from './maps';
-import type { GameState, MapId, Vec, Wall } from './types';
+import type { BuiltWall, GameState, MapId, Vec, Wall } from './types';
 
 /** Waves 2, 5, 8, 11, … have walls. */
 export function isWallWave(wave: number): boolean {
@@ -41,6 +42,22 @@ export function gapBetween(a: Wall, b: Wall): number {
   return Math.hypot(dx, dy);
 }
 
+/**
+ * Everything that blocks movement and the path grid: the map's and the wave's walls, then the walls
+ * the players built. With no built walls it is `state.walls` itself; otherwise one list per pair of
+ * arrays (both are replaced, never resized, when a wall comes or goes), so the path caches keyed by
+ * the list stay warm. Shots, bullets and grenades meet `state.walls` only (see the built-wall rules).
+ */
+const blockerLists = new WeakMap<readonly Wall[], { built: readonly BuiltWall[]; list: readonly Wall[] }>();
+export function blockers(state: Pick<GameState, 'walls' | 'builtWalls'>): readonly Wall[] {
+  if (state.builtWalls.length === 0) return state.walls;
+  const cached = blockerLists.get(state.walls);
+  if (cached && cached.built === state.builtWalls) return cached.list;
+  const list = [...state.walls, ...state.builtWalls];
+  blockerLists.set(state.walls, { built: state.builtWalls, list });
+  return list;
+}
+
 /** Everything in the arena a new wall must stay clear of: centre and radius. */
 function occupants(state: GameState): { p: Vec; r: number }[] {
   const list: { p: Vec; r: number }[] = activePlayers(state).map((p) => ({ p, r: PLAYER_RADIUS }));
@@ -48,6 +65,7 @@ function occupants(state: GameState): { p: Vec; r: number }[] {
   for (const sh of state.shooters) list.push({ p: sh, r: SHOOTER_RADIUS });
   if (state.boss) list.push({ p: state.boss, r: BOSS_RADIUS });
   if (state.pickup) list.push({ p: state.pickup, r: PICKUP_RADIUS });
+  for (const t of state.turrets) list.push({ p: t, r: TURRET_RADIUS });
   return list;
 }
 
@@ -57,9 +75,9 @@ function occupants(state: GameState): { p: Vec; r: number }[] {
  */
 export function generateWalls(state: GameState): Wall[] {
   const map = mapOf(state);
-  // New walls keep clear of the map's own walls as of each other.
+  // New walls keep clear of the map's own walls and the built ones as of each other.
   const walls: Wall[] = [];
-  const fixed = [...map.walls];
+  const fixed = [...map.walls, ...state.builtWalls];
   const things = occupants(state);
   const count = WALL_MIN_COUNT + Math.floor(nextRandom(state) * (WALL_MAX_COUNT - WALL_MIN_COUNT + 1));
   for (let i = 0; i < count; i++) {
@@ -304,7 +322,84 @@ function stepGraph(open: Uint8Array, g: Grid): StepGraph {
 /** The path grid's size and which of its cells a mover of the class can stand in; for tests. */
 export function openCellsFor(state: GameState, cls: SizeClass): { cols: number; rows: number; open: Uint8Array } {
   const g = gridOf(state);
-  return { cols: g.cols, rows: g.rows, open: openCells(state.walls, cls, g) };
+  return { cols: g.cols, rows: g.rows, open: openCells(blockers(state), cls, g) };
+}
+
+/** Labels the open cells by connected area (4 ways; a diagonal step needs both sides open anyway), −1 where closed. */
+function areaLabels(open: Uint8Array, g: Grid): Int32Array {
+  const label = new Int32Array(open.length).fill(-1);
+  const queue = new Int32Array(open.length);
+  let next = 0;
+  for (let start = 0; start < open.length; start++) {
+    if (!open[start] || label[start] !== -1) continue;
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    label[start] = next;
+    while (head < tail) {
+      const i = queue[head++]!;
+      const c = i % g.cols;
+      const neighbours = [c > 0 ? i - 1 : -1, c < g.cols - 1 ? i + 1 : -1, i - g.cols, i + g.cols];
+      for (const j of neighbours) {
+        if (j < 0 || j >= open.length || !open[j] || label[j] !== -1) continue;
+        label[j] = next;
+        queue[tail++] = j;
+      }
+    }
+    next++;
+  }
+  return label;
+}
+const areaCache = new WeakMap<Uint8Array, Int32Array>();
+
+/** Answers of `splitsAreas`, per blocker list and wall rectangle. */
+const splitCache = new WeakMap<readonly Wall[], Map<string, boolean>>();
+
+/**
+ * Whether adding `wall` would cut an area of the map in two for enemies or the boss: some area of
+ * cells a mover of either class can reach today would no longer be one connected area. Cached per
+ * blocker layout and rectangle, so a placement ghost can ask every frame.
+ */
+export function splitsAreas(state: GameState, wall: Wall): boolean {
+  const walls = blockers(state);
+  let byRect = splitCache.get(walls);
+  if (!byRect) splitCache.set(walls, (byRect = new Map()));
+  const key = `${wall.x},${wall.y},${wall.w},${wall.h}`;
+  const cached = byRect.get(key);
+  if (cached !== undefined) return cached;
+  const g = gridOf(state);
+  let splits = false;
+  for (const cls of ['small', 'boss'] as const) {
+    const open = openCells(walls, cls, g);
+    let before = areaCache.get(open);
+    if (!before) areaCache.set(open, (before = areaLabels(open, g)));
+    const r = CLASS_RADIUS[cls];
+    const after = open.slice();
+    const c0 = Math.max(0, Math.floor((wall.x - r) / PATH_CELL));
+    const c1 = Math.min(g.cols - 1, Math.floor((wall.x + wall.w + r) / PATH_CELL));
+    const r0 = Math.max(0, Math.floor((wall.y - r) / PATH_CELL));
+    const r1 = Math.min(g.rows - 1, Math.floor((wall.y + wall.h + r) / PATH_CELL));
+    for (let row = r0; row <= r1; row++) {
+      for (let c = c0; c <= c1; c++) {
+        const i = row * g.cols + c;
+        if (after[i] && distanceToRect(cellCentre(g, i), wall) < r) after[i] = 0;
+      }
+    }
+    const now = areaLabels(after, g);
+    // Each area of before must still be at most one area now.
+    const becomes = new Map<number, number>();
+    for (let i = 0; i < after.length && !splits; i++) {
+      if (!after[i]) continue;
+      const was = before[i]!;
+      const is = now[i]!;
+      const seen = becomes.get(was);
+      if (seen === undefined) becomes.set(was, is);
+      else if (seen !== is) splits = true;
+    }
+    if (splits) break;
+  }
+  byRect.set(key, splits);
+  return splits;
 }
 
 /** How often a path field was really computed (not taken from the cache); for tests. */
@@ -318,19 +413,20 @@ export function clearPathFieldCache(): void {
 }
 
 /**
- * For every cell, the walking distance (in cells) to the nearest active player for a mover of the
- * class, around the walls; Infinity where none can be reached. A multi-source Dijkstra from the
- * players' cells, kept until the walls change or a player moves into another cell (the field depends
- * only on those cells), so it runs at most once per class per tick, and far less on a big map.
+ * For every cell, the walking distance (in cells) to the nearest target (active player or turret) for
+ * a mover of the class, around the walls; Infinity where none can be reached. A multi-source Dijkstra
+ * from the targets' cells, kept until the walls change or a target moves into another cell (the field
+ * depends only on those cells), so it runs at most once per class per tick, and far less on a big map.
  */
 export function pathField(state: GameState, cls: SizeClass): Float64Array {
   const g = gridOf(state);
-  const open = openCells(state.walls, cls, g);
-  const sources = activePlayers(state).map((p) => nearestOpenCell(open, p, g));
+  const walls = blockers(state);
+  const open = openCells(walls, cls, g);
+  const sources = [...activePlayers(state), ...state.turrets].map((p) => nearestOpenCell(open, p, g));
   const key = sources.join(',');
   const slot = `${g.cols}x${g.rows}:${cls}`;
-  let byKey = fieldCache.get(state.walls);
-  if (!byKey) fieldCache.set(state.walls, (byKey = new Map()));
+  let byKey = fieldCache.get(walls);
+  if (!byKey) fieldCache.set(walls, (byKey = new Map()));
   const cached = byKey.get(slot);
   if (cached && cached.key === key) return cached.dist;
 
@@ -379,7 +475,7 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
 }
 
 /**
- * The walking distance from p to the nearest active player for a mover of the class, round the walls,
+ * The walking distance from p to the nearest target (active player or turret) for a mover of the class, round the walls,
  * in arena units (measured on the path grid: from p's cell); Infinity where no way is known.
  */
 export function walkDistance(state: GameState, p: Vec, cls: SizeClass): number {
@@ -407,12 +503,13 @@ function stepToward(p: Vec, to: Vec, step: number): void {
  * by the way around. Then out of any wall it is pressed against.
  */
 export function chaseStep(state: GameState, mover: Vec, r: number, cls: SizeClass, target: Vec, step: number): void {
-  if (state.walls.length === 0 || clearLine(state.walls, mover, target, r)) {
+  const walls = blockers(state);
+  if (walls.length === 0 || clearLine(walls, mover, target, r)) {
     stepToward(mover, target, step);
   } else {
     stepToward(mover, nextWaypoint(state, mover, r, cls) ?? target, step);
   }
-  pushOutOfWalls(state.walls, mover, r);
+  pushOutOfWalls(walls, mover, r);
 }
 
 /**
@@ -422,7 +519,8 @@ export function chaseStep(state: GameState, mover: Vec, r: number, cls: SizeClas
 function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): Vec | null {
   const g = gridOf(state);
   const dist = pathField(state, cls);
-  const open = openCells(state.walls, cls, g);
+  const walls = blockers(state);
+  const open = openCells(walls, cls, g);
   const home = cellOf(g, mover);
   const c0 = home % g.cols;
   const r0 = Math.floor(home / g.cols);
@@ -443,7 +541,7 @@ function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): 
         fallbackD = d;
         fallback = centre;
       }
-      if (d < bestD && clearLine(state.walls, mover, centre, r)) {
+      if (d < bestD && clearLine(walls, mover, centre, r)) {
         bestD = d;
         best = centre;
       }

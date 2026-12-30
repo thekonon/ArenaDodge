@@ -19,6 +19,8 @@ const BUY2_KEYS = new Set(['Digit2', 'Numpad2']);
 const BUY3_KEYS = new Set(['Digit3', 'Numpad3']);
 const BUY4_KEYS = new Set(['Digit4', 'Numpad4']);
 const BUY5_KEYS = new Set(['Digit5', 'Numpad5']);
+const BUY6_KEYS = new Set(['Digit6', 'Numpad6']);
+const BUY7_KEYS = new Set(['Digit7', 'Numpad7']);
 const LAYOUT_KEYS = new Set(['KeyC']);
 const CLOSE_KEYS = new Set(['Escape']);
 const RESET_KEYS = new Set(['KeyR']);
@@ -36,10 +38,15 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export interface Keyboard {
-  /** Current held keys, plus one-tick presses since the last call. Aim and the mouse button come from the mouse. */
-  consume(): Omit<InputState, 'aim' | 'pointerDown' | 'autoFire'>;
+  /**
+   * Current held keys, plus one-tick presses since the last call. Aim, the mouse buttons (and so
+   * `place`) come from the mouse; `turretTap` from the touch button.
+   */
+  consume(): KeyboardInput;
   dispose(): void;
 }
+
+export type KeyboardInput = Omit<InputState, 'aim' | 'pointerDown' | 'autoFire' | 'place' | 'turretTap'>;
 
 export function createKeyboard(target: Pick<Window, 'addEventListener' | 'removeEventListener'>): Keyboard {
   const held = new Set<string>();
@@ -51,6 +58,10 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let buy3Pressed = false;
   let buy4Pressed = false;
   let buy5Pressed = false;
+  let buy6Pressed = false;
+  let buy7Pressed = false;
+  let turretPressed = false;
+  let rotatePressed = false;
   let layoutPressed = false;
   let closePressed = false;
   let resetPressed = false;
@@ -65,12 +76,16 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (BUY1_KEYS.has(e.code)) buy1Pressed = grenadePressed = true;
       // Key 2 likewise buys in the shop and fires the laser during a run.
       if (BUY2_KEYS.has(e.code)) buy2Pressed = laserPressed = true;
-      if (BUY3_KEYS.has(e.code)) buy3Pressed = true;
+      // Key 3 buys Piercing in the shop and starts (or stops) placing a turret during a run.
+      if (BUY3_KEYS.has(e.code)) buy3Pressed = turretPressed = true;
       if (BUY4_KEYS.has(e.code)) buy4Pressed = true;
       if (BUY5_KEYS.has(e.code)) buy5Pressed = true;
+      if (BUY6_KEYS.has(e.code)) buy6Pressed = true;
+      if (BUY7_KEYS.has(e.code)) buy7Pressed = true;
       if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
       if (CLOSE_KEYS.has(e.code)) closePressed = true;
-      if (RESET_KEYS.has(e.code)) resetPressed = true;
+      // R resets progress in the shop and turns a wall being placed.
+      if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = true;
       if (PAUSE_KEYS.has(e.code)) pausePressed = true;
     }
     held.add(e.code);
@@ -93,7 +108,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
 
   return {
     consume() {
-      const state: Omit<InputState, 'aim' | 'pointerDown' | 'autoFire'> = {
+      const state: KeyboardInput = {
         up: isHeld('up'),
         down: isHeld('down'),
         left: isHeld('left'),
@@ -105,6 +120,10 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         buy3: buy3Pressed,
         buy4: buy4Pressed,
         buy5: buy5Pressed,
+        buy6: buy6Pressed,
+        buy7: buy7Pressed,
+        turret: turretPressed,
+        rotate: rotatePressed,
         layout: layoutPressed,
         close: closePressed,
         reset: resetPressed,
@@ -120,6 +139,10 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       buy3Pressed = false;
       buy4Pressed = false;
       buy5Pressed = false;
+      buy6Pressed = false;
+      buy7Pressed = false;
+      turretPressed = false;
+      rotatePressed = false;
       layoutPressed = false;
       closePressed = false;
       resetPressed = false;

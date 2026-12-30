@@ -17,4 +17,18 @@ describe('state', () => {
     expect(state.players[0]!.shielded).toBe(false);
     expect(state.enemies).toHaveLength(4);
   });
+
+  it('a new run clears turrets and built walls, but held turrets stay held', () => {
+    const state = createInitialState(1, undefined, undefined, 'classic');
+    startRun(state);
+    state.turrets = [{ x: 100, y: 100, hp: 12, owner: 1, cooldownTicks: 0, bossTouchTicks: 0 }];
+    state.builtWalls = [{ x: 200, y: 200, w: 160, h: 20, hp: 5, owner: 1 }];
+    state.progress.turrets = 2;
+    state.players[0]!.placing = 'turret';
+    startRun(state);
+    expect(state.turrets).toEqual([]);
+    expect(state.builtWalls).toEqual([]);
+    expect(state.progress.turrets).toBe(2);
+    expect(state.players[0]!.placing).toBeNull();
+  });
 });

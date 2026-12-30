@@ -7,7 +7,11 @@ import { prompts } from './prompts';
 describe('prompts', () => {
   it('name keys normally and say tap in touch mode', () => {
     expect(prompts(false).start).toBe('Press Space to start');
-    expect(prompts(false).help).toBe('Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Pause and shop: P');
+    expect(prompts(false).help).toBe(
+      'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
+    );
+    expect(prompts(false).placeWall).toBe('Click to place  ·  R / right-click: rotate  ·  Esc: cancel and refund');
+    expect(prompts(true).placeWall).toBe('Drag it, then lift your finger to place it');
     expect(prompts(true).start).toBe('Tap Play solo to start');
     expect(prompts(true).nextRun).toBe('Tap here to start next run');
     expect(prompts(true).reset).toBe('Tap to reset progress');

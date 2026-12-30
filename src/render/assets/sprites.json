@@ -2,8 +2,8 @@
   "frames": {
     "player": {
       "frame": {
-        "x": 34,
-        "y": 41,
+        "x": 0,
+        "y": 58,
         "w": 14,
         "h": 14
       },
@@ -22,7 +22,7 @@
     },
     "enemy-1": {
       "frame": {
-        "x": 15,
+        "x": 45,
         "y": 58,
         "w": 12,
         "h": 12
@@ -42,8 +42,8 @@
     },
     "enemy-2": {
       "frame": {
-        "x": 49,
-        "y": 41,
+        "x": 15,
+        "y": 58,
         "w": 14,
         "h": 14
       },
@@ -122,7 +122,7 @@
     },
     "shooter": {
       "frame": {
-        "x": 0,
+        "x": 30,
         "y": 58,
         "w": 14,
         "h": 14
@@ -142,7 +142,7 @@
     },
     "pip": {
       "frame": {
-        "x": 5,
+        "x": 55,
         "y": 84,
         "w": 2,
         "h": 2
@@ -162,66 +162,6 @@
     },
     "pickup-shield": {
       "frame": {
-        "x": 28,
-        "y": 58,
-        "w": 10,
-        "h": 10
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 10,
-        "h": 10
-      },
-      "sourceSize": {
-        "w": 10,
-        "h": 10
-      }
-    },
-    "pickup-rapidFire": {
-      "frame": {
-        "x": 39,
-        "y": 58,
-        "w": 10,
-        "h": 10
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 10,
-        "h": 10
-      },
-      "sourceSize": {
-        "w": 10,
-        "h": 10
-      }
-    },
-    "pickup-speed": {
-      "frame": {
-        "x": 50,
-        "y": 58,
-        "w": 10,
-        "h": 10
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 10,
-        "h": 10
-      },
-      "sourceSize": {
-        "w": 10,
-        "h": 10
-      }
-    },
-    "pickup-grenade": {
-      "frame": {
         "x": 0,
         "y": 73,
         "w": 10,
@@ -240,7 +180,7 @@
         "h": 10
       }
     },
-    "pickup-laser": {
+    "pickup-rapidFire": {
       "frame": {
         "x": 11,
         "y": 73,
@@ -260,10 +200,70 @@
         "h": 10
       }
     },
+    "pickup-speed": {
+      "frame": {
+        "x": 22,
+        "y": 73,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
+    "pickup-grenade": {
+      "frame": {
+        "x": 33,
+        "y": 73,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
+    "pickup-laser": {
+      "frame": {
+        "x": 44,
+        "y": 73,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
     "grenade": {
       "frame": {
-        "x": 49,
-        "y": 73,
+        "x": 38,
+        "y": 84,
         "w": 5,
         "h": 5
       },
@@ -282,7 +282,7 @@
     },
     "bullet": {
       "frame": {
-        "x": 0,
+        "x": 50,
         "y": 84,
         "w": 4,
         "h": 4
@@ -302,8 +302,8 @@
     },
     "bullet-piercing": {
       "frame": {
-        "x": 42,
-        "y": 73,
+        "x": 31,
+        "y": 84,
         "w": 6,
         "h": 6
       },
@@ -322,8 +322,8 @@
     },
     "boss-shot": {
       "frame": {
-        "x": 55,
-        "y": 73,
+        "x": 44,
+        "y": 84,
         "w": 5,
         "h": 5
       },
@@ -362,8 +362,8 @@
     },
     "border": {
       "frame": {
-        "x": 33,
-        "y": 73,
+        "x": 22,
+        "y": 84,
         "w": 8,
         "h": 8
       },
@@ -382,8 +382,8 @@
     },
     "wall": {
       "frame": {
-        "x": 22,
-        "y": 73,
+        "x": 0,
+        "y": 84,
         "w": 10,
         "h": 10
       },
@@ -399,6 +399,46 @@
         "w": 10,
         "h": 10
       }
+    },
+    "wall-built": {
+      "frame": {
+        "x": 11,
+        "y": 84,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
+    "turret": {
+      "frame": {
+        "x": 34,
+        "y": 41,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
     }
   },
   "meta": {
@@ -406,7 +446,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 64,
-      "h": 88
+      "h": 94
     },
     "scale": "1"
   }

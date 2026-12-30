@@ -27,6 +27,8 @@ import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
 import { createPauseButton, pauseButtonShown } from './ui/pauseButton';
+import { createTurretButton, turretButtonCount } from './ui/turretButton';
+import { createWallButtons, wallButtonsShown } from './ui/wallButtons';
 import { inShopScreen } from './game/shop';
 
 const canvas = document.getElementById('game');
@@ -110,6 +112,8 @@ function startGame(renderer: Renderer): void {
   const grenadeButton = createGrenadeButton(stage, gameCanvas);
   const laserButton = createLaserButton(stage, gameCanvas);
   const pauseButton = createPauseButton(stage, gameCanvas);
+  const turretButton = createTurretButton(stage, gameCanvas);
+  const wallButtons = createWallButtons(stage, gameCanvas);
 
   const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
@@ -196,6 +200,8 @@ function startGame(renderer: Renderer): void {
     if (tapAt(toArena(at))?.action) goFullscreen();
   });
   let mouseWasDown = false;
+  /** Touch wall placement: where the finger was last (arena units), so lifting it places the wall there. */
+  let wallFinger: Vec | null = null;
   const touchCanvas = document.getElementById('touch');
   const overlay = touchCanvas instanceof HTMLCanvasElement ? createTouchOverlay(touchCanvas) : null;
 
@@ -222,12 +228,26 @@ function startGame(renderer: Renderer): void {
         return;
       }
       uprightSent = false;
-      const input: InputState = { ...keyboard.consume(), aim: mouse.aim(), pointerDown: mouse.isDown(), autoFire: false };
+      const input: InputState = {
+        ...keyboard.consume(),
+        aim: mouse.aim(),
+        pointerDown: mouse.isDown(),
+        autoFire: false,
+        place: false,
+        turretTap: false,
+      };
       const autoFire = touchMode.on && autoFireButton.on;
       const view = current();
-      // A fresh mouse press in the shop works like a tap (inside the popup it starts a drag instead).
-      if (input.pointerDown && !mouseWasDown) tapAt(input.aim);
+      const you = view ? viewer(view.state, view.you) : undefined;
+      // A fresh mouse press in the shop works like a tap (inside the popup it starts a drag instead);
+      // while placing a turret or a wall it puts it at the cursor.
+      if (input.pointerDown && !mouseWasDown) {
+        if (you?.placing) input.place = true;
+        else tapAt(input.aim);
+      }
       mouseWasDown = input.pointerDown;
+      // A right-click turns a wall being placed, like R.
+      if (mouse.takeRightClick()) input.rotate = true;
       if (touchMode.on) {
         const controls = touch.tracker.controls();
         if (view?.state.phase === 'playing' && !view.state.paused) {
@@ -246,10 +266,24 @@ function startGame(renderer: Renderer): void {
             input.pointerDown = true;
             input.aim = arenaFinger;
           }
+          // Placing a wall: the ghost follows the finger, and lifting the finger places the wall there.
+          if (you?.placing === 'wall') {
+            if (arenaFinger) {
+              input.aim = wallFinger = arenaFinger;
+            } else if (wallFinger) {
+              input.aim = wallFinger;
+              input.place = true;
+              wallFinger = null;
+            } else {
+              input.aim = null;
+            }
+          }
         }
       }
       // During a run the cursor aims at the map point under it, not the screen point.
       if (view) input.aim = inputAim(view.state, viewer(view.state, view.you), input.aim);
+      // The placement ghost follows the same map point the click will place at.
+      renderer.setPlacementAim(you?.placing ? input.aim : null);
       Object.assign(input, tapFlags);
       tapFlags = {};
       // A tap on the Grenade button throws one, like key 1.
@@ -258,6 +292,11 @@ function startGame(renderer: Renderer): void {
       if (laserButton.takeTap()) input.laser = true;
       // And one on the Pause button pauses into the shop, like P.
       if (pauseButton.takeTap()) input.pause = true;
+      // The Turret button places one ahead along the aim; Rotate and Cancel work like R and Esc.
+      if (turretButton.takeTap()) input.turretTap = true;
+      if (wallButtons.rotate.takeTap()) input.rotate = true;
+      if (wallButtons.cancel.takeTap()) input.close = true;
+      if (you?.placing !== 'wall') wallFinger = null;
       if (mode.kind === 'group') {
         if (sendingInput && !document.hidden) net.sendInput(input);
       } else if (mode.kind === 'solo') {
@@ -284,9 +323,14 @@ function startGame(renderer: Renderer): void {
       grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       pauseButton.show(pauseButtonShown(touchMode.on, shown?.state));
+      const shownMe = shown ? viewer(shown.state, shown.you) : null;
+      turretButton.show(turretButtonCount(touchMode.on, shown?.state, shownMe));
+      const wallShown = wallButtonsShown(touchMode.on, shown?.state, shownMe);
+      wallButtons.rotate.show(wallShown);
+      wallButtons.cancel.show(wallShown);
       autoFireButton.setVisible(
         touchMode.on &&
-          ((phase === 'start' && !inGroup) || (!!shown && inShopScreen(shown.state) && !viewer(shown.state, shown.you)?.layoutOpen)),
+          ((phase === 'start' && !inGroup) || (!!shown && inShopScreen(shown.state) && !shownMe?.layoutOpen && shownMe?.placing !== 'wall')),
       );
     },
     () => {

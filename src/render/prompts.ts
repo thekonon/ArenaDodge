@@ -12,11 +12,15 @@ export interface Prompts {
   cannonLayout: string;
   closeLayout: string;
   leave: string;
+  /** Hints under a turret or wall being placed, and the title over the wall placement view. */
+  placeTurret: string;
+  placeWall: string;
+  placeWallTitle: string;
 }
 
 const KEYS: Prompts = {
   start: 'Press Space to start',
-  help: 'Move: WASD or arrow keys  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Pause and shop: P',
+  help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
   resume: 'Press P or Space to resume',
@@ -26,6 +30,9 @@ const KEYS: Prompts = {
   cannonLayout: 'C: cannon layout',
   closeLayout: 'Drag a cannon to move it  ·  C / Esc: close',
   leave: 'Leave group (L)',
+  placeTurret: 'Click to place the turret  ·  3 / Esc: cancel',
+  placeWall: 'Click to place  ·  R / right-click: rotate  ·  Esc: cancel and refund',
+  placeWallTitle: 'PLACE YOUR WALL',
 };
 
 const TOUCH: Prompts = {
@@ -40,6 +47,9 @@ const TOUCH: Prompts = {
   cannonLayout: 'Tap: cannon layout',
   closeLayout: 'Drag a cannon to move it  ·  Tap outside to close',
   leave: 'Leave group',
+  placeTurret: '',
+  placeWall: 'Drag it, then lift your finger to place it',
+  placeWallTitle: 'PLACE YOUR WALL',
 };
 
 const TOUCH_AUTO_FIRE: Prompts = { ...TOUCH, help: 'Left thumb: move  ·  Auto-fire on: right thumb to aim yourself' };

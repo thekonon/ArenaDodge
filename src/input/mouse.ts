@@ -6,13 +6,19 @@ export interface Mouse {
   aim(): Vec | null;
   /** Whether the primary button is held (pressed on the game, not yet released anywhere). */
   isDown(): boolean;
+  /** Whether the right button was pressed on the game since the last call (it turns a wall being placed). */
+  takeRightClick(): boolean;
   dispose(): void;
 }
 
+type Listeners = Pick<Window, 'addEventListener' | 'removeEventListener'>;
+type MouseCanvas = Listeners & Pick<HTMLCanvasElement, 'getBoundingClientRect'> & { style: { cursor: string } };
+
 /** Tracks the cursor over the canvas, converting page pixels to arena units. */
-export function createMouse(canvas: HTMLCanvasElement): Mouse {
+export function createMouse(canvas: MouseCanvas, win: Listeners = window): Mouse {
   let last: Vec | null = null;
   let down = false;
+  let rightClicked = false;
 
   // Fingers belong to the touch controls (sticks and taps), never to the mouse aim or drag.
   const onMove = (e: PointerEvent) => {
@@ -26,7 +32,9 @@ export function createMouse(canvas: HTMLCanvasElement): Mouse {
   };
 
   const onDown = (e: PointerEvent) => {
-    if (e.button !== 0 || e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch') return;
+    if (e.button === 2) rightClicked = true;
+    if (e.button !== 0) return;
     onMove(e); // a click without a prior move still knows where it is
     down = true;
   };
@@ -35,21 +43,31 @@ export function createMouse(canvas: HTMLCanvasElement): Mouse {
     down = false;
   };
 
-  window.addEventListener('pointermove', onMove);
+  // The right button belongs to the game (it turns walls), so no browser menu over it.
+  const onContextMenu = (e: Event) => e.preventDefault();
+
+  win.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('contextmenu', onContextMenu);
   // Released anywhere, even outside the game, ends a drag.
-  window.addEventListener('pointerup', onUp);
-  window.addEventListener('pointercancel', onUp);
+  win.addEventListener('pointerup', onUp);
+  win.addEventListener('pointercancel', onUp);
   canvas.style.cursor = 'crosshair';
 
   return {
     aim: () => last,
     isDown: () => down,
+    takeRightClick() {
+      const was = rightClicked;
+      rightClicked = false;
+      return was;
+    },
     dispose() {
-      window.removeEventListener('pointermove', onMove);
+      win.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('contextmenu', onContextMenu);
+      win.removeEventListener('pointerup', onUp);
+      win.removeEventListener('pointercancel', onUp);
     },
   };
 }

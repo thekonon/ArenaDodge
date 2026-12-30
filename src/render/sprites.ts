@@ -1,4 +1,4 @@
-import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS } from '../game/constants';
+import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS, TURRET_RADIUS } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
 import type { EnemyTier, PickupKind } from '../game/types';
 
@@ -41,6 +41,9 @@ export const FRAME_SIZES = {
   border: 8,
   /** One wall tile, repeated along each wall (one wall thickness square). */
   wall: 10,
+  /** The same for a wall a player built. */
+  'wall-built': 10,
+  turret: px(TURRET_RADIUS),
 } as const;
 
 export type FrameName = keyof typeof FRAME_SIZES;

@@ -37,6 +37,18 @@ export interface InputState {
   buy4: boolean;
   /** Shop: buy the next Cannon Speed level (key 5). */
   buy5: boolean;
+  /** Shop: buy a turret (key 6). */
+  buy6: boolean;
+  /** Pause shop: buy a wall and start placing it (key 7). */
+  buy7: boolean;
+  /** During a run: start or stop placing a turret (key 3). */
+  turret: boolean;
+  /** During a run (touch): place a turret at once, ahead along the aim. */
+  turretTap: boolean;
+  /** Wall placement: turn the wall (R or a right-click). */
+  rotate: boolean;
+  /** Placement: put the turret or wall at `aim` (a fresh click, or the finger lifted). */
+  place: boolean;
   /** Shop: open or close the cannon layout popup (key C). */
   layout: boolean;
   /** Shop: close the cannon layout popup (Esc). */
@@ -73,6 +85,8 @@ export interface Progress {
   cannonSpeedLevel: number;
   /** Angle of each owned cannon from the aim, clockwise on screen, in degrees (15–345, steps of 15). Length 0–4. */
   cannons: number[];
+  /** Turrets held in solo, 0–TURRET_MAX_HELD (a group's members hold their own in `Member.turrets`). */
+  turrets: number;
 }
 
 export interface Player extends Vec {
@@ -122,6 +136,23 @@ export interface Member extends Player {
   dragChanged: boolean;
   /** Pointer state on the previous tick, so a press can be told from a hold. */
   pointerWasDown: boolean;
+  /** Turrets this member holds in a group, 0–TURRET_MAX_HELD (solo uses `Progress.turrets`). */
+  turrets: number;
+  /** What this member is placing: a turret (during a run) or a wall (in the pause shop), or nothing. */
+  placing: 'turret' | 'wall' | null;
+  /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
+  wallVertical: boolean;
+}
+
+/** A placed turret: draws enemies to itself and shoots at them until its HP run out. */
+export interface Turret extends Vec {
+  hp: number;
+  /** Slot of the member who placed it. */
+  owner: number;
+  /** Ticks until it can fire again. */
+  cooldownTicks: number;
+  /** Ticks the boss has touched it since its last HP loss to the boss. */
+  bossTouchTicks: number;
 }
 
 /** 1 = red (1 hit) … 4 = white (4 hits). Radius and colour follow from the tier. */
@@ -186,6 +217,13 @@ export interface Wall {
   h: number;
 }
 
+/** A wall a player placed: blocks movement like a wall, but enemy shots wear it down. */
+export interface BuiltWall extends Wall {
+  hp: number;
+  /** Slot of the member who placed it. */
+  owner: number;
+}
+
 /** A grenade blast that just happened; kept briefly so it can be drawn. No effect on play. */
 export interface Blast extends Vec {
   ageTicks: number;
@@ -239,6 +277,10 @@ export interface GameState {
   laserBeams: LaserBeam[];
   /** This wave's walls (wall waves only; empty otherwise). */
   walls: Wall[];
+  /** Turrets standing in this run. */
+  turrets: Turret[];
+  /** Walls the players placed in this run; the list is replaced (never resized in place) when one comes or goes. */
+  builtWalls: BuiltWall[];
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
   bullets: Bullet[];
@@ -271,6 +313,12 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   buy3: false,
   buy4: false,
   buy5: false,
+  buy6: false,
+  buy7: false,
+  turret: false,
+  turretTap: false,
+  rotate: false,
+  place: false,
   layout: false,
   close: false,
   pointerDown: false,

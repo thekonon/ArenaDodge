@@ -46,12 +46,16 @@ describe('Loading older saves', () => {
 
   it('the parsed result drops the old Side Gun fields', () => {
     const p = parseProgress({ coins: 5, speedLevel: 0, fireLevel: 0, sideGun: true, sideAngle: 90 });
-    expect(Object.keys(p).sort()).toEqual(['cannonSpeedLevel', 'cannons', 'coins', 'fireLevel', 'pierceLevel', 'speedLevel']);
+    expect(Object.keys(p).sort()).toEqual(['cannonSpeedLevel', 'cannons', 'coins', 'fireLevel', 'pierceLevel', 'speedLevel', 'turrets']);
   });
 
   it('keeps a full valid save with a cannon list', () => {
-    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannonSpeedLevel: 4, cannons: [180, 90, 15, 345] };
+    const full = { coins: 50, speedLevel: 1, fireLevel: 3, pierceLevel: 3, cannonSpeedLevel: 4, cannons: [180, 90, 15, 345], turrets: 2 };
     expect(parseProgress(full)).toEqual(full);
+  });
+
+  it('a save from before turrets holds none', () => {
+    expect(parseProgress({ coins: 50, speedLevel: 1, fireLevel: 0 }).turrets).toBe(0);
   });
 
   it('a save from before Cannon Speed keeps its cannons at Cannon Speed level 0', () => {
@@ -73,6 +77,9 @@ describe('Loading older saves', () => {
     ['cannons not a list', { cannons: 90 }],
     ['old Side Gun as text', { sideGun: 'yes' }],
     ['old Side Gun angle invalid', { sideGun: true, sideAngle: 0 }],
+    ['3 turrets', { turrets: 3 }],
+    ['negative turrets', { turrets: -1 }],
+    ['turrets as text', { turrets: '1' }],
   ])('invalid data gives the defaults: %s', (_label, extra) => {
     expect(parseProgress({ coins: 900, speedLevel: 2, fireLevel: 0, ...extra })).toEqual(DEFAULTS);
   });

@@ -21,12 +21,17 @@ import {
   PICKUP_RADIUS,
   PLAYER_RADIUS,
   SHOOTER_RADIUS,
+  BUILT_WALL_HP,
+  TURRET_HP,
+  TURRET_RADIUS,
 } from '../game/constants';
+import { wallFits, wallGhost } from '../game/builtWalls';
+import { turretFits } from '../game/turrets';
 import { mapOf } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { GameState, PickupKind, Wall } from '../game/types';
+import type { BuiltWall, GameState, PickupKind, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -54,6 +59,9 @@ const COLORS = {
   aim: '#5ad1ff',
   /** Deeper violet than the Speed Boost, so the two don't get confused. */
   boss: '#8f4dff',
+  enemy: '#ff5a6a',
+  /** Health bars of the players' turrets and walls: their cyan. */
+  built: '#7fd3e6',
 };
 const PICKUP_COLORS: Record<PickupKind, string> = {
   shield: '#7cff9b',
@@ -74,6 +82,8 @@ export interface Renderer {
   draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
   /** Touch mode fills the screen (exact fit) instead of using a whole-number zoom. */
   setTouchMode(on: boolean): void;
+  /** Where on the map the viewer is pointing (cursor or finger), for the placement ghost; null: nowhere. */
+  setPlacementAim(aim: Vec | null): void;
 }
 
 /**
@@ -115,11 +125,11 @@ class Layer {
     s.alpha = alpha;
   }
 
-  /** A health bar: a faint full-width back with the filled share in boss violet (arena units). */
-  bar(x: number, y: number, w: number, h: number, share: number): void {
-    this.g.rect(x, y, w, h).fill({ color: COLORS.boss, alpha: 0.25 });
+  /** A health bar: a faint full-width back with the filled share in boss violet, or `color` (arena units). */
+  bar(x: number, y: number, w: number, h: number, share: number, color: string = COLORS.boss): void {
+    this.g.rect(x, y, w, h).fill({ color, alpha: 0.25 });
     const filled = w * Math.max(0, Math.min(1, share));
-    if (filled > 0) this.g.rect(x, y, filled, h).fill(COLORS.boss);
+    if (filled > 0) this.g.rect(x, y, filled, h).fill(color);
   }
 }
 
@@ -168,6 +178,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   }
 
   const ui = createUi(uiCanvas);
+  let placementAim: Vec | null = null;
 
   // The game canvas: CSS size only, its drawing buffer stays 480×320 and the browser enlarges it without
   // smoothing. The UI canvas gets the same CSS size with a full-resolution buffer.
@@ -227,18 +238,20 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // stay crisp). Rebuilt only when the layout changes, not every frame.
   const walls = new Container();
   let wallsKey = '';
-  const drawWalls = (list: readonly Wall[]) => {
-    const key = list.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
+  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[]) => {
+    const keyOf = (l: readonly Wall[]) => l.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
+    const key = `${keyOf(list)}|${keyOf(built)}`;
     if (key === wallsKey) return;
     wallsKey = key;
     for (const child of walls.removeChildren()) child.destroy();
-    for (const w of list) {
+    // The players' walls in their own cyan bricks, so they can be told from the map's.
+    for (const [w, tile] of [...list.map((w) => [w, frames.wall] as const), ...built.map((w) => [w, frames['wall-built']] as const)]) {
       const x = Math.round(w.x / UNITS_PER_PIXEL);
       const y = Math.round(w.y / UNITS_PER_PIXEL);
       const width = Math.round((w.x + w.w) / UNITS_PER_PIXEL) - x;
       const height = Math.round((w.y + w.h) / UNITS_PER_PIXEL) - y;
       walls.addChild(new Graphics().rect(x + 1, y + 1, width, height).fill({ color: 0x000000, alpha: 0.45 }));
-      walls.addChild(new TilingSprite({ texture: frames.wall, x, y, width, height }));
+      walls.addChild(new TilingSprite({ texture: tile, x, y, width, height }));
     }
   };
 
@@ -256,6 +269,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       world.sprite(pickupFrame(pickup.kind), pickup.x, pickup.y);
       const pulse = 1 + 0.15 * Math.sin(pickup.ageTicks / 6);
       g.circle(pickup.x, pickup.y, PICKUP_RADIUS * 1.6 * pulse).stroke({ width: 2, color: PICKUP_COLORS[pickup.kind] });
+    }
+
+    // Turrets, and a health bar over each damaged turret and built wall.
+    for (const t of state.turrets) {
+      world.sprite('turret', t.x, t.y);
+      if (t.hp < TURRET_HP) world.bar(t.x - 16, t.y - TURRET_RADIUS - 9, 32, 4, t.hp / TURRET_HP, COLORS.built);
+    }
+    for (const w of state.builtWalls) {
+      if (w.hp < BUILT_WALL_HP) world.bar(w.x + w.w / 2 - 20, w.y - 9, 40, 4, w.hp / BUILT_WALL_HP, COLORS.built);
     }
 
     // Piercing bullets (2 damage) use the bigger pink sprite; the hit radius is the same for all bullets.
@@ -330,6 +352,21 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       for (const angle of state.progress.cannons) aimLine(cannonDir(me.aimDir, angle), 2, 0.3);
     }
 
+    // The viewer's placement ghost: green where it can go, red where it can't.
+    if (me?.placing && placementAim) {
+      const turret = me.placing === 'turret';
+      if (turret ? state.phase === 'playing' && !state.paused && isActive(me) : state.paused) {
+        const ok = turret ? turretFits(state, placementAim) : wallFits(state, wallGhost(me, placementAim));
+        const color = ok ? COLORS.shield : COLORS.enemy;
+        if (turret) {
+          g.circle(placementAim.x, placementAim.y, TURRET_RADIUS).fill({ color, alpha: 0.35 }).stroke({ width: 2, color });
+        } else {
+          const w = wallGhost(me, placementAim);
+          g.rect(w.x, w.y, w.w, w.h).fill({ color, alpha: 0.35 }).stroke({ width: 2, color });
+        }
+      }
+    }
+
     // Every player still in the run, tinted by slot; yours is drawn last so it stays on top.
     const players = state.players.filter(isActive).sort((a, b) => Number(a === me) - Number(b === me));
     for (const p of players) {
@@ -345,6 +382,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   };
 
   return {
+    setPlacementAim(aim) {
+      placementAim = aim;
+    },
     setTouchMode(on) {
       if (on === touchMode) return;
       touchMode = on;
@@ -358,7 +398,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const camera = screenCamera(state, you);
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
-      drawWalls(state.phase === 'start' ? [] : state.walls);
+      drawWalls(state.phase === 'start' ? [] : state.walls, state.phase === 'start' ? [] : state.builtWalls);
       if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();

@@ -12,11 +12,13 @@ import {
   TICKS_PER_SECOND,
   WAVE_DURATION_TICKS,
 } from './constants';
-import { nearestActive } from './members';
+import { nearestTarget } from './members';
 import { nextRandom } from './rng';
 import type { BossShot, GameState } from './types';
 import { type GameMap, mapOf } from './maps';
 import { chaseStep, clearLine } from './walls';
+import { bossShotHitsTurret } from './turrets';
+import { shotHitsBuiltWall } from './builtWalls';
 
 function isShotOutside(s: BossShot, map: GameMap): boolean {
   return (
@@ -27,10 +29,10 @@ function isShotOutside(s: BossShot, map: GameMap): boolean {
   );
 }
 
-/** Fires one volley from the boss centre: each shot aims at the nearest active player, turned by its own random ±spread. */
+/** Fires one volley from the boss centre: each shot aims at the nearest active player or turret, turned by its own random ±spread. */
 function fireVolley(state: GameState): void {
   const boss = state.boss!;
-  const target = nearestActive(state, boss);
+  const target = nearestTarget(state, boss);
   const toPlayer = Math.atan2(target.y - boss.y, target.x - boss.x);
   const spread = (BOSS_SHOT_SPREAD_DEG * Math.PI) / 180;
   for (let i = 0; i < BOSS_SHOTS_PER_VOLLEY; i++) {
@@ -55,6 +57,7 @@ export function updateBoss(state: GameState): void {
     shot.x += shot.vx * DT;
     shot.y += shot.vy * DT;
     if (!clearLine(state.walls, from, shot, BOSS_SHOT_RADIUS)) blocked.add(shot);
+    else if (shotHitsBuiltWall(state, from, shot, BOSS_SHOT_RADIUS) || bossShotHitsTurret(state, shot)) blocked.add(shot);
   }
   const map = mapOf(state);
   state.bossShots = state.bossShots.filter((s) => !blocked.has(s) && !isShotOutside(s, map));
@@ -62,7 +65,7 @@ export function updateBoss(state: GameState): void {
   const boss = state.boss;
   if (!boss) return;
   const step = BOSS_SPEED * DT;
-  chaseStep(state, boss, BOSS_RADIUS, 'boss', nearestActive(state, boss), step);
+  chaseStep(state, boss, BOSS_RADIUS, 'boss', nearestTarget(state, boss), step);
 
   boss.shotTicks--;
   if (boss.shotTicks <= 0) {

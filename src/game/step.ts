@@ -11,8 +11,10 @@ import { fire, updateAim, updateBullets, withAutoFire } from './shooting';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { closeLayout, openLayout, updateLayoutPointer } from './layout';
 import { isActive, resetShopUi } from './members';
-import { bankScore, buyUpgrade, inShopScreen, resetProgress } from './shop';
+import { bankScore, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
 import { startRun } from './state';
+import { updateTurretPlacement, updateTurrets } from './turrets';
+import { buyWall, updateWallPlacement } from './builtWalls';
 import type { GameState, InputState, Member } from './types';
 import { NO_INPUT } from './types';
 
@@ -50,7 +52,11 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
   // Boosts count down first, so a boost ends exactly 10 s after it was collected.
   updateBoosts(state);
   state.players.forEach((m, i) => {
-    if (!isActive(m)) return;
+    if (!isActive(m)) {
+      // Out of the run: nothing left to place a turret with.
+      if (m.placing === 'turret') m.placing = null;
+      return;
+    }
     const input = inputFor(i);
     movePlayer(state, input, m);
     const gun = withAutoFire(state, input, m);
@@ -58,12 +64,15 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
     fire(state, gun, m);
     throwGrenade(state, gun, m);
     fireLaser(state, gun, m);
+    updateTurretPlacement(state, input, m);
   });
   state.runTicks++;
   advanceWave(state);
   moveEnemies(state);
   updateShooters(state);
   updateBoss(state);
+  // After everything moved and before the bullets: enemies touching a turret are gone before they can touch a player.
+  updateTurrets(state);
   // Bullet hits come before player–enemy contact, so a point-blank kill saves the player this tick.
   updateBullets(state);
   // Right after the bullets: blast kills score this tick, and cleared enemies can't touch a player.
@@ -102,7 +111,11 @@ function pauseRun(state: GameState): void {
   bankScore(state);
   state.paused = true;
   state.shopTicks = 0;
-  for (const m of state.players) resetShopUi(m);
+  for (const m of state.players) {
+    resetShopUi(m);
+    // A turret ghost doesn't carry into the shop.
+    if (m.placing === 'turret') m.placing = null;
+  }
 }
 
 /** Continues the paused run exactly where it stopped; nothing of the run itself changes. */
@@ -117,6 +130,11 @@ function allReady(state: GameState): boolean {
 }
 
 function stepMemberShop(state: GameState, m: Member, input: InputState): void {
+  // Placing a wall takes over the screen: nothing else works until it is placed or cancelled.
+  if (m.placing === 'wall') {
+    updateWallPlacement(state, input, m);
+    return;
+  }
   // The cannon layout popup takes over: only closing it and dragging work, so Space can't start a run.
   if (m.layoutOpen) {
     if (input.layout || input.close) closeLayout(state, m);
@@ -132,6 +150,8 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
   if (input.buy3) buyUpgrade(state, 'pierce');
   if (input.buy4) buyUpgrade(state, 'cannon');
   if (input.buy5) buyUpgrade(state, 'cannonSpeed');
+  if (input.buy6) buyTurret(state, m);
+  if (input.buy7 && buyWall(state, m)) return;
   // In the pause shop P resumes as well as Space; in the shop after a run P does nothing.
   const startPressed = (input.action || (state.paused && input.pause)) && state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
   if (state.mode === 'group') {

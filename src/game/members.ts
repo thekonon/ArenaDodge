@@ -27,6 +27,9 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     dragCannon: null,
     dragChanged: false,
     pointerWasDown: false,
+    turrets: 0,
+    placing: null,
+    wallVertical: false,
   };
 }
 
@@ -51,6 +54,31 @@ export function nearestActive(state: GameState, point: Vec): Vec {
     const d = distance(point, m);
     if (d < bestDist) {
       best = m;
+      bestDist = d;
+    }
+  }
+  return best ?? { x: point.x, y: point.y };
+}
+
+/**
+ * What enemies go for: the active player or standing turret closest to `point` (players first, so a
+ * player wins a tie). With no turrets it is exactly `nearestActive`.
+ */
+export function nearestTarget(state: GameState, point: Vec): Vec {
+  let best: Vec | null = null;
+  let bestDist = Infinity;
+  for (const m of state.players) {
+    if (!isActive(m)) continue;
+    const d = distance(point, m);
+    if (d < bestDist) {
+      best = m;
+      bestDist = d;
+    }
+  }
+  for (const t of state.turrets) {
+    const d = distance(point, t);
+    if (d < bestDist) {
+      best = t;
       bestDist = d;
     }
   }

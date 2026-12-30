@@ -177,6 +177,50 @@ describe('GroupSession', () => {
     expect(s.takeEndedRun()).toBeNull();
   });
 
+  it('a member buys and places a turret and a wall, and every snapshot carries them', () => {
+    const s = session(600);
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    passGuard(s);
+    // Presses sent between ticks, each followed by its key-up, still happen once.
+    s.setInput(ben, { ...NO_INPUT, buy6: true });
+    s.setInput(ben, { ...NO_INPUT });
+    s.tick();
+    expect(s.state.players[1]!.turrets).toBe(1);
+    expect(s.state.progress.coins).toBe(300);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    expect(s.state.phase).toBe('playing');
+    s.setInput(ben, { ...NO_INPUT, turret: true });
+    s.setInput(ben, { ...NO_INPUT });
+    s.tick();
+    expect(s.state.players[1]!.placing).toBe('turret');
+    const benAt = s.state.players[1]!;
+    s.setInput(ben, { ...NO_INPUT, place: true, aim: { x: benAt.x + 150, y: benAt.y } });
+    s.setInput(ben, { ...NO_INPUT, aim: { x: benAt.x + 150, y: benAt.y } });
+    s.tick();
+    expect(s.state.turrets).toHaveLength(1);
+    expect(s.state.players[1]!.turrets).toBe(0);
+
+    s.setInput(ana, { ...NO_INPUT, pause: true });
+    s.tick();
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, buy7: true });
+    s.tick();
+    expect(s.state.players[0]!.placing).toBe('wall');
+    const anaAt = s.state.players[0]!;
+    s.setInput(ana, { ...NO_INPUT, rotate: true });
+    s.setInput(ana, { ...NO_INPUT, place: true, aim: { x: anaAt.x - 200, y: anaAt.y - 100 } });
+    s.tick();
+    expect(s.state.builtWalls).toEqual([expect.objectContaining({ w: 20, h: 160, hp: 10, owner: anaAt.slot })]);
+    expect(s.state.progress.coins).toBe(100);
+    const snap = JSON.parse(JSON.stringify(toSnapshot(s.state))) as GameState;
+    expect(snap.turrets).toEqual(s.state.turrets);
+    expect(snap.builtWalls).toEqual(s.state.builtWalls);
+    expect(snap.players[0]!.placing).toBeNull();
+  });
+
   it('keeps held keys and the last aim between inputs', () => {
     const s = session();
     const slot = s.addMember('Ana')!;

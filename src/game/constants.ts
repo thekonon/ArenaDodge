@@ -157,6 +157,32 @@ export const LAYOUT_RING_RADIUS = 150;
 export const LAYOUT_DOT_RADIUS = 16;
 export const LAYOUT_PICK_RADIUS = 24;
 export const SPEED_PER_LEVEL = 24;
+
+/** Turrets: bought in any shop, held up to TURRET_MAX_HELD, placed during a run. */
+export const TURRET_PRICE = 300;
+export const TURRET_MAX_HELD = 2;
+export const TURRET_HP = 20;
+export const TURRET_RADIUS = 16;
+/** A turret fires at the nearest enemy within this range with a clear line, once every interval. */
+export const TURRET_RANGE = 350;
+export const TURRET_FIRE_INTERVAL_TICKS = 1 * TICKS_PER_SECOND;
+/** While the boss touches a turret, it loses 1 HP every this many ticks. */
+export const TURRET_BOSS_TOUCH_TICKS = TICKS_PER_SECOND / 2;
+/** Turrets keep at least this far apart, centre to centre. */
+export const TURRET_SPACING = 2 * TURRET_RADIUS;
+/** On touch, a turret goes this far ahead along the aim (or nearer, down to TURRET_TOUCH_MIN, in steps). */
+export const TURRET_TOUCH_RANGE = 120;
+export const TURRET_TOUCH_MIN = 30;
+export const TURRET_TOUCH_STEP = 10;
+
+/** Built walls: bought in the pause shop and placed at once, at most BUILT_WALL_MAX standing per player. */
+export const WALL_PRICE = 200;
+export const BUILT_WALL_LENGTH = 160;
+export const BUILT_WALL_THICKNESS = 20;
+export const BUILT_WALL_HP = 10;
+export const BUILT_WALL_MAX = 2;
+/** A built wall keeps this far from every other wall and turret. */
+export const BUILT_WALL_GAP = 2;
 /** Start presses are ignored this long after the shop opens (0.5 s). */
 export const SHOP_INPUT_GUARD_TICKS = TICKS_PER_SECOND / 2;
 

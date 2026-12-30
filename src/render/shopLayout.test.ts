@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
-import { createInitialState } from '../game/state';
+import { createInitialState, startRun } from '../game/state';
 import { step } from '../game/step';
 import { groupState, input, progressOf } from '../game/testUtils';
-import { CANNON_HINT_Y, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y, shopTapAction } from './shopLayout';
+import { CANNON_HINT_Y, consumableRows, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y, shopTapAction } from './shopLayout';
 
 function soloShop(coins = 1000, cannons: number[] = []) {
   const s = createInitialState(1, progressOf({ coins, cannons }));
@@ -21,6 +21,8 @@ describe('shop taps', () => {
       { buy3: true },
       { buy4: true },
       { buy5: true },
+      { buy6: true },
+      { buy7: true },
     ]);
     // The price at the right end of the row counts too.
     expect(shopTapAction(s, undefined, { x: 840, y: ROW_Y[0] })).toEqual({ buy1: true });
@@ -76,5 +78,44 @@ describe('shop taps', () => {
   it('empty space and other screens do nothing', () => {
     expect(shopTapAction(soloShop(), undefined, { x: 30, y: 30 })).toEqual({});
     expect(shopTapAction(createInitialState(1), undefined, { x: 300, y: ROW_Y[0] })).toEqual({});
+  });
+});
+
+describe('consumable rows', () => {
+  it('in the shop after a run: turrets for sale, walls only when paused', () => {
+    const s = soloShop(1000);
+    s.progress.turrets = 1;
+    const [turret, wall] = consumableRows(s, undefined);
+    expect(turret).toEqual({ key: '6', name: 'Turret', have: 'held 1/2', effect: '20 HP  ·  1 shot/s', price: '300 coins', cost: 300 });
+    expect(wall).toMatchObject({ key: '7', name: 'Wall', have: 'placed 0/2', price: 'pause only', cost: null });
+  });
+
+  it('MAX with 2 turrets held, and "2/2 placed" with 2 walls standing in the pause shop', () => {
+    const s = createInitialState(1, progressOf({ coins: 1000, turrets: 2 }), 'solo', 'classic');
+    startRun(s);
+    s.paused = true;
+    expect(consumableRows(s, undefined)[0]).toMatchObject({ price: 'MAX', cost: null });
+    expect(consumableRows(s, undefined)[1]).toMatchObject({ price: '200 coins', cost: 200 });
+    s.builtWalls = [
+      { x: 100, y: 100, w: 160, h: 20, hp: 10, owner: 1 },
+      { x: 100, y: 400, w: 160, h: 20, hp: 10, owner: 1 },
+    ];
+    expect(consumableRows(s, undefined)[1]).toMatchObject({ have: 'placed 2/2', price: '2/2 placed', cost: null });
+  });
+
+  it('in a group, each member sees their own turrets', () => {
+    const g = groupState(['Ana', 'Ben']);
+    g.players[1]!.turrets = 2;
+    expect(consumableRows(g, 1)[0]!.have).toBe('held 0/2');
+    expect(consumableRows(g, 2)[0]!.have).toBe('held 2/2');
+  });
+
+  it('while placing a wall, taps on the shop do nothing', () => {
+    const s = createInitialState(1, progressOf({ coins: 1000 }), 'solo', 'classic');
+    startRun(s);
+    s.paused = true;
+    s.players[0]!.placing = 'wall';
+    expect(shopTapAction(s, undefined, { x: 300, y: ROW_Y[0] })).toEqual({});
+    expect(shopTapAction(s, undefined, { x: 480, y: PROMPT_Y })).toEqual({});
   });
 });

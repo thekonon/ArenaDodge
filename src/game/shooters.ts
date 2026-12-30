@@ -7,10 +7,12 @@ import {
   SHOOTER_SPEED_FACTOR,
 } from './constants';
 import { enemySpeedForWave } from './enemies';
-import { nearestActive } from './members';
+import { nearestTarget } from './members';
 import type { GameState, ShooterShot, Vec } from './types';
 import { type GameMap, mapOf } from './maps';
 import { chaseStep, clearLine } from './walls';
+import { shooterShotHitsTurret } from './turrets';
+import { shotHitsBuiltWall } from './builtWalls';
 
 /** The tail of a shot's body: SHOOTER_SHOT_LENGTH behind its head, against its direction of flight. */
 export function shotTail(shot: ShooterShot): Vec {
@@ -26,13 +28,13 @@ function shotGone(shot: ShooterShot, map: GameMap): boolean {
 }
 
 /**
- * Shooters walk toward the nearest player still in the run at 60% of the wave's enemy speed, and
+ * Shooters walk toward the nearest player still in the run (or turret) at 60% of the wave's enemy speed, and
  * each fires a shot at that player every 3 s. Then every shot flies on, and leaves once past the edge.
  */
 export function updateShooters(state: GameState): void {
   const step = enemySpeedForWave(state.wave) * SHOOTER_SPEED_FACTOR * DT;
   for (const sh of state.shooters) {
-    const target = nearestActive(state, sh);
+    const target = nearestTarget(state, sh);
     chaseStep(state, sh, SHOOTER_RADIUS, 'small', target, step);
 
     if (--sh.shotTicks > 0) continue;
@@ -50,8 +52,10 @@ export function updateShooters(state: GameState): void {
     const from = { x: shot.x, y: shot.y };
     shot.x += shot.vx * DT;
     shot.y += shot.vy * DT;
-    // The head leads, so a wall stops the shot the moment its head reaches it.
+    // The head leads, so a wall stops the shot the moment its head reaches it. A built wall or a
+    // turret stops it too, and loses 1 HP.
     if (!clearLine(state.walls, from, shot)) blocked.add(shot);
+    else if (shotHitsBuiltWall(state, from, shot, 0) || shooterShotHitsTurret(state, shotTail(shot), shot)) blocked.add(shot);
   }
   const map = mapOf(state);
   state.shooterShots = state.shooterShots.filter((shot) => !blocked.has(shot) && !shotGone(shot, map));

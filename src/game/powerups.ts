@@ -14,7 +14,7 @@ import { activePlayers, distanceToNearestActive } from './members';
 import { mapOf, viewOf } from './maps';
 import { nextRandom } from './rng';
 import type { GameState, Member, PickupKind, Vec } from './types';
-import { distanceToRect, pushOutOfWalls } from './walls';
+import { blockers, distanceToRect, pushOutOfWalls } from './walls';
 
 /** How far inside a player's view an on-screen pickup's centre stays from the view's edges. */
 const PICKUP_VIEW_INSET = PICKUP_RADIUS + 20;
@@ -78,13 +78,13 @@ const PICKUP_WALL_DISTANCE = PICKUP_RADIUS + 10;
 function spawnPickup(state: GameState): void {
   const unfit = (p: Vec) =>
     distanceToNearestActive(state, p) < PICKUP_MIN_SPAWN_DISTANCE ||
-    state.walls.some((w) => distanceToRect(p, w) < PICKUP_WALL_DISTANCE);
+    blockers(state).some((w) => distanceToRect(p, w) < PICKUP_WALL_DISTANCE);
   let point = randomPickupPoint(state);
   for (let i = 1; i < SPAWN_ATTEMPTS && unfit(point); i++) {
     point = randomPickupPoint(state);
   }
   // Every try fell near a player or a wall: never leave it in or on a wall.
-  pushOutOfWalls(state.walls, point, PICKUP_WALL_DISTANCE);
+  pushOutOfWalls(blockers(state), point, PICKUP_WALL_DISTANCE);
   state.pickup = { ...point, ageTicks: 0, kind: chooseKind(state) };
 }
 

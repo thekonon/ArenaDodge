@@ -27,12 +27,12 @@ import {
   TIER_UNLOCK_EVERY_WAVES,
   WAVE_DURATION_TICKS,
 } from './constants';
-import { activePlayers, distanceToNearestActive, nearestActive, playerScale } from './members';
+import { activePlayers, distanceToNearestActive, nearestTarget, playerScale } from './members';
 import { nextRandom } from './rng';
 import type { EnemyTier, GameState, Vec } from './types';
 import { inView, mapOf, type Rect, viewOf } from './maps';
 import { clamp } from './math';
-import { chaseStep, distanceToRect, generateWalls, isWallWave, pushOutOfWalls, type SizeClass, walkDistance } from './walls';
+import { blockers, chaseStep, distanceToRect, generateWalls, isWallWave, pushOutOfWalls, type SizeClass, walkDistance } from './walls';
 
 /** Enemies in wave N for a run of P players: round((2 + 2N) × (1 + 0.5 × (P − 1))). */
 export function enemyCountForWave(wave: number, players = 1): number {
@@ -161,7 +161,7 @@ function offscreenPoint(state: GameState, r: number, cls: SizeClass): Vec {
     const straight = distanceToNearestActive(state, p);
     if (
       views.some((v) => inView(v, p, r)) ||
-      state.walls.some((w) => distanceToRect(p, w) < r + 10) ||
+      blockers(state).some((w) => distanceToRect(p, w) < r + 10) ||
       straight < ENEMY_MIN_SPAWN_DISTANCE
     ) {
       continue;
@@ -178,7 +178,7 @@ function offscreenPoint(state: GameState, r: number, cls: SizeClass): Vec {
   const p = last ?? { x: map.width / 2, y: map.height / 2 };
   p.x = clamp(p.x, r, map.width - r);
   p.y = clamp(p.y, r, map.height - r);
-  pushOutOfWalls(state.walls, p, r);
+  pushOutOfWalls(blockers(state), p, r);
   return p;
 }
 
@@ -243,10 +243,10 @@ export function shortenClearedWave(state: GameState): void {
   if (WAVE_DURATION_TICKS - state.waveTicks > clearedTicks) state.waveTicks = WAVE_DURATION_TICKS - clearedTicks;
 }
 
-/** Every enemy moves toward the nearest active player: straight, or around the walls in the way. */
+/** Every enemy moves toward the nearest player or turret: straight, or around the walls in the way. */
 export function moveEnemies(state: GameState): void {
   const step = enemySpeedForWave(state.wave) * DT;
   for (const enemy of state.enemies) {
-    chaseStep(state, enemy, enemyRadius(enemy.tier), 'small', nearestActive(state, enemy), step);
+    chaseStep(state, enemy, enemyRadius(enemy.tier), 'small', nearestTarget(state, enemy), step);
   }
 }

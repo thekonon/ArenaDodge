@@ -11,6 +11,7 @@ export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
   cannonSpeedLevel: 0,
   // Frozen too: the cannon list is only ever replaced, never changed in place.
   cannons: Object.freeze([]) as unknown as number[],
+  turrets: 0,
 });
 
 /**
@@ -46,6 +47,8 @@ export function createInitialState(
     blasts: [],
     laserBeams: [],
     walls: [...MAPS[mapId].walls],
+    turrets: [],
+    builtWalls: [],
     bullets: [],
     hits: 0,
     progress: { ...progress, cannons: [...progress.cannons] },
@@ -76,6 +79,7 @@ export function startRun(state: GameState): void {
     m.shotsFired = 0;
     m.grenades = 0;
     m.lasers = 0;
+    m.placing = null;
     resetShopUi(m);
   });
   state.runPlayerCount = state.players.filter(isActive).length;
@@ -98,6 +102,9 @@ export function startRun(state: GameState): void {
   state.blasts = [];
   state.laserBeams = [];
   state.walls = [...mapOf(state).walls];
+  // Turrets and built walls last for one run; held turrets stay held.
+  state.turrets = [];
+  state.builtWalls = [];
   state.bullets = [];
   state.hits = 0;
   spawnWave(state);

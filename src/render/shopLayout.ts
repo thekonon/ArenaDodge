@@ -2,31 +2,69 @@
  * Where things are on the shop screen, in arena units. The drawing (ui.ts) and tapping
  * (`shopTapAction`) both use these numbers, so a tap always lands on what is drawn there.
  */
-import { LAYOUT_CENTER } from '../game/constants';
-import { inShopScreen } from '../game/shop';
+import { BUILT_WALL_HP, BUILT_WALL_LENGTH, BUILT_WALL_MAX, BUILT_WALL_THICKNESS, LAYOUT_CENTER, TURRET_HP, TURRET_MAX_HELD } from '../game/constants';
+import { standingWalls, wallCost } from '../game/builtWalls';
+import { heldTurrets, inShopScreen, turretCost } from '../game/shop';
 import type { GameState, InputState, Vec } from '../game/types';
 import { viewer } from './players';
 
-/** Centre line of each upgrade row, for keys 1 to 5. */
-export const ROW_Y = [256, 298, 340, 382, 432] as const;
+/** Centre line of each shop row, for keys 1 to 7 (a wider gap after Cannons for its layout hint). */
+export const ROW_Y = [244, 278, 312, 346, 392, 426, 460] as const;
 /** The upgrade rows span this width, from the key label to the price. */
 export const ROW_LEFT = 100;
 export const ROW_RIGHT = 860;
-const ROW_HALF_HEIGHT = 18;
+const ROW_HALF_HEIGHT = 17;
 /** "C: cannon layout", under the Cannons row. */
-export const CANNON_HINT_Y = 405;
+export const CANNON_HINT_Y = 369;
 const CANNON_HINT_BOX = { x: 160, y: CANNON_HINT_Y - 10, w: 180, h: 20 };
 /** The start or ready prompt, and under it the reset hint (solo) or the ready names (group). */
-export const PROMPT_Y = 500;
-export const RESET_Y = 540;
+export const PROMPT_Y = 520;
+export const RESET_Y = 556;
 const PROMPT_BOX = { x: 200, y: PROMPT_Y - 22, w: 560, h: 44 };
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
 /** The cannon layout popup's panel. */
 export const POPUP_PANEL = { x: LAYOUT_CENTER.x - 250, y: LAYOUT_CENTER.y - 250, w: 500, h: 540 } as const;
 
+/** A consumable's shop row as drawn: what you have, what it is, and its price or why there is none. */
+export interface ConsumableRow {
+  key: string;
+  name: string;
+  have: string;
+  effect: string;
+  /** "300 coins", or the label shown instead of a price. */
+  price: string;
+  /** A price to compare with the wallet, or null when the label is shown. */
+  cost: number | null;
+}
+
+/** Rows 6 (Turret) and 7 (Wall) of the shop, for the player in slot `you`. */
+export function consumableRows(state: GameState, you: number | undefined): ConsumableRow[] {
+  const me = viewer(state, you);
+  const turretPrice = me ? turretCost(state, me) : null;
+  const wallPrice = me ? wallCost(state, me) : 'pauseOnly';
+  return [
+    {
+      key: '6',
+      name: 'Turret',
+      have: `held ${me ? heldTurrets(state, me) : 0}/${TURRET_MAX_HELD}`,
+      effect: `${TURRET_HP} HP  ·  1 shot/s`,
+      price: turretPrice === null ? 'MAX' : `${turretPrice} coins`,
+      cost: turretPrice,
+    },
+    {
+      key: '7',
+      name: 'Wall',
+      have: `placed ${me ? standingWalls(state, me) : 0}/${BUILT_WALL_MAX}`,
+      effect: `${BUILT_WALL_LENGTH} × ${BUILT_WALL_THICKNESS}  ·  ${BUILT_WALL_HP} HP`,
+      price: wallPrice === 'pauseOnly' ? 'pause only' : wallPrice === 'max' ? `${BUILT_WALL_MAX}/${BUILT_WALL_MAX} placed` : `${wallPrice} coins`,
+      cost: typeof wallPrice === 'number' ? wallPrice : null,
+    },
+  ];
+}
+
 const inBox = (p: Vec, b: { x: number; y: number; w: number; h: number }) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
-const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5'] as const;
+const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7'] as const;
 
 /**
  * The key a tap (or click) at `point` stands for in the shop seen by player `you`, as input flags:
@@ -36,6 +74,8 @@ const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5'] as const;
 export function shopTapAction(state: GameState, you: number | undefined, point: Vec): Partial<InputState> {
   if (!inShopScreen(state)) return {};
   const me = viewer(state, you);
+  // Placing a wall covers the shop: a tap there is the finger placing it (see main.ts), not a row.
+  if (me?.placing === 'wall') return {};
   if (me?.layoutOpen) return inBox(point, POPUP_PANEL) ? {} : { close: true };
   if (state.progress.cannons.length > 0 && inBox(point, CANNON_HINT_BOX)) return { layout: true };
   if (point.x >= ROW_LEFT && point.x <= ROW_RIGHT) {
