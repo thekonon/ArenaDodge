@@ -1,0 +1,24 @@
+# Arena Dodge game server.
+#   docker compose up -d --build     build the image and start the server on http://localhost:8080
+#   docker compose logs -f           follow the server log
+#   docker attach arena-dodge        type host commands (reset-password ...); detach with Ctrl-P Ctrl-Q
+#   docker compose down              stop it; accounts and groups stay in the arena-dodge-data volume
+# Set HOST_PORT to publish on another port, e.g. HOST_PORT=9000 docker compose up -d
+services:
+  arena-dodge:
+    build: .
+    image: arena-dodge
+    container_name: arena-dodge
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    volumes:
+      - arena-dodge-data:/app/server-data
+    restart: unless-stopped
+    # Keeps stdin open so the server's host commands can be typed after `docker attach`.
+    stdin_open: true
+    tty: true
+
+volumes:
+  # A fixed name, so `docker run -v arena-dodge-data:...` and compose share the same data.
+  arena-dodge-data:
+    name: arena-dodge-data
