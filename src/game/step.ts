@@ -163,14 +163,15 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
     m.mapMenuOpen = true;
     return;
   }
-  if (input.buy1) buyUpgrade(state, 'speed');
-  if (input.buy2) buyUpgrade(state, 'fire');
-  if (input.buy3) buyUpgrade(state, 'pierce');
-  if (input.buy4) buyUpgrade(state, 'cannon');
-  if (input.buy5) buyUpgrade(state, 'cannonSpeed');
-  if (input.buy6) buyTurret(state, m);
-  if (input.buy8) buyUpgrade(state, 'life');
-  if (input.buy7 && buyWall(state, m)) return;
+  // Keys follow the shop's rows: upgrades 1–6, then the placeable items 7 and 8.
+  if (input.buy1) buyUpgrade(state, 'life');
+  if (input.buy2) buyUpgrade(state, 'speed');
+  if (input.buy3) buyUpgrade(state, 'fire');
+  if (input.buy4) buyUpgrade(state, 'pierce');
+  if (input.buy5) buyUpgrade(state, 'cannon');
+  if (input.buy6) buyUpgrade(state, 'cannonSpeed');
+  if (input.buy7) buyTurret(state, m);
+  if (input.buy8 && buyWall(state, m)) return;
   // In the pause shop P resumes as well as Space; in the shop after a run P does nothing.
   const startPressed = (input.action || (state.paused && input.pause)) && state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
   if (state.mode === 'group') {

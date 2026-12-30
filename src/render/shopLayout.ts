@@ -8,22 +8,28 @@ import { heldTurrets, inShopScreen, turretCost } from '../game/shop';
 import type { GameState, InputState, Vec } from '../game/types';
 import { viewer } from './players';
 
-/** Centre line of each shop row, for keys 1 to 8 (a wider gap after Cannons for its layout hint). */
-export const ROW_Y = [244, 278, 312, 346, 392, 426, 460, 494] as const;
+/**
+ * Centre line of each shop row, for keys 1 to 8: the upgrades 1–6 (a wider gap after Cannons, row 5,
+ * for its layout hint), then the placeable items 7 and 8 under their own label.
+ */
+export const ROW_Y = [256, 288, 320, 352, 384, 426, 482, 514] as const;
+/** The group labels over the upgrade rows and over the placeable rows; a tap there does nothing. */
+export const UPGRADES_LABEL_Y = 234;
+export const PLACEABLE_LABEL_Y = 458;
 /** The upgrade rows span this width, from the key label to the price. */
 export const ROW_LEFT = 100;
 export const ROW_RIGHT = 860;
-const ROW_HALF_HEIGHT = 17;
+const ROW_HALF_HEIGHT = 16;
 /** "C: cannon layout", under the Cannons row. */
-export const CANNON_HINT_Y = 369;
+export const CANNON_HINT_Y = 404;
 const CANNON_HINT_BOX = { x: 160, y: CANNON_HINT_Y - 10, w: 180, h: 20 };
 /** The start or ready prompt, and under it the reset hint (solo) or the ready names (group). */
-export const PROMPT_Y = 534;
-export const RESET_Y = 566;
-const PROMPT_BOX = { x: 200, y: PROMPT_Y - 20, w: 560, h: 38 };
+export const PROMPT_Y = 552;
+export const RESET_Y = 582;
+const PROMPT_BOX = { x: 200, y: PROMPT_Y - 20, w: 560, h: 36 };
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
 /** The map line under the prompt (shop after a run only): the current map, and how to change it. */
-export const MAP_LINE_Y = 604;
+export const MAP_LINE_Y = 612;
 const MAP_LINE_BOX = { x: 260, y: MAP_LINE_Y - 14, w: 440, h: 28 };
 /** The "Choose map" popup: its panel and its five cards in a row, in `MAP_ORDER`. */
 export const MAP_POPUP_PANEL = { x: 50, y: 150, w: 860, h: 330 } as const;
@@ -50,14 +56,14 @@ export interface ConsumableRow {
   cost: number | null;
 }
 
-/** Rows 6 (Turret) and 7 (Wall) of the shop, for the player in slot `you`. */
+/** Rows 7 (Turret) and 8 (Wall) of the shop, the placeable items, for the player in slot `you`. */
 export function consumableRows(state: GameState, you: number | undefined): ConsumableRow[] {
   const me = viewer(state, you);
   const turretPrice = me ? turretCost(state, me) : null;
   const wallPrice = me ? wallCost(state, me) : 'pauseOnly';
   return [
     {
-      key: '6',
+      key: '7',
       name: 'Turret',
       have: `held ${me ? heldTurrets(state, me) : 0}/${TURRET_MAX_HELD}`,
       effect: `${TURRET_HP} HP  ·  1 shot/s`,
@@ -65,7 +71,7 @@ export function consumableRows(state: GameState, you: number | undefined): Consu
       cost: turretPrice,
     },
     {
-      key: '7',
+      key: '8',
       name: 'Wall',
       have: `placed ${me ? standingWalls(state, me) : 0}/${BUILT_WALL_MAX}`,
       effect: `${BUILT_WALL_LENGTH} × ${BUILT_WALL_THICKNESS}  ·  ${BUILT_WALL_HP} HP`,

@@ -98,7 +98,7 @@ describe('Shopping while paused', () => {
     const m = member(s, 0);
     const interval = currentFireInterval(s, m);
     step(s, input({ pause: true }));
-    step(s, input({ buy2: true }));
+    step(s, input({ buy3: true }));
     guard(s);
     step(s, input({ action: true }));
     expect(s.paused).toBe(false);
@@ -109,7 +109,7 @@ describe('Shopping while paused', () => {
     const s = midRun();
     s.progress.coins = 10_000;
     step(s, input({ pause: true }));
-    step(s, input({ buy4: true }));
+    step(s, input({ buy5: true }));
     expect(s.progress.cannons).toHaveLength(1);
     guard(s);
     step(s, input({ pause: true }));

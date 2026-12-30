@@ -50,7 +50,7 @@ describe('GroupSession', () => {
     const s = session(400);
     const slot = s.addMember('Ana')!;
     passGuard(s);
-    s.setInput(slot, { ...NO_INPUT, buy1: true });
+    s.setInput(slot, { ...NO_INPUT, buy2: true });
     s.setInput(slot, { ...NO_INPUT }); // key-up state sent before the next tick
     s.tick();
     s.tick();
@@ -203,7 +203,7 @@ describe('GroupSession', () => {
     const ben = s.addMember('Ben')!;
     passGuard(s);
     // Presses sent between ticks, each followed by its key-up, still happen once.
-    s.setInput(ben, { ...NO_INPUT, buy6: true });
+    s.setInput(ben, { ...NO_INPUT, buy7: true });
     s.setInput(ben, { ...NO_INPUT });
     s.tick();
     expect(s.state.players[1]!.turrets).toBe(1);
@@ -226,7 +226,7 @@ describe('GroupSession', () => {
     s.setInput(ana, { ...NO_INPUT, pause: true });
     s.tick();
     passGuard(s);
-    s.setInput(ana, { ...NO_INPUT, buy7: true });
+    s.setInput(ana, { ...NO_INPUT, buy8: true });
     s.tick();
     expect(s.state.players[0]!.placing).toBe('wall');
     const anaAt = s.state.players[0]!;

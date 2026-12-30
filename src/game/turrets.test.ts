@@ -22,10 +22,10 @@ function soloShop(progress: Partial<Progress>): GameState {
 }
 
 describe('Buying turrets', () => {
-  it('a player holding 1 turret with 400 coins presses 6: they hold 2 and have 100', () => {
+  it('a player holding 1 turret with 400 coins presses 7: they hold 2 and have 100', () => {
     const state = soloShop({ coins: 400, turrets: 1 });
     const revision = state.progressRevision;
-    step(state, input({ buy6: true }));
+    step(state, input({ buy7: true }));
     expect(state.progress.turrets).toBe(2);
     expect(state.progress.coins).toBe(100);
     expect(state.progressRevision).toBeGreaterThan(revision);
@@ -33,14 +33,14 @@ describe('Buying turrets', () => {
 
   it('a player holding 2 buys nothing more', () => {
     const state = soloShop({ coins: 1000, turrets: 2 });
-    step(state, input({ buy6: true }));
+    step(state, input({ buy7: true }));
     expect(state.progress.turrets).toBe(2);
     expect(state.progress.coins).toBe(1000);
   });
 
   it('too few coins buys nothing', () => {
     const state = soloShop({ coins: 299 });
-    step(state, input({ buy6: true }));
+    step(state, input({ buy7: true }));
     expect(state.progress.turrets).toBe(0);
     expect(state.progress.coins).toBe(299);
   });
@@ -50,7 +50,7 @@ describe('Buying turrets', () => {
     startRun(state);
     step(state, input({ pause: true }));
     expect(state.paused).toBe(true);
-    step(state, input({ buy6: true }));
+    step(state, input({ buy7: true }));
     expect(state.progress.turrets).toBe(1);
   });
 
@@ -71,8 +71,8 @@ describe('Buying turrets', () => {
 
   it('in a group each member holds their own, paid from the shared wallet', () => {
     const state = groupState(['Ana', 'Ben'], 1, progressOf({ coins: 1000 }));
-    step(state, [input({ buy6: true }), input()]);
-    step(state, [input({ buy6: true }), input({ buy6: true })]);
+    step(state, [input({ buy7: true }), input()]);
+    step(state, [input({ buy7: true }), input({ buy7: true })]);
     expect(member(state, 0).turrets).toBe(2);
     expect(member(state, 1).turrets).toBe(1);
     expect(state.progress.coins).toBe(100);
@@ -82,10 +82,10 @@ describe('Buying turrets', () => {
 
   it('in a group a member stops buying at 2 while the wallet still pays for others', () => {
     const state = groupState(['Ana', 'Ben'], 1, progressOf({ coins: 900 }));
-    for (let i = 0; i < 3; i++) step(state, [input({ buy6: true }), input()]);
+    for (let i = 0; i < 3; i++) step(state, [input({ buy7: true }), input()]);
     expect(member(state, 0).turrets).toBe(2);
     expect(state.progress.coins).toBe(300);
-    step(state, [input(), input({ buy6: true })]);
+    step(state, [input(), input({ buy7: true })]);
     expect(member(state, 1).turrets).toBe(1);
     expect(state.progress.coins).toBe(0);
   });

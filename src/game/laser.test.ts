@@ -57,13 +57,13 @@ describe('Firing the laser', () => {
     expect(me(s).lasers).toBe(1);
   });
 
-  it('key 2 in the shop buys Attack Speed and keeps the laser', () => {
+  it('key 2 in the shop buys Movement Speed and keeps the laser', () => {
     const s = armed();
     s.phase = 'shop';
     s.shopTicks = 1000;
     s.progress.coins = 400;
     step(s, input({ buy2: true, laser: true }));
-    expect(s.progress.fireLevel).toBe(1);
+    expect(s.progress.speedLevel).toBe(1);
     expect(me(s).lasers).toBe(1);
     expect(s.laserBeams).toEqual([]);
   });

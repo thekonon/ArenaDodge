@@ -34,9 +34,9 @@ describe('Piercing upgrade', () => {
     expect([0, 1, 2, 3].map(pierceCost)).toEqual([300, 600, 900, null]);
   });
 
-  it('key 3 with 400 coins buys level 1 and leaves 100', () => {
+  it('key 4 with 400 coins buys level 1 and leaves 100', () => {
     const s = inShop(progressOf({ coins: 400 }));
-    step(s, input({ buy3: true }));
+    step(s, input({ buy4: true }));
     expect(s.progress).toEqual(progressOf({ coins: 100, pierceLevel: 1 }));
   });
 
@@ -48,15 +48,15 @@ describe('Piercing upgrade', () => {
 });
 
 describe('Cannons upgrade', () => {
-  it('key 4 with 700 coins buys cannon 1 (the former Side Gun) at 180°, leaving 200', () => {
+  it('key 5 with 700 coins buys cannon 1 (the former Side Gun) at 180°, leaving 200', () => {
     const s = inShop(progressOf({ coins: 700 }));
-    step(s, input({ buy4: true }));
+    step(s, input({ buy5: true }));
     expect(s.progress).toEqual(progressOf({ coins: 200, cannons: [180] }));
   });
 
-  it('key 4 with 1,000 coins and 1 cannon buys cannon 2 at 90°, leaving 250', () => {
+  it('key 5 with 1,000 coins and 1 cannon buys cannon 2 at 90°, leaving 250', () => {
     const s = inShop(progressOf({ coins: 1000, cannons: [180] }));
-    step(s, input({ buy4: true }));
+    step(s, input({ buy5: true }));
     expect(s.progress).toEqual(progressOf({ coins: 250, cannons: [180, 90] }));
   });
 
@@ -67,22 +67,22 @@ describe('Cannons upgrade', () => {
     expect(costs).toEqual([500, 750, 1000, 1250, null]);
   });
 
-  it('all 4 owned: key 4 changes nothing', () => {
+  it('all 4 owned: key 5 changes nothing', () => {
     const s = inShop(progressOf({ coins: 5000, cannons: [180, 90, 270, 45] }));
-    step(s, input({ buy4: true }));
+    step(s, input({ buy5: true }));
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180, 90, 270, 45] }));
   });
 
   it('buying never changes the default progress', () => {
     const s = inShop(progressOf({ coins: 700 }));
-    step(s, input({ buy4: true }));
+    step(s, input({ buy5: true }));
     expect(DEFAULT_PROGRESS.cannons).toEqual([]);
   });
 
   it('shop keys do nothing during a run', () => {
     const s = playingState();
     s.progress = progressOf({ coins: 5000, cannons: [180] });
-    step(s, input({ buy3: true, buy4: true, layout: true }));
+    step(s, input({ buy4: true, buy5: true, layout: true }));
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannons: [180] }));
     expect(s.players[0]!.layoutOpen).toBe(false);
   });
@@ -94,21 +94,21 @@ describe('Cannon Speed upgrade', () => {
     expect([0, 1, 2, 3, 4].map(cannonSpeedCost)).toEqual([400, 800, 1200, 1600, null]);
   });
 
-  it('key 5 with 1,000 coins at level 1 buys level 2 and leaves 200', () => {
+  it('key 6 with 1,000 coins at level 1 buys level 2 and leaves 200', () => {
     const s = inShop(progressOf({ coins: 1000, cannonSpeedLevel: 1, cannons: [180] }));
-    step(s, input({ buy5: true }));
+    step(s, input({ buy6: true }));
     expect(s.progress).toEqual(progressOf({ coins: 200, cannonSpeedLevel: 2, cannons: [180] }));
   });
 
-  it('maxed: key 5 at level 4 changes nothing', () => {
+  it('maxed: key 6 at level 4 changes nothing', () => {
     const s = inShop(progressOf({ coins: 5000, cannonSpeedLevel: 4 }));
-    step(s, input({ buy5: true }));
+    step(s, input({ buy6: true }));
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannonSpeedLevel: 4 }));
   });
 
   it('can be bought before owning any cannon', () => {
     const s = inShop(progressOf({ coins: 400 }));
-    step(s, input({ buy5: true }));
+    step(s, input({ buy6: true }));
     expect(s.progress).toEqual(progressOf({ coins: 0, cannonSpeedLevel: 1 }));
   });
 
@@ -152,11 +152,37 @@ describe('Buying an upgrade', () => {
     expect(s.progress).toEqual(progressOf({ coins: 5000, speedLevel: 5, fireLevel: 0 }));
   });
 
-  it('keys 1 and 2 buy through the shop', () => {
+  it('keys 2 and 3 buy through the shop', () => {
     const s = inShop(progressOf({ coins: 450, speedLevel: 0, fireLevel: 0 }));
-    step(s, input({ buy1: true }));
     step(s, input({ buy2: true }));
+    step(s, input({ buy3: true }));
     expect(s.progress).toEqual(progressOf({ coins: 150, speedLevel: 1, fireLevel: 1 }));
+  });
+});
+
+describe('Shop rows in groups: keys follow the rows', () => {
+  it('1 to 7 buy Extra Life, Movement Speed, Attack Speed, Piercing, a cannon, Cannon Speed and a turret; 8 (Wall) is pause-only', () => {
+    const s = inShop(progressOf({ coins: 10_000 }));
+    const bought = () => {
+      const p = s.progress;
+      return [p.lifeLevel, p.speedLevel, p.fireLevel, p.pierceLevel, p.cannons.length, p.cannonSpeedLevel, p.turrets];
+    };
+    const expected = [0, 0, 0, 0, 0, 0, 0];
+    for (let key = 1; key <= 7; key++) {
+      step(s, input({ [`buy${key}`]: true }));
+      expected[key - 1] = 1;
+      expect(bought()).toEqual(expected);
+    }
+    const coins = s.progress.coins;
+    step(s, input({ buy8: true }));
+    expect(s.progress.coins).toBe(coins);
+    expect(s.players[0]!.placing).toBeFalsy();
+  });
+
+  it('the old Movement Speed key, 1, now buys Extra Life', () => {
+    const s = inShop(progressOf({ coins: 500, speedLevel: 1 }));
+    step(s, input({ buy1: true }));
+    expect([s.progress.lifeLevel, s.progress.speedLevel, s.progress.coins]).toEqual([1, 1, 100]);
   });
 });
 

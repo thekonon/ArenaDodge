@@ -70,14 +70,14 @@ describe('Throwing a grenade', () => {
     expect(s.grenades).toHaveLength(1);
   });
 
-  it('key 1 in the shop buys Movement Speed and throws nothing', () => {
+  it('key 1 in the shop buys Extra Life and throws nothing', () => {
     const s = playingState();
     s.phase = 'shop';
     s.shopTicks = 1000;
     s.progress.coins = 400;
     me(s).grenades = 1;
     step(s, input({ buy1: true, grenade: true }));
-    expect(s.progress.speedLevel).toBe(1);
+    expect(s.progress.lifeLevel).toBe(1);
     expect(me(s).grenades).toBe(1);
     expect(s.grenades).toHaveLength(0);
   });

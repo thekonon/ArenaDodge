@@ -23,7 +23,20 @@ import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './pl
 import { offscreenArrows } from './arrows';
 import { screenCamera } from './camera';
 import { prompts } from './prompts';
-import { CANNON_HINT_Y, consumableRows, MAP_CARD_BOXES, MAP_LINE_Y, MAP_POPUP_PANEL, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
+import {
+  CANNON_HINT_Y,
+  consumableRows,
+  MAP_CARD_BOXES,
+  MAP_LINE_Y,
+  MAP_POPUP_PANEL,
+  PLACEABLE_LABEL_Y,
+  POPUP_PANEL,
+  PROMPT_Y,
+  RESET_Y,
+  ROW_RIGHT,
+  ROW_Y,
+  UPGRADES_LABEL_Y,
+} from './shopLayout';
 import { drawMapCard } from './mapCard';
 import { MAP_ORDER, MAPS, mapOf, mapSizeLabel } from '../game/maps';
 
@@ -226,19 +239,37 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     if (state.paused) text('PAUSED', cx, 118, 48, COLORS.player);
     else if (group && state.runTicks === 0) text('GET READY', cx, 118, 48, COLORS.player);
     else text('RUN OVER', cx, 118, 48, COLORS.enemy);
-    text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 178, 24, COLORS.text);
+    text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 170, 24, COLORS.text);
     const earned = state.paused ? `+${state.bankedScore} coins so far` : `+${state.lastRunCoins} coins`;
-    text(`${earned}  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 214, 20, COLORS.warning);
+    text(`${earned}  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 202, 20, COLORS.warning);
 
     const everyText = (every: number) =>
       every === 0 ? 'off' : every === 1 ? 'every shot' : `every ${every}${every === 2 ? 'nd' : every === 3 ? 'rd' : 'th'}`;
     const pierceEffect = (lv: number) => everyText(PIERCE_EVERY_SHOTS[lv as 0 | 1 | 2 | 3]);
     const cannonSpeedEffect = (lv: number) => everyText(CANNON_EVERY_SHOTS_BY_LEVEL[lv as 0 | 1 | 2 | 3 | 4]);
+    const livesEffect = (lv: number) => `${1 + lv} ${lv === 0 ? 'life' : 'lives'}`;
+    // The upgrades in screen and key order: you, then your gun; Cannons (5) and Cannon Speed (6) follow.
     const rows: [string, Upgrade, string, number, number, (lv: number) => string][] = [
-      ['1', 'speed', 'Movement Speed', progress.speedLevel, UPGRADE_MAX_LEVEL, (lv) => `${speedAtLevel(lv)}`],
-      ['2', 'fire', 'Attack Speed', progress.fireLevel, UPGRADE_MAX_LEVEL, (lv) => `${fireRateAtLevel(lv).toFixed(1)}/s`],
-      ['3', 'pierce', 'Piercing', progress.pierceLevel, PIERCE_MAX_LEVEL, pierceEffect],
+      ['1', 'life', 'Extra Life', progress.lifeLevel, LIFE_MAX_LEVEL, livesEffect],
+      ['2', 'speed', 'Movement Speed', progress.speedLevel, UPGRADE_MAX_LEVEL, (lv) => `${speedAtLevel(lv)}`],
+      ['3', 'fire', 'Attack Speed', progress.fireLevel, UPGRADE_MAX_LEVEL, (lv) => `${fireRateAtLevel(lv).toFixed(1)}/s`],
+      ['4', 'pierce', 'Piercing', progress.pierceLevel, PIERCE_MAX_LEVEL, pierceEffect],
     ];
+    // A group label: small dim capitals with a thin rule out to the right edge of the rows.
+    const groupLabel = (label: string, y: number) => {
+      text(label, 110, y, 13, COLORS.dim, 'left');
+      // Measured in the font text() just set: touch mode may have raised the size.
+      const start = 110 + ctx.measureText(label).width + 12;
+      ctx.strokeStyle = COLORS.dim;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(start, y + 0.5);
+      ctx.lineTo(ROW_RIGHT - 10, y + 0.5);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    };
+    groupLabel('UPGRADES', UPGRADES_LABEL_Y);
     const priceText = (cost: number | null, doneLabel: string, y: number) => {
       const affordable = cost !== null && progress.coins >= cost;
       text(cost === null ? doneLabel : `${cost} coins`, 850, y, 20, cost === null ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
@@ -252,21 +283,20 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       priceText(cost, 'MAX', y);
     };
     rows.forEach((row, i) => levelRow(row, ROW_Y[i]!));
-    const y = ROW_Y[3];
+    const y = ROW_Y[4];
     const owned = progress.cannons.length;
-    text('[4]', 110, y, 22, COLORS.player, 'left');
+    text('[5]', 110, y, 22, COLORS.player, 'left');
     text('Cannons', 165, y, 22, COLORS.text, 'left');
     text(`${owned}/${CANNON_MAX}`, 425, y, 20, COLORS.dim, 'left');
     const rate = cannonSpeedEffect(progress.cannonSpeedLevel);
     text(owned === 0 ? 'none yet' : rate === 'every shot' ? rate : `${rate} shot`, 542, y, 20, COLORS.text, 'left');
     priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
     if (owned > 0) text(prompts(touch).cannonLayout, 165, CANNON_HINT_Y, 15, COLORS.player, 'left');
-    levelRow(['5', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[4]);
-    const livesEffect = (lv: number) => `${1 + lv} ${lv === 0 ? 'life' : 'lives'}`;
-    levelRow(['8', 'life', 'Extra Life', progress.lifeLevel, LIFE_MAX_LEVEL, livesEffect], ROW_Y[7]);
-    // The consumables: what you hold or have standing, and a price, MAX, "2/2 placed" or "pause only".
+    levelRow(['6', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[5]);
+    // The placeable items: what you hold or have standing, and a price, MAX, "2/2 placed" or "pause only".
+    groupLabel('PLACEABLE', PLACEABLE_LABEL_Y);
     consumableRows(state, you).forEach((row, i) => {
-      const y = ROW_Y[5 + i]!;
+      const y = ROW_Y[6 + i]!;
       text(`[${row.key}]`, 110, y, 22, COLORS.player, 'left');
       text(row.name, 165, y, 22, COLORS.text, 'left');
       text(row.have, 425, y, 20, COLORS.dim, 'left');

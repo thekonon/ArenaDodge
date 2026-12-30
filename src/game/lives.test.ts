@@ -219,20 +219,20 @@ describe('Extra Life upgrade', () => {
     expect([0, 1, 2, 3].map((lifeLevel) => upgradeCost(progressOf({ lifeLevel }), 'life'))).toEqual([400, 800, 1200, null]);
   });
 
-  it('key 8 buys it; without the coins or at MAX nothing changes', () => {
+  it('key 1 buys it; without the coins or at MAX nothing changes', () => {
     const s = shop(500);
-    step(s, [input({ buy8: true })]);
+    step(s, [input({ buy1: true })]);
     expect([s.progress.lifeLevel, s.progress.coins]).toEqual([1, 100]);
-    step(s, [input({ buy8: true })]);
+    step(s, [input({ buy1: true })]);
     expect([s.progress.lifeLevel, s.progress.coins]).toEqual([1, 100]);
     const max = shop(5000, 3);
-    step(max, [input({ buy8: true })]);
+    step(max, [input({ buy1: true })]);
     expect([max.progress.lifeLevel, max.progress.coins]).toEqual([3, 5000]);
   });
 
   it('the next run starts with the new lives, and a reset clears the level', () => {
     const s = shop(400);
-    step(s, [input({ buy8: true })]);
+    step(s, [input({ buy1: true })]);
     step(s, [input({ action: true })]);
     expect(me(s).lives).toBe(2);
     resetProgress(s);
@@ -246,16 +246,16 @@ describe('Extra Life upgrade', () => {
     me(s).lives = 1;
     step(s, [input({ pause: true })]);
     s.shopTicks = SHOP_INPUT_GUARD_TICKS;
-    step(s, [input({ buy8: true })]);
+    step(s, [input({ buy1: true })]);
     step(s, [input({ pause: true })]);
     expect(s.paused).toBe(false);
     expect([s.progress.lifeLevel, me(s).lives]).toEqual([2, 2]);
   });
 
-  it('key 8 during a run buys nothing', () => {
+  it('key 1 during a run buys nothing', () => {
     const s = playingState();
     s.progress.coins = 5000;
-    step(s, [input({ buy8: true })]);
+    step(s, [input({ buy1: true })]);
     expect(s.progress.lifeLevel).toBe(0);
   });
 });

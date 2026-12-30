@@ -30,14 +30,14 @@ describe('group shop', () => {
 
   it('lets any member buy from the shared wallet', () => {
     const s = openShop(['Ana', 'Ben'], 400);
-    press(s, 1, { buy1: true });
+    press(s, 1, { buy2: true });
     expect(s.progress.speedLevel).toBe(1);
     expect(s.progress.coins).toBe(250);
   });
 
   it('two buys on the same tick with money for one buy exactly one level', () => {
     const s = openShop(['Ana', 'Ben'], 150);
-    step(s, [input({ buy1: true }), input({ buy1: true })]);
+    step(s, [input({ buy2: true }), input({ buy2: true })]);
     expect(s.progress.speedLevel).toBe(1);
     expect(s.progress.coins).toBe(0);
   });

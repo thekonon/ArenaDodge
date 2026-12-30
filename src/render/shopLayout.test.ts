@@ -13,6 +13,8 @@ import {
   PROMPT_Y,
   RESET_Y,
   ROW_Y,
+  UPGRADES_LABEL_Y,
+  PLACEABLE_LABEL_Y,
   shopTapAction,
 } from './shopLayout';
 
@@ -40,9 +42,14 @@ describe('shop taps', () => {
     expect(shopTapAction(s, undefined, { x: 840, y: ROW_Y[0] })).toEqual({ buy1: true });
   });
 
+  it('a tap on a group label buys nothing', () => {
+    const s = soloShop(10_000, [180]);
+    for (const y of [UPGRADES_LABEL_Y, PLACEABLE_LABEL_Y]) for (const x of [120, 480, 840]) expect(shopTapAction(s, undefined, { x, y })).toEqual({});
+  });
+
   it('a tap on a row works like its key', () => {
     const s = soloShop(150);
-    step(s, input(shopTapAction(s, undefined, { x: 300, y: ROW_Y[0] })));
+    step(s, input(shopTapAction(s, undefined, { x: 300, y: ROW_Y[1] })));
     expect(s.progress.speedLevel).toBe(1);
   });
 
@@ -90,11 +97,12 @@ describe('shop taps', () => {
   it('row 8, the prompt, the reset hint and the map line never share a tap', () => {
     const s = soloShop();
     const at = (y: number) => shopTapAction(s, undefined, { x: 480, y });
-    for (let y = ROW_Y[7] - 16; y <= ROW_Y[7] + 17; y++) expect(at(y)).toEqual({ buy8: true });
+    // Neighbouring rows share their edge pixel and the upper row wins it.
+    for (let y = ROW_Y[7] - 15; y <= ROW_Y[7] + 16; y++) expect(at(y)).toEqual({ buy8: true });
     expect(at(PROMPT_Y)).toEqual({ action: true });
     expect(at(RESET_Y)).toEqual({ reset: true });
     expect(at(MAP_LINE_Y)).toEqual({ mapMenu: true });
-    expect(ROW_Y[7] + 17).toBeLessThan(PROMPT_Y - 20);
+    expect(ROW_Y[7] + 16).toBeLessThan(PROMPT_Y - 20);
   });
 
   it('the map line opens the map popup, except in the pause shop', () => {
@@ -122,6 +130,7 @@ describe('shop taps', () => {
     step(s, input(shopTapAction(s, undefined, centre(MAP_CARD_BOXES[4]!))));
     expect(s.mapId).toBe('fortress');
     expect(s.progress.cannonSpeedLevel).toBe(0);
+    expect(s.progress.cannons).toEqual([]);
   });
 
   it('the map cards fit side by side inside the panel', () => {
@@ -143,8 +152,8 @@ describe('consumable rows', () => {
     const s = soloShop(1000);
     s.progress.turrets = 1;
     const [turret, wall] = consumableRows(s, undefined);
-    expect(turret).toEqual({ key: '6', name: 'Turret', have: 'held 1/2', effect: '20 HP  ·  1 shot/s', price: '300 coins', cost: 300 });
-    expect(wall).toMatchObject({ key: '7', name: 'Wall', have: 'placed 0/2', price: 'pause only', cost: null });
+    expect(turret).toEqual({ key: '7', name: 'Turret', have: 'held 1/2', effect: '20 HP  ·  1 shot/s', price: '300 coins', cost: 300 });
+    expect(wall).toMatchObject({ key: '8', name: 'Wall', have: 'placed 0/2', price: 'pause only', cost: null });
   });
 
   it('MAX with 2 turrets held, and "2/2 placed" with 2 walls standing in the pause shop', () => {

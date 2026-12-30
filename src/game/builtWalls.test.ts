@@ -34,7 +34,7 @@ beforeEach(() => clearPathFieldCache());
 describe('Buying a wall places it at once', () => {
   it('buy, click on open floor: the wall stands, 200 paid, back in the pause shop', () => {
     const state = pausedRun(500);
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     expect(member(state, 0).placing).toBe('wall');
     expect(state.progress.coins).toBe(300);
     step(state, input({ place: true, aim: { x: 480, y: 150 } }));
@@ -46,7 +46,7 @@ describe('Buying a wall places it at once', () => {
 
   it('R turns the ghost from 160 × 20 to 20 × 160', () => {
     const state = pausedRun();
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     expect(wallGhost(member(state, 0), { x: 300, y: 300 })).toMatchObject({ w: 160, h: 20 });
     step(state, input({ rotate: true }));
     expect(wallGhost(member(state, 0), { x: 300, y: 300 })).toMatchObject({ w: 20, h: 160 });
@@ -54,7 +54,7 @@ describe('Buying a wall places it at once', () => {
 
   it('Esc places nothing and refunds the 200 coins', () => {
     const state = pausedRun(500);
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     step(state, input({ close: true }));
     expect(member(state, 0).placing).toBeNull();
     expect(state.builtWalls).toEqual([]);
@@ -63,14 +63,14 @@ describe('Buying a wall places it at once', () => {
 
   it('too few coins buys nothing', () => {
     const state = pausedRun(199);
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     expect(member(state, 0).placing).toBeNull();
     expect(state.progress.coins).toBe(199);
   });
 
   it('Space and P do not resume while placing', () => {
     const state = pausedRun();
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     step(state, input({ action: true }));
     step(state, input({ pause: true }));
     expect(state.paused).toBe(true);
@@ -79,8 +79,8 @@ describe('Buying a wall places it at once', () => {
 
   it('other shop keys do nothing while placing', () => {
     const state = pausedRun(1000);
-    step(state, input({ buy7: true }));
-    step(state, input({ buy1: true, buy6: true, layout: true }));
+    step(state, input({ buy8: true }));
+    step(state, input({ buy2: true, buy7: true, layout: true }));
     expect(state.progress.coins).toBe(800);
     expect(member(state, 0).layoutOpen).toBe(false);
   });
@@ -99,7 +99,7 @@ describe('Buying a wall places it at once', () => {
 describe('Where a wall can stand', () => {
   it('not on a player: nothing is placed and placing goes on', () => {
     const state = pausedRun();
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     step(state, input({ place: true, aim: { x: 480, y: 320 } }));
     expect(state.builtWalls).toEqual([]);
     expect(member(state, 0).placing).toBe('wall');
@@ -137,7 +137,7 @@ describe('Where a wall can stand', () => {
       { x: 600, y: 480, w: 20, h: 160 },
     ];
     expect(wallFits(state, { x: 600, y: 300, w: 20, h: 160 })).toBe(false);
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     step(state, input({ rotate: true }));
     step(state, input({ place: true, aim: { x: 610, y: 380 } }));
     expect(state.builtWalls).toEqual([]);
@@ -176,10 +176,10 @@ describe('Where a wall can stand', () => {
 });
 
 describe('Two walls each', () => {
-  it('with 2 of theirs standing, 7 buys nothing', () => {
+  it('with 2 of theirs standing, 8 buys nothing', () => {
     const state = pausedRun(1000);
     state.builtWalls = [builtAt(100, 100), builtAt(100, 500)];
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     expect(member(state, 0).placing).toBeNull();
     expect(state.progress.coins).toBe(1000);
   });
@@ -195,7 +195,7 @@ describe('Two walls each', () => {
     expect(state.builtWalls).toHaveLength(1);
     step(state, input({ pause: true }));
     for (let i = 0; i < SHOP_INPUT_GUARD_TICKS; i++) step(state, input());
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     expect(member(state, 0).placing).toBe('wall');
   });
 
@@ -204,7 +204,7 @@ describe('Two walls each', () => {
     startRun(state);
     state.score = 0;
     endRun(state);
-    step(state, input({ buy7: true }));
+    step(state, input({ buy8: true }));
     expect(member(state, 0).placing).toBeNull();
     expect(state.progress.coins).toBe(1000);
   });
@@ -229,7 +229,7 @@ describe('Placing in a group', () => {
     state.progress.coins = 1000;
     step(state, [input({ pause: true }), input()]);
     for (let i = 0; i < SHOP_INPUT_GUARD_TICKS; i++) step(state, [input(), input()]);
-    step(state, [input({ action: true }), input({ buy7: true })]);
+    step(state, [input({ action: true }), input({ buy8: true })]);
     step(state, [input(), input({ action: true })]);
     expect(member(state, 0).ready).toBe(true);
     expect(member(state, 1).ready).toBe(false);
