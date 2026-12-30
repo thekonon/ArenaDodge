@@ -1,0 +1,104 @@
+# player-lives Specification
+
+## Purpose
+
+Defines a player's lives: how many a run starts with, the Extra Life upgrade that raises them, what losing one does, and how lives are earned back during a run by kills and by waves.
+
+## Requirements
+
+### Requirement: Lives
+Every player in a run SHALL have a number of lives, from 1 up to their maximum. The maximum is 1 plus the Extra Life level (0 to 3). Every run starts with full lives. A player whose lives run out is out of the run.
+
+#### Scenario: Default
+- **WHEN** Extra Life is at level 0 and a run starts
+- **THEN** the player has 1 life of 1
+
+#### Scenario: Bought lives
+- **WHEN** Extra Life is at level 2 and a run starts
+- **THEN** the player has 3 lives of 3
+
+### Requirement: Losing a life
+When an unshielded player with 2 or more lives is hit by an enemy, a shooter, the boss, a boss shot or a shooter shot outside a safety window, they SHALL lose one life instead of being out. Whatever hit them is removed, except the boss, which stays as it is. Then they can't be hurt for 2 seconds and are drawn blinking. A shield is always used before a life. A hit with 1 life left puts the player out, as before.
+
+#### Scenario: Spare life
+- **WHEN** a player with 3 lives and no shield touches a tier-4 enemy
+- **THEN** they have 2 lives, the enemy is removed, and the run goes on
+
+#### Scenario: Safety after a lost life
+- **WHEN** another enemy touches the player 1.5 seconds after they lost a life
+- **THEN** nothing happens to the player
+
+#### Scenario: Shield first
+- **WHEN** a shielded player with 2 lives is hit
+- **THEN** the shield is used up and they still have 2 lives
+
+#### Scenario: Last life
+- **WHEN** a player with 1 life and no shield is hit
+- **THEN** they are out of the run
+
+### Requirement: A life for every 100 kills
+Each player SHALL count their kills during a run, and every 100th kill gives them one life, up to their maximum. A refill at full lives is not kept. A kill is an enemy or shooter removed completely by that player's main gun, cannons, grenades, laser or turrets, and the boss when that player's hit defeats it; each counts as 1. Dropping an enemy a tier is not a kill, and nor is anything removed by a shield or a lost life. The count starts at 0 each run.
+
+#### Scenario: Hundredth kill
+- **WHEN** a player with 1 life of 3 has 99 kills this run and shoots down a red enemy
+- **THEN** they have 2 lives, and the next life comes at 200 kills
+
+#### Scenario: Tier drop
+- **WHEN** a player's bullet turns a white enemy blue
+- **THEN** their kill count does not change
+
+#### Scenario: Turret kill
+- **WHEN** Ana's turret shoots down a red enemy
+- **THEN** it counts as Ana's kill
+
+#### Scenario: Full lives
+- **WHEN** a player with 3 lives of 3 makes their 100th kill
+- **THEN** they still have 3 lives, and the next life comes at 200 kills
+
+### Requirement: A life for every 5 waves
+Every player still in the run SHALL get one life, up to their maximum, each time the run reaches wave 6, 11, 16 and so on (every 5 waves passed). A refill at full lives is not kept. This is independent of kills.
+
+#### Scenario: Wave 6
+- **WHEN** a player with 1 life of 2 is still in the run as wave 6 begins
+- **THEN** they have 2 lives
+
+#### Scenario: Both counters
+- **WHEN** a player with 1 life of 4 makes their 100th kill during wave 10, and wave 11 then begins
+- **THEN** they have 3 lives
+
+### Requirement: Extra Life upgrade
+The shop SHALL offer Extra Life on key 8, with levels 0 to 3: level 1 costs 400 coins, level 2 costs 800 and level 3 costs 1,200; at level 3 it shows MAX and can't be bought. It is bought like any upgrade, saved with the progress (an older save loads at level 0) and cleared by a progress reset. Bought in the pause shop, the new life is also added at once to every player still in the run.
+
+#### Scenario: Buying Extra Life
+- **WHEN** the wallet holds 500 coins, Extra Life is at level 0, and the player presses 8
+- **THEN** Extra Life becomes level 1 and the wallet holds 100 coins
+
+#### Scenario: Bought while paused
+- **WHEN** a player with 1 life of 2 pauses the run and buys Extra Life level 2
+- **THEN** they resume with 2 lives of 3
+
+#### Scenario: Tapping the row
+- **WHEN** a touch player taps the Extra Life row
+- **THEN** it works like pressing 8
+
+### Requirement: Lives in a group
+In a group the Extra Life level SHALL be shared like every upgrade, but each player has their own lives, their own kill count and their own refills. A player who joins during a run watches until the next run, as before.
+
+#### Scenario: Own lives
+- **WHEN** Ana and Bo both start with 2 lives and Ana is hit once
+- **THEN** Ana has 1 life and Bo still has 2
+
+#### Scenario: Own kills
+- **WHEN** Ana has 60 kills and Bo has 40 kills this run
+- **THEN** neither gets a life from kills
+
+### Requirement: Lives on the HUD
+While a run is in progress and the player's maximum is more than 1, the HUD SHALL show their lives as hearts (full for each life held, empty up to the maximum) and how far the next life is, as "next ♥: 37 kills · 2 waves". With a maximum of 1 nothing about lives is shown.
+
+#### Scenario: Hearts
+- **WHEN** a player with 2 lives of 4 has 63 kills this run during wave 8
+- **THEN** the HUD shows 2 full and 2 empty hearts and "next ♥: 37 kills · 3 waves"
+
+#### Scenario: No upgrade
+- **WHEN** Extra Life is at level 0
+- **THEN** the HUD shows no hearts

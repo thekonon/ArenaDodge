@@ -22,10 +22,10 @@ When the page loads, the game SHALL show a start screen with the game's title, t
 - **THEN** it says "Tap Play solo to start"
 
 ### Requirement: Touching an enemy ends the run
-Two objects SHALL count as touching when their circles overlap; a shooter shot touches as in `shooter-enemies`. If an unshielded player touches an enemy, the boss, a boss shot or a shooter shot outside the post-shield safety window, that player SHALL be out of the run. When no player is left in the run, the run SHALL end at once and the game SHALL switch to the shop screen. In solo the only player being out ends the run.
+Two objects SHALL count as touching when their circles overlap; a shooter shot touches as in `shooter-enemies`. If an unshielded player touches an enemy, the boss, a boss shot or a shooter shot outside a safety window, that player SHALL lose a life if they have one to spare (see `player-lives`), and otherwise be out of the run. When no player is left in the run, the run SHALL end at once and the game SHALL switch to the shop screen. In solo the only player being out ends the run.
 
 #### Scenario: Caught by an enemy
-- **WHEN** an unshielded player's circle overlaps an enemy's circle
+- **WHEN** an unshielded player on their last life overlaps an enemy's circle
 - **THEN** the run ends and the shop screen appears
 
 #### Scenario: Near miss
@@ -43,6 +43,10 @@ Two objects SHALL count as touching when their circles overlap; a shooter shot t
 #### Scenario: Hit by a shooter shot
 - **WHEN** a shooter shot touches the only player, who is unshielded
 - **THEN** the run ends and the shop screen appears
+
+#### Scenario: Spare life
+- **WHEN** an unshielded player with 2 lives touches an enemy
+- **THEN** they lose a life and the run continues
 
 ### Requirement: Scoring
 During a run, the score SHALL go up by 10 points for each whole second of game time survived, by 100 points each time a wave ends and the next one begins, by 25 points for each enemy tier or boss health point removed by a bullet, and by the boss kill bonus. A normal bullet hit removes one tier, and a piercing bullet can remove two. Enemies removed in other ways (a shield absorbing the hit, or a wave ending) score nothing.
