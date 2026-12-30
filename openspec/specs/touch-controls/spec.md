@@ -72,7 +72,7 @@ Each stick SHALL follow only the finger that started it, so moving and aiming wo
 
 ### Requirement: Tapping instead of keys
 On the start screen and in the shop, a tap (touch or mouse click) SHALL do what its key does:
-- a shop row buys it (1–8);
+- a shop row buys it (1–9);
 - "C: cannon layout" opens the popup, and a tap outside the popup panel closes it;
 - the start prompt starts the next run in solo, or toggles your ready mark in a group;
 - the reset hint works like R.
@@ -106,6 +106,10 @@ The shop's 0.5-second start guard applies to taps too. In the pause shop the pro
 #### Scenario: Resuming with a tap
 - **WHEN** a solo player taps the prompt in the pause shop 1 second after pausing
 - **THEN** the paused run continues
+
+#### Scenario: Reviving with a tap
+- **WHEN** a group member taps the Revive row in the pause shop while Cy is out and the wallet holds 10,000 coins
+- **THEN** Cy is revived, as with key 9
 
 ### Requirement: Touch wording
 In touch mode the screens SHALL say tap instead of naming keys. The start screen says "Tap Play solo to start". The shop says "Tap here to start next run", or "Tap here when ready" in a group. The reset hint says "Tap to reset progress" and then "Tap again to confirm reset". The leave button reads "Leave group", and the start screen's help line says "Left thumb: move · Right thumb: aim and fire", or "Left thumb: move · Auto-fire on: right thumb to aim yourself" with auto-fire on.

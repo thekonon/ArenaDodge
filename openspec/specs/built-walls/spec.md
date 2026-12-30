@@ -7,7 +7,7 @@ Walls are consumables a player buys while the run is paused and places on the ma
 ## Requirements
 
 ### Requirement: Buying a wall places it at once
-In the pause shop, buying a wall (key 8, 200 coins) SHALL open a placement view over the frozen run. The wall, 160 × 20 units, follows the cursor (the finger on touch). R or a right-click turns it between lying and standing, a click places it, and Esc cancels and refunds the 200 coins. Afterwards the pause shop is shown again.
+In the pause shop, buying a wall (key 8, 200 coins) SHALL open a placement view over the frozen run. The wall, 160 × 20 units, follows the cursor (the finger on touch). R or a right-click turns it between lying and standing, a click places it, and Esc cancels and refunds the 200 coins. Afterwards the pause shop is shown again. If the run resumes during placement, it is cancelled and refunded too.
 
 #### Scenario: Placing
 - **WHEN** a player buys a wall in the pause shop and clicks on open floor
@@ -20,6 +20,10 @@ In the pause shop, buying a wall (key 8, 200 coins) SHALL open a placement view 
 #### Scenario: Cancelling
 - **WHEN** the player presses Esc during placement
 - **THEN** no wall is placed and the 200 coins are back in the wallet
+
+#### Scenario: Run resumes during placement
+- **WHEN** a player who is out is placing a wall and the players in the run are all ready
+- **THEN** the run resumes, no wall is placed, and the 200 coins are back in the wallet
 
 ### Requirement: Where a wall can stand
 A wall SHALL be placed only inside the map, clear of every wall and turret, not touching any player, enemy, shooter or the boss. Placing it must not cut off any part of the map that enemies, including the boss, can reach. The ghost is drawn red where it can't stand, and a click there places nothing.

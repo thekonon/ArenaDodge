@@ -136,7 +136,7 @@ The player SHALL be able to own up to 4 cannons, bought one at a time with key 5
 - **THEN** nothing changes and the shop shows the cannons as MAX
 
 ### Requirement: Opening the cannon layout
-While at least one cannon is owned, pressing C in the shop SHALL open the cannon layout popup over the shop, and pressing C or Esc while it is open SHALL close it. While the popup is open, keys 1 to 8, R, Space and Enter SHALL do nothing. With no cannon owned, C does nothing.
+While at least one cannon is owned, pressing C in the shop SHALL open the cannon layout popup over the shop, and pressing C or Esc while it is open SHALL close it. While the popup is open, keys 1 to 9, R, Space and Enter SHALL do nothing. With no cannon owned, C does nothing.
 
 #### Scenario: Opening
 - **WHEN** 2 cannons are owned and the player presses C in the shop
@@ -220,12 +220,27 @@ The shop SHALL list its rows in two labelled groups, each row with its key:
 - "Upgrades": 1 Extra Life, 2 Movement Speed, 3 Attack Speed, 4 Piercing, 5 Cannons, 6 Cannon Speed;
 - "Placeable": 7 Turret, 8 Wall.
 
-The "C: cannon layout" hint is shown under the Cannons row. The same rows, groups and keys are shown in the shop after a run and in the pause shop.
+The "C: cannon layout" hint is shown under the Cannons row. The same rows, groups and keys are shown in the shop after a run and in the pause shop; a group's pause shop adds one more (see "Revive row").
 
 #### Scenario: Groups in order
 - **WHEN** the shop opens
 - **THEN** the "Upgrades" label is followed by rows 1 to 6 in the order above, and the "Placeable" label by rows 7 and 8
 
 #### Scenario: Same in the pause shop
-- **WHEN** the player pauses into the shop
+- **WHEN** a solo player pauses into the shop
 - **THEN** the rows, groups and keys are the same as in the shop after a run
+
+### Requirement: Revive row
+A group's pause shop SHALL show a third labelled group, "Team", under the Wall row, with one row: 9 Revive. It names the player it would bring back and shows the price, or "nobody is out" instead of a price. Neither the label nor the row is shown in solo or in the shop after a run.
+
+#### Scenario: Someone is out
+- **WHEN** a group run is paused while Cy is out
+- **THEN** the "Team" label and row 9, "Revive Cy" for 10,000 coins, are shown under the Wall row
+
+#### Scenario: Nobody to revive
+- **WHEN** a group run is paused and every player is still in the run
+- **THEN** row 9 shows "nobody is out"
+
+#### Scenario: Not after a run
+- **WHEN** a group's shop opens after a run
+- **THEN** there is no "Team" label and no row 9
