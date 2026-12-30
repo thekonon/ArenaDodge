@@ -46,7 +46,7 @@ describe('Wave spawning', () => {
 
   it('enemies spawn on the edge and at least 200 units from the player', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      const s = createInitialState(seed);
+      const s = createInitialState(seed, undefined, undefined, 'classic');
       startRun(s);
       s.players[0]!.x = 14; // next to the left edge
       s.wave = 5;

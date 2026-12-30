@@ -78,7 +78,7 @@ describe('Boss waves', () => {
 
   it('the boss spawns on the edge, at least 200 units from the player', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      const s = createInitialState(seed);
+      const s = createInitialState(seed, undefined, undefined, 'classic');
       startRun(s);
       s.players[0]!.x = 14;
       s.wave = 5;

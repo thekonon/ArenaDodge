@@ -1,6 +1,7 @@
 import { spawnWave } from './enemies';
 import { createMember, isActive, resetShopUi, startPosition } from './members';
-import type { GameMode, GameState, Progress } from './types';
+import { DEFAULT_MAP_ID, MAPS, mapOf } from './maps';
+import type { GameMode, GameState, MapId, Progress } from './types';
 
 export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
   coins: 0,
@@ -16,16 +17,22 @@ export const DEFAULT_PROGRESS: Readonly<Progress> = Object.freeze({
  * A new game. Solo starts on the start screen with its one player; a group starts in its shop with
  * no players yet (the server adds them as they join).
  */
-export function createInitialState(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo'): GameState {
+export function createInitialState(
+  seed: number,
+  progress: Progress = DEFAULT_PROGRESS,
+  mode: GameMode = 'solo',
+  mapId: MapId = DEFAULT_MAP_ID,
+): GameState {
   return {
     mode,
+    mapId,
     phase: mode === 'solo' ? 'start' : 'shop',
     rng: seed | 0,
     runTicks: 0,
     wave: 1,
     waveTicks: 0,
     score: 0,
-    players: mode === 'solo' ? [{ ...createMember(1, ''), inRun: true }] : [],
+    players: mode === 'solo' ? [{ ...createMember(1, '', MAPS[mapId].start), inRun: true }] : [],
     runPlayerCount: 1,
     enemies: [],
     boss: null,
@@ -38,7 +45,7 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
     grenades: [],
     blasts: [],
     laserBeams: [],
-    walls: [],
+    walls: [...MAPS[mapId].walls],
     bullets: [],
     hits: 0,
     progress: { ...progress, cannons: [...progress.cannons] },
@@ -50,12 +57,12 @@ export function createInitialState(seed: number, progress: Progress = DEFAULT_PR
 
 /**
  * Resets everything except the RNG and long-term progress, and begins wave 1. Every member plays,
- * spread around the centre (solo: exactly in the centre).
+ * spread around the map's start point (solo: exactly on it).
  */
 export function startRun(state: GameState): void {
   const count = state.players.length;
   state.players.forEach((m, i) => {
-    Object.assign(m, startPosition(i, count));
+    Object.assign(m, startPosition(i, count, mapOf(state).start));
     m.inRun = true;
     m.out = false;
     m.shielded = false;
@@ -86,7 +93,7 @@ export function startRun(state: GameState): void {
   state.grenades = [];
   state.blasts = [];
   state.laserBeams = [];
-  state.walls = [];
+  state.walls = [...mapOf(state).walls];
   state.bullets = [];
   state.hits = 0;
   spawnWave(state);

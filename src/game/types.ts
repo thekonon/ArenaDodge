@@ -3,6 +3,9 @@ export type Phase = 'start' | 'playing' | 'shop';
 /** Solo: one player in the browser, as always. Group: up to 4 players, run by the game server. */
 export type GameMode = 'solo' | 'group';
 
+/** Which map a run is played on (see `maps.ts`). */
+export type MapId = 'divide' | 'classic';
+
 export interface Vec {
   x: number;
   y: number;
@@ -200,6 +203,8 @@ export interface Pickup extends Vec {
 
 export interface GameState {
   mode: GameMode;
+  /** The map every run of this game is played on. */
+  mapId: MapId;
   phase: Phase;
   /** Seeded RNG state (mulberry32). */
   rng: number;

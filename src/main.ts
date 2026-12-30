@@ -1,5 +1,6 @@
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
+import { inputAim } from './game/maps';
 import { createInitialState } from './game/state';
 import { step } from './game/step';
 import type { GameState, InputState, Vec } from './game/types';
@@ -14,7 +15,7 @@ import { createLobby } from './lobby/lobby';
 import { startLoop } from './loop';
 import { createNetClient, serverUrl } from './net/client';
 import { SIGN_IN_EXPIRED } from './net/messages';
-import { ARENA_HEIGHT, ARENA_WIDTH } from './game/constants';
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from './game/constants';
 import { viewer } from './render/players';
 import { createRenderer, type Renderer } from './render/render';
 import { prompts } from './render/prompts';
@@ -163,9 +164,9 @@ function startGame(renderer: Renderer): void {
   /** A viewport point (CSS pixels) in arena units, or null when it is off the game. */
   const toArena = (p: Vec): Vec | null => {
     const r = gameCanvas.getBoundingClientRect();
-    const x = ((p.x - r.left) / r.width) * ARENA_WIDTH;
-    const y = ((p.y - r.top) / r.height) * ARENA_HEIGHT;
-    return x < 0 || y < 0 || x > ARENA_WIDTH || y > ARENA_HEIGHT ? null : { x, y };
+    const x = ((p.x - r.left) / r.width) * SCREEN_WIDTH;
+    const y = ((p.y - r.top) / r.height) * SCREEN_HEIGHT;
+    return x < 0 || y < 0 || x > SCREEN_WIDTH || y > SCREEN_HEIGHT ? null : { x, y };
   };
 
   // Taps and clicks on the shop stand for keys; their flags are added to the next tick's input.
@@ -244,6 +245,8 @@ function startGame(renderer: Renderer): void {
           }
         }
       }
+      // During a run the cursor aims at the map point under it, not the screen point.
+      if (view) input.aim = inputAim(view.state, viewer(view.state, view.you), input.aim);
       Object.assign(input, tapFlags);
       tapFlags = {};
       // A tap on the Grenade button throws one, like key 1.

@@ -55,6 +55,7 @@ function replay(state: GameState): unknown[] {
  * The same script on seed 42, stopped on the last tick of wave 2 (or when the run ends). First recorded
  * before shooters were added; re-recorded on 2026-12-29 when wave 2 got walls. Wave 1 was checked to
  * end in exactly the same state as before; from wave 2 the walls change the run, which now ends there.
+ * Those recordings are now the old arena's (`classic`); the Divide ones were recorded on 2026-12-30.
  */
 function replayToEndOfWave2(state: GameState): unknown[] {
   for (let t = 0; t < 4000; t++) {
@@ -66,7 +67,7 @@ function replayToEndOfWave2(state: GameState): unknown[] {
   return [state.phase, state.runTicks, state.wave, state.score, state.rng, state.hits, p.shotsFired, p.x, p.y, state.enemies];
 }
 
-const WAVES_1_2 = [
+const CLASSIC_WAVES_1_2 = [
   'shop',
   726,
   2,
@@ -87,11 +88,11 @@ const WAVES_1_2 = [
 ];
 
 /**
- * The script's run on seed 42. First recorded from the single-player code before co-op; re-recorded on
- * 2026-12-29 when shooters arrived from wave 3, and again the same day when wave 2 got walls: the script
- * walks into them and the run now ends in wave 2 (wave 1 checked unchanged).
+ * The script's run on seed 42 on the old arena. First recorded from the single-player code before
+ * co-op; re-recorded on 2026-12-29 when shooters arrived from wave 3, and again the same day when wave 2
+ * got walls: the script walks into them and the run now ends in wave 2 (wave 1 checked unchanged).
  */
-const RECORDED_RUN = [
+const CLASSIC_RUN = [
   'shop',
   726,
   2,
@@ -108,6 +109,47 @@ const RECORDED_RUN = [
   0,
 ];
 
+/**
+ * The same two replays on Divide, where a run is played since the scrolling map came (recorded on
+ * 2026-12-30). The script's aim is the same map points as before, so on Divide it mostly fires up and
+ * to the left from the start room. Enemies come from just off-screen and walk around the walls.
+ */
+const WAVES_1_2 = [
+  'playing',
+  1799,
+  2,
+  490,
+  880024200,
+  4,
+  180,
+  960,
+  1444,
+  [
+    { x: 2069.999999999999, y: 1255.1687499001177, tier: 1 },
+    { x: 2069.999999999999, y: 1494.6753146840774, tier: 1 },
+    { x: 2069.9948976064525, y: 673.9129784518364, tier: 1 },
+    { x: 2069.969164411588, y: 640.7086091841066, tier: 1 },
+    { x: 1765.8736312510873, y: 1521.9241888825459, tier: 1 },
+  ],
+];
+
+const RECORDED_RUN = [
+  'shop',
+  1924,
+  3,
+  620,
+  -1335188795,
+  4,
+  6,
+  193,
+  1100,
+  1084,
+  { x: 692.3350755783996, y: 1651.1100594868306, tier: 1 },
+  null,
+  2,
+  1,
+];
+
 describe('solo is unchanged', () => {
   it('waves 1–2 play exactly as recorded', () => {
     expect(replayToEndOfWave2(createInitialState(42))).toEqual(WAVES_1_2);
@@ -117,8 +159,13 @@ describe('solo is unchanged', () => {
     expect(replay(createInitialState(42))).toEqual(RECORDED_RUN);
   });
 
+  it('on the old arena, both replays still play exactly as recorded there', () => {
+    expect(replayToEndOfWave2(createInitialState(42, undefined, 'solo', 'classic'))).toEqual(CLASSIC_WAVES_1_2);
+    expect(replay(createInitialState(42, undefined, 'solo', 'classic'))).toEqual(CLASSIC_RUN);
+  });
+
   it('a group with one player plays exactly like solo (P = 1 means no scaling)', () => {
-    const state = groupState(['Ana'], 42);
+    const state = groupState(['Ana'], 42, undefined, 'divide');
     step(state, [input()]); // leave the shop's start guard behind
     state.shopTicks = 1000;
     state.phase = 'start'; // so the script's first Space starts the run, like solo

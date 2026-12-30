@@ -1,7 +1,5 @@
 /** Arena walls: when they stand, how they are laid out, and the geometry of things meeting them. */
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   BOSS_RADIUS,
   PATH_CELL,
   PICKUP_RADIUS,
@@ -21,7 +19,8 @@ import {
 import { enemyRadius } from './enemies';
 import { activePlayers } from './members';
 import { nextRandom } from './rng';
-import type { GameState, Vec, Wall } from './types';
+import { mapOf } from './maps';
+import type { GameState, MapId, Vec, Wall } from './types';
 
 /** Waves 2, 5, 8, 11, … have walls. */
 export function isWallWave(wave: number): boolean {
@@ -57,7 +56,10 @@ function occupants(state: GameState): { p: Vec; r: number }[] {
  * other and WALL_CLEARANCE clear of everything in the arena. A bar with no fitting spot is left out.
  */
 export function generateWalls(state: GameState): Wall[] {
+  const map = mapOf(state);
+  // New walls keep clear of the map's own walls as of each other.
   const walls: Wall[] = [];
+  const fixed = [...map.walls];
   const things = occupants(state);
   const count = WALL_MIN_COUNT + Math.floor(nextRandom(state) * (WALL_MAX_COUNT - WALL_MIN_COUNT + 1));
   for (let i = 0; i < count; i++) {
@@ -66,10 +68,10 @@ export function generateWalls(state: GameState): Wall[] {
       const length = WALL_MIN_LENGTH + nextRandom(state) * (WALL_MAX_LENGTH - WALL_MIN_LENGTH);
       const w = horizontal ? length : WALL_THICKNESS;
       const h = horizontal ? WALL_THICKNESS : length;
-      const x = WALL_GAP + nextRandom(state) * (ARENA_WIDTH - 2 * WALL_GAP - w);
-      const y = WALL_GAP + nextRandom(state) * (ARENA_HEIGHT - 2 * WALL_GAP - h);
+      const x = WALL_GAP + nextRandom(state) * (map.width - 2 * WALL_GAP - w);
+      const y = WALL_GAP + nextRandom(state) * (map.height - 2 * WALL_GAP - h);
       const wall = { x, y, w, h };
-      if (walls.some((other) => gapBetween(wall, other) < WALL_GAP)) continue;
+      if ([...fixed, ...walls].some((other) => gapBetween(wall, other) < WALL_GAP)) continue;
       if (things.some(({ p, r }) => distanceToRect(p, wall) < r + WALL_CLEARANCE)) continue;
       walls.push(wall);
       break;
@@ -153,56 +155,93 @@ export function clearLine(walls: readonly Wall[], a: Vec, b: Vec, r = 0): boolea
 export type SizeClass = 'small' | 'boss';
 /** Largest radius in each class (a tier-4 enemy for `small`). */
 const CLASS_RADIUS: Record<SizeClass, number> = { small: 18, boss: BOSS_RADIUS };
-const COLS = Math.ceil(ARENA_WIDTH / PATH_CELL);
-const ROWS = Math.ceil(ARENA_HEIGHT / PATH_CELL);
 const DIAGONAL = Math.SQRT2;
 
-function cellCentre(i: number): Vec {
-  return { x: ((i % COLS) + 0.5) * PATH_CELL, y: (Math.floor(i / COLS) + 0.5) * PATH_CELL };
+/** The path grid over a map: PATH_CELL-sized cells, numbered row by row. */
+interface Grid {
+  cols: number;
+  rows: number;
+  width: number;
+  height: number;
+  /**
+   * Bucket-queue storage for the Dijkstra, reused: the first entry of each whole-cell distance (−1:
+   * none; all −1 between fields) and, per entry, its cell and the next entry of its bucket. A cell is
+   * queued once per improvement, so at most once per step into it plus once as a source.
+   */
+  bucketHead: Int32Array;
+  entryCell: Int32Array;
+  entryNext: Int32Array;
+}
+const grids = new Map<MapId, Grid>();
+function gridOf(state: Pick<GameState, 'mapId'>): Grid {
+  const map = mapOf(state);
+  let g = grids.get(map.id);
+  if (!g) {
+    const cols = Math.ceil(map.width / PATH_CELL);
+    const rows = Math.ceil(map.height / PATH_CELL);
+    const cells = cols * rows;
+    g = {
+      cols,
+      rows,
+      width: map.width,
+      height: map.height,
+      // A shortest way visits each cell at most once, at most √2 a step.
+      bucketHead: new Int32Array(Math.ceil(cells * DIAGONAL) + 2).fill(-1),
+      entryCell: new Int32Array(cells * 8 + 16),
+      entryNext: new Int32Array(cells * 8 + 16),
+    };
+    grids.set(map.id, g);
+  }
+  return g;
 }
 
-function cellOf(p: Vec): number {
-  const c = Math.max(0, Math.min(COLS - 1, Math.floor(p.x / PATH_CELL)));
-  const r = Math.max(0, Math.min(ROWS - 1, Math.floor(p.y / PATH_CELL)));
-  return r * COLS + c;
+function cellCentre(g: Grid, i: number): Vec {
+  return { x: ((i % g.cols) + 0.5) * PATH_CELL, y: (Math.floor(i / g.cols) + 0.5) * PATH_CELL };
+}
+
+function cellOf(g: Grid, p: Vec): number {
+  const c = Math.max(0, Math.min(g.cols - 1, Math.floor(p.x / PATH_CELL)));
+  const r = Math.max(0, Math.min(g.rows - 1, Math.floor(p.y / PATH_CELL)));
+  return r * g.cols + c;
 }
 
 /** Which cells a mover of the class can stand in: its centre at least r from every wall and edge. */
-const openCache = new WeakMap<readonly Wall[], Partial<Record<SizeClass, Uint8Array>>>();
-function openCells(walls: readonly Wall[], cls: SizeClass): Uint8Array {
-  let byClass = openCache.get(walls);
-  if (!byClass) openCache.set(walls, (byClass = {}));
-  const cached = byClass[cls];
+const openCache = new WeakMap<readonly Wall[], Map<string, Uint8Array>>();
+function openCells(walls: readonly Wall[], cls: SizeClass, g: Grid): Uint8Array {
+  let byKey = openCache.get(walls);
+  if (!byKey) openCache.set(walls, (byKey = new Map()));
+  const key = `${g.cols}x${g.rows}:${cls}`;
+  const cached = byKey.get(key);
   if (cached) return cached;
   const r = CLASS_RADIUS[cls];
-  const open = new Uint8Array(COLS * ROWS);
+  const open = new Uint8Array(g.cols * g.rows);
   for (let i = 0; i < open.length; i++) {
-    const p = cellCentre(i);
-    const inside = p.x >= r && p.y >= r && p.x <= ARENA_WIDTH - r && p.y <= ARENA_HEIGHT - r;
+    const p = cellCentre(g, i);
+    const inside = p.x >= r && p.y >= r && p.x <= g.width - r && p.y <= g.height - r;
     open[i] = inside && walls.every((w) => distanceToRect(p, w) >= r) ? 1 : 0;
   }
-  byClass[cls] = open;
+  byKey.set(key, open);
   return open;
 }
 
 /** The open cell nearest to p (its own if open), or -1 if none is within a few cells. */
-function nearestOpenCell(open: Uint8Array, p: Vec): number {
-  const home = cellOf(p);
+function nearestOpenCell(open: Uint8Array, p: Vec, g: Grid): number {
+  const home = cellOf(g, p);
   if (open[home]) return home;
   let best = -1;
   let bestD = Infinity;
-  const c0 = home % COLS;
-  const r0 = Math.floor(home / COLS);
+  const c0 = home % g.cols;
+  const r0 = Math.floor(home / g.cols);
   for (let dr = -4; dr <= 4; dr++) {
     for (let dc = -4; dc <= 4; dc++) {
       const c = c0 + dc;
       const r = r0 + dr;
-      if (c < 0 || r < 0 || c >= COLS || r >= ROWS || !open[r * COLS + c]) continue;
-      const q = cellCentre(r * COLS + c);
+      if (c < 0 || r < 0 || c >= g.cols || r >= g.rows || !open[r * g.cols + c]) continue;
+      const q = cellCentre(g, r * g.cols + c);
       const d = Math.hypot(q.x - p.x, q.y - p.y);
       if (d < bestD) {
         bestD = d;
-        best = r * COLS + c;
+        best = r * g.cols + c;
       }
     }
   }
@@ -220,18 +259,18 @@ interface StepGraph {
   cost: Float64Array;
 }
 const graphCache = new WeakMap<Uint8Array, StepGraph>();
-function stepGraph(open: Uint8Array): StepGraph {
+function stepGraph(open: Uint8Array, g: Grid): StepGraph {
   const cached = graphCache.get(open);
   if (cached) return cached;
   const first = new Int32Array(open.length + 1);
   const to: number[] = [];
   const cost: number[] = [];
-  const at = (c: number, r: number) => (c < 0 || r < 0 || c >= COLS || r >= ROWS || !open[r * COLS + c] ? -1 : r * COLS + c);
+  const at = (c: number, r: number) => (c < 0 || r < 0 || c >= g.cols || r >= g.rows || !open[r * g.cols + c] ? -1 : r * g.cols + c);
   for (let i = 0; i < open.length; i++) {
     first[i] = to.length;
     if (!open[i]) continue;
-    const c = i % COLS;
-    const r = Math.floor(i / COLS);
+    const c = i % g.cols;
+    const r = Math.floor(i / g.cols);
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const j = at(c + dc, r + dr);
       if (j >= 0) to.push(j), cost.push(1);
@@ -247,85 +286,80 @@ function stepGraph(open: Uint8Array): StepGraph {
   return graph;
 }
 
+/** The path grid's size and which of its cells a mover of the class can stand in; for tests. */
+export function openCellsFor(state: GameState, cls: SizeClass): { cols: number; rows: number; open: Uint8Array } {
+  const g = gridOf(state);
+  return { cols: g.cols, rows: g.rows, open: openCells(state.walls, cls, g) };
+}
+
 /** How often a path field was really computed (not taken from the cache); for tests. */
 export const pathFieldStats = { computed: 0 };
 
-const fieldCache = new WeakMap<readonly Wall[], Partial<Record<SizeClass, { key: string; dist: Float64Array }>>>();
-/** Binary-heap storage for the Dijkstra, reused (a cell can be queued once per improvement). */
-const heapCell = new Int32Array(COLS * ROWS * 8 + 16);
-const heapDist = new Float64Array(COLS * ROWS * 8 + 16);
+let fieldCache = new WeakMap<readonly Wall[], Map<string, { key: string; dist: Float64Array }>>();
+
+/** Forgets every cached path field, so the next one is computed afresh; for tests. */
+export function clearPathFieldCache(): void {
+  fieldCache = new WeakMap();
+}
 
 /**
  * For every cell, the walking distance (in cells) to the nearest active player for a mover of the
- * class, around the walls; Infinity where none can be reached. A multi-source Dijkstra, kept until
- * the walls or a player's position change, so it runs at most once per class per tick.
+ * class, around the walls; Infinity where none can be reached. A multi-source Dijkstra from the
+ * players' cells, kept until the walls change or a player moves into another cell (the field depends
+ * only on those cells), so it runs at most once per class per tick, and far less on a big map.
  */
 export function pathField(state: GameState, cls: SizeClass): Float64Array {
-  const players = activePlayers(state);
-  const key = players.map((p) => `${p.x},${p.y}`).join(';');
-  let byClass = fieldCache.get(state.walls);
-  if (!byClass) fieldCache.set(state.walls, (byClass = {}));
-  const cached = byClass[cls];
+  const g = gridOf(state);
+  const open = openCells(state.walls, cls, g);
+  const sources = activePlayers(state).map((p) => nearestOpenCell(open, p, g));
+  const key = sources.join(',');
+  const slot = `${g.cols}x${g.rows}:${cls}`;
+  let byKey = fieldCache.get(state.walls);
+  if (!byKey) fieldCache.set(state.walls, (byKey = new Map()));
+  const cached = byKey.get(slot);
   if (cached && cached.key === key) return cached.dist;
 
   pathFieldStats.computed++;
-  const open = openCells(state.walls, cls);
-  const { first, to, cost } = stepGraph(open);
-  const dist = new Float64Array(COLS * ROWS).fill(Infinity);
-  let size = 0;
+  const { bucketHead, entryCell, entryNext } = g;
+  const { first, to, cost } = stepGraph(open, g);
+  const dist = new Float64Array(g.cols * g.rows).fill(Infinity);
+  // A bucket queue (Dial's algorithm) by whole cells of distance. Every step costs at least 1, so a
+  // cell taken from bucket b can only improve cells in later buckets: everything in a bucket is final
+  // when it is reached, and the distances are exactly those of a heap-based Dijkstra.
+  let entries = 0;
+  let lastBucket = 0;
   const push = (d: number, i: number) => {
-    let k = size++;
-    while (k > 0) {
-      const parent = (k - 1) >> 1;
-      if (heapDist[parent]! <= d) break;
-      heapDist[k] = heapDist[parent]!;
-      heapCell[k] = heapCell[parent]!;
-      k = parent;
-    }
-    heapDist[k] = d;
-    heapCell[k] = i;
+    const b = Math.floor(d);
+    entryCell[entries] = i;
+    entryNext[entries] = bucketHead[b]!;
+    bucketHead[b] = entries++;
+    if (b > lastBucket) lastBucket = b;
   };
-  const popInto = (): number => {
-    const top = heapCell[0]!;
-    const d = heapDist[--size]!;
-    const i = heapCell[size]!;
-    let k = 0;
-    for (;;) {
-      const l = 2 * k + 1;
-      if (l >= size) break;
-      const m = l + 1 < size && heapDist[l + 1]! < heapDist[l]! ? l + 1 : l;
-      if (heapDist[m]! >= d) break;
-      heapDist[k] = heapDist[m]!;
-      heapCell[k] = heapCell[m]!;
-      k = m;
-    }
-    heapDist[k] = d;
-    heapCell[k] = i;
-    return top;
-  };
-  for (const p of players) {
-    const i = nearestOpenCell(open, p);
+  for (const i of sources) {
     if (i >= 0 && dist[i]! > 0) {
       dist[i] = 0;
       push(0, i);
     }
   }
-  const done = new Uint8Array(COLS * ROWS);
-  while (size > 0) {
-    const i = popInto();
-    if (done[i]) continue;
-    done[i] = 1;
-    const d = dist[i]!;
-    for (let e = first[i]!; e < first[i + 1]!; e++) {
-      const j = to[e]!;
-      const nd = d + cost[e]!;
-      if (nd < dist[j]!) {
-        dist[j] = nd;
-        push(nd, j);
+  const done = new Uint8Array(g.cols * g.rows);
+  for (let b = 0; b <= lastBucket; b++) {
+    for (let e = bucketHead[b]!; e !== -1; e = entryNext[e]!) {
+      const i = entryCell[e]!;
+      if (done[i]) continue;
+      done[i] = 1;
+      const d = dist[i]!;
+      for (let k = first[i]!; k < first[i + 1]!; k++) {
+        const j = to[k]!;
+        const nd = d + cost[k]!;
+        if (nd < dist[j]!) {
+          dist[j] = nd;
+          push(nd, j);
+        }
       }
     }
+    bucketHead[b] = -1;
   }
-  byClass[cls] = { key, dist };
+  byKey.set(slot, { key, dist });
   return dist;
 }
 
@@ -362,11 +396,12 @@ export function chaseStep(state: GameState, mover: Vec, r: number, cls: SizeClas
  * can go straight to; null if it already stands where the way ends or no way is known.
  */
 function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): Vec | null {
+  const g = gridOf(state);
   const dist = pathField(state, cls);
-  const open = openCells(state.walls, cls);
-  const home = cellOf(mover);
-  const c0 = home % COLS;
-  const r0 = Math.floor(home / COLS);
+  const open = openCells(state.walls, cls, g);
+  const home = cellOf(g, mover);
+  const c0 = home % g.cols;
+  const r0 = Math.floor(home / g.cols);
   let best: Vec | null = null;
   let bestD = Infinity;
   let fallback: Vec | null = null;
@@ -375,11 +410,11 @@ function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): 
     for (let dc = -1; dc <= 1; dc++) {
       const c = c0 + dc;
       const row = r0 + dr;
-      if (c < 0 || row < 0 || c >= COLS || row >= ROWS) continue;
-      const i = row * COLS + c;
+      if (c < 0 || row < 0 || c >= g.cols || row >= g.rows) continue;
+      const i = row * g.cols + c;
       const d = dist[i]!;
       if (!open[i] || d === Infinity) continue;
-      const centre = cellCentre(i);
+      const centre = cellCentre(g, i);
       if (d < fallbackD) {
         fallbackD = d;
         fallback = centre;

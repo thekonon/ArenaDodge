@@ -1,7 +1,5 @@
 import {
   SHOOTER_RADIUS,
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   DT,
   SHOOTER_SHOT_INTERVAL_TICKS,
   SHOOTER_SHOT_LENGTH,
@@ -11,6 +9,7 @@ import {
 import { enemySpeedForWave } from './enemies';
 import { nearestActive } from './members';
 import type { GameState, ShooterShot, Vec } from './types';
+import { type GameMap, mapOf } from './maps';
 import { chaseStep, clearLine } from './walls';
 
 /** The tail of a shot's body: SHOOTER_SHOT_LENGTH behind its head, against its direction of flight. */
@@ -21,9 +20,9 @@ export function shotTail(shot: ShooterShot): Vec {
 }
 
 /** Whether the whole shot is past the arena edge (the head is more than a body length outside). */
-function shotGone(shot: ShooterShot): boolean {
+function shotGone(shot: ShooterShot, map: GameMap): boolean {
   const m = SHOOTER_SHOT_LENGTH;
-  return shot.x < -m || shot.y < -m || shot.x > ARENA_WIDTH + m || shot.y > ARENA_HEIGHT + m;
+  return shot.x < -m || shot.y < -m || shot.x > map.width + m || shot.y > map.height + m;
 }
 
 /**
@@ -54,5 +53,6 @@ export function updateShooters(state: GameState): void {
     // The head leads, so a wall stops the shot the moment its head reaches it.
     if (!clearLine(state.walls, from, shot)) blocked.add(shot);
   }
-  state.shooterShots = state.shooterShots.filter((shot) => !blocked.has(shot) && !shotGone(shot));
+  const map = mapOf(state);
+  state.shooterShots = state.shooterShots.filter((shot) => !blocked.has(shot) && !shotGone(shot, map));
 }

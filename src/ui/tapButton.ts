@@ -1,5 +1,5 @@
 /** A touch button shown during a run while you hold something to use, such as grenades or the laser. */
-import { ARENA_WIDTH } from '../game/constants';
+import { SCREEN_WIDTH } from '../game/constants';
 
 export interface TapButton {
   /** Shows the button for this many held, or hides it (null). */
@@ -24,7 +24,7 @@ export function createTapButton(stage: HTMLElement, canvas: HTMLCanvasElement, i
   });
 
   const fit = () => {
-    button.style.fontSize = `${(canvas.clientWidth / ARENA_WIDTH) * 16}px`;
+    button.style.fontSize = `${(canvas.clientWidth / SCREEN_WIDTH) * 16}px`;
   };
   new ResizeObserver(fit).observe(canvas);
   fit();

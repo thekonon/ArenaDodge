@@ -11,8 +11,8 @@ import {
   type Texture,
 } from 'pixi.js';
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
+  SCREEN_HEIGHT,
+  SCREEN_WIDTH,
   BLAST_SHOW_TICKS,
   BOSS_RADIUS,
   GRENADE_BLAST_RADIUS,
@@ -22,12 +22,14 @@ import {
   PLAYER_RADIUS,
   SHOOTER_RADIUS,
 } from '../game/constants';
+import { mapOf } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
 import type { GameState, PickupKind, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
+import { screenCamera } from './camera';
 import { SLOT_HUES, viewer } from './players';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
 import { enemyFrame, pickupFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
@@ -192,17 +194,25 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   window.addEventListener('resize', resize);
   resize();
 
-  // Floor: one tile repeated over the arena, with a border strip on each edge, all in game pixels.
+  // Floor: one tile repeated over the whole map, with a border strip along each of its edges, all in
+  // game pixels. Rebuilt only when the map changes.
   const floor = new Container();
-  floor.addChild(new TilingSprite({ texture: frames.floor, width: VIEW_WIDTH, height: VIEW_HEIGHT }));
-  for (const [x, y, w, h] of [
-    [0, 0, VIEW_WIDTH, BORDER_PX],
-    [0, VIEW_HEIGHT - BORDER_PX, VIEW_WIDTH, BORDER_PX],
-    [0, 0, BORDER_PX, VIEW_HEIGHT],
-    [VIEW_WIDTH - BORDER_PX, 0, BORDER_PX, VIEW_HEIGHT],
-  ] as const) {
-    floor.addChild(new TilingSprite({ texture: frames.border, x, y, width: w, height: h }));
-  }
+  let floorKey = '';
+  const drawFloor = (width: number, height: number) => {
+    const key = `${width}x${height}`;
+    if (key === floorKey) return;
+    floorKey = key;
+    for (const child of floor.removeChildren()) child.destroy();
+    floor.addChild(new TilingSprite({ texture: frames.floor, width, height }));
+    for (const [x, y, w, h] of [
+      [0, 0, width, BORDER_PX],
+      [0, height - BORDER_PX, width, BORDER_PX],
+      [0, 0, BORDER_PX, height],
+      [width - BORDER_PX, 0, BORDER_PX, height],
+    ] as const) {
+      floor.addChild(new TilingSprite({ texture: frames.border, x, y, width: w, height: h }));
+    }
+  };
 
   // Bottom to top: world (pickup, bullets, enemies, boss, shots, aim lines, aura), then the player and
   // its shield ring. Everything else is on the UI canvas.
@@ -232,9 +242,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
   };
 
-  app.stage.addChild(floor, walls, world.root, glow, playerLayer.root);
+  // Everything on the map scrolls together: the scene is moved by the camera, in whole game pixels.
+  const scene = new Container();
+  scene.addChild(floor, walls, world.root, glow, playerLayer.root);
+  app.stage.addChild(scene);
 
-  const drawWorld = (state: GameState, you?: number) => {
+  const drawWorld = (state: GameState, you: number | undefined, camera: { x: number; y: number }) => {
     const { pickup } = state;
     const me = viewer(state, you);
     const g = world.g;
@@ -285,12 +298,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       glow.circle(b.x, b.y, r).stroke({ width: 3, color: 0xffe0a0, alpha: 0.95 * fade });
     }
 
-    // Laser shots: a red flash over the whole arena at first, and a beam from the firing player to
+    // Laser shots: a red flash over the whole screen at first, and a beam from the firing player to
     // everything it hit, a wide red glow around a white-hot core, fading out.
     for (const beam of state.laserBeams) {
       const t = beam.ageTicks / LASER_SHOW_TICKS;
       const fade = 1 - t;
-      if (t < 0.3) glow.rect(0, 0, ARENA_WIDTH, ARENA_HEIGHT).fill({ color: 0xff5050, alpha: 0.35 * (1 - t / 0.3) });
+      if (t < 0.3) glow.rect(camera.x, camera.y, SCREEN_WIDTH, SCREEN_HEIGHT).fill({ color: 0xff5050, alpha: 0.35 * (1 - t / 0.3) });
       for (const target of beam.targets) {
         glow.moveTo(beam.x, beam.y).lineTo(target.x, target.y).stroke({ width: 10, color: 0xff3b3b, alpha: 0.6 * fade });
         glow.moveTo(beam.x, beam.y).lineTo(target.x, target.y).stroke({ width: 3, color: 0xffe0e0, alpha: fade });
@@ -340,9 +353,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     draw(state, you, touch, autoFire) {
       for (const l of layers) l.begin();
       glow.clear();
+      const map = mapOf(state);
+      drawFloor(map.width / UNITS_PER_PIXEL, map.height / UNITS_PER_PIXEL);
+      const camera = screenCamera(state, you);
+      scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
       drawWalls(state.phase === 'start' ? [] : state.walls);
-      if (state.phase !== 'start') drawWorld(state, you);
+      if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();
       ui.draw(state, you, touch, autoFire);

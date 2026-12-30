@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS, WAVE_DURATION_TICKS } from '../src/game/constants';
+import { cameraFor, cameraOf, inView, MAPS, viewOf } from '../src/game/maps';
 import { DEFAULT_PROGRESS } from '../src/game/state';
-import { NO_INPUT } from '../src/game/types';
+import { NO_INPUT, type GameState } from '../src/game/types';
 import { toSnapshot } from '../src/net/messages';
 import { GroupSession } from './session';
 
@@ -77,7 +78,7 @@ describe('GroupSession', () => {
     expect(after.blasts).toHaveLength(1);
   });
 
-  it('the walls of a wall wave are in every snapshot, and gone with the next wave', () => {
+  it("the map's walls are in every snapshot, and Divide adds no random walls on wave 2", () => {
     const s = session();
     const ana = s.addMember('Ana')!;
     const ben = s.addMember('Ben')!;
@@ -94,10 +95,10 @@ describe('GroupSession', () => {
       expect(s.state.wave).toBe(wave);
       return JSON.parse(JSON.stringify(toSnapshot(s.state)));
     };
+    expect(s.state.mapId).toBe('divide');
     const wave2 = toWave(2);
-    expect(wave2.walls.length).toBeGreaterThanOrEqual(4);
-    expect(wave2.walls).toEqual(s.state.walls);
-    expect(toWave(3).walls).toEqual([]);
+    expect(wave2.walls).toEqual(MAPS.divide.walls);
+    expect(toWave(3).walls).toEqual(MAPS.divide.walls);
   });
 
   it("one member's laser clears the arena for everyone, and its beams are in the snapshot", () => {
@@ -124,6 +125,32 @@ describe('GroupSession', () => {
     expect(s.state.players[1]!.lasers).toBe(1);
   });
 
+  it("the snapshot carries the map and its walls, and each member's camera follows them", () => {
+    const s = session();
+    const ana = s.addMember('Ana')!;
+    const ben = s.addMember('Ben')!;
+    passGuard(s);
+    s.setInput(ana, { ...NO_INPUT, action: true });
+    s.setInput(ben, { ...NO_INPUT, action: true });
+    s.tick();
+    s.setInput(ana, { ...NO_INPUT, left: true });
+    s.setInput(ben, { ...NO_INPUT, right: true });
+    for (let i = 0; i < 120; i++) {
+      for (const m of s.state.players) m.invulnerableTicks = 1e9;
+      s.tick();
+    }
+    const snap = JSON.parse(JSON.stringify(toSnapshot(s.state))) as GameState;
+    expect(snap.mapId).toBe('divide');
+    expect(snap.walls).toEqual(MAPS.divide.walls);
+    const [a, b] = snap.players;
+    expect(a!.x).toBeLessThan(b!.x);
+    for (const m of [a!, b!]) {
+      expect(cameraOf(snap, m)).toEqual(cameraFor(MAPS.divide, m));
+      expect(inView(viewOf(snap, m), m)).toBe(true);
+    }
+    expect(cameraOf(snap, a!).x).toBeLessThan(cameraOf(snap, b!).x);
+  });
+
   it('keeps held keys and the last aim between inputs', () => {
     const s = session();
     const slot = s.addMember('Ana')!;
@@ -131,7 +158,8 @@ describe('GroupSession', () => {
     s.setInput(slot, { ...NO_INPUT, action: true });
     s.tick();
     expect(s.inRun).toBe(true);
-    s.setInput(slot, { ...NO_INPUT, right: true, aim: { x: 900, y: 320 } });
+    const p = s.state.players[0]!;
+    s.setInput(slot, { ...NO_INPUT, right: true, aim: { x: p.x + 400, y: p.y } });
     s.setInput(slot, { ...NO_INPUT, right: true, aim: null });
     const x = s.state.players[0]!.x;
     s.tick();
@@ -176,11 +204,12 @@ describe('touch sticks in a session', () => {
     passGuard(s);
     s.setInput(slot, { ...NO_INPUT, action: true });
     s.tick();
-    s.state.enemies = [{ x: 900, y: 40, tier: 4 }];
+    const p = s.state.players[0]!;
+    // In the player's view (auto-fire only aims at what is on screen), above and to the right.
+    s.state.enemies = [{ x: p.x + 420, y: p.y - 280, tier: 4 }];
     s.setInput(slot, { ...NO_INPUT, autoFire: true });
     s.tick();
     s.tick();
-    const p = s.state.players[0]!;
     expect(p.shotsFired).toBe(1);
     for (let i = 0; i < 10; i++) s.tick();
     expect(p.shotsFired).toBe(2);

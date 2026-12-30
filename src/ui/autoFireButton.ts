@@ -1,5 +1,5 @@
 /** The touch auto-fire toggle on the start screen and in the shop. */
-import { ARENA_WIDTH } from '../game/constants';
+import { SCREEN_WIDTH } from '../game/constants';
 
 export interface AutoFireButton {
   setVisible(visible: boolean): void;
@@ -32,7 +32,7 @@ export function createAutoFireButton(
   });
 
   const fit = () => {
-    button.style.fontSize = `${(canvas.clientWidth / ARENA_WIDTH) * 16}px`;
+    button.style.fontSize = `${(canvas.clientWidth / SCREEN_WIDTH) * 16}px`;
   };
   new ResizeObserver(fit).observe(canvas);
   fit();

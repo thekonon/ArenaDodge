@@ -1,6 +1,6 @@
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
+  SCREEN_HEIGHT,
+  SCREEN_WIDTH,
   CANNON_EVERY_SHOTS_BY_LEVEL,
   CANNON_MAX,
   CANNON_SPEED_MAX_LEVEL,
@@ -19,6 +19,8 @@ import { fireRateAtLevel, speedAtLevel, upgradeCost, type Upgrade } from '../gam
 import { isActive } from '../game/members';
 import type { GameState, PickupKind } from '../game/types';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
+import { offscreenArrows } from './arrows';
+import { screenCamera } from './camera';
 import { prompts } from './prompts';
 import { CANNON_HINT_Y, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
 
@@ -101,10 +103,31 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.fillRect(x, y, w * Math.max(0, Math.min(1, share)), h);
   };
 
-  /** Group runs: a name tag above each character still in the run, in its slot colour. */
-  const drawNameTags = (state: GameState) => {
+  /** Group runs: a name tag above each character still in the run, in its slot colour (moved with the camera). */
+  const drawNameTags = (state: GameState, you?: number) => {
+    const camera = screenCamera(state, you);
     for (const p of state.players) {
-      if (isActive(p)) text(p.name, p.x, p.y - PLAYER_RADIUS - 16, 13, slotColor(p.slot));
+      if (isActive(p)) text(p.name, p.x - camera.x, p.y - camera.y - PLAYER_RADIUS - 16, 13, slotColor(p.slot));
+    }
+  };
+
+  /** A small triangle at the screen edge toward each teammate and the boss out of view. */
+  const drawArrows = (state: GameState, you?: number) => {
+    for (const a of offscreenArrows(state, you)) {
+      const tip = { x: a.x + Math.cos(a.angle) * 12, y: a.y + Math.sin(a.angle) * 12 };
+      const back = (side: number) => ({ x: a.x + Math.cos(a.angle + side * 2.5) * 10, y: a.y + Math.sin(a.angle + side * 2.5) * 10 });
+      const l = back(1);
+      const r = back(-1);
+      ctx.beginPath();
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(l.x, l.y);
+      ctx.lineTo(r.x, r.y);
+      ctx.closePath();
+      ctx.fillStyle = a.color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
   };
 
@@ -126,23 +149,24 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
 
   const drawHud = (state: GameState, you?: number) => {
     const me = viewer(state, you);
+    drawArrows(state, you);
     if (state.mode === 'group') {
-      drawNameTags(state);
+      drawNameTags(state, you);
       drawPlayerList(state, you, 20, 52, 14);
       const note = spectatorNote(state, you);
-      if (note) text(note, ARENA_WIDTH / 2, ARENA_HEIGHT - 28, 18, COLORS.warning);
+      if (note) text(note, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 28, 18, COLORS.warning);
     }
     text(`Score ${state.score}`, 20, 24, 20, COLORS.text, 'left');
-    text(`Wave ${state.wave}`, ARENA_WIDTH / 2, 24, 20, COLORS.text);
+    text(`Wave ${state.wave}`, SCREEN_WIDTH / 2, 24, 20, COLORS.text);
     const boss = bossHealth(state);
     if (boss) {
       // While a boss is alive the wave timer stands still, so its health bar takes the countdown's place.
-      drawBar(ARENA_WIDTH / 2 - 120, 42, 240, 16, boss.hp / boss.max);
-      text(`BOSS ${boss.hp}/${boss.max}`, ARENA_WIDTH / 2, 50, 13, COLORS.text);
+      drawBar(SCREEN_WIDTH / 2 - 120, 42, 240, 16, boss.hp / boss.max);
+      text(`BOSS ${boss.hp}/${boss.max}`, SCREEN_WIDTH / 2, 50, 13, COLORS.text);
     } else {
       text(
         `Next wave in ${secondsUntilNextWave(state)}s`,
-        ARENA_WIDTH / 2,
+        SCREEN_WIDTH / 2,
         48,
         16,
         isWaveWarning(state) ? COLORS.warning : COLORS.dim,
@@ -151,7 +175,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const shielded = me?.shielded ?? false;
     text(
       shielded ? 'Shield ●' : 'Shield ○',
-      ARENA_WIDTH - 20,
+      SCREEN_WIDTH - 20,
       24,
       20,
       shielded ? COLORS.shield : COLORS.dim,
@@ -160,15 +184,15 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     let y = 48;
     const grenades = me ? grenadeCount(state, me) : 0;
     if (grenades > 0) {
-      text(`Grenades ${grenades}`, ARENA_WIDTH - 20, y, 16, PICKUP_COLORS.grenade, 'right');
+      text(`Grenades ${grenades}`, SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS.grenade, 'right');
       y += 22;
     }
     if (me && laserCount(state, me) > 0) {
-      text('Laser', ARENA_WIDTH - 20, y, 16, PICKUP_COLORS.laser, 'right');
+      text('Laser', SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS.laser, 'right');
       y += 22;
     }
     for (const boost of me ? activeBoosts(state, me) : []) {
-      text(`${BOOST_LABELS[boost.kind]} ${boost.seconds}s`, ARENA_WIDTH - 20, y, 16, PICKUP_COLORS[boost.kind], 'right');
+      text(`${BOOST_LABELS[boost.kind]} ${boost.seconds}s`, SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS[boost.kind], 'right');
       y += 22;
     }
   };
@@ -177,8 +201,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const { progress } = state;
     const group = state.mode === 'group';
     ctx.fillStyle = COLORS.overlay;
-    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
-    const cx = ARENA_WIDTH / 2;
+    ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const cx = SCREEN_WIDTH / 2;
 
     // A group that hasn't played yet gets ready instead of reading "run over".
     if (group && state.runTicks === 0) text('GET READY', cx, 118, 48, COLORS.player);
@@ -254,7 +278,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const { cannons } = state.progress;
     const { x: cx, y: cy } = LAYOUT_CENTER;
     ctx.fillStyle = 'rgba(8, 10, 16, 0.6)';
-    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
+    ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     ctx.fillStyle = COLORS.arena;
     ctx.strokeStyle = COLORS.border;
     ctx.lineWidth = 2;
@@ -312,10 +336,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
 
   const drawOverlay = (lines: [string, number, string][]) => {
     ctx.fillStyle = COLORS.overlay;
-    ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
-    let y = ARENA_HEIGHT / 2 - 80;
+    ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    let y = SCREEN_HEIGHT / 2 - 80;
     for (const [s, size, color] of lines) {
-      text(s, ARENA_WIDTH / 2, y, size, color);
+      text(s, SCREEN_WIDTH / 2, y, size, color);
       y += size * 1.6;
     }
   };
@@ -327,7 +351,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       canvas.style.height = `${cssHeight}px`;
       canvas.width = Math.round(cssWidth * dpr);
       canvas.height = Math.round(cssHeight * dpr);
-      cssPerUnit = cssWidth / ARENA_WIDTH;
+      cssPerUnit = cssWidth / SCREEN_WIDTH;
       scale = cssPerUnit * dpr;
     },
     draw(state, you, touchMode = false, autoFire = false) {

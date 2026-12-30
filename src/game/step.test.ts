@@ -7,7 +7,7 @@ import { enemyAt, input, playingState, progressOf, runTicks } from './testUtils'
 
 describe('Start screen', () => {
   it('no game time passes until the action key is pressed', () => {
-    const state = createInitialState(1);
+    const state = createInitialState(1, undefined, undefined, 'classic');
     runTicks(state, { right: true }, 120);
     expect(state.phase).toBe('start');
     expect(state.runTicks).toBe(0);
@@ -15,7 +15,7 @@ describe('Start screen', () => {
   });
 
   it('pressing Space starts a run with the player centred, wave 1, score 0', () => {
-    const state = createInitialState(1);
+    const state = createInitialState(1, undefined, undefined, 'classic');
     step(state, input({ action: true }));
     expect(state.phase).toBe('playing');
     expect(state.wave).toBe(1);

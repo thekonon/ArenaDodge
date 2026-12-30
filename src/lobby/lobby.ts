@@ -1,5 +1,5 @@
 /** The lobby panel on the start screen: your name, Play solo, creating a group and the group list. */
-import { ARENA_WIDTH } from '../game/constants';
+import { SCREEN_WIDTH } from '../game/constants';
 import { GROUP_NAME_MAX, PLAYER_NAME_MAX, type GroupInfo } from '../net/messages';
 import type { ProgressStorage } from '../storage/progressStore';
 import { canJoin, groupStatus, loadName, saveName, validGroupName, validPlayerName } from './lobbyModel';
@@ -95,7 +95,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
   });
 
   const fit = () => {
-    root.style.fontSize = `${(canvas.clientWidth / ARENA_WIDTH) * 16}px`;
+    root.style.fontSize = `${(canvas.clientWidth / SCREEN_WIDTH) * 16}px`;
   };
   new ResizeObserver(fit).observe(canvas);
   fit();

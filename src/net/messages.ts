@@ -2,7 +2,7 @@
  * Messages between the browser and the game server, as JSON text over one WebSocket, and the checks
  * that turn untrusted text into them. Shared by the client and the server.
  */
-import { ARENA_HEIGHT, ARENA_WIDTH } from '../game/constants';
+import { MAX_MAP_HEIGHT, MAX_MAP_WIDTH } from '../game/maps';
 import type { GameState, InputState } from '../game/types';
 import { NO_INPUT } from '../game/types';
 import type { AccountView } from './accountMessages';
@@ -102,7 +102,8 @@ export function sanitizeInput(raw: unknown): InputState {
   const r = raw as Record<string, unknown>;
   for (const flag of INPUT_FLAGS) input[flag] = r[flag] === true;
   const aim = finiteVec(r.aim);
-  if (aim) input.aim = { x: clamp(aim.x, 0, ARENA_WIDTH), y: clamp(aim.y, 0, ARENA_HEIGHT) };
+  // A map position during a run, so clamped to the largest map.
+  if (aim) input.aim = { x: clamp(aim.x, 0, MAX_MAP_WIDTH), y: clamp(aim.y, 0, MAX_MAP_HEIGHT) };
   // The movement stick: at most full strength, so a client can't move faster than the keyboard.
   const move = finiteVec(r.move);
   if (move) {

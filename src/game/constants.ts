@@ -4,8 +4,9 @@ export const TICKS_PER_SECOND = 60;
 /** Length of one simulation step in seconds. */
 export const DT = 1 / TICKS_PER_SECOND;
 
-export const ARENA_WIDTH = 960;
-export const ARENA_HEIGHT = 640;
+/** What one player sees: the view the camera shows of the map, in arena units. */
+export const SCREEN_WIDTH = 960;
+export const SCREEN_HEIGHT = 640;
 
 export const PLAYER_RADIUS = 14;
 export const PLAYER_SPEED = 240;
@@ -70,6 +71,9 @@ export const SCORE_PER_WAVE = 100;
 
 /** Attempts at finding a spawn point far enough from the player before accepting the last one. */
 export const SPAWN_ATTEMPTS = 20;
+
+/** On maps that spawn off-screen: how far past a player's view (beyond the mover's radius) enemies appear. */
+export const SPAWN_BAND = 300;
 
 export const BULLET_SPEED = 600;
 export const BULLET_RADIUS = 4;

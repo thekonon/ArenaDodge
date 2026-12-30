@@ -70,8 +70,10 @@ describe('sanitizeInput', () => {
     expect(sanitizeInput({}).autoFire).toBe(false);
   });
 
-  it('clamps an aim outside the arena', () => {
-    expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: 640 });
+  it('clamps an aim outside the largest map', () => {
+    expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: 1920 });
+    expect(sanitizeInput({ aim: { x: 2500, y: 1700 } }).aim).toEqual({ x: 2500, y: 1700 });
+    expect(sanitizeInput({ aim: { x: 5000, y: -1 } }).aim).toEqual({ x: 2880, y: 0 });
   });
   it('drops a non-finite or wrongly typed aim', () => {
     expect(sanitizeInput({ aim: { x: 'a', y: 1 } }).aim).toBeNull();

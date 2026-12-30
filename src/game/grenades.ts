@@ -1,7 +1,5 @@
 /** Grenades: throwing one (key 1 or the touch button), its flight, and the blast where it lands. */
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   BLAST_SHOW_TICKS,
   BOSS_RADIUS,
   GRENADE_BLAST_RADIUS,
@@ -11,6 +9,7 @@ import {
   GRENADE_TOUCH_RANGE,
 } from './constants';
 import { clamp, distance } from './math';
+import { type GameMap, MAPS, mapOf } from './maps';
 import type { GameState, InputState, Member, Vec, Wall } from './types';
 import { clearLine, distanceToRect, wallHitT } from './walls';
 
@@ -19,7 +18,7 @@ import { clearLine, distanceToRect, wallHitT } from './walls';
  * the cursor, at most GRENADE_MAX_RANGE away; otherwise GRENADE_TOUCH_RANGE along the aim. Always in
  * the arena, and never inside a wall: a spot inside one moves back to just in front of it.
  */
-export function grenadeTarget(input: InputState, m: Member, walls: readonly Wall[] = []): Vec {
+export function grenadeTarget(input: InputState, m: Member, walls: readonly Wall[] = [], map: GameMap = MAPS.classic): Vec {
   let x: number;
   let y: number;
   if (input.aim && !input.aimDir && !input.autoFire) {
@@ -33,7 +32,7 @@ export function grenadeTarget(input: InputState, m: Member, walls: readonly Wall
     x = m.x + m.aimDir.x * GRENADE_TOUCH_RANGE;
     y = m.y + m.aimDir.y * GRENADE_TOUCH_RANGE;
   }
-  const to = { x: clamp(x, 0, ARENA_WIDTH), y: clamp(y, 0, ARENA_HEIGHT) };
+  const to = { x: clamp(x, 0, map.width), y: clamp(y, 0, map.height) };
   const inside = walls.find((w) => distanceToRect(to, w) === 0);
   if (!inside) return to;
   // Lobbed over any wall before it, so only where the throw enters this one matters.
@@ -47,7 +46,7 @@ export function grenadeTarget(input: InputState, m: Member, walls: readonly Wall
 export function throwGrenade(state: GameState, input: InputState, m: Member): void {
   if (!input.grenade || m.grenades <= 0) return;
   m.grenades--;
-  const to = grenadeTarget(input, m, state.walls);
+  const to = grenadeTarget(input, m, state.walls, mapOf(state));
   state.grenades.push({ x: m.x, y: m.y, fromX: m.x, fromY: m.y, toX: to.x, toY: to.y, ageTicks: 0 });
 }
 

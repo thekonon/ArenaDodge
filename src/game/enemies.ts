@@ -1,6 +1,4 @@
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   BOSS_EVERY_WAVES,
   BOSS_HP_PER_WAVE,
   BOSS_RADIUS,
@@ -21,14 +19,17 @@ import {
   SHOOTER_RADIUS,
   SHOOTERS_FROM_WAVE,
   SPAWN_ATTEMPTS,
+  SPAWN_BAND,
   TICKS_PER_SECOND,
   TIER_UNLOCK_EVERY_WAVES,
   WAVE_DURATION_TICKS,
 } from './constants';
-import { distanceToNearestActive, nearestActive, playerScale } from './members';
+import { activePlayers, distanceToNearestActive, nearestActive, playerScale } from './members';
 import { nextRandom } from './rng';
 import type { EnemyTier, GameState, Vec } from './types';
-import { chaseStep, generateWalls, isWallWave } from './walls';
+import { inView, mapOf, type Rect, viewOf } from './maps';
+import { clamp } from './math';
+import { chaseStep, distanceToRect, generateWalls, isWallWave, pushOutOfWalls } from './walls';
 
 /** Enemies in wave N for a run of P players: round((2 + 2N) × (1 + 0.5 × (P − 1))). */
 export function enemyCountForWave(wave: number, players = 1): number {
@@ -80,8 +81,9 @@ export function pickTier(state: GameState, maxTier: EnemyTier): EnemyTier {
 
 /** A random point on the arena edge, inset by radius r so the enemy is fully inside. */
 function randomEdgePoint(state: GameState, r: number): Vec {
-  const w = ARENA_WIDTH - 2 * r;
-  const h = ARENA_HEIGHT - 2 * r;
+  const map = mapOf(state);
+  const w = map.width - 2 * r;
+  const h = map.height - 2 * r;
   let t = nextRandom(state) * 2 * (w + h);
   if (t < w) return { x: r + t, y: r }; // top
   t -= w;
@@ -93,12 +95,81 @@ function randomEdgePoint(state: GameState, r: number): Vec {
 }
 
 /** An edge point at least ENEMY_MIN_SPAWN_DISTANCE from every active player, when the attempts allow. */
-function spawnPointAwayFromPlayers(state: GameState, r: number): Vec {
+function edgePointAwayFromPlayers(state: GameState, r: number): Vec {
   let point = randomEdgePoint(state, r);
   for (let i = 1; i < SPAWN_ATTEMPTS && distanceToNearestActive(state, point) < ENEMY_MIN_SPAWN_DISTANCE; i++) {
     point = randomEdgePoint(state, r);
   }
   return point;
+}
+
+/** How often an off-screen spawn found no good point and fell back; for tests. */
+export const spawnStats = { fallbacks: 0 };
+
+/**
+ * A random point in the band around a view: outside the view grown by r, inside it grown by
+ * SPAWN_BAND + r, and inside the map by r. The band's four strips are cut to the map first and one
+ * is drawn by area, then a point in it (three draws). Null when the band has no room on the map.
+ */
+function randomBandPoint(state: GameState, view: Rect, r: number): Vec | null {
+  const map = mapOf(state);
+  const inner = { x0: view.x - r, y0: view.y - r, x1: view.x + view.w + r, y1: view.y + view.h + r };
+  const outer = { x0: inner.x0 - SPAWN_BAND, y0: inner.y0 - SPAWN_BAND, x1: inner.x1 + SPAWN_BAND, y1: inner.y1 + SPAWN_BAND };
+  const lo = { x: r, y: r };
+  const hi = { x: map.width - r, y: map.height - r };
+  const strip = (x0: number, y0: number, x1: number, y1: number) => {
+    const s = { x0: Math.max(x0, lo.x), y0: Math.max(y0, lo.y), x1: Math.min(x1, hi.x), y1: Math.min(y1, hi.y) };
+    return { ...s, area: Math.max(0, s.x1 - s.x0) * Math.max(0, s.y1 - s.y0) };
+  };
+  const strips = [
+    strip(outer.x0, outer.y0, outer.x1, inner.y0), // above
+    strip(outer.x0, inner.y1, outer.x1, outer.y1), // below
+    strip(outer.x0, inner.y0, inner.x0, inner.y1), // left
+    strip(inner.x1, inner.y0, outer.x1, inner.y1), // right
+  ];
+  const total = strips.reduce((sum, s) => sum + s.area, 0);
+  if (total <= 0) return null;
+  let pick = nextRandom(state) * total;
+  // Rounding can leave `pick` just past the end: then the last strip with room.
+  const s = strips.find((st) => (pick -= st.area) < 0) ?? strips.filter((st) => st.area > 0).pop()!;
+  return { x: s.x0 + nextRandom(state) * (s.x1 - s.x0), y: s.y0 + nextRandom(state) * (s.y1 - s.y0) };
+}
+
+/**
+ * Just off-screen near a random active player: fully outside every player's view, at least r + 10
+ * from every wall and ENEMY_MIN_SPAWN_DISTANCE from every player. If the attempts run out, the last
+ * point is clamped into the map and pushed out of walls.
+ */
+function offscreenPoint(state: GameState, r: number): Vec {
+  const players = activePlayers(state);
+  if (players.length === 0) return edgePointAwayFromPlayers(state, r);
+  const views = players.map((m) => viewOf(state, m));
+  const map = mapOf(state);
+  let last: Vec | null = null;
+  for (let i = 0; i < SPAWN_ATTEMPTS; i++) {
+    const near = players.length > 1 ? Math.floor(nextRandom(state) * players.length) : 0;
+    const p = randomBandPoint(state, views[near]!, r);
+    if (!p) continue;
+    last = p;
+    if (
+      views.every((v) => !inView(v, p, r)) &&
+      state.walls.every((w) => distanceToRect(p, w) >= r + 10) &&
+      distanceToNearestActive(state, p) >= ENEMY_MIN_SPAWN_DISTANCE
+    ) {
+      return p;
+    }
+  }
+  spawnStats.fallbacks++;
+  const p = last ?? { x: map.width / 2, y: map.height / 2 };
+  p.x = clamp(p.x, r, map.width - r);
+  p.y = clamp(p.y, r, map.height - r);
+  pushOutOfWalls(state.walls, p, r);
+  return p;
+}
+
+/** Where a new enemy of radius r appears, by the map's spawn rule. */
+function spawnPoint(state: GameState, r: number): Vec {
+  return mapOf(state).spawns === 'offscreen' ? offscreenPoint(state, r) : edgePointAwayFromPlayers(state, r);
 }
 
 /**
@@ -115,23 +186,25 @@ export function spawnWave(state: GameState): void {
   for (let i = 0; i < total - shooters; i++) {
     // Tier first, so the spawn inset can use that tier's radius.
     const tier = pickTier(state, maxTier);
-    state.enemies.push({ ...spawnPointAwayFromPlayers(state, enemyRadius(tier)), tier });
+    state.enemies.push({ ...spawnPoint(state, enemyRadius(tier)), tier });
   }
   // After the close-combat enemies, so waves without shooters draw exactly as before shooters existed.
   const hp = shooterHitsForWave(state.wave);
   const firstShotSpan = SHOOTER_FIRST_SHOT_MAX_TICKS - SHOOTER_FIRST_SHOT_MIN_TICKS + 1;
   for (let i = 0; i < shooters; i++) {
-    const at = spawnPointAwayFromPlayers(state, SHOOTER_RADIUS);
+    const at = spawnPoint(state, SHOOTER_RADIUS);
     const shotTicks = SHOOTER_FIRST_SHOT_MIN_TICKS + Math.floor(nextRandom(state) * firstShotSpan);
     state.shooters.push({ ...at, hp, shotTicks });
   }
   // Last, so the usual enemies get the same RNG draws as on a wave without a boss.
   if (state.wave % BOSS_EVERY_WAVES === 0) {
     const hp = bossHpForWave(state.wave, state.runPlayerCount);
-    state.boss = { ...spawnPointAwayFromPlayers(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
+    state.boss = { ...spawnPoint(state, BOSS_RADIUS), hp, maxHp: hp, shotTicks: BOSS_SHOT_INTERVAL_TICKS };
   }
-  // Very last, so everything above draws exactly as on a wave without walls.
-  state.walls = isWallWave(state.wave) ? generateWalls(state) : [];
+  // Very last, so everything above draws exactly as on a wave without walls. The map's own walls
+  // always stand; random ones only on maps that have them.
+  const map = mapOf(state);
+  state.walls = [...map.walls, ...(map.waveWalls && isWallWave(state.wave) ? generateWalls(state) : [])];
 }
 
 /** Advances the wave timer, which stands still while a boss is alive. Returns true when a new wave started this tick. */

@@ -1,7 +1,5 @@
 import {
   BOSS_RADIUS,
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   BOSS_BONUS_PER_WAVE,
   BOSS_SHOT_INTERVAL_TICKS,
   BOSS_SHOT_RADIUS,
@@ -17,14 +15,15 @@ import {
 import { nearestActive } from './members';
 import { nextRandom } from './rng';
 import type { BossShot, GameState } from './types';
+import { type GameMap, mapOf } from './maps';
 import { chaseStep, clearLine } from './walls';
 
-function isShotOutside(s: BossShot): boolean {
+function isShotOutside(s: BossShot, map: GameMap): boolean {
   return (
     s.x < -BOSS_SHOT_RADIUS ||
     s.y < -BOSS_SHOT_RADIUS ||
-    s.x > ARENA_WIDTH + BOSS_SHOT_RADIUS ||
-    s.y > ARENA_HEIGHT + BOSS_SHOT_RADIUS
+    s.x > map.width + BOSS_SHOT_RADIUS ||
+    s.y > map.height + BOSS_SHOT_RADIUS
   );
 }
 
@@ -57,7 +56,8 @@ export function updateBoss(state: GameState): void {
     shot.y += shot.vy * DT;
     if (!clearLine(state.walls, from, shot, BOSS_SHOT_RADIUS)) blocked.add(shot);
   }
-  state.bossShots = state.bossShots.filter((s) => !blocked.has(s) && !isShotOutside(s));
+  const map = mapOf(state);
+  state.bossShots = state.bossShots.filter((s) => !blocked.has(s) && !isShotOutside(s, map));
 
   const boss = state.boss;
   if (!boss) return;

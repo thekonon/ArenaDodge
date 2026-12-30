@@ -1,5 +1,6 @@
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
+import { mapOf } from './maps';
 import { createMember } from './members';
 import type { GameState, Member } from './types';
 
@@ -12,7 +13,7 @@ export function addMember(state: GameState, name: string): Member | null {
   const used = new Set(state.players.map((m) => m.slot));
   let slot = 1;
   while (used.has(slot)) slot++;
-  const member = createMember(slot, name);
+  const member = createMember(slot, name, mapOf(state).start);
   state.players.push(member);
   return member;
 }

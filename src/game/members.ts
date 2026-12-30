@@ -1,16 +1,17 @@
-import { ARENA_HEIGHT, ARENA_WIDTH, EXTRA_PLAYER_SCALE, PLAYER_START_SPREAD } from './constants';
+import { EXTRA_PLAYER_SCALE, PLAYER_START_SPREAD } from './constants';
 import { distance } from './math';
 import type { GameState, Member, Vec } from './types';
 
-export function createMember(slot: number, name: string): Member {
+/** A new member standing at `at` (the map's start point). */
+export function createMember(slot: number, name: string, at: Vec): Member {
   return {
     slot,
     name,
     inRun: false,
     out: false,
     ready: false,
-    x: ARENA_WIDTH / 2,
-    y: ARENA_HEIGHT / 2,
+    x: at.x,
+    y: at.y,
     shielded: false,
     invulnerableTicks: 0,
     rapidFireTicks: 0,
@@ -39,7 +40,7 @@ export function activePlayers(state: GameState): Member[] {
 }
 
 /**
- * The active player closest to `point` (the first one on a tie). Falls back to the arena centre when
+ * The active player closest to `point` (the first one on a tie). Falls back to `point` itself when
  * none is active, which only happens outside a run.
  */
 export function nearestActive(state: GameState, point: Vec): Vec {
@@ -53,7 +54,7 @@ export function nearestActive(state: GameState, point: Vec): Vec {
       bestDist = d;
     }
   }
-  return best ?? { x: ARENA_WIDTH / 2, y: ARENA_HEIGHT / 2 };
+  return best ?? { x: point.x, y: point.y };
 }
 
 /** The distance from `point` to the nearest active player (Infinity when none is active). */
@@ -69,9 +70,9 @@ export function playerScale(playerCount: number): number {
 }
 
 /** Start positions for P players: the centre for one, else evenly spread on a small circle around it. */
-export function startPosition(index: number, count: number): Vec {
-  const cx = ARENA_WIDTH / 2;
-  const cy = ARENA_HEIGHT / 2;
+export function startPosition(index: number, count: number, start: Vec): Vec {
+  const cx = start.x;
+  const cy = start.y;
   if (count <= 1) return { x: cx, y: cy };
   const a = (2 * Math.PI * index) / count - Math.PI / 2;
   return { x: cx + PLAYER_START_SPREAD * Math.cos(a), y: cy + PLAYER_START_SPREAD * Math.sin(a) };

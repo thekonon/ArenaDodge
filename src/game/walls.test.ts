@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
+  SCREEN_HEIGHT,
+  SCREEN_WIDTH,
   BOSS_RADIUS,
   BOSS_SHOT_SPEED,
   BULLET_SPEED,
@@ -37,14 +37,14 @@ function startWave(s: GameState, wave: number): void {
 /** Every open cell (for a circle of radius r) reachable from the first open one, on a 10-unit grid. */
 function allReachable(walls: Wall[], r: number): boolean {
   const cell = 10;
-  const cols = ARENA_WIDTH / cell;
-  const rows = ARENA_HEIGHT / cell;
+  const cols = SCREEN_WIDTH / cell;
+  const rows = SCREEN_HEIGHT / cell;
   const open: boolean[] = [];
   let total = 0;
   for (let row = 0; row < rows; row++) {
     for (let c = 0; c < cols; c++) {
       const p = { x: (c + 0.5) * cell, y: (row + 0.5) * cell };
-      const ok = p.x >= r && p.y >= r && p.x <= ARENA_WIDTH - r && p.y <= ARENA_HEIGHT - r && walls.every((w) => distanceToRect(p, w) >= r);
+      const ok = p.x >= r && p.y >= r && p.x <= SCREEN_WIDTH - r && p.y <= SCREEN_HEIGHT - r && walls.every((w) => distanceToRect(p, w) >= r);
       open.push(ok);
       if (ok) total++;
     }
@@ -112,8 +112,8 @@ describe('Wall layout', () => {
         expect(long).toBeLessThanOrEqual(260);
         expect(w.x).toBeGreaterThanOrEqual(100);
         expect(w.y).toBeGreaterThanOrEqual(100);
-        expect(w.x + w.w).toBeLessThanOrEqual(ARENA_WIDTH - 100);
-        expect(w.y + w.h).toBeLessThanOrEqual(ARENA_HEIGHT - 100);
+        expect(w.x + w.w).toBeLessThanOrEqual(SCREEN_WIDTH - 100);
+        expect(w.y + w.h).toBeLessThanOrEqual(SCREEN_HEIGHT - 100);
         for (const other of s.walls.slice(i + 1)) expect(gapBetween(w, other)).toBeGreaterThanOrEqual(100);
         for (const p of s.players) expect(distanceToRect(p, w)).toBeGreaterThanOrEqual(PLAYER_RADIUS + 40);
         for (const e of s.enemies) expect(distanceToRect(e, w)).toBeGreaterThanOrEqual(enemyRadius(e.tier) + 40);

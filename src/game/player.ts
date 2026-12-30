@@ -1,12 +1,11 @@
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   DT,
   PLAYER_RADIUS,
   PLAYER_SPEED,
   SPEED_BOOST_MULTIPLIER,
   SPEED_PER_LEVEL,
 } from './constants';
+import { mapOf } from './maps';
 import { clamp } from './math';
 import { pushOutOfWalls } from './walls';
 import { rankFactor } from './ranks';
@@ -45,8 +44,9 @@ export function movePlayer(state: GameState, input: InputState, p: Member = stat
   const length = Math.hypot(dx, dy);
   const step = currentPlayerSpeed(state, p) * strength * DT;
   // Each axis is clamped on its own, so pushing into a wall still lets you slide along it.
-  p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, ARENA_WIDTH - PLAYER_RADIUS);
-  p.y = clamp(p.y + (dy / length) * step, PLAYER_RADIUS, ARENA_HEIGHT - PLAYER_RADIUS);
+  const map = mapOf(state);
+  p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, map.width - PLAYER_RADIUS);
+  p.y = clamp(p.y + (dy / length) * step, PLAYER_RADIUS, map.height - PLAYER_RADIUS);
   // Walls work the same way: only the part of the move into a wall is undone.
   pushOutOfWalls(state.walls, p, PLAYER_RADIUS);
 }

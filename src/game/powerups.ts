@@ -1,6 +1,4 @@
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   BOOST_DURATION_TICKS,
   GRENADE_MAX_HELD,
   LASER_MAX_HELD,
@@ -13,14 +11,31 @@ import {
 } from './constants';
 import { circlesOverlap } from './math';
 import { activePlayers, distanceToNearestActive } from './members';
+import { mapOf, viewOf } from './maps';
 import { nextRandom } from './rng';
 import type { GameState, Member, PickupKind, Vec } from './types';
 import { distanceToRect, pushOutOfWalls } from './walls';
 
-function randomArenaPoint(state: GameState): Vec {
+/** How far inside a player's view an on-screen pickup's centre stays from the view's edges. */
+const PICKUP_VIEW_INSET = PICKUP_RADIUS + 20;
+
+/**
+ * A random spot for a pickup. On `onscreen` maps: inside a random active player's view (a draw only
+ * when more than one is active). Otherwise anywhere on the map.
+ */
+function randomPickupPoint(state: GameState): Vec {
+  const active = activePlayers(state);
+  if (mapOf(state).pickups === 'onscreen' && active.length > 0) {
+    const m = active.length > 1 ? active[Math.floor(nextRandom(state) * active.length)]! : active[0]!;
+    const v = viewOf(state, m);
+    return {
+      x: v.x + PICKUP_VIEW_INSET + nextRandom(state) * (v.w - 2 * PICKUP_VIEW_INSET),
+      y: v.y + PICKUP_VIEW_INSET + nextRandom(state) * (v.h - 2 * PICKUP_VIEW_INSET),
+    };
+  }
   return {
-    x: PICKUP_RADIUS + nextRandom(state) * (ARENA_WIDTH - 2 * PICKUP_RADIUS),
-    y: PICKUP_RADIUS + nextRandom(state) * (ARENA_HEIGHT - 2 * PICKUP_RADIUS),
+    x: PICKUP_RADIUS + nextRandom(state) * (mapOf(state).width - 2 * PICKUP_RADIUS),
+    y: PICKUP_RADIUS + nextRandom(state) * (mapOf(state).height - 2 * PICKUP_RADIUS),
   };
 }
 
@@ -64,9 +79,9 @@ function spawnPickup(state: GameState): void {
   const unfit = (p: Vec) =>
     distanceToNearestActive(state, p) < PICKUP_MIN_SPAWN_DISTANCE ||
     state.walls.some((w) => distanceToRect(p, w) < PICKUP_WALL_DISTANCE);
-  let point = randomArenaPoint(state);
+  let point = randomPickupPoint(state);
   for (let i = 1; i < SPAWN_ATTEMPTS && unfit(point); i++) {
-    point = randomArenaPoint(state);
+    point = randomPickupPoint(state);
   }
   // Every try fell near a player or a wall: never leave it in or on a wall.
   pushOutOfWalls(state.walls, point, PICKUP_WALL_DISTANCE);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_WIDTH, BLAST_SHOW_TICKS, GRENADE_FLIGHT_TICKS } from './constants';
+import { SCREEN_WIDTH, BLAST_SHOW_TICKS, GRENADE_FLIGHT_TICKS } from './constants';
 import { explode, grenadeTarget } from './grenades';
 import { step } from './step';
 import { enemyAt, groupPlayingState, input, member, playingState } from './testUtils';
@@ -50,8 +50,8 @@ describe('Throwing a grenade', () => {
 
   it('never lands outside the arena', () => {
     const m = me(quietRun());
-    m.x = ARENA_WIDTH - 20;
-    expect(grenadeTarget(input({ aim: { x: ARENA_WIDTH + 400, y: m.y } }), m).x).toBe(ARENA_WIDTH);
+    m.x = SCREEN_WIDTH - 20;
+    expect(grenadeTarget(input({ aim: { x: SCREEN_WIDTH + 400, y: m.y } }), m).x).toBe(SCREEN_WIDTH);
   });
 
   it('throws nothing with no grenades', () => {

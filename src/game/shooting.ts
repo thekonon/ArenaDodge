@@ -1,6 +1,4 @@
 import {
-  ARENA_HEIGHT,
-  ARENA_WIDTH,
   BOSS_RADIUS,
   BULLET_RADIUS,
   BULLET_SPEED,
@@ -16,16 +14,19 @@ import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
 import { rankFactor } from './ranks';
 import type { GameState, InputState, Member, Vec } from './types';
+import { type GameMap, inView, mapOf, viewOf } from './maps';
 import { wallHitT } from './walls';
 
 /**
- * The nearest enemy, shooter or boss to the member, by distance between centres, or null. On a tie
- * the first found wins: enemies, then shooters, then the boss.
+ * The nearest enemy, shooter or boss to the member inside the member's view (the whole arena on a
+ * one-screen map), by distance between centres, or null. On a tie the first found wins: enemies, then shooters, then the boss.
  */
 export function autoTarget(state: GameState, m: Member): Vec | null {
+  const view = viewOf(state, m);
   let best: Vec | null = null;
   let bestDist = Infinity;
   for (const t of [...state.enemies, ...state.shooters, ...(state.boss ? [state.boss] : [])]) {
+    if (!inView(view, t)) continue;
     const d = Math.hypot(t.x - m.x, t.y - m.y);
     if (d < bestDist) {
       best = t;
@@ -122,12 +123,12 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   m.fireCooldownTicks += m.rank > 0 ? interval / rankFactor(m.rank) : interval;
 }
 
-function isOutsideArena(b: Vec): boolean {
+function isOutsideArena(b: Vec, map: GameMap): boolean {
   return (
     b.x < -BULLET_RADIUS ||
     b.y < -BULLET_RADIUS ||
-    b.x > ARENA_WIDTH + BULLET_RADIUS ||
-    b.y > ARENA_HEIGHT + BULLET_RADIUS
+    b.x > map.width + BULLET_RADIUS ||
+    b.y > map.height + BULLET_RADIUS
   );
 }
 
@@ -166,6 +167,7 @@ function firstTargetOnPath(state: GameState, a: Vec, b: Vec, maxT = Infinity): T
  * the path shields what is behind it and ends the bullet, piercing or not.
  */
 export function updateBullets(state: GameState): void {
+  const map = mapOf(state);
   const survivors = [];
   for (const bullet of state.bullets) {
     const from = { x: bullet.x, y: bullet.y };
@@ -197,7 +199,7 @@ export function updateBullets(state: GameState): void {
       if (applied >= enemy.tier) state.enemies.splice(hitIndex, 1);
       else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
     }
-    if (bullet.damage > 0 && tWall === Infinity && !isOutsideArena(bullet)) survivors.push(bullet);
+    if (bullet.damage > 0 && tWall === Infinity && !isOutsideArena(bullet, map)) survivors.push(bullet);
   }
   state.bullets = survivors;
 }

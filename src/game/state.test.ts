@@ -7,7 +7,7 @@ describe('state', () => {
   });
 
   it('startRun gives a fresh run', () => {
-    const state = createInitialState(1);
+    const state = createInitialState(1, undefined, undefined, 'classic');
     startRun(state);
     expect(state.phase).toBe('playing');
     expect(state.score).toBe(0);

@@ -1,5 +1,5 @@
 /** The Leave group button over the group shop, and its L key. */
-import { ARENA_WIDTH } from '../game/constants';
+import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState } from '../game/types';
 import { isTypingTarget } from '../input/keyboard';
 import { viewer } from '../render/players';
@@ -36,7 +36,7 @@ export function createLeaveButton(stage: HTMLElement, canvas: HTMLCanvasElement,
   });
 
   const fit = () => {
-    button.style.fontSize = `${(canvas.clientWidth / ARENA_WIDTH) * 16}px`;
+    button.style.fontSize = `${(canvas.clientWidth / SCREEN_WIDTH) * 16}px`;
   };
   new ResizeObserver(fit).observe(canvas);
   fit();

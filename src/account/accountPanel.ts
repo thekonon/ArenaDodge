@@ -1,5 +1,5 @@
 /** The account panel at the top of the start screen: sign in, register, or your total and rank. */
-import { ARENA_WIDTH } from '../game/constants';
+import { SCREEN_WIDTH } from '../game/constants';
 import { EMAIL_MAX, PASSWORD_MAX, PASSWORD_MIN, rankLine, type AccountView } from '../net/accountMessages';
 import { PLAYER_NAME_MAX } from '../net/messages';
 import type { AccountApi, ApiResult } from './api';
@@ -184,7 +184,7 @@ export function createAccountPanel(stage: HTMLElement, canvas: HTMLCanvasElement
   });
 
   const fit = () => {
-    root.style.fontSize = `${(canvas.clientWidth / ARENA_WIDTH) * 16}px`;
+    root.style.fontSize = `${(canvas.clientWidth / SCREEN_WIDTH) * 16}px`;
   };
   new ResizeObserver(fit).observe(canvas);
   fit();

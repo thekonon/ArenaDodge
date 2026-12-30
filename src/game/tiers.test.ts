@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_HEIGHT, ARENA_WIDTH, SHOOTER_RADIUS, WAVE_DURATION_TICKS } from './constants';
+import { SCREEN_HEIGHT, SCREEN_WIDTH, SHOOTER_RADIUS, WAVE_DURATION_TICKS } from './constants';
 import { resolveEnemyCollisions } from './collisions';
 import { advanceWave, enemyRadius, maxTierForWave, moveEnemies, pickTier, spawnWave } from './enemies';
 import { updateScore } from './scoring';
@@ -91,8 +91,8 @@ describe('Wave spawning with tiers', () => {
         const r = e.r;
         expect(e.x).toBeGreaterThanOrEqual(r - 1e-9);
         expect(e.y).toBeGreaterThanOrEqual(r - 1e-9);
-        expect(e.x).toBeLessThanOrEqual(ARENA_WIDTH - r + 1e-9);
-        expect(e.y).toBeLessThanOrEqual(ARENA_HEIGHT - r + 1e-9);
+        expect(e.x).toBeLessThanOrEqual(SCREEN_WIDTH - r + 1e-9);
+        expect(e.y).toBeLessThanOrEqual(SCREEN_HEIGHT - r + 1e-9);
       }
     }
   });

@@ -1,4 +1,4 @@
-import { ARENA_HEIGHT, ARENA_WIDTH } from '../game/constants';
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec } from '../game/types';
 
 export interface Mouse {
@@ -22,7 +22,7 @@ export function createMouse(canvas: HTMLCanvasElement): Mouse {
     const py = e.clientY - rect.top;
     // Only positions over the game count, so leaving the canvas keeps the last aim.
     if (px < 0 || py < 0 || px > rect.width || py > rect.height) return;
-    last = { x: (px / rect.width) * ARENA_WIDTH, y: (py / rect.height) * ARENA_HEIGHT };
+    last = { x: (px / rect.width) * SCREEN_WIDTH, y: (py / rect.height) * SCREEN_HEIGHT };
   };
 
   const onDown = (e: PointerEvent) => {
