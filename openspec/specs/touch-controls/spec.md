@@ -77,7 +77,7 @@ On the start screen and in the shop, a tap (touch or mouse click) SHALL do what 
 - the start prompt starts the next run in solo, or toggles your ready mark in a group;
 - the reset hint works like R.
 
-The shop's 0.5-second start guard applies to taps too.
+The shop's 0.5-second start guard applies to taps too. In the pause shop the prompt tap resumes the run in solo, or toggles your ready mark in a group.
 
 #### Scenario: Buying with a tap
 - **WHEN** the player taps the Movement Speed row with enough coins
@@ -102,6 +102,10 @@ The shop's 0.5-second start guard applies to taps too.
 #### Scenario: Closing the cannon layout
 - **WHEN** the popup is open and the player taps outside its panel
 - **THEN** the popup closes
+
+#### Scenario: Resuming with a tap
+- **WHEN** a solo player taps the prompt in the pause shop 1 second after pausing
+- **THEN** the paused run continues
 
 ### Requirement: Touch wording
 In touch mode the screens SHALL say tap instead of naming keys. The start screen says "Tap Play solo to start". The shop says "Tap here to start next run", or "Tap here when ready" in a group. The reset hint says "Tap to reset progress" and then "Tap again to confirm reset". The leave button reads "Leave group", and the start screen's help line says "Left thumb: move · Right thumb: aim and fire", or "Left thumb: move · Auto-fire on: right thumb to aim yourself" with auto-fire on.
@@ -181,3 +185,22 @@ In touch mode, the start screen and the shop SHALL show a button reading "Auto-f
 #### Scenario: Off-screen enemies are ignored
 - **WHEN** auto-fire is on and the only enemy is outside the player's view
 - **THEN** no bullet is fired
+
+### Requirement: Pause button
+In touch mode, a Pause button SHALL be shown during a run, solo or group, near the top of the screen, clear of the HUD text. A tap on it works like P. It is hidden on the start screen, in the shop, and while the run is paused. While paused, the movement and aim sticks, the Grenade and Laser buttons are hidden and do nothing, and the pause shop's prompt reads "Tap here to resume" ("Tap here when ready" in a group).
+
+#### Scenario: Pausing on a phone
+- **WHEN** a player taps Pause during a solo run in touch mode
+- **THEN** the run pauses and the pause shop opens
+
+#### Scenario: Hidden while paused
+- **WHEN** the run is paused in touch mode
+- **THEN** the Pause button, the sticks and the Grenade and Laser buttons are not shown
+
+#### Scenario: Pause shop on a phone
+- **WHEN** a solo run is paused in touch mode
+- **THEN** the shop shows "Tap here to resume" and no mention of P or Space
+
+#### Scenario: Keyboard players
+- **WHEN** touch mode is off
+- **THEN** no Pause button is shown
