@@ -148,7 +148,7 @@ export interface Member extends Player {
   turrets: number;
   /** Lives held this run, counting the current one: a hit costs one while 2 or more are left. */
   lives: number;
-  /** Kills this run since the last kill refill (0–99); the 100th gives a life. */
+  /** Kills this run since the last life from kills; reaching `killsPerLife(wave)` gives a life. */
   killsTowardLife: number;
   /** Waves passed this run since the last wave refill (0–4); the 5th gives a life. */
   wavesTowardLife: number;

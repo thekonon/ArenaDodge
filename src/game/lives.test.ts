@@ -4,6 +4,8 @@ import { damageBoss } from './boss';
 import { SHOP_INPUT_GUARD_TICKS, WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
 import { explode } from './grenades';
+import { livesHud } from './hud';
+import { killsPerLife } from './lives';
 import { fireLaser } from './laser';
 import { updateBullets } from './shooting';
 import { endRun, resetProgress, upgradeCost } from './shop';
@@ -255,5 +257,49 @@ describe('Extra Life upgrade', () => {
     s.progress.coins = 5000;
     step(s, [input({ buy8: true })]);
     expect(s.progress.lifeLevel).toBe(0);
+  });
+});
+
+describe('Kills per life by wave', () => {
+  function atWave(wave: number, counted: number, lives = 1): GameState {
+    const s = playingState();
+    s.progress.lifeLevel = 2;
+    s.enemies = [];
+    s.wave = wave;
+    Object.assign(me(s), { lives, killsTowardLife: counted });
+    return s;
+  }
+  const kill = (s: GameState) => {
+    s.enemies.push({ x: 500, y: 500, tier: 1 });
+    s.bullets.push({ x: 480, y: 500, vx: 1200, vy: 0, damage: 1, owner: 1 });
+    updateBullets(s);
+  };
+
+  it('is 100 up to wave 19, 200 in waves 20–30 and 400 from wave 31', () => {
+    expect([1, 19, 20, 30, 31, 60].map(killsPerLife)).toEqual([100, 100, 200, 200, 400, 400]);
+  });
+
+  it('the 200th kill in wave 24 gives a life and starts the count again', () => {
+    const s = atWave(24, 198);
+    kill(s);
+    expect(me(s)).toMatchObject({ lives: 1, killsTowardLife: 199 });
+    kill(s);
+    expect(me(s)).toMatchObject({ lives: 2, killsTowardLife: 0 });
+  });
+
+  it('kills counted carry over when the number goes up', () => {
+    const s = atWave(19, 60);
+    s.waveTicks = WAVE_DURATION_TICKS - 1;
+    advanceWave(s);
+    expect(s.wave).toBe(20);
+    expect(me(s).killsTowardLife).toBe(60);
+    expect(livesHud(s, me(s))!.next).toMatch(/^next ♥: 140 kills/);
+  });
+
+  it('the 200th kill in wave 33 gives no life yet', () => {
+    const s = atWave(33, 199);
+    kill(s);
+    expect(me(s)).toMatchObject({ lives: 1, killsTowardLife: 200 });
+    expect(livesHud(s, me(s))!.next).toMatch(/^next ♥: 200 kills/);
   });
 });

@@ -178,7 +178,7 @@ describe('Boss waves wait for the boss', () => {
 });
 
 describe('Shooting the boss', () => {
-  it('a normal bullet takes 1 health and scores 25', () => {
+  it('a normal bullet takes 1 health and scores 15', () => {
     const s = bossState();
     updateScore(s);
     const before = s.score;
@@ -186,7 +186,7 @@ describe('Shooting the boss', () => {
     updateScore(s);
     expect(s.boss!.hp).toBe(49);
     expect(s.bullets).toHaveLength(0);
-    expect(s.score - before).toBe(25);
+    expect(s.score - before).toBe(15);
   });
 
   it('a piercing bullet takes 2', () => {
@@ -214,14 +214,14 @@ describe('Shooting the boss', () => {
     expect(s.boss!.hp).toBe(50);
   });
 
-  it('killing the wave-5 boss with 50 normal hits raises the score by exactly 1,500', () => {
+  it('killing the wave-5 boss with 50 normal hits raises the score by exactly 900 (750 for hits, 150 bonus)', () => {
     const s = bossState();
     updateScore(s);
     const before = s.score;
     for (let i = 0; i < 50; i++) hitBoss(s);
     updateScore(s);
     expect(s.boss).toBeNull();
-    expect(s.score - before).toBe(1500);
+    expect(s.score - before).toBe(900);
   });
 
   it('a cannon bullet takes 1', () => {

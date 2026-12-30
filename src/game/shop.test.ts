@@ -208,7 +208,7 @@ describe('Shop opens after every death / Banking the score', () => {
     s.enemies = [enemyAt(s.players[0]!.x + 5, s.players[0]!.y)]; // overlapping after this tick's movement
     step(s, input());
     expect(s.phase).toBe('shop');
-    expect(s.score).toBe(10);
+    expect(s.score).toBe(6);
     expect(s.lastRunCoins).toBe(s.score);
     expect(s.progress.coins).toBe(s.score);
   });

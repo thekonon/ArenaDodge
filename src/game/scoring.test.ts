@@ -9,18 +9,18 @@ function safeRun() {
 }
 
 describe('Scoring', () => {
-  it('earns 10 per whole second', () => {
+  it('earns 6 per whole second', () => {
     const s = safeRun();
     runTicks(s, {}, 59);
     expect(s.score).toBe(0);
     runTicks(s, {}, 1);
-    expect(s.score).toBe(10);
+    expect(s.score).toBe(6);
   });
 
-  it('is 250 when wave 2 begins after surviving wave 1', () => {
+  it('is 150 when wave 2 begins after surviving wave 1 (90 for time, 60 for the wave)', () => {
     const s = safeRun();
     runTicks(s, {}, 15 * 60);
     expect(s.wave).toBe(2);
-    expect(s.score).toBe(250);
+    expect(s.score).toBe(150);
   });
 });

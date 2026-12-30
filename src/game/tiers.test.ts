@@ -155,14 +155,14 @@ describe('Bullets knock enemies down a tier', () => {
 });
 
 describe('Scoring per hit', () => {
-  it('two hits on a yellow enemy add 50', () => {
+  it('two hits on a yellow enemy add 30', () => {
     const s = playingState();
     s.enemies = [enemyAt(600, 320, 2)];
     shoot(s);
     shoot(s);
     updateScore(s);
     expect(s.enemies).toHaveLength(0);
-    expect(s.score).toBe(50);
+    expect(s.score).toBe(30);
   });
 });
 

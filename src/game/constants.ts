@@ -57,7 +57,7 @@ export const BOSS_SHOT_SPREAD_DEG = 20;
 export const BOSS_SHOT_SPEED = 200;
 export const BOSS_SHOT_RADIUS = 5;
 /** Killing a boss adds BOSS_BONUS_PER_WAVE × wave to the score. */
-export const BOSS_BONUS_PER_WAVE = 50;
+export const BOSS_BONUS_PER_WAVE = 30;
 
 export const PICKUP_RADIUS = 10;
 export const PICKUP_SPAWN_INTERVAL_TICKS = 10 * TICKS_PER_SECOND;
@@ -71,12 +71,20 @@ export const LIFE_MAX_LEVEL = 3;
 export const LIFE_PRICES = [400, 800, 1200] as const;
 /** Safety after losing a life, like after a shield breaks but longer. */
 export const LIFE_INVULNERABLE_TICKS = 2 * TICKS_PER_SECOND;
-/** A life back for every this many kills, and for every this many waves passed. */
-export const KILLS_PER_LIFE = 100;
+/**
+ * A life back for this many kills, by the wave being played: 100 in waves 1–19, 200 in 20–30 and
+ * 400 from wave 31 (the last band whose `fromWave` has been reached applies).
+ */
+export const KILLS_PER_LIFE_BANDS = [
+  { fromWave: 1, kills: 100 },
+  { fromWave: 20, kills: 200 },
+  { fromWave: 31, kills: 400 },
+] as const;
+/** A life back for every this many waves passed. */
 export const WAVES_PER_LIFE = 5;
 
-export const SCORE_PER_SECOND = 10;
-export const SCORE_PER_WAVE = 100;
+export const SCORE_PER_SECOND = 6;
+export const SCORE_PER_WAVE = 60;
 
 /** Attempts at finding a spawn point far enough from the player before accepting the last one. */
 export const SPAWN_ATTEMPTS = 20;
@@ -97,7 +105,7 @@ export const OFFSCREEN_SPAWN_ATTEMPTS = 60;
 export const BULLET_SPEED = 600;
 export const BULLET_RADIUS = 4;
 export const FIRE_INTERVAL_TICKS = 10;
-export const SCORE_PER_HIT = 25;
+export const SCORE_PER_HIT = 15;
 
 export const WAVE_WARNING_SECONDS = 3;
 

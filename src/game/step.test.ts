@@ -123,7 +123,7 @@ describe('Clearing a wave early through the game loop', () => {
     expect(s.wave).toBe(2);
     runTicks(s, {}, 1);
     expect(s.wave).toBe(3);
-    expect(s.score - scoreBefore).toBe(100 + 30); // 100 for the wave, 30 for 3 s survived
+    expect(s.score - scoreBefore).toBe(60 + 18); // 60 for the wave, 18 for 3 s survived
   });
 
   it('a shield absorbing the last enemy with 10 s left drops the time to 3 s', () => {

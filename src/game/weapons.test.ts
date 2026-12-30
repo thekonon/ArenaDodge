@@ -132,7 +132,7 @@ describe('Piercing bullets', () => {
     expect(s.hits).toBe(2);
   });
 
-  it('turns a green enemy into tier 1 and scores 50', () => {
+  it('turns a green enemy into tier 1 and scores 30', () => {
     const s = playingState();
     s.enemies = [enemyAt(600, 320, 3)];
     piercingShot(s);
@@ -140,7 +140,7 @@ describe('Piercing bullets', () => {
     updateScore(s);
     expect(s.enemies).toEqual([enemyAt(600, 320, 1)]);
     expect(s.bullets).toHaveLength(0);
-    expect(s.score).toBe(50);
+    expect(s.score).toBe(30);
   });
 
   it('pops two reds one behind the other on the same tick', () => {

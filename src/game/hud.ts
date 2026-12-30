@@ -1,4 +1,5 @@
-import { KILLS_PER_LIFE, TICKS_PER_SECOND, WAVE_DURATION_TICKS, WAVES_PER_LIFE, WAVE_WARNING_SECONDS } from './constants';
+import { TICKS_PER_SECOND, WAVE_DURATION_TICKS, WAVES_PER_LIFE, WAVE_WARNING_SECONDS } from './constants';
+import { killsPerLife } from './lives';
 import { maxLives } from './members';
 import type { GameState, Member, PickupKind } from './types';
 
@@ -12,7 +13,7 @@ export function livesHud(state: GameState, m: Member): { hearts: string; next: s
   const held = Math.max(0, Math.min(max, m.lives));
   return {
     hearts: '♥'.repeat(held) + '♡'.repeat(max - held),
-    next: `next ♥: ${KILLS_PER_LIFE - m.killsTowardLife} kills · ${WAVES_PER_LIFE - m.wavesTowardLife} waves`,
+    next: `next ♥: ${killsPerLife(state.wave) - m.killsTowardLife} kills · ${WAVES_PER_LIFE - m.wavesTowardLife} waves`,
   };
 }
 

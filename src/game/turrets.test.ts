@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_INPUT_GUARD_TICKS, TURRET_HP, WAVE_DURATION_TICKS } from './constants';
+import { SCORE_PER_HIT, SHOP_INPUT_GUARD_TICKS, TURRET_HP, WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
 import { explode } from './grenades';
 import { updateBullets } from './shooting';
@@ -283,7 +283,7 @@ describe('Turrets shoot', () => {
     }
     expect(state.enemies).toEqual([]);
     expect(state.hits).toBe(1);
-    expect(state.score).toBeGreaterThanOrEqual(25);
+    expect(state.score).toBeGreaterThanOrEqual(SCORE_PER_HIT);
   });
 });
 

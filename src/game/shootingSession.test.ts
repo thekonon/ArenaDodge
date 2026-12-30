@@ -22,14 +22,14 @@ describe('Shooting within a tick', () => {
 });
 
 describe('Scoring with kills', () => {
-  it('3 enemies shot in the first 5 s gives 125', () => {
+  it('3 enemies shot in the first 5 s gives 75 (30 for time, 45 for kills)', () => {
     const s = playingState();
     s.players[0]!.invulnerableTicks = 1_000_000;
     // A 4th enemy behind the player stays alive, as in a real wave 1, so the wave isn't cleared early.
     s.enemies = [enemyAt(600, 320), enemyAt(700, 320), enemyAt(800, 320), enemyAt(40, 40)];
     runTicks(s, { fire: true, aim: { x: 960, y: 320 } }, 5 * 60);
     expect(s.hits).toBe(3);
-    expect(s.score).toBe(125);
+    expect(s.score).toBe(75);
   });
 
   it('an enemy absorbed by the shield scores nothing', () => {
