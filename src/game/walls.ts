@@ -105,6 +105,8 @@ export function generateWalls(state: GameState): Wall[] {
  */
 export function pushOutOfWalls(walls: readonly Wall[], p: Vec, r: number): void {
   for (const wall of walls) {
+    // Far from the wall on one axis: at least r away, so untouched (the same answer, sooner).
+    if (p.x <= wall.x - r || p.x >= wall.x + wall.w + r || p.y <= wall.y - r || p.y >= wall.y + wall.h + r) continue;
     const cx = Math.max(wall.x, Math.min(p.x, wall.x + wall.w));
     const cy = Math.max(wall.y, Math.min(p.y, wall.y + wall.h));
     const d = Math.hypot(p.x - cx, p.y - cy);
@@ -137,24 +139,29 @@ const TOUCH_SLACK = 1e-6;
 export function wallHitT(walls: readonly Wall[], a: Vec, b: Vec, r: number): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
+  const minX = Math.min(a.x, b.x);
+  const maxX = Math.max(a.x, b.x);
+  const minY = Math.min(a.y, b.y);
+  const maxY = Math.max(a.y, b.y);
   let best = Infinity;
   for (const wall of walls) {
-    const range = [
-      [a.x, dx, wall.x - r + TOUCH_SLACK, wall.x + wall.w + r - TOUCH_SLACK],
-      [a.y, dy, wall.y - r + TOUCH_SLACK, wall.y + wall.h + r - TOUCH_SLACK],
-    ] as const;
+    const loX = wall.x - r + TOUCH_SLACK;
+    const hiX = wall.x + wall.w + r - TOUCH_SLACK;
+    const loY = wall.y - r + TOUCH_SLACK;
+    const hiY = wall.y + wall.h + r - TOUCH_SLACK;
+    // The move's box misses the grown wall: no touch (the slab test below would say the same).
+    if (maxX <= loX || minX >= hiX || maxY <= loY || minY >= hiY) continue;
     let enter = -Infinity;
     let exit = Infinity;
-    for (const [start, d, lo, hi] of range) {
-      if (d === 0) {
-        if (start <= lo || start >= hi) {
-          exit = -Infinity;
-          break;
-        }
-        continue;
-      }
-      const t1 = (lo - start) / d;
-      const t2 = (hi - start) / d;
+    if (dx !== 0) {
+      const t1 = (loX - a.x) / dx;
+      const t2 = (hiX - a.x) / dx;
+      enter = Math.min(t1, t2);
+      exit = Math.max(t1, t2);
+    }
+    if (dy !== 0) {
+      const t1 = (loY - a.y) / dy;
+      const t2 = (hiY - a.y) / dy;
       enter = Math.max(enter, Math.min(t1, t2));
       exit = Math.min(exit, Math.max(t1, t2));
     }
@@ -351,6 +358,15 @@ function areaLabels(open: Uint8Array, g: Grid): Int32Array {
   return label;
 }
 const areaCache = new WeakMap<Uint8Array, Int32Array>();
+
+/** How many separate areas the open cells form for a mover of the class (1 on a fair map); for map checks. */
+export function openAreaCount(state: GameState, cls: SizeClass): number {
+  const g = gridOf(state);
+  const labels = areaLabels(openCells(blockers(state), cls, g), g);
+  let most = -1;
+  for (const l of labels) if (l > most) most = l;
+  return most + 1;
+}
 
 /** Answers of `splitsAreas`, per blocker list and wall rectangle. */
 const splitCache = new WeakMap<readonly Wall[], Map<string, boolean>>();

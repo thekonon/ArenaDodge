@@ -5,13 +5,14 @@
 import { addMember, removeMember } from '../src/game/group';
 import { createInitialState } from '../src/game/state';
 import { step } from '../src/game/step';
-import type { GameState, InputState, Progress } from '../src/game/types';
+import { DEFAULT_MAP_ID } from '../src/game/maps';
+import type { GameState, InputState, MapId, Progress } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import type { GroupInfo } from '../src/net/messages';
 
 /** Keys that count for a single tick: pressed between two ticks, they must still reach the next one. */
-const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'turret', 'turretTap', 'rotate', 'place'] as const;
+const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'turret', 'turretTap', 'rotate', 'place'] as const;
 
 export class GroupSession {
   readonly state: GameState;
@@ -25,8 +26,9 @@ export class GroupSession {
     readonly name: string,
     progress: Progress,
     seed: number,
+    mapId: MapId = DEFAULT_MAP_ID,
   ) {
-    this.state = createInitialState(seed, progress, 'group');
+    this.state = createInitialState(seed, progress, 'group', mapId);
     this.savedRevision = this.state.progressRevision;
     this.lastPhase = this.state.phase;
   }
@@ -48,7 +50,12 @@ export class GroupSession {
   }
 
   info(): GroupInfo {
-    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun };
+    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId };
+  }
+
+  /** The map the group plays on (changed from the shop; saved with the group). */
+  get mapId(): MapId {
+    return this.state.mapId;
   }
 
   /** Adds a member and returns their slot, or null when the group is full. */

@@ -29,9 +29,14 @@
       /* HUD and screens on top at full resolution; the mouse goes through to the game canvas. */
       #ui { position: absolute; left: 0; top: 0; pointer-events: none; }
       /* Lobby: under the start screen's title, sized with the game (1em = 16 arena units, set from script). */
-      #lobby { position: absolute; left: 50%; top: 68%; transform: translateX(-50%); width: 54em; display: grid;
+      #lobby { position: absolute; left: 50%; top: 47%; transform: translateX(-50%); width: 54em; display: grid;
         grid-template-columns: 1fr 1fr; gap: 0 2.5em; color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
       #lobby[hidden] { display: none; }
+      /* The map cards: a row across both columns, above Play solo; the selected one is outlined by its canvas. */
+      .lobby-maps { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-bottom: 0.5em; }
+      #lobby .map-card { padding: 0; border: none; background: transparent; border-radius: 0.45em; line-height: 0; cursor: pointer; }
+      #lobby .map-card canvas { width: 9.8em; height: 6.8em; }
+      #lobby .map-card:focus-visible { outline: 2px solid #5ad1ff; outline-offset: 2px; }
       .lobby-col { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
       #lobby label, #lobby h2, #account label { font-size: 0.85em; font-weight: 600; color: #8a94a8; margin: 0.3em 0 0; }
       #lobby h2 { margin-top: 0.3em; }

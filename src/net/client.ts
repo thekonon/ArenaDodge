@@ -1,5 +1,5 @@
 /** The browser's connection to the game server: lobby updates, joining groups, inputs and snapshots. */
-import type { InputState } from '../game/types';
+import type { InputState, MapId } from '../game/types';
 import type { AccountView } from './accountMessages';
 import { parseServerMessage, WS_PATH, type ClientMessage, type GroupInfo, type Snapshot } from './messages';
 
@@ -20,7 +20,7 @@ export interface NetEvents {
 
 export interface NetClient {
   readonly connected: boolean;
-  create(playerName: string, groupName: string): void;
+  create(playerName: string, groupName: string, map: MapId): void;
   join(playerName: string, groupId: string): void;
   leave(): void;
   sendInput(input: InputState): void;
@@ -81,9 +81,9 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
     get connected() {
       return connected;
     },
-    create(playerName, groupName) {
+    create(playerName, groupName, map) {
       hello(playerName);
-      send({ t: 'create', name: groupName });
+      send({ t: 'create', name: groupName, map });
     },
     join(playerName, groupId) {
       hello(playerName);

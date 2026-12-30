@@ -16,7 +16,27 @@ describe('GroupSession', () => {
   it('reports its lobby info', () => {
     const s = session();
     s.addMember('Ana');
-    expect(s.info()).toEqual({ id: 'g1', name: 'Friday', members: 1, full: false, inRun: false });
+    expect(s.info()).toEqual({ id: 'g1', name: 'Friday', members: 1, full: false, inRun: false, map: 'divide' });
+  });
+
+  it('starts on the map it was created with, and a map switch in the shop is saved and in the snapshot', () => {
+    const s = new GroupSession('g2', 'Keep', { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'fortress');
+    const slot = s.addMember('Ana')!;
+    expect(s.info().map).toBe('fortress');
+    expect(s.state.walls).toEqual(MAPS.fortress.walls);
+    passGuard(s);
+    s.takeProgressChange();
+    // M and then 4 sent between ticks are each pressed once.
+    s.setInput(slot, { ...NO_INPUT, mapMenu: true });
+    s.setInput(slot, { ...NO_INPUT });
+    s.tick();
+    s.setInput(slot, { ...NO_INPUT, buy4: true });
+    s.tick();
+    expect(s.mapId).toBe('canyon');
+    expect(s.info().map).toBe('canyon');
+    expect(s.takeProgressChange()).toBe(true);
+    expect(toSnapshot(s.state).mapId).toBe('canyon');
+    expect(s.progress.cannons).toEqual([]);
   });
 
   it('refuses a fifth member', () => {

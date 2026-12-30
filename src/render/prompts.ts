@@ -11,6 +11,9 @@ export interface Prompts {
   confirmReset: string;
   cannonLayout: string;
   closeLayout: string;
+  /** The shop's map line (after "Map: Divide · 3 × 3 screens · "), and the hint under the map popup. */
+  changeMap: string;
+  closeMaps: string;
   leave: string;
   /** Hints under a turret or wall being placed, and the title over the wall placement view. */
   placeTurret: string;
@@ -29,6 +32,8 @@ const KEYS: Prompts = {
   confirmReset: 'Press R again to confirm reset',
   cannonLayout: 'C: cannon layout',
   closeLayout: 'Drag a cannon to move it  ·  C / Esc: close',
+  changeMap: 'M: change map',
+  closeMaps: '1–5: choose  ·  M / Esc: close',
   leave: 'Leave group (L)',
   placeTurret: 'Click to place the turret  ·  3 / Esc: cancel',
   placeWall: 'Click to place  ·  R / right-click: rotate  ·  Esc: cancel and refund',
@@ -46,6 +51,8 @@ const TOUCH: Prompts = {
   confirmReset: 'Tap again to confirm reset',
   cannonLayout: 'Tap: cannon layout',
   closeLayout: 'Drag a cannon to move it  ·  Tap outside to close',
+  changeMap: 'Tap to change map',
+  closeMaps: 'Tap a map to choose it  ·  Tap outside to close',
   leave: 'Leave group',
   placeTurret: '',
   placeWall: 'Drag it, then lift your finger to place it',

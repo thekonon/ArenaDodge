@@ -10,6 +10,8 @@ import { updateShooters } from './shooters';
 import { fire, updateAim, updateBullets, withAutoFire } from './shooting';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { closeLayout, openLayout, updateLayoutPointer } from './layout';
+import { setMap } from './mapChoice';
+import { MAP_ORDER } from './maps';
 import { isActive, resetShopUi } from './members';
 import { bankScore, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
 import { startRun } from './state';
@@ -135,6 +137,17 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
     updateWallPlacement(state, input, m);
     return;
   }
+  // The map popup takes over likewise: 1–5 choose a map (buying nothing), M or Esc close it.
+  if (m.mapMenuOpen) {
+    const keys = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5];
+    const chosen = keys.findIndex(Boolean);
+    const id = MAP_ORDER[chosen];
+    if (id) {
+      setMap(state, id);
+      m.mapMenuOpen = false;
+    } else if (input.mapMenu || input.close) m.mapMenuOpen = false;
+    return;
+  }
   // The cannon layout popup takes over: only closing it and dragging work, so Space can't start a run.
   if (m.layoutOpen) {
     if (input.layout || input.close) closeLayout(state, m);
@@ -144,6 +157,11 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
   if (input.layout) {
     openLayout(state, m);
     if (m.layoutOpen) return;
+  }
+  // Only in the shop after a run: a paused run keeps its map.
+  if (input.mapMenu && !state.paused) {
+    m.mapMenuOpen = true;
+    return;
   }
   if (input.buy1) buyUpgrade(state, 'speed');
   if (input.buy2) buyUpgrade(state, 'fire');

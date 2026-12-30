@@ -1,18 +1,21 @@
 /// <reference types="node" />
 /**
- * Saves every group's name, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
+ * Saves every group's name, map, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
  * Writes go to a temp file that is then renamed into place, so a crash mid-write keeps the old file.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseProgress } from '../src/game/progress';
-import type { Progress } from '../src/game/types';
+import { DEFAULT_MAP_ID, isMapId } from '../src/game/maps';
+import type { MapId, Progress } from '../src/game/types';
 import { cleanName, GROUP_NAME_MAX } from '../src/net/messages';
 
 export interface SavedGroup {
   id: string;
   name: string;
   progress: Progress;
+  /** The group's map; a save from before maps could be chosen gives Divide. */
+  mapId: MapId;
 }
 
 interface SaveFile {
@@ -81,7 +84,8 @@ export function createStore(dataDir: string, options: { debounceMs?: number; war
         }
         seen.add(id);
         // Invalid progress gives that group the defaults, as with a damaged browser save.
-        groups.push({ id, name, progress: parseProgress(entry.progress) });
+        const mapId = isMapId(entry.mapId) ? entry.mapId : DEFAULT_MAP_ID;
+        groups.push({ id, name, progress: parseProgress(entry.progress), mapId });
       }
       return groups;
     },

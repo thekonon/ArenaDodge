@@ -4,7 +4,7 @@ export type Phase = 'start' | 'playing' | 'shop';
 export type GameMode = 'solo' | 'group';
 
 /** Which map a run is played on (see `maps.ts`). */
-export type MapId = 'divide' | 'classic';
+export type MapId = 'classic' | 'divide' | 'ruins' | 'canyon' | 'fortress';
 
 export interface Vec {
   x: number;
@@ -51,6 +51,8 @@ export interface InputState {
   place: boolean;
   /** Shop: open or close the cannon layout popup (key C). */
   layout: boolean;
+  /** Shop after a run: open or close the "Choose map" popup (key M). */
+  mapMenu: boolean;
   /** Shop: close the cannon layout popup (Esc). */
   close: boolean;
   /** The primary mouse button is held (used to drag cannons in the popup). */
@@ -130,6 +132,8 @@ export interface Member extends Player {
   resetArmed: boolean;
   /** Shop: whether this player's cannon layout popup is open. */
   layoutOpen: boolean;
+  /** Shop after a run: whether this player's "Choose map" popup is open. */
+  mapMenuOpen: boolean;
   /** Popup: index of the cannon being dragged, or null. */
   dragCannon: number | null;
   /** Popup: an angle changed during the current drag (save on release). */
@@ -320,6 +324,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   rotate: false,
   place: false,
   layout: false,
+  mapMenu: false,
   close: false,
   pointerDown: false,
   reset: false,

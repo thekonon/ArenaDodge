@@ -3,7 +3,18 @@ import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
 import { createInitialState, startRun } from '../game/state';
 import { step } from '../game/step';
 import { groupState, input, progressOf } from '../game/testUtils';
-import { CANNON_HINT_Y, consumableRows, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y, shopTapAction } from './shopLayout';
+import {
+  CANNON_HINT_Y,
+  consumableRows,
+  MAP_CARD_BOXES,
+  MAP_LINE_Y,
+  MAP_POPUP_PANEL,
+  POPUP_PANEL,
+  PROMPT_Y,
+  RESET_Y,
+  ROW_Y,
+  shopTapAction,
+} from './shopLayout';
 
 function soloShop(coins = 1000, cannons: number[] = []) {
   const s = createInitialState(1, progressOf({ coins, cannons }));
@@ -73,6 +84,41 @@ describe('shop taps', () => {
     step(s, input(tap));
     expect(s.progress.coins).toBe(0);
     expect(shopTapAction(groupState(['Ana']), 1, { x: 480, y: RESET_Y })).toEqual({});
+  });
+
+  it('the map line opens the map popup, except in the pause shop', () => {
+    expect(shopTapAction(soloShop(), undefined, { x: 480, y: MAP_LINE_Y })).toEqual({ mapMenu: true });
+    const paused = createInitialState(1);
+    startRun(paused);
+    paused.paused = true;
+    expect(shopTapAction(paused, undefined, { x: 480, y: MAP_LINE_Y })).toEqual({});
+  });
+
+  it('in the map popup a card chooses its map, the panel does nothing and outside closes it', () => {
+    const s = soloShop();
+    s.players[0]!.mapMenuOpen = true;
+    const centre = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    expect(MAP_CARD_BOXES.map((b) => shopTapAction(s, undefined, centre(b)))).toEqual([
+      { buy1: true },
+      { buy2: true },
+      { buy3: true },
+      { buy4: true },
+      { buy5: true },
+    ]);
+    expect(shopTapAction(s, undefined, { x: MAP_POPUP_PANEL.x + 10, y: MAP_POPUP_PANEL.y + 10 })).toEqual({});
+    expect(shopTapAction(s, undefined, { x: 480, y: 600 })).toEqual({ close: true });
+    // A card tap chooses the map and buys nothing.
+    step(s, input(shopTapAction(s, undefined, centre(MAP_CARD_BOXES[4]!))));
+    expect(s.mapId).toBe('fortress');
+    expect(s.progress.cannonSpeedLevel).toBe(0);
+  });
+
+  it('the map cards fit side by side inside the panel', () => {
+    for (const [i, b] of MAP_CARD_BOXES.entries()) {
+      expect(b.x).toBeGreaterThan(MAP_POPUP_PANEL.x);
+      expect(b.x + b.w).toBeLessThan(MAP_POPUP_PANEL.x + MAP_POPUP_PANEL.w);
+      if (i > 0) expect(b.x).toBeGreaterThan(MAP_CARD_BOXES[i - 1]!.x + MAP_CARD_BOXES[i - 1]!.w);
+    }
   });
 
   it('empty space and other screens do nothing', () => {

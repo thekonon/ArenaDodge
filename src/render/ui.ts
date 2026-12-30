@@ -22,7 +22,9 @@ import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './pl
 import { offscreenArrows } from './arrows';
 import { screenCamera } from './camera';
 import { prompts } from './prompts';
-import { CANNON_HINT_Y, consumableRows, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
+import { CANNON_HINT_Y, consumableRows, MAP_CARD_BOXES, MAP_LINE_Y, MAP_POPUP_PANEL, POPUP_PANEL, PROMPT_Y, RESET_Y, ROW_Y } from './shopLayout';
+import { drawMapCard } from './mapCard';
+import { MAP_ORDER, MAPS, mapOf, mapSizeLabel } from '../game/maps';
 
 const COLORS = {
   arena: '#141824',
@@ -265,6 +267,11 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     });
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
+    // The map is changed only between runs, so a paused run shows no map line.
+    if (!state.paused) {
+      const map = mapOf(state);
+      text(`Map: ${map.name}  ·  ${mapSizeLabel(map)}  ·  ${prompts(touch).changeMap}`, cx, MAP_LINE_Y, 16, COLORS.player);
+    }
     if (group) {
       // No reset in a group: the bank is shared. Instead, who is ready.
       text(readyPrompt(state, you, touch), cx, PROMPT_Y, 24, ready ? COLORS.player : COLORS.dim);
@@ -360,6 +367,24 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     text(prompts(touch).closeLayout, cx, cy + 270, 15, COLORS.dim);
   };
 
+  /** The "Choose map" popup: a card per map, the current one highlighted. */
+  const drawMapMenu = (state: GameState) => {
+    ctx.fillStyle = 'rgba(8, 10, 16, 0.6)';
+    ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    const p = MAP_POPUP_PANEL;
+    ctx.fillStyle = COLORS.arena;
+    ctx.strokeStyle = COLORS.border;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 14);
+    ctx.fill();
+    ctx.stroke();
+    text('Choose map', SCREEN_WIDTH / 2, p.y + 36, 26, COLORS.text);
+    const minFont = touch ? MIN_TOUCH_TEXT_PX / cssPerUnit : 0;
+    MAP_ORDER.forEach((id, i) => drawMapCard(ctx, MAPS[id], MAP_CARD_BOXES[i]!, id === state.mapId, touch ? '' : `${i + 1}`, minFont));
+    text(prompts(touch).closeMaps, SCREEN_WIDTH / 2, p.y + p.h - 30, 15, COLORS.dim);
+  };
+
   /** Placing a wall over the paused run: the run shows through, with a title and how to place it. */
   const drawWallPlacement = () => {
     ctx.fillStyle = 'rgba(8, 10, 16, 0.55)';
@@ -372,7 +397,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   const drawOverlay = (lines: [string, number, string][]) => {
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    let y = SCREEN_HEIGHT / 2 - 80;
+    // High on the screen: the lobby with its map cards fills the lower half.
+    let y = 120;
     for (const [s, size, color] of lines) {
       text(s, SCREEN_WIDTH / 2, y, size, color);
       y += size * 1.6;
@@ -409,6 +435,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         // The shop after a run, or over a paused run (drawn frozen and dimmed behind it).
         drawShop(state, you);
         if (viewer(state, you)?.layoutOpen) drawLayout(state, you);
+        if (viewer(state, you)?.mapMenuOpen) drawMapMenu(state);
       }
     },
   };

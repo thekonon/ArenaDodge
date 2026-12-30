@@ -133,11 +133,11 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   // Where accounts are kept (back up this file); also shows the server is a build with accounts.
   log(`[accounts] saved in ${join(options.dataDir, 'accounts.json')}`);
   const groups = new Map<string, GroupSession>();
-  for (const g of store.load()) groups.set(g.id, new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31)));
+  for (const g of store.load()) groups.set(g.id, new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId));
   const clients = new Set<Client>();
 
   const saveGroups = () =>
-    store.scheduleSave(() => [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress })));
+    store.scheduleSave(() => [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId })));
 
   const send = (client: Client, msg: ServerMessage) => {
     if (client.ws.readyState === client.ws.OPEN) client.ws.send(JSON.stringify(msg));
@@ -203,7 +203,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         if (!client.name) return send(client, { t: 'error', message: 'Choose a name first.' });
         if (groups.size >= MAX_GROUPS) return send(client, { t: 'error', message: 'There are too many groups.' });
         leaveGroup(client);
-        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31));
+        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31), msg.map);
         groups.set(group.id, group);
         saveGroups();
         joinGroup(client, group);

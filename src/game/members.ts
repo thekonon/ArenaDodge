@@ -24,6 +24,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     shotsFired: 0,
     resetArmed: false,
     layoutOpen: false,
+    mapMenuOpen: false,
     dragCannon: null,
     dragChanged: false,
     pointerWasDown: false,
@@ -110,6 +111,7 @@ export function startPosition(index: number, count: number, start: Vec): Vec {
 export function resetShopUi(m: Member): void {
   m.resetArmed = false;
   m.layoutOpen = false;
+  m.mapMenuOpen = false;
   m.dragCannon = null;
   m.dragChanged = false;
   m.ready = false;

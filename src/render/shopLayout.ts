@@ -22,6 +22,19 @@ export const PROMPT_Y = 520;
 export const RESET_Y = 556;
 const PROMPT_BOX = { x: 200, y: PROMPT_Y - 22, w: 560, h: 44 };
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
+/** The map line under the prompt (shop after a run only): the current map, and how to change it. */
+export const MAP_LINE_Y = 596;
+const MAP_LINE_BOX = { x: 260, y: MAP_LINE_Y - 14, w: 440, h: 28 };
+/** The "Choose map" popup: its panel and its five cards in a row, in `MAP_ORDER`. */
+export const MAP_POPUP_PANEL = { x: 50, y: 150, w: 860, h: 330 } as const;
+const CARD_W = 150;
+const CARD_GAP = 17;
+export const MAP_CARD_BOXES = [0, 1, 2, 3, 4].map((i) => ({
+  x: MAP_POPUP_PANEL.x + (MAP_POPUP_PANEL.w - 5 * CARD_W - 4 * CARD_GAP) / 2 + i * (CARD_W + CARD_GAP),
+  y: 220,
+  w: CARD_W,
+  h: 190,
+}));
 /** The cannon layout popup's panel. */
 export const POPUP_PANEL = { x: LAYOUT_CENTER.x - 250, y: LAYOUT_CENTER.y - 250, w: 500, h: 540 } as const;
 
@@ -69,14 +82,21 @@ const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7'] as con
 /**
  * The key a tap (or click) at `point` stands for in the shop seen by player `you`, as input flags:
  * a row buys it, the cannon hint opens the popup, a tap outside the open popup closes it, the prompt
- * starts or toggles ready, and the reset hint resets (solo). Empty when the tap hits nothing.
+ * starts or toggles ready, the reset hint resets (solo), and the map line opens the map popup, where
+ * a card chooses that map. Empty when the tap hits nothing.
  */
 export function shopTapAction(state: GameState, you: number | undefined, point: Vec): Partial<InputState> {
   if (!inShopScreen(state)) return {};
   const me = viewer(state, you);
   // Placing a wall covers the shop: a tap there is the finger placing it (see main.ts), not a row.
   if (me?.placing === 'wall') return {};
+  if (me?.mapMenuOpen) {
+    const card = MAP_CARD_BOXES.findIndex((b) => inBox(point, b));
+    if (card >= 0) return { [BUY_KEYS[card]!]: true };
+    return inBox(point, MAP_POPUP_PANEL) ? {} : { close: true };
+  }
   if (me?.layoutOpen) return inBox(point, POPUP_PANEL) ? {} : { close: true };
+  if (!state.paused && inBox(point, MAP_LINE_BOX)) return { mapMenu: true };
   if (state.progress.cannons.length > 0 && inBox(point, CANNON_HINT_BOX)) return { layout: true };
   if (point.x >= ROW_LEFT && point.x <= ROW_RIGHT) {
     const row = ROW_Y.findIndex((y) => Math.abs(point.y - y) <= ROW_HALF_HEIGHT);

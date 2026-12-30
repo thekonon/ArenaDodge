@@ -4,10 +4,11 @@ import type { GameState } from '../game/types';
 import { isTypingTarget } from '../input/keyboard';
 import { viewer } from '../render/players';
 
-/** Leaving is offered only in a group's shop, while your cannon layout popup is closed. */
+/** Leaving is offered only in a group's shop, while your cannon layout and map popups are closed. */
 export function canLeave(inGroup: boolean, view: Pick<GameState, 'phase' | 'players'> | null, you: number | undefined): boolean {
   if (!inGroup || !view || view.phase !== 'shop') return false;
-  return !viewer(view, you)?.layoutOpen;
+  const me = viewer(view, you);
+  return !me?.layoutOpen && !me?.mapMenuOpen;
 }
 
 export interface LeaveButton {

@@ -23,7 +23,10 @@ describe('cleanName', () => {
 describe('parseClientMessage', () => {
   it('accepts well-formed messages', () => {
     expect(parseClientMessage('{"t":"hello","name":"Ana"}')).toEqual({ t: 'hello', name: 'Ana' });
-    expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday' });
+    expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide' });
+    expect(parseClientMessage('{"t":"create","name":"Friday","map":"ruins"}')).toEqual({ t: 'create', name: 'Friday', map: 'ruins' });
+    // An unknown map is not an error: the group gets Divide.
+    expect(parseClientMessage('{"t":"create","name":"Friday","map":"__proto__"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide' });
     expect(parseClientMessage('{"t":"join","groupId":"0b7e-12ab"}')).toEqual({ t: 'join', groupId: '0b7e-12ab' });
     expect(parseClientMessage('{"t":"leave"}')).toEqual({ t: 'leave' });
     expect(parseClientMessage('{"t":"input","input":{"up":true}}')).toEqual({ t: 'input', input: { ...NO_INPUT, up: true } });
@@ -83,9 +86,9 @@ describe('sanitizeInput', () => {
   });
 
   it('clamps an aim outside the largest map', () => {
-    expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: 1920 });
+    expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: 2560 });
     expect(sanitizeInput({ aim: { x: 2500, y: 1700 } }).aim).toEqual({ x: 2500, y: 1700 });
-    expect(sanitizeInput({ aim: { x: 5000, y: -1 } }).aim).toEqual({ x: 2880, y: 0 });
+    expect(sanitizeInput({ aim: { x: 6000, y: -1 } }).aim).toEqual({ x: 4800, y: 0 });
   });
   it('drops a non-finite or wrongly typed aim', () => {
     expect(sanitizeInput({ aim: { x: 'a', y: 1 } }).aim).toBeNull();

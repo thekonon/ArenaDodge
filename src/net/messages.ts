@@ -2,8 +2,8 @@
  * Messages between the browser and the game server, as JSON text over one WebSocket, and the checks
  * that turn untrusted text into them. Shared by the client and the server.
  */
-import { MAX_MAP_HEIGHT, MAX_MAP_WIDTH } from '../game/maps';
-import type { GameState, InputState } from '../game/types';
+import { DEFAULT_MAP_ID, isMapId, MAX_MAP_HEIGHT, MAX_MAP_WIDTH } from '../game/maps';
+import type { GameState, InputState, MapId } from '../game/types';
 import { NO_INPUT } from '../game/types';
 import type { AccountView } from './accountMessages';
 
@@ -22,7 +22,8 @@ export const SIGN_IN_EXPIRED = 'Your sign-in has expired. Please sign in again.'
 export type ClientMessage =
   /** `token`: the browser's sign-in, if any; the server then uses the account's nickname as the name. */
   | { t: 'hello'; name: string; token?: string }
-  | { t: 'create'; name: string }
+  /** `map`: the map the group starts on (anything unknown gives Divide). */
+  | { t: 'create'; name: string; map: MapId }
   | { t: 'join'; groupId: string }
   | { t: 'leave' }
   | { t: 'input'; input: InputState };
@@ -35,6 +36,8 @@ export interface GroupInfo {
   full: boolean;
   /** A run is being played. */
   inRun: boolean;
+  /** The map the group plays on. */
+  map: MapId;
 }
 
 /** A group's game as the browser sees it: everything but the RNG state. */
@@ -85,6 +88,7 @@ const INPUT_FLAGS = [
   'rotate',
   'place',
   'layout',
+  'mapMenu',
   'close',
   'pointerDown',
   'reset',
@@ -142,7 +146,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
     }
     case 'create': {
       const name = cleanName(r.name, GROUP_NAME_MAX);
-      return name ? { t: 'create', name } : null;
+      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID } : null;
     }
     case 'join':
       return typeof r.groupId === 'string' && GROUP_ID_PATTERN.test(r.groupId) ? { t: 'join', groupId: r.groupId } : null;

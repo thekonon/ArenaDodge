@@ -20,6 +20,7 @@ const friday: SavedGroup = {
   id: 'abc-123',
   name: 'Friday',
   progress: { ...DEFAULT_PROGRESS, coins: 900, fireLevel: 2, cannons: [90, 270] },
+  mapId: 'fortress',
 };
 
 describe('group store', () => {
@@ -32,6 +33,13 @@ describe('group store', () => {
     s.scheduleSave(() => [friday]);
     s.flush();
     expect(store().load()).toEqual([friday]);
+  });
+
+  it('gives a save from before maps (or with an unknown map) Divide', () => {
+    const { mapId: _, ...old } = friday;
+    writeFileSync(join(dir, 'groups.json'), JSON.stringify({ version: 1, groups: [old, { ...old, id: 'x-1', mapId: 'moon' }] }));
+    expect(store().load().map((g) => g.mapId)).toEqual(['divide', 'divide']);
+    expect(warnings).toEqual([]);
   });
 
   it('writes through a temp file renamed into place', () => {
@@ -79,7 +87,7 @@ describe('group store', () => {
         ],
       }),
     );
-    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] } }]);
+    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide' }]);
     expect(warnings).toHaveLength(3);
   });
 });

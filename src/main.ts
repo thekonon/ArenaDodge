@@ -1,6 +1,7 @@
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { inputAim } from './game/maps';
+import { setMap } from './game/mapChoice';
 import { createInitialState } from './game/state';
 import { step } from './game/step';
 import type { GameState, InputState, Vec } from './game/types';
@@ -68,10 +69,10 @@ function startGame(renderer: Renderer): void {
       goFullscreen();
       if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
     },
-    create: (player, group) => {
+    create: (player, group, map) => {
       goFullscreen();
       mode = { kind: 'joining' };
-      net.create(player, group);
+      net.create(player, group, map);
     },
     join: (player, groupId) => {
       goFullscreen();
@@ -302,7 +303,11 @@ function startGame(renderer: Renderer): void {
       } else if (mode.kind === 'solo') {
         // Your rank counts from the next run; a run in progress keeps the rank it started with.
         if (solo.phase !== 'playing') solo.players[0]!.rank = soloRank;
+        // On the start screen the solo game is on the lobby's map, so Play solo and Space both start there.
+        if (solo.phase === 'start') setMap(solo, lobby.selectedMap);
         step(solo, input);
+        // A map chosen in the solo shop is remembered like a lobby choice.
+        if (solo.mapId !== lobby.selectedMap) lobby.selectMap(solo.mapId);
         if (lastSoloPhase === 'playing' && solo.phase !== 'playing') creditSoloRun(solo.score);
         lastSoloPhase = solo.phase;
         // The simulation never touches storage; it bumps a revision and we save here.
@@ -313,11 +318,12 @@ function startGame(renderer: Renderer): void {
       }
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
       lobby.setVisible(!inGroup && solo.phase === 'start');
-      const shopNow = current()?.state.phase === 'shop' && !(current() && viewer(current()!.state, current()!.you)?.layoutOpen);
+      const shopMe = current() ? viewer(current()!.state, current()!.you) : null;
+      const shopNow = current()?.state.phase === 'shop' && !shopMe?.layoutOpen && !shopMe?.mapMenuOpen;
       accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');
       leaveButton.setVisible(mode.kind === 'group' && canLeave(true, mode.view, mode.you));
       leaveButton.setLabel(prompts(touchMode.on).leave);
-      // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over the layout popup).
+      // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over a popup).
       const shown = current();
       const phase = shown?.state.phase;
       grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
@@ -330,7 +336,7 @@ function startGame(renderer: Renderer): void {
       wallButtons.cancel.show(wallShown);
       autoFireButton.setVisible(
         touchMode.on &&
-          ((phase === 'start' && !inGroup) || (!!shown && inShopScreen(shown.state) && !shownMe?.layoutOpen && shownMe?.placing !== 'wall')),
+          ((phase === 'start' && !inGroup) || (!!shown && inShopScreen(shown.state) && !shownMe?.layoutOpen && !shownMe?.mapMenuOpen && shownMe?.placing !== 'wall')),
       );
     },
     () => {
