@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-server
+server-data
+openspec
+.git
+.claude
+.agents
+.vscode
+*.log
+Dockerfile
+.dockerignore
