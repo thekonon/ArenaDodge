@@ -29,6 +29,7 @@ import {
   WAVE_DURATION_TICKS,
 } from './constants';
 import { activePlayers, distanceToNearestActive, nearestTarget, playerScale } from './members';
+import { teleport } from './teleport';
 import { nextRandom } from './rng';
 import type { EnemyTier, GameState, Vec } from './types';
 import { inView, mapOf, type Rect, viewOf } from './maps';
@@ -231,6 +232,7 @@ export function advanceWave(state: GameState): boolean {
   state.wave++;
   state.waveTicks = 0;
   creditWave(state);
+  teleport(state);
   spawnWave(state);
   return true;
 }

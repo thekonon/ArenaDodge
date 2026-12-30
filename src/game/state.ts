@@ -28,6 +28,9 @@ export function createInitialState(
   return {
     mode,
     mapId,
+    chosenMapId: mapId,
+    teleportMode: false,
+    teleportTo: null,
     phase: mode === 'solo' ? 'start' : 'shop',
     rng: seed | 0,
     runTicks: 0,
@@ -66,6 +69,9 @@ export function createInitialState(
  * spread around the map's start point (solo: exactly on it).
  */
 export function startRun(state: GameState): void {
+  // Teleports may have taken the last run elsewhere: every run starts on the chosen map.
+  state.mapId = state.chosenMapId;
+  state.teleportTo = null;
   const count = state.players.length;
   state.players.forEach((m, i) => {
     Object.assign(m, startPosition(i, count, mapOf(state).start));

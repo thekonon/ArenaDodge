@@ -16,6 +16,8 @@ export interface Prompts {
   /** The shop's map line (after "Map: Divide · 3 × 3 screens · "), and the hint under the map popup. */
   changeMap: string;
   closeMaps: string;
+  /** The group shop's teleport setting (after "Teleport: off · "). */
+  switchTeleport: string;
   leave: string;
   /** Hints under a turret or wall being placed, and the title over the wall placement view. */
   placeTurret: string;
@@ -37,6 +39,7 @@ const KEYS: Prompts = {
   closeLayout: 'Drag a cannon to move it  ·  C / Esc: close',
   changeMap: 'M: change map',
   closeMaps: '1–5: choose  ·  M / Esc: close',
+  switchTeleport: 'T: switch',
   leave: 'Leave group (L)',
   placeTurret: 'Click to place the turret  ·  3 / Esc: cancel',
   placeWall: 'Click to place  ·  R / right-click: rotate  ·  Esc: cancel and refund',
@@ -57,6 +60,7 @@ const TOUCH: Prompts = {
   closeLayout: 'Drag a cannon to move it  ·  Tap outside to close',
   changeMap: 'Tap to change map',
   closeMaps: 'Tap a map to choose it  ·  Tap outside to close',
+  switchTeleport: 'Tap to switch',
   leave: 'Leave group',
   placeTurret: '',
   placeWall: 'Drag it, then lift your finger to place it',

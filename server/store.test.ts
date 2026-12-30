@@ -21,6 +21,7 @@ const friday: SavedGroup = {
   name: 'Friday',
   progress: { ...DEFAULT_PROGRESS, coins: 900, fireLevel: 2, cannons: [90, 270] },
   mapId: 'fortress',
+  teleportMode: true,
   emptySince: 1_700_000_000_000,
 };
 
@@ -43,6 +44,12 @@ describe('group store', () => {
     // No empty time in an old save (or a bad one): null, and the server starts the clock.
     expect(store().load().map((g) => g.emptySince)).toEqual([null, null]);
     expect(warnings).toEqual([]);
+  });
+
+  it('loads teleport mode as off from an older save or a value that is not true', () => {
+    const { teleportMode: _, ...old } = friday;
+    writeFileSync(join(dir, 'groups.json'), JSON.stringify({ version: 1, groups: [old, { ...old, id: 'x-1', teleportMode: 'yes' }] }));
+    expect(store().load()).toEqual([{ ...friday, teleportMode: false }, { ...friday, id: 'x-1', teleportMode: false }]);
   });
 
   it('writes through a temp file renamed into place', () => {
@@ -90,7 +97,7 @@ describe('group store', () => {
         ],
       }),
     );
-    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide', emptySince: null }]);
+    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide', teleportMode: false, emptySince: null }]);
     expect(warnings).toHaveLength(3);
   });
 });

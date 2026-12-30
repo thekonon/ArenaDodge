@@ -91,6 +91,7 @@ const INPUT_FLAGS = [
   'place',
   'layout',
   'mapMenu',
+  'teleport',
   'close',
   'pointerDown',
   'reset',

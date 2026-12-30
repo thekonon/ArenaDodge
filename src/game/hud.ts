@@ -1,5 +1,6 @@
 import { TICKS_PER_SECOND, WAVE_DURATION_TICKS, WAVES_PER_LIFE, WAVE_WARNING_SECONDS } from './constants';
 import { killsPerLife } from './lives';
+import { MAPS } from './maps';
 import { maxLives } from './members';
 import type { GameState, Member, PickupKind } from './types';
 
@@ -20,6 +21,11 @@ export function livesHud(state: GameState, m: Member): { hearts: string; next: s
 /** Whole seconds until the next wave starts, rounded up: 15 at the start of a wave, never 0. */
 export function secondsUntilNextWave(state: GameState): number {
   return Math.ceil((WAVE_DURATION_TICKS - state.waveTicks) / TICKS_PER_SECOND);
+}
+
+/** Where the group is about to go and in how many seconds, or null when no teleport is coming. */
+export function teleportMessage(state: GameState): string | null {
+  return state.teleportTo && `Teleporting to ${MAPS[state.teleportTo].name} in ${secondsUntilNextWave(state)}`;
 }
 
 export interface ActiveBoost {

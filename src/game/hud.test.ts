@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { WAVE_DURATION_TICKS } from './constants';
 import { advanceWave } from './enemies';
-import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave } from './hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from './hud';
 import { playingState } from './testUtils';
+
+describe('Teleport countdown', () => {
+  it('names the map and counts 3, 2, 1; nothing when no teleport is coming', () => {
+    const s = playingState();
+    expect(teleportMessage(s)).toBeNull();
+    s.teleportTo = 'ruins';
+    const at = [180, 121, 120, 61, 60, 1].map((left) => {
+      s.waveTicks = WAVE_DURATION_TICKS - left;
+      return teleportMessage(s);
+    });
+    expect(at).toEqual([3, 3, 2, 2, 1, 1].map((n) => `Teleporting to Ruins in ${n}`));
+  });
+});
 
 describe('HUD grenade count', () => {
   it('shows how many grenades the viewed player holds', () => {

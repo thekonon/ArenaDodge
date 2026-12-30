@@ -14,7 +14,7 @@ import {
   SHOP_INPUT_GUARD_TICKS,
   UPGRADE_MAX_LEVEL,
 } from '../game/constants';
-import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave } from '../game/hud';
+import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
@@ -30,6 +30,7 @@ import {
   hasTeamRow,
   MAP_CARD_BOXES,
   MAP_LINE_Y,
+  mapLineX,
   MAP_POPUP_PANEL,
   PLACEABLE_LABEL_Y,
   POPUP_PANEL,
@@ -39,10 +40,11 @@ import {
   ROW_RIGHT,
   ROW_Y,
   TEAM_LABEL_Y,
+  TELEPORT_X,
   UPGRADES_LABEL_Y,
 } from './shopLayout';
 import { drawMapCard } from './mapCard';
-import { MAP_ORDER, MAPS, mapOf, mapSizeLabel } from '../game/maps';
+import { MAP_ORDER, MAPS, mapSizeLabel } from '../game/maps';
 
 const COLORS = {
   arena: '#141824',
@@ -207,6 +209,15 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         isWaveWarning(state) ? COLORS.warning : COLORS.dim,
       );
     }
+    const teleporting = teleportMessage(state);
+    if (teleporting) {
+      // A dark band behind it, so it reads over the walls too.
+      setFont(32);
+      const w = ctx.measureText(teleporting).width + 32;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect((SCREEN_WIDTH - w) / 2, 88, w, 44);
+      text(teleporting, SCREEN_WIDTH / 2, 110, 32, COLORS.warning);
+    }
     const shielded = me?.shielded ?? false;
     text(
       shielded ? 'Shield ●' : 'Shield ○',
@@ -331,8 +342,13 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
     // The map is changed only between runs, so a paused run shows no map line.
     if (!state.paused) {
-      const map = mapOf(state);
-      text(`Map: ${map.name}  ·  ${mapSizeLabel(map)}  ·  ${prompts(touch).changeMap}`, cx, MAP_LINE_Y, 16, COLORS.player);
+      // The chosen map, where the next run starts, wherever teleports took the last one.
+      const map = MAPS[state.chosenMapId];
+      text(`Map: ${map.name}  ·  ${mapSizeLabel(map)}  ·  ${prompts(touch).changeMap}`, mapLineX(state), MAP_LINE_Y, 16, COLORS.player);
+      if (group) {
+        const on = state.teleportMode;
+        text(`Teleport: ${on ? 'on' : 'off'}  ·  ${prompts(touch).switchTeleport}`, TELEPORT_X, MAP_LINE_Y, 16, on ? COLORS.shield : COLORS.player);
+      }
     }
     if (group) {
       // No reset in a group: the bank is shared. Instead, who is ready.
@@ -446,7 +462,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.stroke();
     text('Choose map', SCREEN_WIDTH / 2, p.y + 36, 26, COLORS.text);
     const minFont = touch ? MIN_TOUCH_TEXT_PX / cssPerUnit : 0;
-    MAP_ORDER.forEach((id, i) => drawMapCard(ctx, MAPS[id], MAP_CARD_BOXES[i]!, id === state.mapId, touch ? '' : `${i + 1}`, minFont));
+    MAP_ORDER.forEach((id, i) => drawMapCard(ctx, MAPS[id], MAP_CARD_BOXES[i]!, id === state.chosenMapId, touch ? '' : `${i + 1}`, minFont));
     text(prompts(touch).closeMaps, SCREEN_WIDTH / 2, p.y + p.h - 30, 15, COLORS.dim);
   };
 

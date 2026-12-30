@@ -8,8 +8,9 @@ import type { GameState, MapId } from './types';
  * marks clear so nobody starts on a map they didn't see. Returns whether the map changed.
  */
 export function setMap(state: GameState, id: MapId): boolean {
-  if (state.phase === 'playing' || state.mapId === id) return false;
+  if (state.phase === 'playing' || state.chosenMapId === id) return false;
   const map = MAPS[id];
+  state.chosenMapId = id;
   state.mapId = id;
   state.walls = [...map.walls];
   state.turrets = [];

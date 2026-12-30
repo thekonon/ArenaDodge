@@ -12,7 +12,7 @@ import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import type { GroupInfo } from '../src/net/messages';
 
 /** Keys that count for a single tick: pressed between two ticks, they must still reach the next one. */
-const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'buy8', 'buy9', 'turret', 'turretTap', 'rotate', 'place'] as const;
+const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'teleport', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'buy8', 'buy9', 'turret', 'turretTap', 'rotate', 'place'] as const;
 
 export class GroupSession {
   readonly state: GameState;
@@ -29,8 +29,10 @@ export class GroupSession {
     progress: Progress,
     seed: number,
     mapId: MapId = DEFAULT_MAP_ID,
+    teleportMode = false,
   ) {
     this.state = createInitialState(seed, progress, 'group', mapId);
+    this.state.teleportMode = teleportMode;
     this.savedRevision = this.state.progressRevision;
     this.lastPhase = this.state.phase;
   }
@@ -55,9 +57,14 @@ export class GroupSession {
     return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId };
   }
 
-  /** The map the group plays on (changed from the shop; saved with the group). */
+  /** The map the group chose (changed from the shop; saved with the group), wherever a teleport took them. */
   get mapId(): MapId {
-    return this.state.mapId;
+    return this.state.chosenMapId;
+  }
+
+  /** Whether each defeated boss sends the group to another map (changed from the shop; saved with the group). */
+  get teleportMode(): boolean {
+    return this.state.teleportMode;
   }
 
   /** Adds a member and returns their slot, or null when the group is full. */

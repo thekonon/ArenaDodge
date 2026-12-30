@@ -57,6 +57,8 @@ export interface InputState {
   layout: boolean;
   /** Shop after a run: open or close the "Choose map" popup (key M). */
   mapMenu: boolean;
+  /** Group's shop after a run: switch teleport mode on or off (key T). */
+  teleport: boolean;
   /** Shop: close the cannon layout popup (Esc). */
   close: boolean;
   /** The primary mouse button is held (used to drag cannons in the popup). */
@@ -265,8 +267,14 @@ export interface Pickup extends Vec {
 
 export interface GameState {
   mode: GameMode;
-  /** The map every run of this game is played on. */
+  /** The map being played now: the chosen one, or in teleport mode wherever the group has got to. */
   mapId: MapId;
+  /** The map runs start on, as chosen in the lobby or shop (saved with a group). */
+  chosenMapId: MapId;
+  /** Group setting: each defeated boss sends the group to another random map. Always false in solo. */
+  teleportMode: boolean;
+  /** Where the group goes when the next wave starts (a boss was just defeated), or null. */
+  teleportTo: MapId | null;
   phase: Phase;
   /** Seeded RNG state (mulberry32). */
   rng: number;
@@ -345,6 +353,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   place: false,
   layout: false,
   mapMenu: false,
+  teleport: false,
   close: false,
   pointerDown: false,
   reset: false,

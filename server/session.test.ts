@@ -39,6 +39,25 @@ describe('GroupSession', () => {
     expect(s.progress.cannons).toEqual([]);
   });
 
+  it('one press of T switches teleport mode once and asks for a save; a teleport changes neither the saved map nor the lobby', () => {
+    const s = new GroupSession('g2', 'Hop', { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'canyon');
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.takeProgressChange();
+    s.setInput(slot, { ...NO_INPUT, teleport: true });
+    for (let i = 0; i < 5; i++) s.tick();
+    expect(s.teleportMode).toBe(true);
+    expect(s.takeProgressChange()).toBe(true);
+    s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    s.state.teleportTo = 'ruins';
+    s.state.waveTicks = WAVE_DURATION_TICKS - 1;
+    s.tick();
+    expect(s.state.mapId).toBe('ruins');
+    expect([s.mapId, s.info().map]).toEqual(['canyon', 'canyon']);
+    expect(new GroupSession('g3', 'Hop', s.progress, 7, s.mapId, s.teleportMode).state).toMatchObject({ mapId: 'canyon', teleportMode: true });
+  });
+
   it('refuses a fifth member', () => {
     const s = session();
     for (const n of ['A', 'B', 'C', 'D']) expect(s.addMember(n)).not.toBeNull();

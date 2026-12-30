@@ -8,6 +8,8 @@ import {
   consumableRows,
   MAP_CARD_BOXES,
   MAP_LINE_Y,
+  mapLineX,
+  TELEPORT_X,
   MAP_POPUP_PANEL,
   POPUP_PANEL,
   PROMPT_Y,
@@ -103,6 +105,24 @@ describe('shop taps', () => {
     expect(at(RESET_Y)).toEqual({ reset: true });
     expect(at(MAP_LINE_Y)).toEqual({ mapMenu: true });
     expect(ROW_Y[7] + 16).toBeLessThan(PROMPT_Y - 20);
+  });
+
+  it('in a group the map line holds the map and the teleport setting, each with its own tap', () => {
+    const g = groupState(['Ana', 'Ben']);
+    g.shopTicks = SHOP_INPUT_GUARD_TICKS;
+    const at = (x: number) => shopTapAction(g, 2, { x, y: MAP_LINE_Y });
+    expect(at(mapLineX(g))).toEqual({ mapMenu: true });
+    expect(at(TELEPORT_X)).toEqual({ teleport: true });
+    // Across the whole line every tap means one thing at most, with a gap between the two.
+    const kinds = Array.from({ length: 960 }, (_, x) => Object.keys(at(x)).join('+'));
+    expect(kinds.filter((k, i) => k !== kinds[i - 1])).toEqual(['', 'mapMenu', '', 'teleport', '']);
+    step(g, [input(), input(at(TELEPORT_X))]);
+    expect(g.teleportMode).toBe(true);
+    g.phase = 'playing';
+    g.paused = true;
+    // The pause shop's ready prompt reaches down here instead.
+    expect(at(TELEPORT_X)).toEqual({ action: true });
+    expect(shopTapAction(soloShop(), undefined, { x: 800, y: MAP_LINE_Y })).toEqual({});
   });
 
   it('the map line opens the map popup, except in the pause shop', () => {

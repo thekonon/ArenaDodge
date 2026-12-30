@@ -34,6 +34,7 @@ describe('keyboard', () => {
     ['Numpad9', ['buy9']],
     ['KeyR', ['reset', 'rotate']],
     ['KeyM', ['mapMenu']],
+    ['KeyT', ['teleport']],
   ] as const)('%s is one press of %j', (code, flags) => {
     const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
     const keyboard = createKeyboard(page as unknown as Window);

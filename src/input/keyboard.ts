@@ -26,6 +26,7 @@ const BUY9_KEYS = new Set(['Digit9', 'Numpad9']);
 const LAYOUT_KEYS = new Set(['KeyC']);
 const CLOSE_KEYS = new Set(['Escape']);
 const MAP_MENU_KEYS = new Set(['KeyM']);
+const TELEPORT_KEYS = new Set(['KeyT']);
 const RESET_KEYS = new Set(['KeyR']);
 const PAUSE_KEYS = new Set(['KeyP']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -69,6 +70,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let rotatePressed = false;
   let layoutPressed = false;
   let mapMenuPressed = false;
+  let teleportPressed = false;
   let closePressed = false;
   let resetPressed = false;
   let pausePressed = false;
@@ -92,6 +94,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (BUY9_KEYS.has(e.code)) buy9Pressed = true;
       if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
       if (MAP_MENU_KEYS.has(e.code)) mapMenuPressed = true;
+      if (TELEPORT_KEYS.has(e.code)) teleportPressed = true;
       if (CLOSE_KEYS.has(e.code)) closePressed = true;
       // R resets progress in the shop and turns a wall being placed.
       if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = true;
@@ -137,6 +140,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         rotate: rotatePressed,
         layout: layoutPressed,
         mapMenu: mapMenuPressed,
+        teleport: teleportPressed,
         close: closePressed,
         reset: resetPressed,
         grenade: grenadePressed,
@@ -159,6 +163,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       rotatePressed = false;
       layoutPressed = false;
       mapMenuPressed = false;
+      teleportPressed = false;
       closePressed = false;
       resetPressed = false;
       pausePressed = false;

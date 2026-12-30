@@ -15,6 +15,7 @@ import { MAP_ORDER } from './maps';
 import { activePlayers, isActive, resetShopUi } from './members';
 import { bankScore, buyRevive, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
 import { startRun } from './state';
+import { toggleTeleportMode } from './teleport';
 import { updateTurretPlacement, updateTurrets } from './turrets';
 import { buyWall, cancelWall, updateWallPlacement } from './builtWalls';
 import type { GameState, InputState, Member } from './types';
@@ -172,6 +173,7 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
     m.mapMenuOpen = true;
     return;
   }
+  if (input.teleport) toggleTeleportMode(state);
   // Keys follow the shop's rows: upgrades 1–6, the placeable items 7 and 8, and Revive 9.
   if (input.buy1) buyUpgrade(state, 'life');
   if (input.buy2) buyUpgrade(state, 'speed');

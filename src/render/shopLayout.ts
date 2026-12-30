@@ -44,7 +44,10 @@ const promptBox = (y: number) => ({ x: 200, y: y - 20, w: 560, h: 36 });
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
 /** The map line under the prompt (shop after a run only): the current map, and how to change it. */
 export const MAP_LINE_Y = 612;
-const MAP_LINE_BOX = { x: 260, y: MAP_LINE_Y - 14, w: 440, h: 28 };
+/** Centre of the map text: alone in solo; in a group it shares the line with the teleport setting. */
+export const mapLineX = (state: Pick<GameState, 'mode'>): number => (state.mode === 'group' ? 330 : 480);
+export const TELEPORT_X = 710;
+const lineBox = (cx: number, w: number) => ({ x: cx - w / 2, y: MAP_LINE_Y - 14, w, h: 28 });
 /** The "Choose map" popup: its panel and its five cards in a row, in `MAP_ORDER`. */
 export const MAP_POPUP_PANEL = { x: 50, y: 150, w: 860, h: 330 } as const;
 const CARD_W = 150;
@@ -116,8 +119,8 @@ const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8'
 /**
  * The key a tap (or click) at `point` stands for in the shop seen by player `you`, as input flags:
  * a row buys it, the cannon hint opens the popup, a tap outside the open popup closes it, the prompt
- * starts or toggles ready, the reset hint resets (solo), and the map line opens the map popup, where
- * a card chooses that map. Empty when the tap hits nothing.
+ * starts or toggles ready, the reset hint resets (solo), the map line opens the map popup, where
+ * a card chooses that map, and the teleport setting beside it (group) switches. Empty when the tap hits nothing.
  */
 export function shopTapAction(state: GameState, you: number | undefined, point: Vec): Partial<InputState> {
   if (!inShopScreen(state)) return {};
@@ -130,7 +133,8 @@ export function shopTapAction(state: GameState, you: number | undefined, point: 
     return inBox(point, MAP_POPUP_PANEL) ? {} : { close: true };
   }
   if (me?.layoutOpen) return inBox(point, POPUP_PANEL) ? {} : { close: true };
-  if (!state.paused && inBox(point, MAP_LINE_BOX)) return { mapMenu: true };
+  if (!state.paused && inBox(point, lineBox(mapLineX(state), 440))) return { mapMenu: true };
+  if (!state.paused && state.mode === 'group' && inBox(point, lineBox(TELEPORT_X, 280))) return { teleport: true };
   if (state.progress.cannons.length > 0 && inBox(point, CANNON_HINT_BOX)) return { layout: true };
   if (point.x >= ROW_LEFT && point.x <= ROW_RIGHT) {
     const row = ROW_Y.findIndex((y) => Math.abs(point.y - y) <= ROW_HALF_HEIGHT);

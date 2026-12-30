@@ -147,6 +147,7 @@ describe('empty time across a restart', () => {
     name,
     progress: { ...DEFAULT_PROGRESS, cannons: [], coins: 900 },
     mapId: 'fortress',
+    teleportMode: true,
     ...extra,
   });
 

@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * Saves every group's name, map, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
+ * Saves every group's name, map, teleport mode, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
  * Writes go to a temp file that is then renamed into place, so a crash mid-write keeps the old file.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,8 @@ export interface SavedGroup {
   progress: Progress;
   /** The group's map; a save from before maps could be chosen gives Divide. */
   mapId: MapId;
+  /** Teleport mode; off in a save from before it existed. */
+  teleportMode: boolean;
   /** Since when (epoch ms) the group has been empty, or null (someone was in it, or an older save). */
   emptySince: number | null;
 }
@@ -88,7 +90,7 @@ export function createStore(dataDir: string, options: { debounceMs?: number; war
         // Invalid progress gives that group the defaults, as with a damaged browser save.
         const mapId = isMapId(entry.mapId) ? entry.mapId : DEFAULT_MAP_ID;
         const emptySince = typeof entry.emptySince === 'number' && Number.isFinite(entry.emptySince) ? entry.emptySince : null;
-        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, emptySince });
+        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, teleportMode: entry.teleportMode === true, emptySince });
       }
       return groups;
     },

@@ -144,7 +144,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
 
   const saveGroups = () =>
     store.scheduleSave(() =>
-      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, emptySince: g.emptySince })),
+      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, teleportMode: g.teleportMode, emptySince: g.emptySince })),
     );
 
   // Nobody is connected after a start, so every loaded group is empty: its saved time goes on counting,
@@ -158,7 +158,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
       startChanged = true;
       continue;
     }
-    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId);
+    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId, g.teleportMode);
     group.emptySince = emptySince;
     groups.set(g.id, group);
   }

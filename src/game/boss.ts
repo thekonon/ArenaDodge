@@ -14,6 +14,7 @@ import {
   WAVE_DURATION_TICKS,
 } from './constants';
 import { nearestTarget } from './members';
+import { pickTeleport } from './teleport';
 import { nextRandom } from './rng';
 import type { BossShot, GameState } from './types';
 import { type GameMap, mapOf } from './maps';
@@ -77,7 +78,8 @@ export function updateBoss(state: GameState): void {
 
 /**
  * Takes up to `damage` health from the boss and returns how much it took. Each point counts as a hit.
- * At 0 health the boss is removed, the kill bonus is banked and the next wave starts in 3 s.
+ * At 0 health the boss is removed, the kill bonus is banked and the next wave starts in 3 s
+ * (in teleport mode, on another map).
  */
 export function damageBoss(state: GameState, damage: number, owner?: number): number {
   const boss = state.boss;
@@ -91,6 +93,7 @@ export function damageBoss(state: GameState, damage: number, owner?: number): nu
     creditKill(state, owner);
     state.bossBonus += BOSS_BONUS_PER_WAVE * state.wave;
     state.waveTicks = WAVE_DURATION_TICKS - CLEARED_WAVE_SECONDS * TICKS_PER_SECOND;
+    pickTeleport(state);
   }
   return applied;
 }
