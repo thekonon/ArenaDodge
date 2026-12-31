@@ -215,5 +215,5 @@ An adventure SHALL have no waves, Survival pickups, score, coins or shop. Its en
 - **THEN** nothing happens, and back in Survival they still hold 2
 
 #### Scenario: Kills
-- **WHEN** a solo player defeats 100 enemies in an adventure
+- **WHEN** a solo player defeats 100 chasers and shooters in an adventure
 - **THEN** they get no score, no coins and no life for it
