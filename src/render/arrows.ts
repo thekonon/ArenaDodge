@@ -1,3 +1,4 @@
+import { sameRoom } from '../adventure/adventure';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import { cameraOf, inView, viewFocus, viewOf } from '../game/maps';
 import { activePlayers } from '../game/members';
@@ -20,7 +21,8 @@ export interface Arrow {
 /**
  * Arrows toward each active teammate and the boss outside the view of the player in slot `you`:
  * each sits ARROW_INSET inside the screen edge, where the line from the screen centre to the target
- * crosses that inset edge, and points at the target. None on a one-screen map (all is in view).
+ * crosses that inset edge, and points at the target. In an adventure only for teammates in the same
+ * room. None on a one-screen map (all is in view).
  */
 export function offscreenArrows(state: GameState, you?: number): Arrow[] {
   const me = viewer(state, you);
@@ -29,7 +31,7 @@ export function offscreenArrows(state: GameState, you?: number): Arrow[] {
   const view = viewOf(state, me);
   const camera = cameraOf(state, me);
   const targets: { at: Vec; color: string }[] = activePlayers(state)
-    .filter((m) => m !== focus)
+    .filter((m) => m !== focus && sameRoom(state, m, focus))
     .map((m) => ({ at: m, color: slotColor(m.slot) }));
   if (state.boss) targets.push({ at: state.boss, color: BOSS_ARROW_COLOR });
   const cx = SCREEN_WIDTH / 2;

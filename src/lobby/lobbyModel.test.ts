@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canJoin, groupStatus, loadMap, loadName, MAP_KEY, NAME_KEY, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { adventureLines, canJoin, GAME_KEY, groupStatus, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
-const info = { id: 'g', name: 'Friday', members: 2, full: false, inRun: false, map: 'divide' as const };
+const info = { id: 'g', name: 'Friday', members: 2, full: false, inRun: false, map: 'divide' as const, game: 'survival' as const };
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -53,6 +53,39 @@ describe('lobby rules', () => {
     expect(groupStatus({ ...info, members: 1, inRun: true, map: 'fortress' })).toBe('1/4 player · Fortress · in a run');
     expect(groupStatus({ ...info, members: 4, full: true, map: 'classic' })).toBe('4/4 players · Arena · full');
     expect(groupStatus({ ...info, map: 'nowhere' as never })).toBe('2/4 players');
+  });
+
+  it('says Adventure instead of a map or a run', () => {
+    expect(groupStatus({ ...info, game: 'adventure', inRun: true })).toBe('2/4 players · Adventure');
+    expect(groupStatus({ ...info, game: 'adventure', members: 4, full: true })).toBe('4/4 players · Adventure · full');
+  });
+
+  it('remembers Survival or Adventure, with Survival at first', () => {
+    const saved = new Map<string, string>();
+    const storage = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) };
+    expect(loadGame(storage)).toBe('survival');
+    saveGame(storage, 'adventure');
+    expect(loadGame(storage)).toBe('adventure');
+    saved.set(GAME_KEY, 'chess');
+    expect(loadGame(storage)).toBe('survival');
+    expect(loadGame(null)).toBe('survival');
+    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} };
+    expect(loadGame(blocked)).toBe('survival');
+    expect(() => saveGame(blocked, 'adventure')).not.toThrow();
+  });
+
+  it('describes the adventure, or its first mistakes', () => {
+    expect(adventureLines(3, [])[1]).toContain('3 rooms');
+    expect(adventureLines(1, [])[1]).toContain('1 room ·');
+    expect(adventureLines(0, ['a', 'b'])).toEqual(["The adventure can't be played: its world has mistakes.", 'a', 'b']);
+    expect(adventureLines(0, ['a', 'b', 'c', 'd'])).toHaveLength(4);
+    expect(adventureLines(0, ['a', 'b', 'c', 'd'])[3]).toContain('2 more');
+  });
+
+  it('needs a world without mistakes to join an adventure', () => {
+    expect(canJoin({ ...info, game: 'adventure' }, 'Ana')).toBe(true);
+    expect(canJoin({ ...info, game: 'adventure' }, 'Ana', false)).toBe(false);
+    expect(canJoin(info, 'Ana', false)).toBe(true);
   });
 
   it('needs a name and room to join', () => {

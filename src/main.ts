@@ -1,5 +1,7 @@
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
+import { createAdventure } from './adventure/adventure';
+import { theWorld } from './adventure/theWorld';
 import { inputAim } from './game/maps';
 import { setMap } from './game/mapChoice';
 import { createInitialState } from './game/state';
@@ -26,6 +28,7 @@ import { createSmoothing } from './render/smoothing';
 import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
+import { createAdventureMenu, menuOpenAfter, menuView } from './ui/adventureMenu';
 import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
@@ -54,6 +57,8 @@ let savedRevision = solo.progressRevision;
  */
 type Mode =
   | { kind: 'solo' }
+  /** A solo adventure: a game of its own, so `solo` and its saved progress stay as they are. */
+  | { kind: 'adventure'; state: GameState }
   | { kind: 'joining' }
   | { kind: 'group'; you: number; view: GameState | null }
   /** Leave was sent; waiting for the server's reply (a lost connection also ends this). */
@@ -74,12 +79,13 @@ function startGame(renderer: Renderer): void {
   const lobby = createLobby(stage, gameCanvas, storage, {
     solo: () => {
       goFullscreen();
-      if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
+      if (lobby.selectedGame === 'adventure') startSoloAdventure();
+      else if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
     },
-    create: (player, group, map) => {
+    create: (player, group, map, game) => {
       goFullscreen();
       mode = { kind: 'joining' };
-      net.create(player, group, map);
+      net.create(player, group, map, game);
     },
     join: (player, groupId) => {
       goFullscreen();
@@ -88,11 +94,31 @@ function startGame(renderer: Renderer): void {
     },
   });
 
-  const leaveButton = createLeaveButton(stage, gameCanvas, () => {
+  /** Play solo with Adventure selected: only from the start screen, and only a world without mistakes. */
+  const startSoloAdventure = () => {
+    if (mode.kind !== 'solo' || solo.phase !== 'start' || !theWorld()) return;
+    const state = createAdventure(Date.now(), solo.progress);
+    state.players[0]!.rank = soloRank;
+    mode = { kind: 'adventure', state };
+  };
+
+  const leaveGroup = () => {
     if (mode.kind !== 'group') return;
     // One leave per click: the button is hidden and the mode changes until the server replies.
     mode = { kind: 'leaving', you: mode.you, view: mode.view };
     net.leave();
+  };
+  const leaveButton = createLeaveButton(stage, gameCanvas, leaveGroup);
+
+  /** The adventure's menu is this browser's own: solo stands still under it, a group plays on. */
+  let menuOpen = false;
+  const adventureMenu = createAdventureMenu(stage, gameCanvas, {
+    onContinue: () => (menuOpen = false),
+    onLeave: () => {
+      menuOpen = false;
+      if (mode.kind === 'adventure') mode = { kind: 'solo' };
+      else leaveGroup();
+    },
   });
 
   // Accounts: the panel on the start screen (and your total in the shop); your rank sets the solo bonus.
@@ -138,7 +164,8 @@ function startGame(renderer: Renderer): void {
         return;
       }
       lobby.setGroups(null);
-      if (mode.kind !== 'solo') backToLobby('Lost the connection to the game server.');
+      // A solo adventure needs no server either.
+      if (mode.kind !== 'solo' && mode.kind !== 'adventure') backToLobby('Lost the connection to the game server.');
     },
     lobby: (groups) => lobby.setGroups(groups),
     joined(_groupName, you) {
@@ -185,6 +212,7 @@ function startGame(renderer: Renderer): void {
   /** The game as this screen sees it: the solo game, or the group's. */
   const current = (): { state: GameState; you: number | undefined } | null => {
     if (mode.kind === 'group' || mode.kind === 'leaving') return mode.view ? { state: mode.view, you: mode.you } : null;
+    if (mode.kind === 'adventure') return { state: mode.state, you: undefined };
     return { state: solo, you: undefined };
   };
 
@@ -314,8 +342,14 @@ function startGame(renderer: Renderer): void {
       if (wallButtons.rotate.takeTap()) input.rotate = true;
       if (wallButtons.cancel.takeTap()) input.close = true;
       if (you?.placing !== 'wall') wallFinger = null;
+      // In an adventure P, Esc and the Pause button open and close its menu.
+      menuOpen = menuOpenAfter(menuOpen, input.pause || input.close, view?.state);
       if (mode.kind === 'group') {
-        groupTick(sendingInput ? input : NO_INPUT);
+        groupTick(sendingInput && !menuOpen ? input : NO_INPUT);
+      } else if (mode.kind === 'adventure') {
+        if (!menuOpen) step(mode.state, input);
+      } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
+        if (input.action) startSoloAdventure();
       } else if (mode.kind === 'solo') {
         // Your rank counts from the next run; a run in progress keeps the rank it started with.
         if (solo.phase !== 'playing') solo.players[0]!.rank = soloRank;
@@ -323,7 +357,7 @@ function startGame(renderer: Renderer): void {
         if (solo.phase === 'start') setMap(solo, lobby.selectedMap);
         step(solo, input);
         // A map chosen in the solo shop is remembered like a lobby choice.
-        if (solo.mapId !== lobby.selectedMap) lobby.selectMap(solo.mapId);
+        if (solo.chosenMapId !== lobby.selectedMap) lobby.selectMap(solo.chosenMapId);
         if (lastSoloPhase === 'playing' && solo.phase !== 'playing') creditSoloRun(solo.score);
         lastSoloPhase = solo.phase;
         // The simulation never touches storage; it bumps a revision and we save here.
@@ -333,7 +367,10 @@ function startGame(renderer: Renderer): void {
         }
       }
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
-      lobby.setVisible(!inGroup && solo.phase === 'start');
+      lobby.setVisible(!inGroup && mode.kind !== 'adventure' && solo.phase === 'start');
+      renderer.setStartGame(lobby.selectedGame);
+      const menu = mode.kind === 'leaving' ? null : menuView(menuOpen, current()?.state);
+      adventureMenu.show(menu, inGroup);
       const shopMe = current() ? viewer(current()!.state, current()!.you) : null;
       const shopNow = current()?.state.phase === 'shop' && !shopMe?.layoutOpen && !shopMe?.mapMenuOpen;
       accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');
@@ -344,7 +381,7 @@ function startGame(renderer: Renderer): void {
       const phase = shown?.state.phase;
       grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
-      pauseButton.show(pauseButtonShown(touchMode.on, shown?.state));
+      pauseButton.show(menu ? null : pauseButtonShown(touchMode.on, shown?.state));
       const shownMe = shown ? viewer(shown.state, shown.you) : null;
       turretButton.show(turretButtonCount(touchMode.on, shown?.state, shownMe));
       const wallShown = wallButtonsShown(touchMode.on, shown?.state, shownMe);
@@ -357,10 +394,10 @@ function startGame(renderer: Renderer): void {
     },
     () => {
       if ((mode.kind === 'group' || mode.kind === 'leaving') && mode.view) renderer.draw(mode.view, mode.you, touchMode.on, autoFireButton.on);
-      else renderer.draw(solo, undefined, touchMode.on, autoFireButton.on);
+      else renderer.draw(mode.kind === 'adventure' ? mode.state : solo, undefined, touchMode.on, autoFireButton.on);
       // The sticks show only while they work: in touch mode, during a run.
       const run = current()?.state;
-      overlay?.draw(touchMode.on && run?.phase === 'playing' && !run.paused ? touch.tracker.sticks() : null);
+      overlay?.draw(touchMode.on && run?.phase === 'playing' && !run.paused && !menuOpen ? touch.tracker.sticks() : null);
     },
   );
 }

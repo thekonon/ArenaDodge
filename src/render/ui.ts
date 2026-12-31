@@ -12,13 +12,15 @@ import {
   PIERCE_MAX_LEVEL,
   PLAYER_RADIUS,
   SHOP_INPUT_GUARD_TICKS,
+  TICKS_PER_SECOND,
   UPGRADE_MAX_LEVEL,
 } from '../game/constants';
+import { adventureTime, exitLine, roomTitle } from '../adventure/adventure';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
-import type { GameState, PickupKind } from '../game/types';
+import type { GameKind, GameState, PickupKind } from '../game/types';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
 import { screenCamera } from './camera';
@@ -89,10 +91,16 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 export interface Ui {
   /** Matches the UI canvas to the game canvas's CSS size, sharp on high-DPI screens. */
   resize(cssWidth: number, cssHeight: number): void;
+  /** What the start screen describes: Survival or Adventure, as selected in the lobby. */
+  setStartGame(game: GameKind): void;
   /** Draws the screens for the player in slot `you` (solo: the only player); `touch` picks the wording. */
   draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
 }
 
+/** Where the player list's room names end, in arena units. */
+const PLAYER_LIST_RIGHT = 370;
+/** An adventure shows its controls for this long at the start. */
+const ADVENTURE_HELP_TICKS = 12 * TICKS_PER_SECOND;
 /** In touch mode no text is drawn smaller than this many CSS pixels. */
 export const MIN_TOUCH_TEXT_PX = 10;
 
@@ -104,6 +112,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   /** CSS pixels per arena unit, and whether the small-text minimum applies (touch mode). */
   let cssPerUnit = 1;
   let touch = false;
+  let startGame: GameKind = 'survival';
 
   const circle = (x: number, y: number, r: number) => {
     ctx.beginPath();
@@ -175,10 +184,13 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       circle(x + 5, y, 5);
       ctx.fill();
       const label = line.you ? `${line.name} (you)` : line.name;
-      text(label, x + 16, y, size, line.status === 'out' || line.status === 'watching' ? COLORS.dim : COLORS.text, 'left');
+      text(label, x + 16, y, size, state.game === 'survival' && (line.status === 'out' || line.status === 'watching') ? COLORS.dim : COLORS.text, 'left');
       if (line.status) {
         const w = (ctx.measureText(label).width ?? 0) + 8;
-        text(line.status === 'ready' ? '✓ ready' : line.status, x + 16 + w, y, size, line.status === 'ready' ? COLORS.shield : COLORS.dim, 'left');
+        const ready = state.game === 'survival' && line.status === 'ready';
+        // Room names end before the middle of the screen, where the exit's line is.
+        const status = state.game === 'adventure' ? fitted(line.status, size, PLAYER_LIST_RIGHT - (x + 16 + w)) : line.status;
+        text(ready ? '✓ ready' : status, x + 16 + w, y, size, ready ? COLORS.shield : COLORS.dim, 'left');
       }
       y += size + 8;
     }
@@ -253,6 +265,34 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     for (const boost of me ? activeBoosts(state, me) : []) {
       text(`${BOOST_LABELS[boost.kind]} ${boost.seconds}s`, SCREEN_WIDTH - 20, y, 16, PICKUP_COLORS[boost.kind], 'right');
       y += 22;
+    }
+  };
+
+  /** An adventure being played: the room, the time, where everyone is, and who waits at the exit. */
+  const drawAdventure = (state: GameState, you?: number) => {
+    drawArrows(state, you);
+    if (state.mode === 'group') {
+      drawNameTags(state, you);
+      drawPlayerList(state, you, 20, 52, 14);
+    }
+    const me = viewer(state, you);
+    if (me) text(roomTitle(me), SCREEN_WIDTH / 2, 24, 20, COLORS.text);
+    text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);
+    const waiting = state.mode === 'group' ? exitLine(state) : null;
+    if (waiting) {
+      setFont(22);
+      const w = ctx.measureText(waiting).width + 28;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect((SCREEN_WIDTH - w) / 2, 72, w, 34);
+      text(waiting, SCREEN_WIDTH / 2, 89, 22, COLORS.shield);
+    }
+    if (state.runTicks < ADVENTURE_HELP_TICKS) {
+      const help = prompts(touch).adventureHelp;
+      setFont(16);
+      const w = ctx.measureText(help).width + 28;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.fillRect((SCREEN_WIDTH - w) / 2, SCREEN_HEIGHT - 44, w, 28);
+      text(help, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 30, 16, COLORS.text);
     }
   };
 
@@ -478,11 +518,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     text(prompts(touch).placeWall, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 28, 18, COLORS.text);
   };
 
-  const drawOverlay = (lines: [string, number, string][]) => {
+  const drawOverlay = (lines: [string, number, string][], top: number) => {
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    // High on the screen: the lobby with its map cards fills the lower half.
-    let y = 120;
+    let y = top;
     for (const [s, size, color] of lines) {
       text(s, SCREEN_WIDTH / 2, y, size, color);
       y += size * 1.6;
@@ -490,6 +529,9 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   };
 
   return {
+    setStartGame(game) {
+      startGame = game;
+    },
     resize(cssWidth, cssHeight) {
       const dpr = window.devicePixelRatio || 1;
       canvas.style.width = `${cssWidth}px`;
@@ -505,12 +547,29 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       if (state.phase === 'start') {
-        drawOverlay([
-          ['ARENA DODGE', 56, COLORS.text],
-          ['Dodge the waves. Grab shields.', 20, COLORS.dim],
-          [prompts(touch).start, 24, COLORS.player],
-          [prompts(touch, autoFire).help, 16, COLORS.dim],
-        ]);
+        const adventure = startGame === 'adventure';
+        // High on the screen: the lobby with its map cards fills the lower half.
+        drawOverlay(
+          [
+            ['ARENA DODGE', 56, COLORS.text],
+            [adventure ? 'Explore the rooms. Find the exit.' : 'Dodge the waves. Grab shields.', 20, COLORS.dim],
+            [prompts(touch).start, 24, COLORS.player],
+            [adventure ? prompts(touch).adventureHelp : prompts(touch, autoFire).help, 16, COLORS.dim],
+          ],
+          94,
+        );
+      } else if (state.phase === 'complete') {
+        const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
+        drawOverlay(
+          [
+            ['ADVENTURE COMPLETE', 52, COLORS.shield],
+            [`Time ${adventureTime(state)}`, 32, COLORS.text],
+            [prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
+          ],
+          240,
+        );
+      } else if (state.game === 'adventure') {
+        drawAdventure(state, you);
       } else if (state.phase === 'playing' && !state.paused) {
         drawHud(state, you);
       } else if (state.paused && viewer(state, you)?.placing === 'wall') {

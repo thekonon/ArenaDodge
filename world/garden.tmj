@@ -1,0 +1,182 @@
+{
+ "compressionlevel": -1,
+ "height": 40,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 20,
+     "id": 1,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 1600,
+     "x": 0,
+     "y": 1100
+    },
+    {
+     "height": 420,
+     "id": 2,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 500,
+     "y": 0
+    },
+    {
+     "height": 480,
+     "id": 3,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 500,
+     "y": 620
+    },
+    {
+     "height": 500,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 900,
+     "y": 300
+    },
+    {
+     "height": 20,
+     "id": 5,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 360,
+     "x": 900,
+     "y": 300
+    },
+    {
+     "height": 20,
+     "id": 6,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 200,
+     "x": 300,
+     "y": 1300
+    },
+    {
+     "height": 200,
+     "id": 7,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 800,
+     "y": 1240
+    },
+    {
+     "height": 80,
+     "id": 8,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 160,
+     "x": 1200,
+     "y": 1340
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "places",
+   "objects": [
+    {
+     "height": 0,
+     "id": 9,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 220,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "T2",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 1440,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "hall/T2"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "exit",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 820
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 12,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Walled Garden"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 40
+}

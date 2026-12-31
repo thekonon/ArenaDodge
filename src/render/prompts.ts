@@ -2,6 +2,9 @@
 export interface Prompts {
   start: string;
   help: string;
+  /** The same for an adventure, and how to play it again. */
+  adventureHelp: string;
+  playAgain: string;
   nextRun: string;
   whenReady: string;
   /** The pause shop's prompt (solo), and its ready prompt (group). */
@@ -28,6 +31,8 @@ export interface Prompts {
 const KEYS: Prompts = {
   start: 'Press Space to start',
   help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
+  adventureHelp: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Menu: P or Esc',
+  playAgain: 'Press Space to play again',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
   resume: 'Press P or Space to resume',
@@ -49,6 +54,8 @@ const KEYS: Prompts = {
 const TOUCH: Prompts = {
   start: 'Tap Play solo to start',
   help: 'Left thumb: move  ·  Right thumb: aim and fire',
+  adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
+  playAgain: 'Tap to play again',
   nextRun: 'Tap here to start next run',
   whenReady: 'Tap here when ready',
   resume: 'Tap here to resume',

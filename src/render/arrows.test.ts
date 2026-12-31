@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createAdventure } from '../adventure/adventure';
+import { testRooms } from '../adventure/testRooms';
+import { theWorld, useRooms } from '../adventure/theWorld';
+import { addMember } from '../game/group';
 import { groupPlayingState, member, playingState } from '../game/testUtils';
 import { ARROW_INSET, BOSS_ARROW_COLOR, offscreenArrows } from './arrows';
-import { slotColor } from './players';
+import { playerLines, slotColor } from './players';
 
 describe('Off-screen arrows', () => {
   it('none when everyone is on screen, and none on the old arena', () => {
@@ -49,5 +53,24 @@ describe('Off-screen arrows', () => {
     Object.assign(member(g, 2), { x: 300, y: 300 });
     const arrows = offscreenArrows(g, 1);
     expect(arrows.map((a) => a.color)).toEqual([slotColor(3)]);
+  });
+});
+
+describe('arrows in an adventure', () => {
+  beforeAll(() => useRooms(testRooms()));
+  afterAll(() => useRooms(null));
+
+  it('point to a teammate in the same room out of view, and never to one in another room', () => {
+    const s = createAdventure(1, undefined, 'group');
+    addMember(s, 'Ana');
+    addMember(s, 'Ben');
+    const ben = s.players[1]!;
+    const hall = theWorld()!.rooms.find((r) => r.id === 'hall')!;
+    Object.assign(ben, { x: hall.x + 1800, y: 640 });
+    expect(offscreenArrows(s, 1)).toEqual([expect.objectContaining({ color: slotColor(2) })]);
+    expect(playerLines(s, 1).map((l) => l.status)).toEqual(['The Hall', 'The Hall']);
+    Object.assign(ben, { x: 300, y: 300 });
+    expect(offscreenArrows(s, 1)).toEqual([]);
+    expect(playerLines(s, 1).map((l) => l.status)).toEqual(['The Hall', 'Cellar']);
   });
 });

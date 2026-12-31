@@ -27,11 +27,14 @@ import {
 } from '../game/constants';
 import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
-import { mapOf } from '../game/maps';
+import { exitLine } from '../adventure/adventure';
+import { theWorld } from '../adventure/theWorld';
+import { EXIT_RADIUS, roomAt } from '../adventure/world';
+import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BuiltWall, GameState, PickupKind, Vec, Wall } from '../game/types';
+import type { BuiltWall, GameKind, GameState, PickupKind, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -62,6 +65,10 @@ const COLORS = {
   enemy: '#ff5a6a',
   /** Health bars of the players' turrets and walls: their cyan. */
   built: '#7fd3e6',
+  teleport: '#8fe3ff',
+  /** A teleport that only receives players. */
+  arrival: '#66708a',
+  exit: '#7cff9b',
 };
 const PICKUP_COLORS: Record<PickupKind, string> = {
   shield: '#7cff9b',
@@ -74,6 +81,8 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
 const GRENADE_ARC_HEIGHT = 24;
 /** A blast ring starts this big and grows to the blast radius. */
 const BLAST_START_RADIUS = 20;
+/** How big a teleport is drawn, in arena units: a little more than where it takes a player. */
+const PAD_RADIUS = 26;
 /** Arena border thickness, in game pixels. */
 const BORDER_PX = 4;
 
@@ -82,6 +91,8 @@ export interface Renderer {
   draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
   /** Touch mode fills the screen (exact fit) instead of using a whole-number zoom. */
   setTouchMode(on: boolean): void;
+  /** What the start screen describes: Survival or Adventure, as selected in the lobby. */
+  setStartGame(game: GameKind): void;
   /** Where on the map the viewer is pointing (cursor or finger), for the placement ghost; null: nowhere. */
   setPlacementAim(aim: Vec | null): void;
 }
@@ -205,15 +216,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   window.addEventListener('resize', resize);
   resize();
 
-  // Floor: one tile repeated over the whole map, with a border strip along each of its edges, all in
-  // game pixels. Rebuilt only when the map changes.
+  // Floor: one tile repeated over the whole map (or the room you see), with a border strip along each of
+  // its edges, all in game pixels. Rebuilt only when it changes.
   const floor = new Container();
   let floorKey = '';
-  const drawFloor = (width: number, height: number) => {
-    const key = `${width}x${height}`;
+  const drawFloor = (area: Rect) => {
+    const width = area.w / UNITS_PER_PIXEL;
+    const height = area.h / UNITS_PER_PIXEL;
+    const key = `${area.x},${area.y} ${width}x${height}`;
     if (key === floorKey) return;
     floorKey = key;
     for (const child of floor.removeChildren()) child.destroy();
+    floor.position.set(area.x / UNITS_PER_PIXEL, area.y / UNITS_PER_PIXEL);
     floor.addChild(new TilingSprite({ texture: frames.floor, width, height }));
     for (const [x, y, w, h] of [
       [0, 0, width, BORDER_PX],
@@ -255,9 +269,37 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
   };
 
+  // An adventure's teleports and exit: on the floor, under everything that moves.
+  const pads = new Graphics();
+  pads.scale.set(1 / UNITS_PER_PIXEL);
+  const drawPads = (state: GameState, area: Rect) => {
+    pads.clear();
+    const world = theWorld();
+    if (!world) return;
+    const here = (p: Vec) => p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y && p.y <= area.y + area.h;
+    // Drawn from the time alone, so it moves alike on every screen.
+    const turn = (state.runTicks % 90) / 90;
+    for (const t of world.teleports) {
+      if (!here(t)) continue;
+      if (t.to === null) {
+        pads.circle(t.x, t.y, PAD_RADIUS - 4).fill({ color: COLORS.arrival, alpha: 0.12 }).stroke({ width: 2, color: COLORS.arrival, alpha: 0.7 });
+        continue;
+      }
+      pads.circle(t.x, t.y, PAD_RADIUS).fill({ color: COLORS.teleport, alpha: 0.18 }).stroke({ width: 4, color: COLORS.teleport });
+      // Two rings running inwards.
+      for (const k of [turn, (turn + 0.5) % 1]) pads.circle(t.x, t.y, PAD_RADIUS * (1 - k)).stroke({ width: 2, color: COLORS.teleport, alpha: 0.2 + 0.6 * k });
+    }
+    if (here(world.exit)) {
+      const busy = exitLine(state) !== null;
+      const glowing = 0.16 + (busy ? 0.14 : 0.06) * Math.sin(turn * 2 * Math.PI);
+      pads.circle(world.exit.x, world.exit.y, EXIT_RADIUS).fill({ color: COLORS.exit, alpha: glowing }).stroke({ width: 4, color: COLORS.exit });
+      pads.circle(world.exit.x, world.exit.y, EXIT_RADIUS - 10).stroke({ width: 2, color: COLORS.exit, alpha: 0.5 });
+    }
+  };
+
   // Everything on the map scrolls together: the scene is moved by the camera, in whole game pixels.
   const scene = new Container();
-  scene.addChild(floor, walls, world.root, glow, playerLayer.root);
+  scene.addChild(floor, pads, walls, world.root, glow, playerLayer.root);
   app.stage.addChild(scene);
 
   const drawWorld = (state: GameState, you: number | undefined, camera: { x: number; y: number }) => {
@@ -385,6 +427,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     setPlacementAim(aim) {
       placementAim = aim;
     },
+    setStartGame: (game) => ui.setStartGame(game),
     setTouchMode(on) {
       if (on === touchMode) return;
       touchMode = on;
@@ -393,12 +436,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     draw(state, you, touch, autoFire) {
       for (const l of layers) l.begin();
       glow.clear();
-      const map = mapOf(state);
-      drawFloor(map.width / UNITS_PER_PIXEL, map.height / UNITS_PER_PIXEL);
+      // Of an adventure only the room you are in is drawn.
+      const me = viewer(state, you);
+      const focus = me ? viewFocus(state, me) : { x: 0, y: 0 };
+      const area = areaAt(state, focus);
+      const world = state.game === 'adventure' ? theWorld() : null;
+      drawFloor(area);
+      pads.visible = world !== null;
+      if (world) drawPads(state, area);
       const camera = screenCamera(state, you);
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
-      drawWalls(state.phase === 'start' ? [] : state.walls, state.phase === 'start' ? [] : state.builtWalls);
+      drawWalls(state.phase === 'start' ? [] : ((world && roomAt(world, focus)?.walls) ?? state.walls), state.phase === 'start' ? [] : state.builtWalls);
       if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:world": "node scripts/check-world.mjs",
     "sprites": "node scripts/generate-sprites.mjs",
     "icons": "node scripts/generate-icon.mjs",
     "build:server": "vite build --ssr server/main.ts --outDir dist-server --emptyOutDir",

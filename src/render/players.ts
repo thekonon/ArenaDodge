@@ -1,4 +1,5 @@
 /** Who is who on screen: colour per slot, whose view this is, and the lines for the player list. */
+import { roomTitle } from '../adventure/adventure';
 import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
 import { isActive } from '../game/members';
 import { inShopScreen } from '../game/shop';
@@ -24,7 +25,7 @@ export function viewer(state: Pick<GameState, 'players'>, you?: number): Member 
 export interface PlayerLine {
   name: string;
   slot: number;
-  /** '', 'out', 'watching' during a run (also while paused); 'ready' or '' for those the shop waits for. */
+  /** '', 'out', 'watching' during a run (also while paused); 'ready' or '' for those the shop waits for; in an adventure the room they are in. */
   status: string;
   you: boolean;
 }
@@ -37,7 +38,7 @@ export function playerLines(state: GameState, you?: number): PlayerLine[] {
     slot: m.slot,
     you: m === me,
     status:
-      state.phase === 'playing' && !isActive(m) ? (m.inRun ? 'out' : 'watching') : inShopScreen(state) && m.ready ? 'ready' : '',
+      state.game === 'adventure' ? roomTitle(m) : state.phase === 'playing' && !isActive(m) ? (m.inRun ? 'out' : 'watching') : inShopScreen(state) && m.ready ? 'ready' : '',
   }));
 }
 

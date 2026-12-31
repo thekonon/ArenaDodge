@@ -3,6 +3,7 @@
  * server hasn't used yet, and goes one tick ahead with each new one, so your character reacts at once. The
  * server stays right: every update replaces the copy. No sockets or drawing in here.
  */
+import { theWorld } from '../adventure/theWorld';
 import { stepAhead } from '../game/step';
 import type { BuiltWall, GameState, InputState, Vec, Wall } from '../game/types';
 import { NO_INPUT } from '../game/types';
@@ -109,7 +110,8 @@ export function createPrediction(): Prediction {
         const next: GameState = { ...waiting.state, rng: 0 };
         waiting = null;
         ticksSinceUpdate = 0;
-        if (state) keepWallLists(state, next);
+        if (next.game === 'adventure') next.walls = theWorld()?.walls ?? [];
+        else if (state) keepWallLists(state, next);
         unused = unused.filter((u) => u.n > ack);
         for (const u of unused.slice(0, MAX_REPLAY_TICKS)) advance(next, u.input);
         if (inRun(state) && inRun(next)) corrected = state;

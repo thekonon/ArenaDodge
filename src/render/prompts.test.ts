@@ -20,6 +20,17 @@ describe('prompts', () => {
     expect(prompts(true).help).toBe('Left thumb: move  ·  Right thumb: aim and fire');
   });
 
+  it('name only the controls that work in an adventure', () => {
+    for (const touch of [false, true]) {
+      const { adventureHelp } = prompts(touch);
+      expect(adventureHelp).toMatch(/move/i);
+      expect(adventureHelp).not.toMatch(/grenade|laser|turret|shop/i);
+    }
+    expect(prompts(false).adventureHelp).toContain('Menu: P or Esc');
+    expect(prompts(false).playAgain).toBe('Press Space to play again');
+    expect(prompts(true).playAgain).toBe('Tap to play again');
+  });
+
   it('never mention a key in touch mode', () => {
     for (const text of [...Object.values(prompts(true)), ...Object.values(prompts(true, true))]) {
       expect(text).not.toMatch(/Space|Esc|\bR\b|\(L\)|WASD|C:/);

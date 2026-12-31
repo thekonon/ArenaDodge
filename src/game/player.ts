@@ -5,17 +5,18 @@ import {
   SPEED_BOOST_MULTIPLIER,
   SPEED_PER_LEVEL,
 } from './constants';
-import { mapOf } from './maps';
+import { areaAt } from './maps';
 import { clamp } from './math';
-import { blockers, pushOutOfWalls } from './walls';
+import { blockers, distanceToRect, pushOutOfWalls } from './walls';
 import { rankFactor } from './ranks';
 import type { GameState, InputState, Member } from './types';
 
 /**
  * Movement speed in units per second: 240 + 24 per Movement Speed level, ×1.5 while Speed Boost is
- * active, × the rank bonus.
+ * active, × the rank bonus. In an adventure always 240.
  */
 export function currentPlayerSpeed(state: GameState, m: Member = state.players[0]!): number {
+  if (state.game === 'adventure') return PLAYER_SPEED;
   const base = PLAYER_SPEED + SPEED_PER_LEVEL * state.progress.speedLevel;
   const boosted = m.speedBoostTicks > 0 ? base * SPEED_BOOST_MULTIPLIER : base;
   return m.rank > 0 ? boosted * rankFactor(m.rank) : boosted;
@@ -44,9 +45,18 @@ export function movePlayer(state: GameState, input: InputState, p: Member = stat
   const length = Math.hypot(dx, dy);
   const step = currentPlayerSpeed(state, p) * strength * DT;
   // Each axis is clamped on its own, so pushing into a wall still lets you slide along it.
-  const map = mapOf(state);
-  p.x = clamp(p.x + (dx / length) * step, PLAYER_RADIUS, map.width - PLAYER_RADIUS);
-  p.y = clamp(p.y + (dy / length) * step, PLAYER_RADIUS, map.height - PLAYER_RADIUS);
+  const area = areaAt(state, p);
+  const from = { x: p.x, y: p.y };
+  const inX = (x: number) => clamp(x, area.x + PLAYER_RADIUS, area.x + area.w - PLAYER_RADIUS);
+  const inY = (y: number) => clamp(y, area.y + PLAYER_RADIUS, area.y + area.h - PLAYER_RADIUS);
+  p.x = inX(p.x + (dx / length) * step);
+  p.y = inY(p.y + (dy / length) * step);
   // Walls work the same way: only the part of the move into a wall is undone.
-  pushOutOfWalls(blockers(state), p, PLAYER_RADIUS);
+  const walls = blockers(state);
+  pushOutOfWalls(walls, p, PLAYER_RADIUS);
+  // Rooms may have gaps too narrow for a character: a push out of one side must not end in the other.
+  if (state.game === 'adventure' && (p.x !== inX(p.x) || p.y !== inY(p.y) || walls.some((w) => distanceToRect(p, w) < PLAYER_RADIUS - 1e-6))) {
+    p.x = from.x;
+    p.y = from.y;
+  }
 }

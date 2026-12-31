@@ -1,10 +1,12 @@
 /** Maps a run can be played on, and the camera that shows each player one screen of it. */
 import { SCREEN_HEIGHT, SCREEN_WIDTH, WALL_THICKNESS } from './constants';
 import { isActive } from './members';
-import type { GameState, MapId, Member, Vec, Wall } from './types';
+import { theWorld } from '../adventure/theWorld';
+import { roomAt, type World } from '../adventure/world';
+import type { GameState, MapId, Member, PlaceId, Vec, Wall } from './types';
 
 export interface GameMap {
-  id: MapId;
+  id: PlaceId;
   /** The name players see (the one-screen `classic` map is called Arena). */
   name: string;
   width: number;
@@ -239,23 +241,56 @@ export function mapSizeLabel(map: GameMap): string {
 /** The map every new game is played on. */
 export const DEFAULT_MAP_ID: MapId = 'divide';
 
-/** The largest width and height of any map (for clamping positions from the network). */
-export const MAX_MAP_WIDTH = Math.max(...Object.values(MAPS).map((m) => m.width));
-export const MAX_MAP_HEIGHT = Math.max(...Object.values(MAPS).map((m) => m.height));
+const LARGEST = {
+  width: Math.max(...Object.values(MAPS).map((m) => m.width)),
+  height: Math.max(...Object.values(MAPS).map((m) => m.height)),
+};
+
+/** The largest width and height of any map or the adventure's world (for clamping positions from the network). */
+export function maxMapSize(): { width: number; height: number } {
+  const world = theWorld();
+  return { width: Math.max(LARGEST.width, world?.width ?? 0), height: Math.max(LARGEST.height, world?.height ?? 0) };
+}
+
+/** The adventure's world as one big map; the same object for the same world. */
+const worldMaps = new WeakMap<World, GameMap>();
+function worldMap(): GameMap {
+  const world = theWorld();
+  if (!world) throw new Error('The adventure world has mistakes');
+  let map = worldMaps.get(world);
+  if (!map) {
+    const { width, height, walls, start } = world;
+    map = { id: 'world', name: 'Adventure', width, height, walls, start, waveWalls: false, spawns: 'offscreen', pickups: 'onscreen' };
+    worldMaps.set(world, map);
+  }
+  return map;
+}
 
 export function mapOf(state: Pick<GameState, 'mapId'>): GameMap {
-  return MAPS[state.mapId];
+  return state.mapId === 'world' ? worldMap() : MAPS[state.mapId];
+}
+
+/** What bounds things at p: the room it is in during an adventure, otherwise the whole map. */
+export function areaAt(state: Pick<GameState, 'mapId'>, p: Vec): Rect {
+  const world = state.mapId === 'world' ? theWorld() : null;
+  const room = world && roomAt(world, p);
+  if (room) return room;
+  const map = mapOf(state);
+  return { x: 0, y: 0, w: map.width, h: map.height };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Top-left corner of the view centred on p, stopped at the map's edges (always 0, 0 on a one-screen map). */
-export function cameraFor(map: GameMap, p: Vec): Vec {
+/** Top-left corner of the view centred on p, stopped at the area's edges (always 0, 0 on a one-screen map). */
+function cameraIn(area: Rect, p: Vec): Vec {
   return {
-    x: clamp(p.x - SCREEN_WIDTH / 2, 0, Math.max(0, map.width - SCREEN_WIDTH)),
-    y: clamp(p.y - SCREEN_HEIGHT / 2, 0, Math.max(0, map.height - SCREEN_HEIGHT)),
+    x: clamp(p.x - SCREEN_WIDTH / 2, area.x, area.x + Math.max(0, area.w - SCREEN_WIDTH)),
+    y: clamp(p.y - SCREEN_HEIGHT / 2, area.y, area.y + Math.max(0, area.h - SCREEN_HEIGHT)),
   };
 }
+
+/** The same for a whole map. */
+export const cameraFor = (map: GameMap, p: Vec): Vec => cameraIn({ x: 0, y: 0, w: map.width, h: map.height }, p);
 
 /** Whose view a member sees: their own while in the run, else the first teammate still in it, else their own. */
 export function viewFocus(state: GameState, m: Member): Member {
@@ -272,7 +307,7 @@ export interface Rect {
 
 /** The part of the map a member sees. */
 export function viewOf(state: GameState, m: Member): Rect {
-  const at = cameraFor(mapOf(state), viewFocus(state, m));
+  const at = cameraOf(state, m);
   return { x: at.x, y: at.y, w: SCREEN_WIDTH, h: SCREEN_HEIGHT };
 }
 
@@ -283,7 +318,8 @@ export function inView(rect: Rect, p: Vec, margin = 0): boolean {
 
 /** The top-left corner of what a member sees: the camera on the member's view focus. */
 export function cameraOf(state: GameState, m: Member): Vec {
-  return cameraFor(mapOf(state), viewFocus(state, m));
+  const focus = viewFocus(state, m);
+  return cameraIn(areaAt(state, focus), focus);
 }
 
 /** A screen position (0–SCREEN_WIDTH × 0–SCREEN_HEIGHT) as the map position under it. */

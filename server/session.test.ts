@@ -16,7 +16,7 @@ describe('GroupSession', () => {
   it('reports its lobby info', () => {
     const s = session();
     s.addMember('Ana');
-    expect(s.info()).toEqual({ id: 'g1', name: 'Friday', members: 1, full: false, inRun: false, map: 'divide' });
+    expect(s.info()).toEqual({ id: 'g1', name: 'Friday', members: 1, full: false, inRun: false, map: 'divide', game: 'survival' });
   });
 
   it('starts on the map it was created with, and a map switch in the shop is saved and in the snapshot', () => {

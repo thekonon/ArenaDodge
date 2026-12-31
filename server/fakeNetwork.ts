@@ -1,5 +1,5 @@
 /** Test helper: a real group session and browsers' own copies of its run, joined by a made-up network. */
-import type { GameState, InputState, MapId, Vec } from '../src/game/types';
+import type { GameKind, GameState, InputState, MapId, Vec } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { DEFAULT_PROGRESS } from '../src/game/state';
 import { SHOP_INPUT_GUARD_TICKS } from '../src/game/constants';
@@ -43,8 +43,8 @@ export class FakeNetwork {
   private readonly down: Wire<string>[];
   private readonly clock = new UpdateClock();
 
-  constructor(count: number, readonly delay: (t: number, player: number) => number, mapId: MapId = 'divide', seed = 7) {
-    this.session = new GroupSession('g', 'Net', { ...DEFAULT_PROGRESS, cannons: [90], lifeLevel: 3 }, seed, mapId);
+  constructor(count: number, readonly delay: (t: number, player: number) => number, mapId: MapId = 'divide', seed = 7, game: GameKind = 'survival') {
+    this.session = new GroupSession('g', 'Net', { ...DEFAULT_PROGRESS, cannons: [90], lifeLevel: 3 }, seed, mapId, false, game);
     this.up = Array.from({ length: count }, () => new Wire<string>());
     this.down = Array.from({ length: count }, () => new Wire<string>());
     this.players = Array.from({ length: count }, (_, i) => {

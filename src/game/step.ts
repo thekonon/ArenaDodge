@@ -1,3 +1,4 @@
+import { adventureTick, stepAdventure } from '../adventure/adventure';
 import { updateBoss } from './boss';
 import { resolveEnemyCollisions } from './collisions';
 import { advanceWave, moveEnemies, shortenClearedWave } from './enemies';
@@ -39,6 +40,10 @@ export function step(state: GameState, inputs: InputState | readonly InputState[
 }
 
 function stepPhase(state: GameState, inputFor: InputFor): void {
+  if (state.game === 'adventure') {
+    stepAdventure(state, inputFor);
+    return;
+  }
   if (state.phase === 'start') {
     if (inputFor(0).action) startRun(state);
     return;
@@ -108,6 +113,11 @@ function playTick(state: GameState, inputFor: InputFor, outcomes: boolean): void
  */
 export function stepAhead(state: GameState, inputs: readonly InputState[]): void {
   if (state.phase !== 'playing' || state.paused) return;
+  if (state.game === 'adventure') {
+    // Teleports only depend on where you walk, so they show at once; the end is the server's to tell.
+    adventureTick(state, (i) => inputs[i] ?? NO_INPUT);
+    return;
+  }
   const { rng, hits, bossBonus, waveTicks, teleportTo } = state;
   const lives = state.players.map((m) => [m.lives, m.killsTowardLife] as const);
   const inputFor: InputFor = (i) => inputs[i] ?? NO_INPUT;

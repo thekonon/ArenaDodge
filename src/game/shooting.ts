@@ -15,7 +15,7 @@ import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
 import { rankFactor } from './ranks';
 import type { GameState, InputState, Member, Vec } from './types';
-import { type GameMap, inView, mapOf, viewOf } from './maps';
+import { areaAt, inView, type Rect, viewOf } from './maps';
 import { wallHitT } from './walls';
 
 /**
@@ -125,13 +125,10 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   m.fireCooldownTicks += m.rank > 0 ? interval / rankFactor(m.rank) : interval;
 }
 
-function isOutsideArena(b: Vec, map: GameMap): boolean {
-  return (
-    b.x < -BULLET_RADIUS ||
-    b.y < -BULLET_RADIUS ||
-    b.x > map.width + BULLET_RADIUS ||
-    b.y > map.height + BULLET_RADIUS
-  );
+/** Whether a bullet has left its map; a room's edge stops it like a wall, as soon as it touches. */
+function isOutside(b: Vec, area: Rect, room: boolean): boolean {
+  const margin = room ? -BULLET_RADIUS : BULLET_RADIUS;
+  return b.x < area.x - margin || b.y < area.y - margin || b.x > area.x + area.w + margin || b.y > area.y + area.h + margin;
 }
 
 type Target = { kind: 'enemy'; index: number } | { kind: 'shooter'; index: number } | { kind: 'boss' };
@@ -169,10 +166,10 @@ function firstTargetOnPath(state: GameState, a: Vec, b: Vec, maxT = Infinity): T
  * the path shields what is behind it and ends the bullet, piercing or not.
  */
 export function updateBullets(state: GameState): void {
-  const map = mapOf(state);
   const survivors = [];
   for (const bullet of state.bullets) {
     const from = { x: bullet.x, y: bullet.y };
+    const area = areaAt(state, from);
     bullet.x += bullet.vx * DT;
     bullet.y += bullet.vy * DT;
     const tWall = wallHitT(state.walls, from, bullet, BULLET_RADIUS);
@@ -206,7 +203,7 @@ export function updateBullets(state: GameState): void {
         creditKill(state, bullet.owner);
       } else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
     }
-    if (bullet.damage > 0 && tWall === Infinity && !isOutsideArena(bullet, map)) survivors.push(bullet);
+    if (bullet.damage > 0 && tWall === Infinity && !isOutside(bullet, area, state.game === 'adventure')) survivors.push(bullet);
   }
   state.bullets = survivors;
 }

@@ -1,0 +1,130 @@
+/** The rules of an adventure: walk, shoot, teleport from room to room, and meet at the exit. */
+import { MAX_GROUP_PLAYERS, SHOP_INPUT_GUARD_TICKS, TICKS_PER_SECOND } from '../game/constants';
+import { areaAt, mapOf } from '../game/maps';
+import { activePlayers, isActive, startPosition } from '../game/members';
+import { movePlayer } from '../game/player';
+import { fire, updateAim, updateBullets } from '../game/shooting';
+import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
+import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
+import { theWorld } from './theWorld';
+import { EXIT_RADIUS, roomAt, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
+
+type InputFor = (index: number) => InputState;
+
+const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * An adventure. Solo: under way, with a copy of the player's progress for their gun. A group's has no
+ * players yet and begins when the first one joins.
+ */
+export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo'): GameState {
+  const state = createInitialState(seed, { ...progress, turrets: 0 }, mode);
+  state.game = 'adventure';
+  state.mapId = 'world';
+  // The shared list of the world's walls is never changed; only its rooms' files make it.
+  state.walls = theWorld()?.walls ?? [];
+  if (mode === 'solo') startAdventure(state);
+  return state;
+}
+
+/** Puts a member at the start point, as number `index` of `count` around it. */
+function placeAtStart(state: GameState, m: Member, index: number, count: number): void {
+  Object.assign(m, startPosition(index, count, mapOf(state).start));
+  m.inRun = true;
+  m.out = false;
+  m.arrivedOn = null;
+  m.aimDir = { x: 1, y: 0 };
+  m.fireCooldownTicks = 0;
+  m.shotsFired = 0;
+}
+
+/** Begins the adventure (again) with everyone at the start. */
+export function startAdventure(state: GameState): void {
+  state.phase = 'playing';
+  state.runTicks = 0;
+  state.shopTicks = 0;
+  state.bullets = [];
+  state.players.forEach((m, i) => placeAtStart(state, m, i, state.players.length));
+  state.runPlayerCount = state.players.length;
+}
+
+/** A member who has just been added: the first one begins the adventure, a later one joins at the start point. */
+export function joinAdventure(state: GameState, m: Member): void {
+  if (state.players.length === 1) startAdventure(state);
+  else placeAtStart(state, m, m.slot - 1, MAX_GROUP_PLAYERS);
+}
+
+/** One tick of an adventure, being played or complete. */
+export function stepAdventure(state: GameState, inputFor: InputFor): void {
+  if (state.phase === 'complete') {
+    state.shopTicks++;
+    // Not at once, so someone still shooting doesn't skip the screen.
+    if (state.shopTicks >= SHOP_INPUT_GUARD_TICKS && state.players.some((_, i) => inputFor(i).action)) startAdventure(state);
+    return;
+  }
+  if (state.players.length === 0) return;
+  adventureTick(state, inputFor);
+  if (playersAtExit(state) === activePlayers(state).length) {
+    state.phase = 'complete';
+    state.shopTicks = 0;
+  }
+}
+
+/** Everything in a tick but reaching the end, which only the server decides for a group. */
+export function adventureTick(state: GameState, inputFor: InputFor): void {
+  state.players.forEach((m, i) => {
+    if (!isActive(m)) return;
+    const input = inputFor(i);
+    movePlayer(state, input, m);
+    updateAim(state, input, m);
+    fire(state, input, m);
+    // Last: the aim of this tick belongs to the room it was made in.
+    useTeleport(m);
+  });
+  state.runTicks++;
+  updateBullets(state);
+}
+
+function useTeleport(m: Member): void {
+  const teleports = theWorld()?.teleports ?? [];
+  if (m.arrivedOn !== null) {
+    const pad = teleports.find((t) => t.key === m.arrivedOn);
+    if (!pad || distance(m, pad) > TELEPORT_LEAVE_RADIUS) m.arrivedOn = null;
+  }
+  const pad = teleports.find((t) => t.to !== null && t.key !== m.arrivedOn && distance(m, t) <= TELEPORT_RADIUS);
+  const to = pad && teleports.find((t) => t.key === pad.to);
+  if (!to) return;
+  m.x = to.x;
+  m.y = to.y;
+  m.arrivedOn = to.key;
+}
+
+/** How many players are standing at the exit. */
+export function playersAtExit(state: GameState): number {
+  const exit = theWorld()?.exit;
+  return exit ? activePlayers(state).filter((m) => distance(m, exit) <= EXIT_RADIUS).length : 0;
+}
+
+/** "At the exit: 1 / 3" while some are there, otherwise null. */
+export function exitLine(state: GameState): string | null {
+  const there = playersAtExit(state);
+  return state.phase === 'playing' && there > 0 ? `At the exit: ${there} / ${activePlayers(state).length}` : null;
+}
+
+/** The name of the room p is in. */
+export function roomTitle(p: Vec): string {
+  const world = theWorld();
+  return (world && roomAt(world, p)?.title) ?? '';
+}
+
+/** Whether two things are in the same room (on a map: always). */
+export function sameRoom(state: GameState, a: Vec, b: Vec): boolean {
+  const [p, q] = [areaAt(state, a), areaAt(state, b)];
+  return p.x === q.x && p.y === q.y;
+}
+
+/** The time played, as minutes and whole seconds: "2:05". */
+export function adventureTime(state: Pick<GameState, 'runTicks'>): string {
+  const seconds = Math.floor(state.runTicks / TICKS_PER_SECOND);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}

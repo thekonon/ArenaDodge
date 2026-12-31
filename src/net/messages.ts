@@ -2,8 +2,8 @@
  * Messages between the browser and the game server, as JSON text over one WebSocket, and the checks
  * that turn untrusted text into them. Shared by the client and the server.
  */
-import { DEFAULT_MAP_ID, isMapId, MAX_MAP_HEIGHT, MAX_MAP_WIDTH } from '../game/maps';
-import type { GameState, InputState, MapId } from '../game/types';
+import { DEFAULT_MAP_ID, isMapId, maxMapSize } from '../game/maps';
+import type { GameKind, GameState, InputState, MapId } from '../game/types';
 import { NO_INPUT } from '../game/types';
 import type { AccountView } from './accountMessages';
 
@@ -22,8 +22,8 @@ export const SIGN_IN_EXPIRED = 'Your sign-in has expired. Please sign in again.'
 export type ClientMessage =
   /** `token`: the browser's sign-in, if any; the server then uses the account's nickname as the name. */
   | { t: 'hello'; name: string; token?: string }
-  /** `map`: the map the group starts on (anything unknown gives Divide). */
-  | { t: 'create'; name: string; map: MapId }
+  /** `map`: the map the group starts on (anything unknown gives Divide). `game`: Survival unless it says adventure. */
+  | { t: 'create'; name: string; map: MapId; game: GameKind }
   | { t: 'join'; groupId: string }
   | { t: 'leave' }
   /**
@@ -40,8 +40,9 @@ export interface GroupInfo {
   full: boolean;
   /** A run is being played. */
   inRun: boolean;
-  /** The map the group plays on. */
+  /** The map the group plays on (Survival). */
   map: MapId;
+  game: GameKind;
 }
 
 /** A group's game as the browser sees it: everything but the RNG state. */
@@ -59,6 +60,9 @@ export type ServerMessage =
    * first), and `at` the server's clock in ms.
    */
   | { t: 'snap'; you: number; ack: number; at: number; state: Snapshot };
+
+/** What a message or save file says a group plays; anything unknown, or nothing as in older ones, is Survival. */
+export const parseGameKind = (raw: unknown): GameKind => (raw === 'adventure' ? 'adventure' : 'survival');
 
 /**
  * A display name: control characters removed, spaces trimmed and runs of spaces squeezed; null if
@@ -124,7 +128,10 @@ export function sanitizeInput(raw: unknown): InputState {
   for (const flag of INPUT_FLAGS) input[flag] = r[flag] === true;
   const aim = finiteVec(r.aim);
   // A map position during a run, so clamped to the largest map.
-  if (aim) input.aim = { x: clamp(aim.x, 0, MAX_MAP_WIDTH), y: clamp(aim.y, 0, MAX_MAP_HEIGHT) };
+  if (aim) {
+    const { width, height } = maxMapSize();
+    input.aim = { x: clamp(aim.x, 0, width), y: clamp(aim.y, 0, height) };
+  }
   // The movement stick: at most full strength, so a client can't move faster than the keyboard.
   const move = finiteVec(r.move);
   if (move) {
@@ -156,7 +163,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
     }
     case 'create': {
       const name = cleanName(r.name, GROUP_NAME_MAX);
-      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID } : null;
+      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID, game: parseGameKind(r.game) } : null;
     }
     case 'join':
       return typeof r.groupId === 'string' && GROUP_ID_PATTERN.test(r.groupId) ? { t: 'join', groupId: r.groupId } : null;
@@ -188,7 +195,8 @@ export function parseServerMessage(text: string): ServerMessage | null {
   }
 }
 
+/** An adventure's walls are left out: every browser has the world itself (see `prediction.ts`). */
 export function toSnapshot(state: GameState): Snapshot {
   const { rng: _rng, ...rest } = state;
-  return rest;
+  return state.game === 'adventure' ? { ...rest, walls: [] } : rest;
 }

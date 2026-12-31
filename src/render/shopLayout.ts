@@ -123,6 +123,8 @@ const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8'
  * a card chooses that map, and the teleport setting beside it (group) switches. Empty when the tap hits nothing.
  */
 export function shopTapAction(state: GameState, you: number | undefined, point: Vec): Partial<InputState> {
+  // Anywhere on an adventure's complete screen plays it again.
+  if (state.phase === 'complete') return { action: true };
   if (!inShopScreen(state)) return {};
   const me = viewer(state, you);
   // Placing a wall covers the shop: a tap there is the finger placing it (see main.ts), not a row.

@@ -1,3 +1,5 @@
+import { theWorld } from '../adventure/theWorld';
+import { maxMapSize } from '../game/maps';
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../game/state';
 import { spawnWave } from '../game/enemies';
@@ -23,10 +25,13 @@ describe('cleanName', () => {
 describe('parseClientMessage', () => {
   it('accepts well-formed messages', () => {
     expect(parseClientMessage('{"t":"hello","name":"Ana"}')).toEqual({ t: 'hello', name: 'Ana' });
-    expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide' });
-    expect(parseClientMessage('{"t":"create","name":"Friday","map":"ruins"}')).toEqual({ t: 'create', name: 'Friday', map: 'ruins' });
+    expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival' });
+    expect(parseClientMessage('{"t":"create","name":"Friday","map":"ruins"}')).toEqual({ t: 'create', name: 'Friday', map: 'ruins', game: 'survival' });
+    expect(parseClientMessage('{"t":"create","name":"Friday","game":"adventure"}')).toMatchObject({ game: 'adventure' });
+    // An unknown mode is Survival.
+    expect(parseClientMessage('{"t":"create","name":"Friday","game":7}')).toMatchObject({ game: 'survival' });
     // An unknown map is not an error: the group gets Divide.
-    expect(parseClientMessage('{"t":"create","name":"Friday","map":"__proto__"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide' });
+    expect(parseClientMessage('{"t":"create","name":"Friday","map":"__proto__"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival' });
     expect(parseClientMessage('{"t":"join","groupId":"0b7e-12ab"}')).toEqual({ t: 'join', groupId: '0b7e-12ab' });
     expect(parseClientMessage('{"t":"leave"}')).toEqual({ t: 'leave' });
     expect(parseClientMessage('{"t":"input","input":{"up":true}}')).toEqual({ t: 'input', input: { ...NO_INPUT, up: true } });
@@ -94,9 +99,13 @@ describe('sanitizeInput', () => {
   });
 
   it('clamps an aim outside the largest map', () => {
-    expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: 2560 });
+    expect(sanitizeInput({ aim: { x: -50, y: 9999 } }).aim).toEqual({ x: 0, y: maxMapSize().height });
     expect(sanitizeInput({ aim: { x: 2500, y: 1700 } }).aim).toEqual({ x: 2500, y: 1700 });
-    expect(sanitizeInput({ aim: { x: 6000, y: -1 } }).aim).toEqual({ x: 4800, y: 0 });
+    expect(sanitizeInput({ aim: { x: 1e9, y: -1 } }).aim).toEqual({ x: maxMapSize().width, y: 0 });
+    // At least Canyon's width and Ruins' height, or more in a larger adventure world.
+    expect(maxMapSize().width).toBeGreaterThanOrEqual(4800);
+    expect(maxMapSize().height).toBeGreaterThanOrEqual(2560);
+    expect(maxMapSize().width).toBeGreaterThanOrEqual(theWorld()!.width);
   });
   it('drops a non-finite or wrongly typed aim', () => {
     expect(sanitizeInput({ aim: { x: 'a', y: 1 } }).aim).toBeNull();

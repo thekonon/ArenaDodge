@@ -1,16 +1,17 @@
 /** The lobby panel on the start screen: the map cards, your name, Play solo, creating a group and the group list. */
+import { theWorld, worldMistakes } from '../adventure/theWorld';
 import { SCREEN_WIDTH } from '../game/constants';
 import { MAP_ORDER, MAPS, mapSizeLabel } from '../game/maps';
-import type { MapId } from '../game/types';
+import type { GameKind, MapId } from '../game/types';
 import { drawMapCard } from '../render/mapCard';
 import { GROUP_NAME_MAX, PLAYER_NAME_MAX, type GroupInfo } from '../net/messages';
 import type { ProgressStorage } from '../storage/progressStore';
-import { canJoin, groupStatus, loadMap, loadName, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { adventureLines, canJoin, groupStatus, loadGame, loadMap, loadName, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
 export interface LobbyActions {
   solo(): void;
-  /** `map`: the selected map, which the new group starts on. */
-  create(playerName: string, groupName: string, map: MapId): void;
+  /** `map`: the selected map, which a new Survival group starts on; `game`: what the group will play. */
+  create(playerName: string, groupName: string, map: MapId, game: GameKind): void;
   join(playerName: string, groupId: string): void;
 }
 
@@ -24,6 +25,8 @@ export interface Lobby {
   setAccountName(nickname: string | null): void;
   /** The selected map card (remembered in the browser): Play solo and new groups use it. */
   readonly selectedMap: MapId;
+  /** Survival or Adventure (remembered in the browser): what Play solo and new groups play. */
+  readonly selectedGame: GameKind;
   /** Selects (and remembers) a map, as when its card is clicked. */
   selectMap(id: MapId): void;
 }
@@ -82,11 +85,35 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     drawCards();
   }
 
+  // Survival or Adventure. The adventure's description takes the place, and the height, of the map cards.
+  let selectedGame = loadGame(storage);
+  const mistakes = worldMistakes();
+  const worldOk = mistakes.length === 0;
+  const gameButtons = (['survival', 'adventure'] as const).map((game) => {
+    const button = el('button', { type: 'button' }, game === 'survival' ? 'Survival' : 'Adventure');
+    button.addEventListener('click', (e) => {
+      // After a mouse click or tap (not a key press) the focus goes, so Space starts the game instead of this button.
+      if (e.detail > 0) button.blur();
+      selectedGame = game;
+      saveGame(storage, game);
+      render();
+    });
+    return { game, button };
+  });
+  const maps = el('div', { className: 'lobby-maps' }, ...cards.map((c) => c.button));
+  const adventure = el(
+    'div',
+    { className: worldOk ? 'lobby-adventure' : 'lobby-adventure broken' },
+    ...adventureLines(theWorld()?.rooms.length ?? 0, mistakes).map((line) => el('p', { textContent: line })),
+  );
+
   const createForm = el('form', { className: 'lobby-create' }, groupInput, createButton);
   const root = el(
     'div',
     { id: 'lobby' },
-    el('div', { className: 'lobby-maps' }, ...cards.map((c) => c.button)),
+    el('div', { className: 'lobby-games' }, ...gameButtons.map((b) => b.button)),
+    maps,
+    adventure,
     el(
       'div',
       { className: 'lobby-col' },
@@ -107,7 +134,12 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
 
   const render = () => {
     const name = playerName();
-    createButton.disabled = !name || !groups || !validGroupName(groupInput.value);
+    const playable = selectedGame === 'survival' || worldOk;
+    for (const { game, button } of gameButtons) button.setAttribute('aria-pressed', String(game === selectedGame));
+    maps.hidden = selectedGame !== 'survival';
+    adventure.hidden = selectedGame !== 'adventure';
+    soloButton.disabled = !playable;
+    createButton.disabled = !name || !groups || !validGroupName(groupInput.value) || !playable;
     list.replaceChildren();
     if (!groups) {
       status.textContent = 'Group play is unavailable: the game server is not running. Trying again…';
@@ -115,7 +147,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     }
     status.textContent = groups.length === 0 ? 'No groups yet. Create one!' : name ? '' : 'Enter your name to join a group.';
     for (const g of groups) {
-      const join = el('button', { type: 'button', disabled: !canJoin(g, name) }, 'Join');
+      const join = el('button', { type: 'button', disabled: !canJoin(g, name, worldOk) }, 'Join');
       join.addEventListener('click', () => {
         const n = playerName();
         if (n) actions.join(n, g.id);
@@ -136,7 +168,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     e.preventDefault();
     const name = playerName();
     const group = validGroupName(groupInput.value);
-    if (name && group && groups) actions.create(name, group, selectedMap);
+    if (name && group && groups && !createButton.disabled) actions.create(name, group, selectedMap, selectedGame);
   });
 
   const fit = () => {
@@ -164,6 +196,9 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     },
     get selectedMap() {
       return selectedMap;
+    },
+    get selectedGame() {
+      return selectedGame;
     },
     selectMap,
     setAccountName(nickname) {

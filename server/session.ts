@@ -2,11 +2,12 @@
  * One group's game on the server: its members, their inputs and the shared game state.
  * No sockets in here, so it can be tested with plain calls and a fake clock.
  */
+import { createAdventure } from '../src/adventure/adventure';
 import { addMember, removeMember } from '../src/game/group';
 import { createInitialState } from '../src/game/state';
 import { step } from '../src/game/step';
 import { DEFAULT_MAP_ID } from '../src/game/maps';
-import type { GameState, InputState, MapId, Progress } from '../src/game/types';
+import type { GameKind, GameState, InputState, MapId, Progress } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import { followInput, heldInput, mergeInputs } from '../src/net/inputs';
@@ -53,8 +54,9 @@ export class GroupSession {
     seed: number,
     mapId: MapId = DEFAULT_MAP_ID,
     teleportMode = false,
+    game: GameKind = 'survival',
   ) {
-    this.state = createInitialState(seed, progress, 'group', mapId);
+    this.state = game === 'adventure' ? createAdventure(seed, progress, 'group') : createInitialState(seed, progress, 'group', mapId);
     this.state.teleportMode = teleportMode;
     this.savedRevision = this.state.progressRevision;
     this.lastPhase = this.state.phase;
@@ -72,12 +74,17 @@ export class GroupSession {
     return this.memberCount >= MAX_GROUP_PLAYERS;
   }
 
+  /** What the group plays: chosen when it was created. */
+  get game(): GameKind {
+    return this.state.game;
+  }
+
   get inRun(): boolean {
     return this.state.phase === 'playing';
   }
 
   info(): GroupInfo {
-    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId };
+    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId, game: this.game };
   }
 
   /** The map the group chose (changed from the shop; saved with the group), wherever a teleport took them. */
@@ -155,18 +162,19 @@ export class GroupSession {
   /**
    * Once after a run ends (by the last player being hit, or leaving): its team score and the slots of
    * the members who played it, including those who were out. Watchers who joined during it aren't listed.
+   * Never for an adventure, which has no score.
    */
   takeEndedRun(): { score: number; slots: number[] } | null {
     const ended = this.lastPhase === 'playing' && this.state.phase !== 'playing';
     this.lastPhase = this.state.phase;
-    if (!ended) return null;
+    if (!ended || this.game === 'adventure') return null;
     return { score: this.state.score, slots: this.state.players.filter((m) => m.inRun).map((m) => m.slot) };
   }
 
-  /** Sets a member's account rank, unless they are playing a run right now (rank changes only between runs). */
+  /** Sets a member's account rank, unless they are playing a run right now (rank changes only between runs). In an adventure it is set as they join. */
   setRank(slot: number, rank: number): void {
     const m = this.state.players.find((p) => p.slot === slot);
-    if (!m || (this.state.phase === 'playing' && m.inRun)) return;
+    if (!m || (this.game === 'survival' && this.state.phase === 'playing' && m.inRun)) return;
     m.rank = rank;
   }
 

@@ -1,5 +1,5 @@
 /** The browser's connection to the game server: lobby updates, joining groups, inputs and snapshots. */
-import type { InputState, MapId } from '../game/types';
+import type { GameKind, InputState, MapId } from '../game/types';
 import type { AccountView } from './accountMessages';
 import { parseServerMessage, WS_PATH, type ClientMessage, type GroupInfo } from './messages';
 import type { Update } from './prediction';
@@ -22,7 +22,7 @@ export interface NetEvents {
 
 export interface NetClient {
   readonly connected: boolean;
-  create(playerName: string, groupName: string, map: MapId): void;
+  create(playerName: string, groupName: string, map: MapId, game: GameKind): void;
   join(playerName: string, groupId: string): void;
   leave(): void;
   /** Your input number `n`, and the `at` of the newest update received (see prediction.ts). */
@@ -84,9 +84,9 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
     get connected() {
       return connected;
     },
-    create(playerName, groupName, map) {
+    create(playerName, groupName, map, game) {
       hello(playerName);
-      send({ t: 'create', name: groupName, map });
+      send({ t: 'create', name: groupName, map, game });
     },
     join(playerName, groupId) {
       hello(playerName);

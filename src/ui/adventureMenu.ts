@@ -1,0 +1,59 @@
+/** The adventure's menu: Continue and Leave, and on the complete screen only Leave. It belongs to this browser; nobody else notices it. */
+import { SCREEN_WIDTH } from '../game/constants';
+import type { GameState } from '../game/types';
+
+export type MenuView = 'menu' | 'complete' | null;
+
+/** Whether the menu is open after this tick's presses of P, Esc or Pause: only while an adventure is being played. */
+export function menuOpenAfter(open: boolean, pressed: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined): boolean {
+  if (state?.game !== 'adventure' || state.phase !== 'playing') return false;
+  return pressed ? !open : open;
+}
+
+/** What to show for a game: the open menu, Leave on the complete screen, or nothing. */
+export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined): MenuView {
+  if (state?.game !== 'adventure') return null;
+  return state.phase === 'complete' ? 'complete' : open ? 'menu' : null;
+}
+
+export interface AdventureMenu {
+  /** `group`: says that the others play on, and that leaving means the group. */
+  show(view: MenuView, group: boolean): void;
+}
+
+/** Builds the menu in `stage`, sized with the game canvas like the lobby (1em = 16 arena units). */
+export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onContinue(): void; onLeave(): void }): AdventureMenu {
+  const root = Object.assign(document.createElement('div'), { id: 'adventure-menu', hidden: true });
+  const title = Object.assign(document.createElement('h2'), { textContent: 'Menu' });
+  const note = Object.assign(document.createElement('p'), { textContent: 'The others play on while you are here.' });
+  const button = (label: string, className: string, onClick: () => void) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, className });
+    b.addEventListener('click', () => {
+      // Without the focus on it, the game's keys work again at once.
+      b.blur();
+      onClick();
+    });
+    return b;
+  };
+  const again = button('Continue', 'primary', actions.onContinue);
+  const leave = button('Leave', '', actions.onLeave);
+  root.append(title, note, again, leave);
+  stage.append(root);
+
+  const fit = () => {
+    root.style.fontSize = `${(canvas.clientWidth / SCREEN_WIDTH) * 16}px`;
+  };
+  new ResizeObserver(fit).observe(canvas);
+  fit();
+
+  return {
+    show(view, group) {
+      root.hidden = view === null;
+      root.classList.toggle('complete', view === 'complete');
+      title.hidden = again.hidden = view !== 'menu';
+      note.hidden = view !== 'menu' || !group;
+      const label = group ? 'Leave group' : 'Leave';
+      if (leave.textContent !== label) leave.textContent = label;
+    },
+  };
+}

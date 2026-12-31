@@ -27,6 +27,7 @@ export function createInitialState(
 ): GameState {
   return {
     mode,
+    game: 'survival',
     mapId,
     chosenMapId: mapId,
     teleportMode: false,

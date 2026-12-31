@@ -29,9 +29,21 @@
       /* HUD and screens on top at full resolution; the mouse goes through to the game canvas. */
       #ui { position: absolute; left: 0; top: 0; pointer-events: none; }
       /* Lobby: under the start screen's title, sized with the game (1em = 16 arena units, set from script). */
-      #lobby { position: absolute; left: 50%; top: 47%; transform: translateX(-50%); width: 54em; display: grid;
+      #lobby { position: absolute; left: 50%; top: 44%; transform: translateX(-50%); width: 54em; display: grid;
         grid-template-columns: 1fr 1fr; gap: 0 2.5em; color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
       #lobby[hidden] { display: none; }
+      /* Survival or Adventure: two tabs above the map cards, or the adventure's description. */
+      .lobby-games { grid-column: 1 / -1; display: flex; justify-content: center; gap: 0.6em; margin-bottom: 0.45em; }
+      #lobby .lobby-games button { min-width: 8.5em; padding: 0.15em 0.9em; border-color: #3a4560; color: #8a94a8; }
+      #lobby .lobby-games button[aria-pressed="true"] { border-color: #5ad1ff; color: #0b0d12; background: #5ad1ff; }
+      .lobby-adventure { grid-column: 1 / -1; height: 6.46em; margin-bottom: 0.5em; box-sizing: border-box; padding: 0.4em 1em; display: flex;
+        flex-direction: column; justify-content: center; gap: 0.4em; text-align: center; border: 2px solid #3a4560; border-radius: 0.45em;
+        background: rgba(20, 24, 36, 0.8); overflow: hidden; }
+      .lobby-adventure p { margin: 0; font-size: 0.95em; color: #8a94a8; }
+      .lobby-adventure p:first-child { font-weight: 600; color: #e8ecf4; }
+      .lobby-adventure.broken { border-color: #ff5a6a; }
+      .lobby-adventure.broken p { font-size: 0.8em; }
+      .lobby-adventure[hidden], .lobby-maps[hidden] { display: none; }
       /* The map cards: a row across both columns, above Play solo; the selected one is outlined by its canvas. */
       .lobby-maps { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-bottom: 0.5em; }
       #lobby .map-card { padding: 0; border: none; background: transparent; border-radius: 0.45em; line-height: 0; cursor: pointer; }
@@ -79,6 +91,17 @@
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }
       #leave-group:hover { border-color: #ff5a6a; color: #ff5a6a; }
       #leave-group[hidden] { display: none; }
+      /* The adventure's menu: Continue and Leave over the game; when it is complete, only Leave under the text. */
+      #adventure-menu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 0.7em;
+        width: 15em; padding: 1.2em 1.4em; text-align: center; background: rgba(11, 13, 18, 0.94); border: 2px solid #3a4560; border-radius: 0.6em;
+        color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      #adventure-menu[hidden], #adventure-menu [hidden] { display: none; }
+      #adventure-menu h2 { margin: 0; font-size: 1.4em; }
+      #adventure-menu p { margin: 0; font-size: 0.8em; color: #8a94a8; }
+      #adventure-menu button { font: inherit; font-weight: 600; padding: 0.45em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8;
+        background: transparent; color: #e8ecf4; cursor: pointer; }
+      #adventure-menu button.primary { border-color: #5ad1ff; background: #5ad1ff; color: #0b0d12; }
+      #adventure-menu.complete { top: 74%; padding: 0; border: none; background: transparent; }
       #auto-fire { position: absolute; right: 1.25em; top: 1.2em; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }
       /* Grenade: bottom right of the arena during a run (touch mode), sized like the lobby. */

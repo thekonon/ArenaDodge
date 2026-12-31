@@ -1,10 +1,16 @@
-export type Phase = 'start' | 'playing' | 'shop';
+/** `complete`: everyone has reached the exit of an adventure. */
+export type Phase = 'start' | 'playing' | 'shop' | 'complete';
 
 /** Solo: one player in the browser, as always. Group: up to 4 players, run by the game server. */
 export type GameMode = 'solo' | 'group';
 
+/** Survival: waves and a shop. Adventure: a world of rooms with an exit (see `src/adventure/`). */
+export type GameKind = 'survival' | 'adventure';
+
 /** Which map a run is played on (see `maps.ts`). */
 export type MapId = 'classic' | 'divide' | 'ruins' | 'canyon' | 'fortress';
+/** Where the game takes place: a map, or the adventure's rooms, which nobody can choose as a map. */
+export type PlaceId = MapId | 'world';
 
 export interface Vec {
   x: number;
@@ -160,6 +166,8 @@ export interface Member extends Player {
   wavesTowardLife: number;
   /** What this member is placing: a turret (during a run) or a wall (in the pause shop), or nothing. */
   placing: 'turret' | 'wall' | null;
+  /** Adventure: the teleport they arrived on and haven't left yet, which doesn't take them back; else null. */
+  arrivedOn: string | null;
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
   wallVertical: boolean;
 }
@@ -267,8 +275,9 @@ export interface Pickup extends Vec {
 
 export interface GameState {
   mode: GameMode;
+  game: GameKind;
   /** The map being played now: the chosen one, or in teleport mode wherever the group has got to. */
-  mapId: MapId;
+  mapId: PlaceId;
   /** The map runs start on, as chosen in the lobby or shop (saved with a group). */
   chosenMapId: MapId;
   /** Group setting: each defeated boss sends the group to another random map. Always false in solo. */
@@ -325,7 +334,7 @@ export interface GameState {
   paused: boolean;
   /** The part of this run's score already banked into the wallet (by pausing), so nothing is banked twice. */
   bankedScore: number;
-  /** Ticks since the shop opened (screen time, not game time). */
+  /** Ticks since the shop, or the adventure's complete screen, opened (screen time, not game time). */
   shopTicks: number;
 }
 

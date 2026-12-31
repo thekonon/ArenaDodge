@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { theWorld, worldMistakes } from '../src/adventure/theWorld';
 import { TICKS_PER_SECOND } from '../src/game/constants';
 import { DEFAULT_PROGRESS } from '../src/game/state';
 import {
@@ -33,6 +34,8 @@ const MAX_MESSAGES_PER_SECOND = 200;
 const MAX_GROUPS = 200;
 /** The last resort for a client that takes no data: with this much unsent it gets no snapshot (see also updates.ts). */
 const MAX_BUFFERED_BYTES = 1 << 20;
+/** Told to anyone who tries to play an adventure while the rooms have mistakes. */
+export const BROKEN_WORLD = 'The adventure world has mistakes, so it can\'t be played now.';
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Most ticks a group catches up in one go after the process was busy. */
 const MAX_CATCH_UP_TICKS = 5;
@@ -142,6 +145,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   const api = createApi(accounts, { log });
   // Where accounts are kept (back up this file); also shows the server is a build with accounts.
   log(`[accounts] saved in ${join(options.dataDir, 'accounts.json')}`);
+  for (const m of worldMistakes()) log(`[world] ${m}`);
   const now = options.now ?? Date.now;
   const graceMs = options.emptyGroupGraceMs ?? EMPTY_GROUP_GRACE_MS;
   const groups = new Map<string, GroupSession>();
@@ -149,7 +153,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
 
   const saveGroups = () =>
     store.scheduleSave(() =>
-      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, teleportMode: g.teleportMode, emptySince: g.emptySince })),
+      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, teleportMode: g.teleportMode, game: g.game, emptySince: g.emptySince })),
     );
 
   // Nobody is connected after a start, so every loaded group is empty: its saved time goes on counting,
@@ -163,7 +167,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
       startChanged = true;
       continue;
     }
-    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId, g.teleportMode);
+    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId, g.teleportMode, g.game);
     group.emptySince = emptySince;
     groups.set(g.id, group);
   }
@@ -246,9 +250,10 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
       }
       case 'create': {
         if (!client.name) return send(client, { t: 'error', message: 'Choose a name first.' });
+        if (msg.game === 'adventure' && !theWorld()) return send(client, { t: 'error', message: BROKEN_WORLD });
         if (groups.size >= MAX_GROUPS) return send(client, { t: 'error', message: 'There are too many groups.' });
         leaveGroup(client);
-        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31), msg.map);
+        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31), msg.map, false, msg.game);
         groups.set(group.id, group);
         saveGroups();
         joinGroup(client, group);
@@ -259,6 +264,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         const group = groups.get(msg.groupId);
         if (!group) return send(client, { t: 'error', message: 'That group no longer exists.' });
         if (client.group === group) return;
+        if (group.game === 'adventure' && !theWorld()) return send(client, { t: 'error', message: BROKEN_WORLD });
         leaveGroup(client);
         joinGroup(client, group);
         return;

@@ -21,7 +21,7 @@ import { enemyRadius } from './enemies';
 import { activePlayers } from './members';
 import { nextRandom } from './rng';
 import { mapOf } from './maps';
-import type { BuiltWall, GameState, MapId, Vec, Wall } from './types';
+import type { BuiltWall, GameState, PlaceId, Vec, Wall } from './types';
 
 /** Waves 2, 5, 8, 11, … have walls. */
 export function isWallWave(wave: number): boolean {
@@ -197,7 +197,7 @@ interface Grid {
   entryCell: Int32Array;
   entryNext: Int32Array;
 }
-const grids = new Map<MapId, Grid>();
+const grids = new Map<PlaceId, Grid>();
 function gridOf(state: Pick<GameState, 'mapId'>): Grid {
   const map = mapOf(state);
   let g = grids.get(map.id);

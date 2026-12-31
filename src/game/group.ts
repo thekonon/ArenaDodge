@@ -1,3 +1,4 @@
+import { joinAdventure } from '../adventure/adventure';
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
 import { mapOf } from './maps';
@@ -7,7 +8,7 @@ import type { GameState, Member } from './types';
 
 /**
  * Adds a member to a group's game, in the lowest free slot. During a run they watch until the next
- * one. Returns null when the group already has 4 members.
+ * one; an adventure they play at once. Returns null when the group already has 4 members.
  */
 export function addMember(state: GameState, name: string): Member | null {
   if (state.players.length >= MAX_GROUP_PLAYERS) return null;
@@ -16,6 +17,7 @@ export function addMember(state: GameState, name: string): Member | null {
   while (used.has(slot)) slot++;
   const member = createMember(slot, name, mapOf(state).start);
   state.players.push(member);
+  if (state.game === 'adventure') joinAdventure(state, member);
   return member;
 }
 
@@ -28,5 +30,6 @@ export function removeMember(state: GameState, slot: number): void {
   const leaving = state.players.find((m) => m.slot === slot);
   if (leaving) cancelWall(state, leaving);
   state.players = state.players.filter((m) => m.slot !== slot);
-  endRunIfEveryoneOut(state);
+  // An adventure just goes on, or waits for the next member to start it anew.
+  if (state.game === 'survival') endRunIfEveryoneOut(state);
 }
