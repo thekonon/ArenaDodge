@@ -13,15 +13,20 @@ export const BEHIND_UPDATE_MS = 1000;
 export class UpdateClock {
   private sinceSent = Infinity;
   private wasShop: boolean | null = null;
+  private attacking: (number | undefined)[] = [];
 
   /**
    * After `ticks` more ticks: whether to send the state now. In the shop always, since nothing there runs
-   * ahead in the browser; during a run every third tick, and at once when the shop opens or closes.
+   * ahead in the browser; during a run every third tick, and at once when the shop
+   * opens or closes, or a boss begins an attack, so that players see its warning for as long as possible.
    */
-  due(state: Pick<GameState, 'phase' | 'paused'>, ticks: number): boolean {
+  due(state: Pick<GameState, 'phase' | 'paused' | 'bosses'>, ticks: number): boolean {
     const shop = inShopScreen(state);
+    const attacking = state.bosses.filter((b) => b.attack).map((b) => b.id);
+    const begins = attacking.some((id) => !this.attacking.includes(id));
+    this.attacking = attacking;
     this.sinceSent += ticks;
-    if (!shop && shop === this.wasShop && this.sinceSent < UPDATE_EVERY_TICKS) return false;
+    if (!begins && !shop && shop === this.wasShop && this.sinceSent < UPDATE_EVERY_TICKS) return false;
     this.wasShop = shop;
     this.sinceSent = 0;
     return true;

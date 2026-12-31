@@ -1,4 +1,5 @@
 import { sameRoom } from '../adventure/adventure';
+import { bossNear } from '../adventure/enemies';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import { cameraOf, inView, viewFocus, viewOf } from '../game/maps';
 import { activePlayers } from '../game/members';
@@ -34,7 +35,8 @@ export function offscreenArrows(state: GameState, you?: number): Arrow[] {
   const targets: { at: Vec; color: string }[] = (adventure ? state.players : activePlayers(state))
     .filter((m) => m !== focus && sameRoom(state, m, focus))
     .map((m) => ({ at: m, color: slotColor(m.slot) }));
-  if (state.boss && (!adventure || (state.boss.awake && sameRoom(state, state.boss, focus)))) targets.push({ at: state.boss, color: BOSS_ARROW_COLOR });
+  const boss = bossNear(state, focus);
+  if (boss && (!adventure || boss.awake)) targets.push({ at: boss, color: BOSS_ARROW_COLOR });
   const cx = SCREEN_WIDTH / 2;
   const cy = SCREEN_HEIGHT / 2;
   const hx = cx - ARROW_INSET;

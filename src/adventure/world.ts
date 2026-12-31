@@ -5,7 +5,7 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { at, readRoom, type EnemyPlan, type Gate, type Item, type RoomPlan } from './room';
+import { at, isBossKind, readRoom, type EnemyPlan, type Gate, type Item, type RoomPlan } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -53,6 +53,10 @@ export interface PlacedGate extends Gate {
 export interface PlacedEnemy extends EnemyPlan {
   room: number;
 }
+/** `guard`: the number of the boss that has to be defeated before the item is there, or null. */
+export interface PlacedItem extends Item {
+  guard: number | null;
+}
 
 export interface World {
   width: number;
@@ -64,7 +68,7 @@ export interface World {
   start: Vec;
   exit: Vec;
   /** Every item, door, cracked wall and enemy; the game state refers to them by their place in these lists. */
-  items: Item[];
+  items: PlacedItem[];
   gates: PlacedGate[];
   enemies: PlacedEnemy[];
 }
@@ -88,13 +92,22 @@ function placementMistakes(room: RoomPlan): string[] {
     ...room.exits.map((p) => ({ p, what: 'the exit', needs: START_CLEARANCE })),
   ];
   const items = room.items.map((item) => ({ p: item, what: `the ${called(item)}`, needs: TELEPORT_CLEARANCE }));
-  const enemies = room.enemies.map((e) => ({ p: e, what: `the ${e.kind}`, needs: e.kind === 'boss' ? BOSS_CLEARANCE : ENEMY_CLEARANCE }));
+  const enemies = room.enemies.map((e) => ({ p: e, what: `the ${e.kind}`, needs: isBossKind(e.kind) ? BOSS_CLEARANCE : ENEMY_CLEARANCE }));
   for (const { p, what, needs } of [...pads, ...marks, ...items, ...enemies]) {
     if (clearance(room, p) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from every wall and room edge.`);
   }
   for (const { p, what } of enemies) {
     for (const other of [...pads, ...marks.filter((m) => m.what === 'the start')]) {
       if (distance(p, other.p) < ENEMY_ARRIVAL_DISTANCE) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${ENEMY_ARRIVAL_DISTANCE} away from ${other.what}.`);
+    }
+  }
+  const bosses = room.enemies.filter((e) => isBossKind(e.kind));
+  if (bosses.length > 1) mistakes.push(`${room.id}: a room may have one boss, but has ${bosses.length}: ${bosses.map((b) => `${b.kind} ${at(b)}`).join(', ')}.`);
+  const wave = bosses.find((b) => b.kind === 'wave-boss');
+  if (wave && room.walls.length === 0) mistakes.push(`${room.id}: the room of the wave-boss at ${at(wave)} has no walls, but players need walls to hide behind.`);
+  if (bosses.length === 0) {
+    for (const { p, what } of [...items.filter((i) => i.p.appears), ...enemies.filter((e) => e.p.appears)]) {
+      mistakes.push(`${room.id}: ${what} at ${at(p)} has "appears", but the room has no boss.`);
     }
   }
   pads.forEach((pad, i) => {
@@ -247,6 +260,8 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     for (const [room, walker] of walkers) {
       for (const item of room.items) {
         if (found.has(item) || !walker.reached(item, PICKUP_REACH)) continue;
+        // Whoever can walk up to a boss can also defeat it. (A room without one is a mistake of its own.)
+        if (item.appears && room.enemies.some((e) => isBossKind(e.kind) && !walker.reached(e, PLAYER_RADIUS))) continue;
         found.add(item);
         more = true;
       }
@@ -289,7 +304,9 @@ function lay(rooms: RoomPlan[]): World {
     world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls });
     world.walls.push(...walls);
     world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to })));
-    world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item) })));
+    const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));
+    const guard = boss < 0 ? null : world.enemies.length + boss;
+    world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));
     world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x, room })));
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
@@ -330,8 +347,6 @@ export function buildWorld(files: Readonly<Record<string, string>>): { world: Wo
   if (items.length > MAX_ITEMS) mistakes.push(`The world may have ${MAX_ITEMS} items, but has ${items.length}.`);
   const enemies = rooms.flatMap((room) => room.enemies);
   if (enemies.length > MAX_ENEMIES) mistakes.push(`The world may have ${MAX_ENEMIES} enemies, but has ${enemies.length}.`);
-  const bosses = rooms.flatMap((room) => room.enemies.filter((e) => e.kind === 'boss').map((e) => `${room.id} ${at(e)}`));
-  if (bosses.length > 1) mistakes.push(`The world may have one boss, but has ${bosses.length}: ${bosses.join(', ')}.`);
   if (unread.size === 0) {
     const keyNames = new Set(items.filter((i) => i.kind === 'key').map((i) => i.name));
     const dynamite = items.some((i) => i.kind === 'dynamite');

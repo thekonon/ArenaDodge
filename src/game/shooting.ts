@@ -1,4 +1,4 @@
-import { fireRateFactor } from '../adventure/carried';
+import { extraDamage, fireRateFactor } from '../adventure/carried';
 import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
@@ -115,10 +115,11 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   if (!input.fire || m.fireCooldownTicks > 0) return;
   const { progress } = state;
   const shot = ++m.shotsFired;
-  pushBullet(state, m, m.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1);
+  const extra = state.game === 'adventure' ? extraDamage(m) : 0;
+  pushBullet(state, m, m.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE + extra : 1 + extra);
   const cannonEvery = CANNON_EVERY_SHOTS_BY_LEVEL[progress.cannonSpeedLevel as 0 | 1 | 2 | 3 | 4] ?? 5;
   if (shot % cannonEvery === 0) {
-    for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), 1);
+    for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), 1 + extra);
   }
   // Added, not set: at rank 0 the cooldown is exactly 0 here so this is the same as setting it; with a
   // rank bonus the interval is fractional and what is left of the last tick carries over.

@@ -3,12 +3,12 @@ import { MAX_GROUP_PLAYERS, SHOP_INPUT_GUARD_TICKS, TICKS_PER_SECOND } from '../
 import { areaAt, mapOf } from '../game/maps';
 import { activePlayers, isActive, startPosition } from '../game/members';
 import { movePlayer } from '../game/player';
-import { fire, updateAim, updateBullets, withAutoFire } from '../game/shooting';
+import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
-import { openClearedDoors, placeEnemies, updateEnemies } from './enemies';
+import { bossNear, callEnemies, openClearedDoors, placeEnemies, updateEnemies, updateRoomBullets } from './enemies';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
-import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers } from './lives';
+import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
 import { theWorld } from './theWorld';
 import { EXIT_RADIUS, roomAt, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
@@ -38,6 +38,8 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.outTick = null;
   m.lives = ADVENTURE_LIVES;
   m.invulnerableTicks = ARRIVAL_SAFETY_TICKS;
+  m.shielded = false;
+  m.shieldTicks = 0;
   m.arrivedOn = null;
   m.placing = null;
   m.aimDir = { x: 1, y: 0 };
@@ -80,7 +82,11 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
     return;
   }
   if (state.players.length === 0) return;
+  const bosses = state.bosses;
   adventureTick(state, inputFor);
+  const defeated = bosses.filter((b) => !state.bosses.includes(b));
+  callEnemies(state, defeated);
+  rewardLives(state, defeated);
   hurtPlayers(state);
   bringBack(state);
   openClearedDoors(state);
@@ -93,16 +99,18 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
 }
 
 /**
- * Everything in a tick but what only the server decides for a group: who is hurt or brought back, the doors of
- * cleared rooms, and the end. A browser running ahead leaves out the boss's `volleys` too.
+ * Everything in a tick but what only the server decides for a group: who is hurt, brought back or gets a life, when
+ * bosses call enemies, the doors of cleared rooms, and the end. In a browser running ahead bosses begin no attack
+ * either (`starts`).
  */
-export function adventureTick(state: GameState, inputFor: InputFor, volleys = true): void {
+export function adventureTick(state: GameState, inputFor: InputFor, starts = true): void {
   updateDynamite(state);
+  updateShields(state);
   state.players.forEach((m, i) => {
     if (!isActive(m)) return;
     const input = inputFor(i);
     movePlayer(state, input, m);
-    const gun = withAutoFire(state, input, m);
+    const gun = input.autoFire ? withAutoFire({ ...state, boss: bossNear(state, m) }, input, m) : input;
     updateAim(state, gun, m);
     fire(state, gun, m);
     // After shooting: the aim of this tick belongs to the room it was made in.
@@ -110,8 +118,8 @@ export function adventureTick(state: GameState, inputFor: InputFor, volleys = tr
     updateItemsOf(state, input, m);
   });
   state.runTicks++;
-  updateEnemies(state, volleys);
-  updateBullets(state);
+  updateEnemies(state, starts);
+  updateRoomBullets(state);
 }
 
 function useTeleport(m: Member): void {

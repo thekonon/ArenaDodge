@@ -9,6 +9,8 @@ const NAMES: Record<ItemKind, string> = {
   turret: 'Turret',
   letter: 'Letter',
   heart: 'Heart',
+  piercing: 'Piercing power',
+  shield: 'Shield power',
 };
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
@@ -19,6 +21,8 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   turret: 'Place it anywhere in the room, and take it back when you stand next to it. It waits for something to shoot at.',
   letter: 'A piece of paper with something written on it.',
   heart: 'Brings a dead teammate back: walk up to their body with it. It works once.',
+  piercing: 'Each of your bullets deals 1 more damage. It works until the adventure ends.',
+  shield: 'Takes a hit for you, and is back 30 seconds later. It works until the adventure ends.',
 };
 
 export const itemName = (item: Item): string => item.name || NAMES[item.kind];
@@ -41,5 +45,9 @@ export function itemPhrase(item: Item): string {
       return `the letter "${item.name}"`;
     case 'heart':
       return 'a heart';
+    case 'piercing':
+      return 'the piercing power';
+    case 'shield':
+      return 'the shield power';
   }
 }

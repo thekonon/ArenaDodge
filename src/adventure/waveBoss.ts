@@ -1,0 +1,65 @@
+/** The wave boss: sends out blast waves, rings that grow through its whole room and hurt everyone who isn't behind a wall. */
+import { BOSS_RADIUS, BOSS_SPEED, DT, PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
+import { distance } from '../game/math';
+import { nearestTarget } from '../game/members';
+import type { BlastWave, GameState, Vec, Wall } from '../game/types';
+import { chaseStep, clearLine, wallHitT } from '../game/walls';
+import { TURRET_ATTACK_DAMAGE } from './laserBoss';
+
+/** Ticks from one warning to the next. */
+export const WAVE_EVERY_TICKS = 5 * TICKS_PER_SECOND;
+export const WAVE_WARNING_TICKS = TICKS_PER_SECOND;
+/** Units per second. */
+export const WAVE_SPEED = 160;
+const WAVE_STEP = WAVE_SPEED * DT;
+
+/** Whether the ring touches a player at p in this tick, on its way out, with no wall between them and where it began. */
+export function waveHits(wave: BlastWave, p: Vec, walls: readonly Wall[]): boolean {
+  const d = distance(wave, p);
+  return d - PLAYER_RADIUS < wave.radius && d + PLAYER_RADIUS > wave.radius - WAVE_STEP && clearLine(walls, wave, p);
+}
+
+const farthestCorner = (wave: Vec, room: Wall): number =>
+  Math.hypot(Math.max(wave.x - room.x, room.x + room.w - wave.x), Math.max(wave.y - room.y, room.y + room.h - wave.y));
+
+/**
+ * How far a wave that began at p gets in each of `count` directions (the first to the right, then clockwise)
+ * before a wall, closed door or the edge of the room: beyond that it is neither drawn nor hurts.
+ */
+export function waveReach(p: Vec, room: Wall, walls: readonly Wall[], count: number): Float64Array {
+  const reach = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * 2 * Math.PI;
+    const dir = { x: Math.cos(a), y: Math.sin(a) };
+    const toEdge = (from: number, d: number, low: number, size: number) => (d > 0 ? (low + size - from) / d : d < 0 ? (low - from) / d : Infinity);
+    const edge = Math.min(toEdge(p.x, dir.x, room.x, room.w), toEdge(p.y, dir.y, room.y, room.h));
+    reach[i] = edge * Math.min(1, wallHitT(walls, p, { x: p.x + dir.x * edge, y: p.y + dir.y * edge }, 0));
+  }
+  return reach;
+}
+
+/** One tick of the blast waves of a room (`view`: that room's part of the state). */
+export function moveWaves(view: GameState): void {
+  for (const wave of view.waves) {
+    const before = wave.radius;
+    wave.radius += WAVE_STEP;
+    for (const t of view.turrets) {
+      const d = distance(wave, t);
+      if (d >= before && d < wave.radius && clearLine(view.walls, wave, t)) t.hp -= TURRET_ATTACK_DAMAGE;
+    }
+  }
+  view.waves = view.waves.filter((w) => w.radius - WAVE_STEP - PLAYER_RADIUS < farthestCorner(w, view.room!));
+}
+
+/** One tick of the wave boss of a room. Without `starts` it doesn't begin to charge. */
+export function updateWaveBoss(view: GameState, starts: boolean): void {
+  const boss = view.boss!;
+  if (boss.attack && --boss.attack.ticks <= 0) {
+    boss.attack = null;
+    view.waves = [...view.waves, { x: boss.x, y: boss.y, radius: BOSS_RADIUS }];
+  }
+  if (!boss.attack) chaseStep(view, boss, BOSS_RADIUS, 'boss', nearestTarget(view, boss), BOSS_SPEED * DT);
+  if (--boss.shotTicks > 0 || !starts) return;
+  boss.attack = { ticks: WAVE_WARNING_TICKS, angle: 0 };
+  boss.shotTicks = WAVE_EVERY_TICKS;
+}

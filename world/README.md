@@ -44,7 +44,7 @@ Leave enough space:
 - ways through at least 40 wide
 - 20 from a teleport or an item to any wall, door or edge, and 80 from the start and the exit
 - 100 between two teleports, and between a teleport and the start or exit
-- 20 from an enemy to any wall, door or edge (50 for a boss), and 200 to every teleport and the start
+- 20 from an enemy to any wall, door or edge (50 for a boss of any kind), and 200 to every teleport and the start
 
 ## Connect it
 
@@ -68,11 +68,13 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `key` | Opens every door that needs it. It is never used up. | a **Name**, such as `Cellar key` |
 | `dynamite` | Blows up cracked walls within 120 of it. It comes back to its place afterwards. | |
 | `turret` | Players can place it and take it back. | |
+| `piercing` | A power: every shot does 1 more damage until the adventure ends. | |
+| `shield` | A power: takes one hit, and is back 30 seconds later, until the adventure ends. | |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. It does nothing for someone who plays alone. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
-group, everything but their buffs stays where they stood.
+group, everything but their buffs and powers stays where they stood.
 
 ### Write a letter
 
@@ -94,7 +96,9 @@ how many hits it takes:
 |---|---|---|
 | `chaser` | Runs at players. Red takes 1 hit, yellow 2, green 3 and white 4. | 1 to 4, or 1 without it |
 | `shooter` | Walks slowly and shoots at players. | 1 to 4, or 1 without it |
-| `boss` | Big and slow, shoots three shots at once. One in the whole world. | 1 to 500, or 50 without it |
+| `boss` | Big and slow, shoots three shots at once. | 1 to 500, or 50 without it |
+| `laser-boss` | Marks three strips for 1 second, then fires lasers along them. Walls stop them. | 1 to 500, or 50 without it |
+| `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 500, or 50 without it |
 
 For example, a shooter that takes 2 hits:
 
@@ -106,13 +110,42 @@ Enemies stand still until a player comes within 400 with no wall in between, or 
 their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
 the adventure starts again.
 
-Players have 2 lives, and there are no new ones, so be careful with numbers:
+Players have 2 lives. Only defeating a `laser-boss` or `wave-boss` gives a new one, to everyone alive. So be careful
+with numbers:
 
 - Start with 2 to 4 enemies per screen, and mostly red ones.
 - Put enemies behind corners, so that players can take them on one after another.
 - A player without upgrades shoots 6 times a second: a boss with 50 hits takes about 10 seconds of good aim.
 - For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
-- The whole world can have 150 enemies.
+- The whole world can have 150 enemies, and each room one boss of any kind.
+
+## Boss rooms
+
+In a room with a boss, enemies and items can wait for the fight. Give them the string property `appears`:
+
+| On | Value | What happens |
+|---|---|---|
+| a `chaser` or `shooter` | `boss-half` | It comes when the boss has half its health left. Its place is marked for 1 second first. |
+| an `item` of any kind | `boss-defeated` | It lies there once the boss is defeated. Until then nobody sees it. |
+
+For example, a key that the boss leaves behind:
+
+1. Insert a point near the boss, and give it the class `item` and a **Name**, such as `Sun key`.
+2. Add the property `kind` with the value `key`.
+3. Add the property `appears`, also a string, with the value `boss-defeated`.
+
+What makes a good boss room:
+
+- **Size:** 2 × 2 screens, with the boss in the middle and the teleport in a corner. A boss needs ways at least 100
+  wide, or it gets stuck.
+- **Laser boss:** some pillars of about 100 × 100, at least 150 apart. Players stand behind them or step out of the
+  strips, so leave room to the side.
+- **Wave boss:** walls of about 20 × 160 on all sides of the boss, 200 to 350 away from it. Its first ring starts 3
+  seconds after it sees a player, and then one comes every 5 seconds. From everywhere in the room the next wall
+  should be at most 400 away. The check only looks whether there is a wall at all.
+- **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport.
+- **Reward:** a power or a key next to the boss's place. A heart near the teleport helps groups to try again.
+- Players can leave through the teleport at any time. The boss then goes back to its place, but keeps its damage.
 
 ## Doors and cracked walls
 
@@ -122,7 +155,7 @@ They are rectangles that block the way like a wall. Let them fill a gap complete
   **Name**. The key can lie in any room, and one key can open several doors. A door opens when a player with
   the key walks up to it, and then stays open for everyone.
 - **Door for a cleared room:** instead of `key`, add the string property `opens` with the value `cleared`. It
-  opens for everyone when all enemies in its room are defeated. They must all be in front of the door, and
+  opens for everyone when all enemies in its room are defeated, also those that a boss calls. They must all be in front of the door, and
   players must be able to come back to those they left behind.
 - **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world.
 

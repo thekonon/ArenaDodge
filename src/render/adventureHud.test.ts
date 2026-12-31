@@ -4,7 +4,7 @@ import { clearedDoor, door, enemy, exit, item, roomFile, start, teleport } from 
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import type { GameState, Vec } from '../game/types';
-import { adventureHint, heartsOf } from './adventureHud';
+import { adventureHint, heartsOf, shieldLine } from './adventureHud';
 import { BOSS_ARROW_COLOR, offscreenArrows } from './arrows';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, slotColor } from './players';
@@ -15,7 +15,7 @@ beforeAll(() =>
     den: roomFile(1920, 640, [teleport('T1', 150, 320), enemy('boss', 1700, 320)], {}, 'The Den'),
     hall: roomFile(1920, 1280, [
       start(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), enemy('chaser', 700, 300), enemy('chaser', 700, 500),
-      clearedDoor(1000, 0, 20, 600), door(1000, 600, 20, 680, 'Red key'), item('key', 400, 900, 'Red key'), item('heart', 500, 900),
+      clearedDoor(1000, 0, 20, 600), door(1000, 600, 20, 680, 'Red key'), item('key', 400, 900, 'Red key'), item('heart', 500, 900), item('shield', 600, 900),
     ], {}, 'The Hall'),
   }),
 );
@@ -31,7 +31,7 @@ const [ana, ben] = [() => s.players[0]!, () => s.players[1]!];
 const die = (p: Vec) => Object.assign(ben(), p, { out: true, lives: 0 });
 
 it('lives are hearts, the lost ones empty', () => {
-  expect([2, 1, 0].map((lives) => heartsOf({ lives }))).toEqual(['♥♥', '♥♡', '♡♡']);
+  expect([2, 1, 0, 6, 7].map((lives) => heartsOf({ lives }))).toEqual(['♥♥', '♥♡', '♡♡', '♥♥♥♥♥♥', '♥ × 7']);
 });
 
 describe('what a player is told', () => {
@@ -70,7 +70,7 @@ describe('where the others are', () => {
   it('an arrow points to the boss once it is awake, in its room only', () => {
     Object.assign(ana(), at(200, 320, 'den'));
     expect(offscreenArrows(s, 1)).toEqual([]);
-    s.boss!.awake = true;
+    s.bosses[0]!.awake = true;
     expect(offscreenArrows(s, 1).map((a) => a.color)).toEqual([BOSS_ARROW_COLOR]);
     Object.assign(ana(), at(200, 1100));
     expect(offscreenArrows(s, 1).map((a) => a.color)).not.toContain(BOSS_ARROW_COLOR);
@@ -88,6 +88,26 @@ it('everyone sees for 3 seconds who died', () => {
   expect(n.update(s, ana())).toHaveLength(1);
   s.runTicks = 190;
   expect(n.update(s, ana())).toEqual([]);
+});
+
+it('you see when a boss gave you a life, but not when you are brought back', () => {
+  const n = createPickupNotices();
+  n.update(s, ana());
+  for (const m of s.players) m.lives++;
+  expect(n.update(s, ana())).toEqual([{ slot: 1, yours: true, item: false, text: 'Boss defeated: 1 extra life' }]);
+  expect(heartsOf(ana())).toBe('♥♥♥');
+  const other = createPickupNotices();
+  die(at(400, 1100));
+  other.update(s, ben());
+  Object.assign(ben(), { out: false, lives: 2 });
+  expect(other.update(s, ben())).toEqual([]);
+});
+
+it('the shield says whether it is ready', () => {
+  expect(shieldLine(ana())).toBeNull();
+  const items = [theWorld()!.items.findIndex((i) => i.kind === 'shield')];
+  expect(shieldLine({ items, shielded: true, shieldTicks: 0 })).toBe('Shield ready');
+  expect(shieldLine({ items, shielded: false, shieldTicks: 61 })).toBe('Shield in 2 s');
 });
 
 it('a tap on the lost screen starts again', () => {

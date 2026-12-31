@@ -64,7 +64,7 @@ describe('Kinds of enemies', () => {
     for (const s of [solo(), group('Ana', 'Ben', 'Cy', 'Dee')]) {
       expect(s.enemies.map((e) => e.tier)).toEqual([3, 1]);
       expect(s.shooters.map((e) => e.hp)).toEqual([2, 1]);
-      expect(s.boss).toMatchObject({ hp: 80, maxHp: 80 });
+      expect(s.bosses[0]).toMatchObject({ hp: 80, maxHp: 80 });
     }
   });
 
@@ -80,7 +80,7 @@ describe('Kinds of enemies', () => {
     rooms([enemy(kind, 900, 640)]);
     const s = solo();
     put(s, 0, at(520, 640));
-    const foe = () => s.enemies[0] ?? s.shooters[0] ?? s.boss!;
+    const foe = () => s.enemies[0] ?? s.shooters[0] ?? s.bosses[0]!;
     run(s);
     const from = spot(foe());
     run(s, {}, 60);
@@ -141,7 +141,7 @@ describe('Enemies wait until they notice someone', () => {
       put(s, 0, at(200, 640));
       shootAt(s, at(300, 640), at(900, 640));
       run(s, {}, 120);
-      const foe = s.enemies[0] ?? s.shooters[0] ?? s.boss!;
+      const foe = s.enemies[0] ?? s.shooters[0] ?? s.bosses[0]!;
       expect(foe.awake, kind).toBe(true);
       expect(foe.x, kind).toBeLessThan(at(890, 0).x);
     }
@@ -220,13 +220,13 @@ describe('Enemies stay in their room', () => {
     ]);
     const s = solo();
     const hall = theWorld()!.rooms.find((r) => r.id === 'hall')!;
-    for (const foe of [...s.enemies, ...s.shooters, s.boss!]) foe.awake = true;
+    for (const foe of [...s.enemies, ...s.shooters, s.bosses[0]!]) foe.awake = true;
     const stops = [at(400, 100), at(30, 1000), at(1000, 1250), at(1890, 30), at(1700, 1250), at(650, 20)];
     for (let t = 0; t < 60 * 30; t++) {
       if (t % 300 === 0) put(s, 0, stops[t / 300]!);
       member(s, 0).invulnerableTicks = 100;
       run(s);
-      for (const [r, foe] of [...s.enemies.map((e) => [10 + 2 * e.tier, e] as const), ...s.shooters.map((e) => [14, e] as const), [40, s.boss!] as const]) {
+      for (const [r, foe] of [...s.enemies.map((e) => [10 + 2 * e.tier, e] as const), ...s.shooters.map((e) => [14, e] as const), [40, s.bosses[0]!] as const]) {
         expect(foe.x).toBeGreaterThan(hall.x + r - 0.01);
         expect(foe.x).toBeLessThan(hall.x + hall.w - r + 0.01);
         expect(foe.y).toBeGreaterThan(r - 0.01);
@@ -257,7 +257,7 @@ describe('Rooms without players', () => {
     rooms([], [enemy('boss', 900, 320)]);
     const s = solo();
     put(s, 0, at(600, 320, 'den'));
-    s.boss!.hp = 30;
+    s.bosses[0]!.hp = 30;
     run(s, {}, 120);
     expect(s.bossShots).toHaveLength(3);
     put(s, 0, at(600, 600));
@@ -265,7 +265,7 @@ describe('Rooms without players', () => {
     expect(s.bossShots).toHaveLength(0);
     put(s, 0, at(1800, 320, 'den'));
     run(s);
-    expect(s.boss).toMatchObject({ ...at(900, 320, 'den'), hp: 30, maxHp: 50, awake: false });
+    expect(s.bosses[0]).toMatchObject({ ...at(900, 320, 'den'), hp: 30, maxHp: 50, awake: false });
   });
 
   it('goes on while a teammate is still there', () => {
@@ -287,11 +287,11 @@ describe('Defeated enemies stay defeated', () => {
     const s = solo();
     put(s, 0, at(150, 700));
     s.enemies[0]!.tier = 1;
-    s.boss!.hp = 1;
+    s.bosses[0]!.hp = 1;
     for (const y of [300, 500]) shootAt(s, at(880, y), at(900, y));
     shootAt(s, at(1250, 600), at(1300, 600));
     run(s, {}, 3);
-    expect([s.enemies.length, s.shooters.length, s.boss]).toEqual([0, 0, null]);
+    expect([s.enemies.length, s.shooters.length, s.bosses]).toEqual([0, 0, []]);
     put(s, 0, at(600, 320, 'den'));
     run(s, {}, 600);
     put(s, 0, at(150, 700));
@@ -305,7 +305,7 @@ describe('Defeated enemies stay defeated', () => {
     expect(s.phase).toBe('playing');
     expect(s.enemies).toMatchObject([{ ...at(900, 300), tier: 2, awake: false }]);
     expect(s.shooters).toHaveLength(1);
-    expect(s.boss).toMatchObject({ hp: 2, maxHp: 2 });
+    expect(s.bosses[0]).toMatchObject({ hp: 2, maxHp: 2 });
   });
 });
 
@@ -314,7 +314,7 @@ describe('Nothing to earn', () => {
     rooms([enemy('boss', 1300, 600, 1), ...Array.from({ length: 100 }, (_, i) => enemy('chaser', 500 + (i % 20) * 30, 200 + Math.floor(i / 20) * 30))]);
     const s = ready(createAdventure(1, progressOf({ coins: 900 })));
     put(s, 0, at(150, 900));
-    for (const e of [...s.enemies, s.boss!]) shootAt(s, { x: e.x - 5, y: e.y }, e);
+    for (const e of [...s.enemies, s.bosses[0]!]) shootAt(s, { x: e.x - 5, y: e.y }, e);
     run(s, {}, 2);
     expect(enemiesLeft(s, 1)).toBe(0);
     expect(s).toMatchObject({ score: 0, bossBonus: 0, wave: 1, waveTicks: 0, teleportTo: null, progressRevision: 0 });
@@ -348,7 +348,7 @@ describe('Two lives', () => {
     put(s, 0, at(880, 640));
     run(s);
     expect(member(s, 0).lives).toBe(1);
-    expect(s.boss!.hp).toBe(50);
+    expect(s.bosses[0]!.hp).toBe(50);
   });
 
   it('are two whatever the Extra Life level', () => {
@@ -623,7 +623,7 @@ describe('Turrets', () => {
     expect(shots).toBe(3);
     // The den's chaser is 340 units away across the gap between the rooms, with no wall in between.
     s.turrets = [placed(20, 320)];
-    s.boss = null;
+    s.bosses = [];
     s.bullets = [];
     run(s, {}, 120);
     expect(s.bullets).toHaveLength(0);

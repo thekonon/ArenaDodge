@@ -47,10 +47,10 @@ export function closedGates(state: GameState, test: (gate: PlacedGate) => boolea
   return (theWorld()?.gates ?? []).flatMap((gate, i) => (!state.opened.includes(i) && test(gate) ? [i] : []));
 }
 
-/** The items lying on the ground: those at their first place, then those players left behind. */
-export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped'>): { item: number; x: number; y: number }[] {
+/** The items lying on the ground: those at their first place (some only once a boss is defeated), then those players left behind. */
+export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'bosses'>): { item: number; x: number; y: number }[] {
   const taken = new Set(state.taken);
-  const first = (theWorld()?.items ?? []).flatMap((p, item) => (taken.has(item) ? [] : [{ item, x: p.x, y: p.y }]));
+  const first = (theWorld()?.items ?? []).flatMap((p, item) => (taken.has(item) || (p.guard !== null && state.bosses.some((b) => b.id === p.guard)) ? [] : [{ item, x: p.x, y: p.y }]));
   return [...first, ...state.dropped];
 }
 

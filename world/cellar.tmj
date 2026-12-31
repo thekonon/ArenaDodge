@@ -313,6 +313,24 @@
        "value": "heart"
       }
      ]
+    },
+    {
+     "height": 20,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 380,
+     "x": 2020,
+     "y": 400,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Storm key"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -323,7 +341,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 19,
+ "nextobjectid": 20,
  "orientation": "orthogonal",
  "properties": [
   {

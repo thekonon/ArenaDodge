@@ -24,8 +24,9 @@ export interface PickupNotices {
 export function createPickupNotices(): PickupNotices {
   let carried = new Map<number, ReadonlySet<number>>();
   let dead = new Set<number>();
-  /** `item`: what they picked up, or null when they died. */
-  let recent: { slot: number; name: string; item: number | null; at: number }[] = [];
+  let lives = new Map<number, number>();
+  /** `item`: what they picked up, or what happened to them. */
+  let recent: { slot: number; name: string; item: number | 'died' | 'life'; at: number }[] = [];
   let lastTick = 0;
 
   return {
@@ -44,7 +45,9 @@ export function createPickupNotices(): PickupNotices {
         next.set(m.slot, new Set(m.items));
         // Someone who has just come into view: also no news.
         if (!before) continue;
-        if (isDead(m) && !dead.has(m.slot)) recent = [{ slot: m.slot, name: m.name, item: null, at: now }, ...recent];
+        if (isDead(m) && !dead.has(m.slot)) recent = [{ slot: m.slot, name: m.name, item: 'died', at: now }, ...recent];
+        // Only your own: everyone alive gets one at the same time. (Being brought back is something else.)
+        if (m.slot === me?.slot && m.lives > (lives.get(m.slot) ?? m.lives) && !dead.has(m.slot)) recent = [{ slot: m.slot, name: m.name, item: 'life', at: now }, ...recent];
         for (const item of m.items) {
           if (before.has(item)) continue;
           // The server may give an item to someone else than this screen first thought.
@@ -52,11 +55,13 @@ export function createPickupNotices(): PickupNotices {
         }
       }
       carried = next;
+      lives = new Map(state.players.map((m) => [m.slot, m.lives]));
       dead = new Set(state.players.filter(isDead).map((m) => m.slot));
       recent = recent.filter((r) => now - r.at < SHOW_TICKS);
       return recent.slice(0, MOST_LINES).flatMap(({ slot, name, item }): PickupNotice[] => {
         const yours = slot === me?.slot;
-        if (item === null) return [{ slot, yours, item: false, text: yours ? 'You died' : `${name} died` }];
+        if (item === 'life') return [{ slot, yours, item: false, text: 'Boss defeated: 1 extra life' }];
+        if (item === 'died') return [{ slot, yours, item: false, text: yours ? 'You died' : `${name} died` }];
         const what = itemOf(item);
         return what ? [{ slot, yours, item: true, text: `${yours ? 'You have' : `${name} has`} ${itemPhrase(what)}` }] : [];
       });

@@ -1,15 +1,20 @@
-/** Lives in an adventure: two for everyone, death, and bringing a teammate back with a heart. */
-import { resolveHits } from '../game/collisions';
+/** Lives in an adventure: two for everyone, more for defeating a special boss, the shield, death, and bringing a teammate back with a heart. */
+import { resolveHits, takeHit } from '../game/collisions';
 import { LIFE_INVULNERABLE_TICKS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { activePlayers, isActive } from '../game/members';
-import type { GameState, Member } from '../game/types';
-import { firstOf } from './carried';
+import type { Boss, GameState, Member } from '../game/types';
+import { countOf, firstOf } from './carried';
+import { inBusyRooms, isSpecialBoss } from './enemies';
 import { leaveItems, without } from './items';
+import { inStrips, laserStrips, lasersOn } from './laserBoss';
+import { waveHits } from './waveBoss';
 
 export const ADVENTURE_LIVES = 2;
 /** Nothing can hurt a player for this long after they arrive somewhere. */
 export const ARRIVAL_SAFETY_TICKS = TICKS_PER_SECOND;
+/** The shield power has its shield ready again this long after it took a hit. */
+export const SHIELD_BACK_TICKS = 30 * TICKS_PER_SECOND;
 /** A dead teammate is brought back by a player whose centre is this close to the body's. */
 export const REVIVE_REACH = 30;
 /** A little further away, a player without a heart is told that they need one. */
@@ -18,13 +23,40 @@ const HEART_HINT_REACH = 45;
 /** Dead: a player of this adventure who is out of it until someone brings them back. Their body is where they are. */
 export const isDead = (m: Member): boolean => m.inRun && m.out;
 
-/** Hits by enemies and their shots. Whoever loses their last life leaves all but their buffs next to their body. */
+/** Once per tick: the shield of everyone who has the power for it comes back in time. */
+export function updateShields(state: GameState): void {
+  for (const m of state.players) {
+    if (m.shielded || countOf(m, 'shield') === 0) continue;
+    if (m.shieldTicks > 0) m.shieldTicks--;
+    m.shielded = m.shieldTicks === 0;
+  }
+}
+
+/** Hits by enemies, their shots, lasers and blast waves. Whoever loses their last life leaves all but their buffs and powers next to their body. */
 export function hurtPlayers(state: GameState): void {
-  for (const m of resolveHits(state)) {
+  const shielded = state.players.filter((m) => m.shielded);
+  const killed: Member[] = [];
+  inBusyRooms(state, (view) => {
+    killed.push(...resolveHits(view));
+    const { boss, waves, walls, room } = view;
+    const strips = boss && lasersOn(boss) ? laserStrips(boss, room!, walls) : [];
+    for (const m of view.players) {
+      if (!isActive(m) || !(inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)))) continue;
+      if (takeHit(view, m)) killed.push(m);
+    }
+  });
+  for (const m of shielded) if (!m.shielded) m.shieldTicks = SHIELD_BACK_TICKS;
+  for (const m of killed) {
     m.lives = 0;
     m.placing = null;
     leaveItems(state, m);
   }
+}
+
+/** Defeating a laser or wave boss gives everyone alive a life. */
+export function rewardLives(state: GameState, defeated: readonly Boss[]): void {
+  const won = defeated.filter(isSpecialBoss).length;
+  for (const m of activePlayers(state)) m.lives += won;
 }
 
 /** Every living player with a heart brings back the dead teammates they stand at, one heart each. */

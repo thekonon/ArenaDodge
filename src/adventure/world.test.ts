@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, testRooms, wall } from './testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, testRooms, wall } from './testRooms';
 import { buildWorld, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
@@ -149,12 +149,27 @@ describe('The world can be completed', () => {
     expect(many(201)).toEqual(['The world may have 200 items, but has 201.']);
   });
 
+  it('knows that a boss has to be reached first for what it leaves behind', () => {
+    const key = appears(item('key', 500, 200, 'K'), 'boss-defeated');
+    expect(mistakesOf(one(across.door('K'), key, enemy('laser-boss', 600, 900)))).toEqual([]);
+    expect(mistakesOf(one(across.door('K'), key, enemy('laser-boss', 1400, 900)))).toContain('hall: nobody can reach the key "K" at (500, 200) from the start.');
+  });
+
+  it('reports what waits for a boss in a room without one, and a wave boss without walls', () => {
+    expect(mistakesOf(one(appears(item('key', 500, 200, 'K'), 'boss-defeated'), appears(enemy('chaser', 600, 900), 'boss-half')))).toEqual([
+      'hall: the key "K" at (500, 200) has "appears", but the room has no boss.',
+      'hall: the chaser at (600, 900) has "appears", but the room has no boss.',
+    ]);
+    expect(mistakesOf(one(enemy('wave-boss', 700, 900)))).toEqual(['hall: the room of the wave-boss at (700, 900) has no walls, but players need walls to hide behind.']);
+    expect(mistakesOf(one(enemy('wave-boss', 700, 900), wall(900, 0, 20, 200)))).toEqual([]);
+  });
+
   it('checks 30 large rooms in under 5 seconds', () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 30; i++) {
       const walls = Array.from({ length: 100 }, (_, k) => wall(400 + (k % 10) * 850, 300 + Math.floor(k / 10) * 600, 400, 20));
       files[`r${i}`] = roomFile(9600, 6400, [...walls, teleport('in', 150, 150), ...(i < 29 ? [teleport('out', 9400, 6200, `r${i + 1}/in`)] : [exit(9400, 6200)]), ...(i === 0 ? [start(150, 3000)] : []),
-        ...[0, 1, 2, 3].map((k) => enemy('chaser', 1000, 1000 + k * 1000)), clearedDoor(9200, 0, 20, 6400),
+        ...[0, 1, 2, 3].map((k) => (k ? enemy('chaser', 1000, 1000 + k * 1000) : enemy('wave-boss', 1000, 1000))), clearedDoor(9200, 0, 20, 6400),
         // Each room's way out is behind a door, whose key is behind a cracked wall.
         door(8000, 0, 20, 6400, `K${i}`), cracked(5000, 0, 20, 6400), item('key', 7000, 200, `K${i}`), item('dynamite', 150, 5000), item('letter', 9000, 200, 'x', 'y')]);
     }
@@ -190,11 +205,12 @@ describe('Room for enemies', () => {
     expect(mistakesOf(one(wall(900, 0, 20, 400), enemy('chaser', 940, 200), enemy('boss', 970, 300)))).toEqual([]);
   });
 
-  it('reports two bosses with both rooms, and too many enemies', () => {
+  it('allows a boss in every room, and reports two in one room, and too many enemies', () => {
     const files = testRooms();
     files.hall = roomFile(1920, 1280, [start(300, 640), enemy('boss', 1000, 900), teleport('T1', 1600, 640, 'cellar/T1'), teleport('T2', 1600, 1100)]);
     files.cellar = roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1'), teleport('T2', 200, 500, 'hall/T2'), exit(700, 400), enemy('boss', 700, 200)]);
-    expect(mistakesOf(files)).toEqual(['The world may have one boss, but has 2: cellar (700, 200), hall (1000, 900).']);
+    expect(mistakesOf(files)).toEqual([]);
+    expect(mistakesOf(one(enemy('boss', 700, 200), enemy('laser-boss', 1000, 900)))).toEqual(['hall: a room may have one boss, but has 2: boss (700, 200), laser-boss (1000, 900).']);
     const many = (n: number) => mistakesOf(one(...Array.from({ length: n }, (_, i) => enemy('chaser', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20))));
     expect(many(MAX_ENEMIES)).toEqual([]);
     expect(many(MAX_ENEMIES + 1)).toEqual(['The world may have 150 enemies, but has 151.']);

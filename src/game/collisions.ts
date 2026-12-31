@@ -95,13 +95,22 @@ function resolvePlayer(state: GameState, p: Member): boolean {
   return false;
 }
 
+/** One hit from something that isn't an enemy or a shot, taken like those. Returns whether it put the player out. */
+export function takeHit(state: GameState, p: Member): boolean {
+  if (p.invulnerableTicks > 0 || absorb(p)) return false;
+  putOut(state, p);
+  return true;
+}
+
+function putOut(state: GameState, p: Member): void {
+  p.out = true;
+  p.outTick = state.runTicks;
+}
+
 /** Resolves contact for every active player, in player order. Returns those who were put out by it. */
 export function resolveHits(state: GameState): Member[] {
   const hit = activePlayers(state).filter((p) => resolvePlayer(state, p));
-  for (const p of hit) {
-    p.out = true;
-    p.outTick = state.runTicks;
-  }
+  for (const p of hit) putOut(state, p);
   return hit;
 }
 

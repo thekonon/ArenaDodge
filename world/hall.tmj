@@ -193,7 +193,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "If you read this, follow me!\n\nThe way out leads through the cellar, but its wall has come down in the middle, and I locked the door behind me.\n\nWhat you need for both lies in the garden, below the hedge. Take the lower teleport.\n\n– A friend"
+       "value": "If you read this, follow me!\n\nThe way out leads through the cellar, but its wall has come down in the middle, and I locked the door behind me. What you need for both lies in the garden, below the hedge. Take the lower teleport.\n\nTwo more doors stand before the end. Their keys are guarded, behind the two teleports on this side of the hall. Above: when red strips light up on the floor, get out of them. Below: when it glows, get behind a wall.\n\n– A friend"
       }
      ]
     },
@@ -315,6 +315,44 @@
        "value": "heart"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "T3",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 100,
+     "y": 120,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "observatory/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "T4",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 100,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "foundry/T1"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -325,7 +363,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 19,
+ "nextobjectid": 21,
  "orientation": "orthogonal",
  "properties": [
   {

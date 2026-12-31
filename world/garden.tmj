@@ -375,6 +375,24 @@
        "value": "cleared"
       }
      ]
+    },
+    {
+     "height": 200,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 500,
+     "y": 420,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Sun key"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -385,7 +403,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 22,
+ "nextobjectid": 23,
  "orientation": "orthogonal",
  "properties": [
   {

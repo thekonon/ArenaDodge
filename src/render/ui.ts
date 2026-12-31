@@ -25,7 +25,7 @@ import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
-import { adventureHint, heartsOf } from './adventureHud';
+import { adventureHint, heartsOf, shieldLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -292,6 +292,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     if (me) {
       text(roomTitle(viewFocus(state, me)), SCREEN_WIDTH / 2, 24, 20, COLORS.text);
       text(heartsOf(me), SCREEN_WIDTH - 20, 24, 24, COLORS.enemy, 'right');
+      const shield = shieldLine(me);
+      if (shield) text(shield, SCREEN_WIDTH - 20, 48, 14, me.shielded ? COLORS.shield : COLORS.dim, 'right');
     }
     text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);
     const waiting = state.mode === 'group' ? exitLine(state) : null;

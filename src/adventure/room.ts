@@ -5,15 +5,19 @@ import type { Vec, Wall } from '../game/types';
 /** The classes an object in a room may have. */
 export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item', 'enemy'] as const;
 /** The kinds an item may have. */
-export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart'] as const;
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
-export const ENEMY_KINDS = ['chaser', 'shooter', 'boss'] as const;
+export const ENEMY_KINDS = ['chaser', 'shooter', 'boss', 'laser-boss', 'wave-boss'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
+export const isBossKind = (kind: EnemyKind): boolean => kind !== 'chaser' && kind !== 'shooter';
+const BOSS_HITS = { most: 500, usual: 50 };
 const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
   chaser: { most: 4, usual: 1 },
   shooter: { most: 4, usual: 1 },
-  boss: { most: 500, usual: 50 },
+  boss: BOSS_HITS,
+  'laser-boss': BOSS_HITS,
+  'wave-boss': BOSS_HITS,
 };
 export const ITEM_NAME_MAX = 24;
 export const LETTER_TEXT_MAX = 1000;
@@ -34,6 +38,8 @@ export interface Item extends Vec {
   name: string;
   /** What a letter says, exactly as written; '' for the other kinds. */
   text: string;
+  /** It is only there once its room's boss is defeated. */
+  appears: boolean;
 }
 
 /**
@@ -48,6 +54,8 @@ export interface Gate extends Wall {
 export interface EnemyPlan extends Vec {
   kind: EnemyKind;
   hits: number;
+  /** It is only there once its room's boss has called it. */
+  appears: boolean;
 }
 
 /** A room as drawn, in its own coordinates: (0, 0) is its top-left corner. */
@@ -101,6 +109,13 @@ function centreOf(o: Data, x: number, y: number): Vec {
   return { x: x + w * Math.cos(a) - h * Math.sin(a), y: y + w * Math.sin(a) + h * Math.cos(a) };
 }
 
+/** Whether an object waits for its room's boss: its property `appears` has the one value possible for it, or none. */
+function readAppears(o: Data, what: string, possible: string, wrong: (what: string) => void): boolean {
+  const value = textProperty(o, 'appears');
+  if (value !== null && value !== possible) wrong(`${what} has "appears" = "${value}", but only "${possible}" is possible.`);
+  return value === possible;
+}
+
 /** The item an object stands for, or null after reporting what is wrong with it. */
 function readItem(o: Data, p: Vec, wrong: (what: string) => void): Item | null {
   const written = textProperty(o, 'kind');
@@ -109,15 +124,16 @@ function readItem(o: Data, p: Vec, wrong: (what: string) => void): Item | null {
     wrong(`the item at ${at(p)} has ${written ? `the kind "${written}"` : 'no property "kind"'}. Kinds are: ${ITEM_KINDS.join(', ')}.`);
     return null;
   }
+  const appears = readAppears(o, `the ${kind} at ${at(p)}`, 'boss-defeated', wrong);
   // The other kinds are all alike: a name in Tiled is only the designer's own note.
-  if (kind !== 'key' && kind !== 'letter') return { ...p, kind, name: '', text: '' };
+  if (kind !== 'key' && kind !== 'letter') return { ...p, kind, name: '', text: '', appears };
   const name = (typeof o.name === 'string' && o.name.trim()) || (kind === 'letter' ? 'Letter' : '');
   const text = kind === 'letter' ? (rawProperty(o, 'text') ?? '').replace(/\r\n?/g, '\n') : '';
   if (!name) wrong(`the key at ${at(p)} needs a name.`);
   if ([...name].length > ITEM_NAME_MAX) wrong(`the name "${name}" at ${at(p)} is longer than ${ITEM_NAME_MAX} characters.`);
   if (kind === 'letter' && !text) wrong(`the letter at ${at(p)} needs the property "text" with what it says.`);
   if ([...text].length > LETTER_TEXT_MAX) wrong(`the text of the letter at ${at(p)} is longer than ${LETTER_TEXT_MAX} characters.`);
-  return { ...p, kind, name, text };
+  return { ...p, kind, name, text, appears };
 }
 
 /** The enemy an object stands for, or null after reporting what is wrong with it. */
@@ -136,7 +152,11 @@ function readEnemy(o: Data, p: Vec, wrong: (what: string) => void): EnemyPlan | 
     wrong(`the ${kind} at ${at(p)} has "hits" ${JSON.stringify(value)}, but it must be a whole number from 1 to ${most}.`);
     return null;
   }
-  return { ...p, kind, hits };
+  if (isBossKind(kind)) {
+    if (textProperty(o, 'appears') !== null) wrong(`the ${kind} at ${at(p)} can't have "appears": a boss is there from the start.`);
+    return { ...p, kind, hits, appears: false };
+  }
+  return { ...p, kind, hits, appears: readAppears(o, `the ${kind} at ${at(p)}`, 'boss-half', wrong) };
 }
 
 /** The room in a file's text, and every mistake found in it (each naming the room). No room: nothing in it can be used. */

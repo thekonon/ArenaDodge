@@ -27,6 +27,8 @@ export const FRAME_SIZES = {
   'enemy-3': px(enemyRadius(3)),
   'enemy-4': px(enemyRadius(4)),
   boss: px(BOSS_RADIUS),
+  'laser-boss': px(BOSS_RADIUS),
+  'wave-boss': px(BOSS_RADIUS),
   shooter: px(SHOOTER_RADIUS),
   pip: 2,
   'pickup-shield': px(PICKUP_RADIUS),
@@ -54,6 +56,8 @@ export const FRAME_SIZES = {
   'item-turret': 12,
   'item-letter': 12,
   'item-heart': 12,
+  'item-piercing': 12,
+  'item-shield': 12,
   /** Wall tiles for cracked walls and doors, and what is in the middle of a door: a lock, or a skull when it opens for a cleared room. */
   'wall-cracked': 10,
   door: 10,

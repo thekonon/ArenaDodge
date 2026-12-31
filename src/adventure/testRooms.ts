@@ -44,6 +44,11 @@ export const clearedDoor = (x: number, y: number, w: number, h: number): TestObj
 export const enemy = (kind: string, x: number, y: number, hits?: unknown): TestObject => ({
   cls: 'enemy', x, y, more: { properties: [property('kind', kind), ...(hits === undefined ? [] : [{ name: 'hits', type: 'int', value: hits }])] },
 });
+/** The same object, there only once its room's boss calls it (an enemy) or is defeated (an item). */
+export const appears = (o: TestObject, value: string): TestObject =>
+  o.props
+    ? { ...o, props: { ...o.props, appears: value } }
+    : { ...o, more: { ...o.more, properties: [...((o.more?.properties as unknown[] | undefined) ?? []), property('appears', value)] } };
 export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y });
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });
 export const teleport = (name: string, x: number, y: number, to?: string): TestObject => ({ cls: 'teleport', name, x, y, ...(to ? { to } : {}) });

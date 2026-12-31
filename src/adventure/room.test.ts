@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
-import { clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, wall } from './testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
 
@@ -126,8 +126,8 @@ describe('Items in a room', () => {
 
   it('reports an unknown or missing kind with the kinds that exist', () => {
     expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart.',
-      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart.',
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield.',
     ]);
   });
 
@@ -180,12 +180,27 @@ describe('Enemies in a room', () => {
 
   it('reports an unknown or missing kind', () => {
     expect(inRoom(enemy('dragon', 100, 200), { cls: 'enemy', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, boss.',
-      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, boss.',
+      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, boss, laser-boss, wave-boss.',
+      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, boss, laser-boss, wave-boss.',
     ]);
   });
 
   it('reads a heart as an item', () => {
-    expect(inRoom(item('heart', 100, 100)).room!.items).toEqual([{ kind: 'heart', name: '', text: '', x: 100, y: 100 }]);
+    expect(inRoom(item('heart', 100, 100)).room!.items).toEqual([{ kind: 'heart', name: '', text: '', appears: false, x: 100, y: 100 }]);
+  });
+
+  it('reads the special bosses and what waits for a boss', () => {
+    const { room, mistakes } = inRoom(enemy('laser-boss', 300, 100), enemy('wave-boss', 400, 100, 500), appears(enemy('chaser', 100, 100, 2), 'boss-half'), appears(item('key', 200, 200, 'K'), 'boss-defeated'), item('shield', 300, 300));
+    expect(mistakes).toEqual([]);
+    expect(room!.enemies.map((e) => [e.kind, e.hits, e.appears])).toEqual([['laser-boss', 50, false], ['wave-boss', 500, false], ['chaser', 2, true]]);
+    expect(room!.items.map((i) => [i.kind, i.appears])).toEqual([['key', true], ['shield', false]]);
+  });
+
+  it('reports the wrong value for "appears", and one for a boss', () => {
+    expect(inRoom(appears(item('key', 200, 200, 'K'), 'boss-half'), appears(enemy('chaser', 100, 100), 'later'), appears(enemy('boss', 300, 200), 'boss-half')).mistakes).toEqual([
+      'cellar: the key at (200, 200) has "appears" = "boss-half", but only "boss-defeated" is possible.',
+      'cellar: the chaser at (100, 100) has "appears" = "later", but only "boss-half" is possible.',
+      'cellar: the boss at (300, 200) can\'t have "appears": a boss is there from the start.',
+    ]);
   });
 });

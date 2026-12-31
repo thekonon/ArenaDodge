@@ -73,6 +73,10 @@ export function createSmoothing(): Smoothing {
       carryList(next, before.enemies, now.enemies);
       carryList(next, before.shooters, now.shooters);
       if (before.boss && now.boss) carry(next, before.boss, now.boss, MAX_GLIDE);
+      for (const boss of now.bosses) {
+        const was = before.bosses.find((b) => b.id === boss.id);
+        if (was) carry(next, was, boss, MAX_GLIDE);
+      }
     }
     offsets = next;
   };
@@ -129,6 +133,7 @@ export function createSmoothing(): Smoothing {
         enemies: state.enemies.map(shifted),
         shooters: state.shooters.map(shifted),
         boss: state.boss && shifted(state.boss),
+        bosses: state.bosses.map(shifted),
       };
     },
   };

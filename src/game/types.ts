@@ -107,6 +107,8 @@ export interface Progress {
 
 export interface Player extends Vec {
   shielded: boolean;
+  /** Adventure: ticks until the shield power has the shield ready again; 0 while it is ready or not owned. */
+  shieldTicks: number;
   /** Ticks of post-shield invulnerability left. */
   invulnerableTicks: number;
   /** Ticks of Rapid Fire left; active while > 0. */
@@ -216,8 +218,24 @@ export interface Bullet extends Vec {
 export interface Boss extends Vec, PlacedFoe {
   hp: number;
   maxHp: number;
-  /** Ticks until its next volley. */
+  /** Ticks until its next volley, or an adventure's laser or wave boss's next attack. */
   shotTicks: number;
+  /** Adventure: the attack a laser or wave boss is making: the ticks left of it, and where the middle laser points. */
+  attack?: { ticks: number; angle: number } | null;
+  /** Adventure: it has called its room's other enemies. */
+  called?: boolean;
+}
+
+/** A wave boss's blast wave: a ring growing from where it began. */
+export interface BlastWave extends Vec {
+  radius: number;
+}
+
+/** A called enemy that is about to appear at its place. */
+export interface ComingFoe {
+  /** Its number in the world's list of enemies. */
+  id: number;
+  ticks: number;
 }
 
 /** A shot fired by the boss; flies straight until it leaves the arena. */
@@ -321,8 +339,14 @@ export interface GameState {
   /** How many players started this run (P); fixed for the run, it scales the waves. */
   runPlayerCount: number;
   enemies: Enemy[];
-  /** The boss, while one is alive (boss waves only). */
+  /** Survival's boss, while one is alive (boss waves only). In an adventure null, except in one room's part of it. */
   boss: Boss | null;
+  /** Adventure: every boss that isn't defeated, at most one per room. */
+  bosses: Boss[];
+  /** Adventure: blast waves on their way. */
+  waves: BlastWave[];
+  /** Adventure: called enemies about to appear. */
+  coming: ComingFoe[];
   bossShots: BossShot[];
   /** Shooters of the current wave (from wave 3). */
   shooters: Shooter[];

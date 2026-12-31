@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { Boss } from '../src/game/types';
 import { noteSeen, shouldSend, UpdateClock, type Received } from './updates';
 
-const run = { phase: 'playing', paused: false } as const;
-const pause = { phase: 'playing', paused: true } as const;
-const shop = { phase: 'shop', paused: false } as const;
+const run = { phase: 'playing', paused: false, bosses: [] } satisfies Parameters<UpdateClock['due']>[0];
+const pause = { ...run, paused: true };
+const shop = { ...run, phase: 'shop' as const };
 
 describe('When updates go out', () => {
   it('20 a second in a run and 60 in the shop and pause shop', () => {
@@ -18,6 +19,13 @@ describe('When updates go out', () => {
     const c = new UpdateClock();
     expect([c.due(run, 1), c.due(run, 1), c.due(pause, 1), c.due(run, 1), c.due(run, 1), c.due(run, 5)]).toEqual([true, false, true, true, false, true]);
   });
+});
+
+it('sends an update at once when a boss begins an attack, and none more while it goes on', () => {
+  const boss = (id: number, attack: boolean): Boss => ({ id, x: 0, y: 0, hp: 9, maxHp: 9, shotTicks: 9, attack: attack ? { ticks: 90, angle: 0 } : null });
+  const c = new UpdateClock();
+  const due = (...attacks: boolean[]) => c.due({ ...run, bosses: attacks.map((a, id) => boss(id, a)) }, 1);
+  expect([due(false, false), due(true, false), due(true, false), due(true, true), due(true, true), due(true, true), due(true, true)]).toEqual([true, true, false, true, false, false, true]);
 });
 
 describe('Slow connections', () => {

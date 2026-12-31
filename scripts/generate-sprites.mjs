@@ -212,6 +212,39 @@ function boss() {
   return toStrings(cells);
 }
 
+/** The laser boss: a red blob with one huge eye that glows like its lasers, and three spikes. */
+function laserBoss() {
+  const cells = disc(40, 'i', 'p', 'w');
+  for (const cx of [9, 20, 30]) for (let i = 0; i < 5; i++) for (let w = -Math.floor(i / 2); w <= Math.floor(i / 2); w++) set(cells, cx + w, (cx === 20 ? 0 : 3) + i, 'p');
+  for (let y = 9; y <= 29; y++) {
+    for (let x = 9; x <= 30; x++) {
+      const d = (x - 19.5) ** 2 + (y - 19) ** 2;
+      if (d <= 100) set(cells, x, y, d > 72 ? 'p' : d > 36 ? 'K' : d > 10 ? 'i' : 'w');
+    }
+  }
+  // cross hairs over the eye
+  for (let i = 3; i <= 7; i++) for (const [x, y] of [[19 - i, 19], [20 + i, 19], [19, 19 - i], [20, 19 + i]]) set(cells, x, y, 'w');
+  for (let x = 14; x <= 25; x++) set(cells, x, 33, x % 3 ? 'K' : 'W');
+  return toStrings(cells);
+}
+
+/** The wave boss: an orange blob made of rings, with small eyes and a mouth wide open. */
+function waveBoss() {
+  const cells = disc(40, 'O', 'o', 'U');
+  for (let y = 0; y < 40; y++) {
+    for (let x = 0; x < 40; x++) {
+      const d = Math.hypot(x - 19.5, y - 19.5);
+      if ((d > 15 && d < 16.3) || (d > 11 && d < 12.2)) set(cells, x, y, 'o');
+    }
+  }
+  for (const ex of [11, 25]) {
+    for (let y = 12; y < 16; y++) for (let x = ex; x < ex + 4; x++) set(cells, x, y, 'K');
+    set(cells, ex + 1, 13, 'W');
+  }
+  for (let y = 20; y <= 32; y++) for (let x = 12; x <= 27; x++) if ((x - 19.5) ** 2 + (y - 26) ** 2 <= 38) set(cells, x, y, (x - 19.5) ** 2 + (y - 26) ** 2 <= 9 ? 'B' : 'K');
+  return toStrings(cells);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Hand-drawn sprites.
 
@@ -446,6 +479,34 @@ const itemHeart = [
   '.....rr.....',
   '............',
 ];
+const itemPiercing = [
+  '..........nn',
+  '........nnNn',
+  '......nnNNNn',
+  '....nnNNWNn.',
+  '...nNNNWNNn.',
+  '...nNNWNNn..',
+  '..nnnWNNNn..',
+  '.nNNnnNnn...',
+  'nNWn.nnn....',
+  'nNn.........',
+  '.n..........',
+  '............',
+];
+const itemShield = [
+  '.ssssssssss.',
+  'sSSSSssSSSSs',
+  'sSWWSssSSSSs',
+  'sSWSSssSSSSs',
+  'sSWSSssSSSSs',
+  'sssssssssss' + 's',
+  'sSSSSssSSSSs',
+  '.sSSSssSSSs.',
+  '.sSSSssSSSs.',
+  '..sSSssSSs..',
+  '...sSssSs...',
+  '....ssss....',
+];
 /** A turret to carry: smaller than a placed one, with its legs folded out. */
 function itemTurret() {
   const cells = disc(12, '6', '7', '5');
@@ -472,6 +533,8 @@ const SPRITES = {
   'enemy-3': enemy(16, 3, 'G', 'g', 'H'),
   'enemy-4': enemy(18, 4, 'E', 'e', 'W'),
   boss: boss(),
+  'laser-boss': laserBoss(),
+  'wave-boss': waveBoss(),
   shooter: shooter(),
   // One hit a shooter can still take, drawn under it in a row.
   pip: ['WW', 'WW'],
@@ -496,6 +559,8 @@ const SPRITES = {
   'item-turret': itemTurret(),
   'item-letter': itemLetter,
   'item-heart': itemHeart,
+  'item-piercing': itemPiercing,
+  'item-shield': itemShield,
   'wall-cracked': wallCracked,
   door,
   lock,

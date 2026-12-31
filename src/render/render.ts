@@ -29,16 +29,19 @@ import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine } from '../adventure/adventure';
 import { itemOf } from '../adventure/carried';
+import { bossNear, COMING_TICKS } from '../adventure/enemies';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
+import { LASER_FIRE_TICKS, LASER_HALF_WIDTH, LASER_WARNING_TICKS, laserStrips, lasersOn } from '../adventure/laserBoss';
 import type { Gate, ItemKind } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
-import { EXIT_RADIUS, roomAt } from '../adventure/world';
+import { WAVE_WARNING_TICKS, waveReach } from '../adventure/waveBoss';
+import { EXIT_RADIUS, roomAt, roomWallsWith } from '../adventure/world';
 import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Vec, Wall } from '../game/types';
+import type { BlastWave, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -90,7 +93,11 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   turret: '#b4c0d8',
   letter: '#f2f4f8',
   heart: '#ff5a6a',
+  piercing: '#ff6bd6',
+  shield: '#7cff9b',
 };
+/** Directions a blast wave is drawn in. */
+const WAVE_DIRECTIONS = 720;
 /** An adventure's enemy that waits is drawn darker. */
 const tintOf = (foe: PlacedFoe): number => (foe.awake === false ? 0x808080 : 0xffffff);
 /** How high a thrown grenade is drawn above its path at mid-flight, in arena units. */
@@ -336,6 +343,75 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   scene.addChild(floor, pads, walls, world.root, glow, playerLayer.root);
   app.stage.addChild(scene);
 
+  /**
+   * How far each blast wave gets in every direction, worked out once: the ring is drawn only where it hurts, so the
+   * places behind walls stay free. By where it began and which doors were open.
+   */
+  let reaches = new Map<string, Float64Array>();
+  const drawWaves = (state: GameState, waves: readonly BlastWave[], room: Rect, blocks: readonly Wall[], camera: Vec) => {
+    const used = new Map<string, Float64Array>();
+    for (const wave of waves) {
+      const key = `${wave.x},${wave.y},${state.opened.length}`;
+      const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
+      used.set(key, reach);
+      for (const { width, color, alpha, back } of [
+        { width: 34, color: 0xff8c1a, alpha: 0.22, back: 17 },
+        { width: 12, color: 0xff9f43, alpha: 0.6, back: 6 },
+        { width: 4, color: 0xfff0b0, alpha: 1, back: 0 },
+      ]) {
+        const r = Math.max(1, wave.radius - back);
+        let drawing = false;
+        for (let i = 0; i <= WAVE_DIRECTIONS; i++) {
+          const a = (i / WAVE_DIRECTIONS) * 2 * Math.PI;
+          const x = wave.x + r * Math.cos(a);
+          const y = wave.y + r * Math.sin(a);
+          const seen = reach[i % WAVE_DIRECTIONS]! >= wave.radius && x > camera.x - 40 && x < camera.x + SCREEN_WIDTH + 40 && y > camera.y - 40 && y < camera.y + SCREEN_HEIGHT + 40;
+          if (seen) {
+            if (drawing) glow.lineTo(x, y);
+            else glow.moveTo(x, y);
+          }
+          drawing = seen;
+        }
+        glow.stroke({ width, color, alpha });
+      }
+    }
+    reaches = used;
+  };
+
+  /** A laser boss's marked strips, or its lasers; a wave boss gathering for its next wave. */
+  const drawAttack = (boss: Boss, kind: string, room: Rect, blocks: readonly Wall[]) => {
+    if (!boss.attack) return;
+    const { ticks } = boss.attack;
+    if (kind === 'wave-boss') {
+      const left = ticks / WAVE_WARNING_TICKS;
+      for (const k of [left, (left + 0.5) % 1]) glow.circle(boss.x, boss.y, BOSS_RADIUS + 60 * k).stroke({ width: 5, color: 0xff9f43, alpha: 1 - 0.8 * k });
+      glow.circle(boss.x, boss.y, BOSS_RADIUS).fill({ color: 0xffe0a0, alpha: 0.5 * (1 - left) });
+      return;
+    }
+    const strips = laserStrips(boss, room, blocks);
+    if (lasersOn(boss)) {
+      const fade = 0.55 + 0.45 * (ticks / LASER_FIRE_TICKS);
+      for (const { width, color, alpha } of [
+        { width: 2 * LASER_HALF_WIDTH, color: 0xff3b3b, alpha: 0.75 },
+        { width: LASER_HALF_WIDTH, color: 0xff8080, alpha: 0.8 },
+        { width: 12, color: 0xffffff, alpha: 1 },
+      ]) for (const { from, to } of strips) glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width, color, alpha: alpha * fade, cap: 'round' });
+      return;
+    }
+    // The warning: an outline with stripes across that run away from the boss, filling up as the lasers get near.
+    const done = 1 - (ticks - LASER_FIRE_TICKS) / LASER_WARNING_TICKS;
+    for (const { from, to } of strips) {
+      const a = Math.atan2(to.y - from.y, to.x - from.x);
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      const [ux, uy, vx, vy] = [Math.cos(a), Math.sin(a), -Math.sin(a) * LASER_HALF_WIDTH, Math.cos(a) * LASER_HALF_WIDTH];
+      glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: 2 * LASER_HALF_WIDTH, color: 0xff3b3b, alpha: 0.12 + 0.2 * done, cap: 'round' });
+      glow.moveTo(from.x + vx, from.y + vy).lineTo(to.x + vx, to.y + vy).arc(to.x, to.y, LASER_HALF_WIDTH, a + Math.PI / 2, a - Math.PI / 2, true).lineTo(from.x - vx, from.y - vy).stroke({ width: 3, color: 0xff6b6b, alpha: 0.95 });
+      for (let d = BOSS_RADIUS + ((done * 80) % 40); d < length; d += 40) {
+        glow.moveTo(from.x + ux * d + vx, from.y + uy * d + vy).lineTo(from.x + ux * (d + 20) - vx, from.y + uy * (d + 20) - vy).stroke({ width: 3, color: 0xff6b6b, alpha: 0.45 });
+      }
+    }
+  };
+
   const drawWorld = (state: GameState, you: number | undefined, camera: { x: number; y: number }) => {
     const { pickup } = state;
     const me = viewer(state, you);
@@ -390,9 +466,26 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       for (let i = 0; i < sh.hp; i++) world.sprite('pip', left + i * PIP_SPACING, sh.y + SHOOTER_RADIUS + 5);
     }
 
-    if (state.boss) {
-      const b = state.boss;
-      world.sprite('boss', b.x, b.y, 1, tintOf(b));
+    const adventure = state.game === 'adventure' ? theWorld() : null;
+    const focus = me && viewFocus(state, me);
+    const room = adventure && focus && roomAt(adventure, focus);
+    const b = focus ? bossNear(state, focus) : state.boss;
+    if (adventure && room) {
+      const blocks = roomWallsWith(adventure, adventure.rooms.indexOf(room), state.opened);
+      const inside = (p: Vec) => p.x >= room.x && p.x <= room.x + room.w;
+      if (b) drawAttack(b, adventure.enemies[b.id ?? -1]?.kind ?? '', room, blocks);
+      drawWaves(state, state.waves.filter(inside), room, blocks, camera);
+      // Where called enemies are about to appear: a ring that closes in, and a cross.
+      for (const c of state.coming) {
+        const at = adventure.enemies[c.id];
+        if (!at || !inside(at)) continue;
+        g.circle(at.x, at.y, 14 + 30 * (c.ticks / COMING_TICKS)).stroke({ width: 3, color: COLORS.enemy, alpha: 0.9 });
+        g.moveTo(at.x - 9, at.y - 9).lineTo(at.x + 9, at.y + 9).moveTo(at.x + 9, at.y - 9).lineTo(at.x - 9, at.y + 9).stroke({ width: 4, color: COLORS.enemy });
+      }
+    }
+    if (b) {
+      const kind = adventure?.enemies[b.id ?? -1]?.kind;
+      world.sprite(kind === 'laser-boss' || kind === 'wave-boss' ? kind : 'boss', b.x, b.y, 1, tintOf(b));
       world.bar(b.x - 40, b.y - BOSS_RADIUS - 14, 80, 6, b.hp / b.maxHp);
     }
 
