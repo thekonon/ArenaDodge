@@ -16,7 +16,7 @@ import {
 } from '../game/constants';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
-import { fireRateAtLevel, heldTurrets, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
+import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameState, PickupKind } from '../game/types';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
@@ -304,11 +304,14 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     };
     const levelRow = ([key, upgrade, name, level, max, effect]: (typeof rows)[number], y: number) => {
       const cost = upgradeCost(progress, upgrade);
+      // Waiting for a cannon: only what it is now, as the note is too wide to share the row with the next level.
+      const locked = needsCannon(progress, upgrade);
       text(`[${key}]`, 110, y, 22, COLORS.player, 'left');
       text(name, 165, y, 22, COLORS.text, 'left');
       text(`Lv ${level}/${max}`, 425, y, 20, COLORS.dim, 'left');
-      text(cost === null ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 542, y, 20, COLORS.text, 'left');
-      priceText(cost, 'MAX', y);
+      text(cost === null || locked ? effect(level) : `${effect(level)} -> ${effect(level + 1)}`, 542, y, 20, COLORS.text, 'left');
+      if (locked) text('needs a cannon', 850, y, 20, COLORS.dim, 'right');
+      else priceText(cost, 'MAX', y);
     };
     rows.forEach((row, i) => levelRow(row, ROW_Y[i]!));
     const y = ROW_Y[4];

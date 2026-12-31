@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from './constants';
 import { resolveEnemyCollisions } from './collisions';
-import { buyUpgrade, endRun, fireRateAtLevel, speedAtLevel, upgradeCost } from './shop';
+import { buyUpgrade, endRun, fireRateAtLevel, needsCannon, speedAtLevel, upgradeCost } from './shop';
 import { DEFAULT_PROGRESS } from './state';
 import { step } from './step';
-import { enemyAt, input, playingState, progressOf, runTicks } from './testUtils';
+import { enemyAt, groupPlayingState, input, playingState, progressOf, runTicks } from './testUtils';
 import type { GameState } from './types';
 
 function inShop(progress = progressOf({ coins: 0, speedLevel: 0, fireLevel: 0 })): GameState {
@@ -106,14 +106,44 @@ describe('Cannon Speed upgrade', () => {
     expect(s.progress).toEqual(progressOf({ coins: 5000, cannonSpeedLevel: 4 }));
   });
 
-  it('can be bought before owning any cannon', () => {
-    const s = inShop(progressOf({ coins: 400 }));
+  it('cannot be bought before owning a cannon, and can right after the first one', () => {
+    const s = inShop(progressOf({ coins: 900 }));
+    expect(needsCannon(s.progress, 'cannonSpeed')).toBe(true);
+    const revision = s.progressRevision;
     step(s, input({ buy6: true }));
-    expect(s.progress).toEqual(progressOf({ coins: 0, cannonSpeedLevel: 1 }));
+    expect(s.progress).toEqual(progressOf({ coins: 900 }));
+    expect(s.progressRevision).toBe(revision);
+    step(s, input({ buy5: true }));
+    expect(needsCannon(s.progress, 'cannonSpeed')).toBe(false);
+    step(s, input({ buy6: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 0, cannonSpeedLevel: 1, cannons: [180] }));
+  });
+
+  it('levels from an older save stay and wait for a cannon; at the last level there is nothing to wait for', () => {
+    const s = inShop(progressOf({ coins: 5000, cannonSpeedLevel: 2 }));
+    step(s, input({ buy6: true }));
+    expect(s.progress).toEqual(progressOf({ coins: 5000, cannonSpeedLevel: 2 }));
+    expect(needsCannon(s.progress, 'cannonSpeed')).toBe(true);
+    expect(needsCannon(progressOf({ cannonSpeedLevel: 4 }), 'cannonSpeed')).toBe(false);
+  });
+
+  it('no other upgrade needs a cannon', () => {
+    for (const u of ['life', 'speed', 'fire', 'pierce', 'cannon'] as const) expect(needsCannon(progressOf({}), u)).toBe(false);
+  });
+
+  it("in a group, one member's first cannon lets another buy it, also in the pause shop", () => {
+    const s = groupPlayingState(2);
+    s.paused = true;
+    s.progress = progressOf({ coins: 900 });
+    step(s, [input(), input({ buy6: true })]);
+    expect(s.progress.coins).toBe(900);
+    step(s, [input({ buy5: true }), input()]);
+    step(s, [input(), input({ buy6: true })]);
+    expect(s.progress).toEqual(progressOf({ coins: 0, cannonSpeedLevel: 1, cannons: [180] }));
   });
 
   it('not with too few coins', () => {
-    const s = inShop(progressOf({ coins: 399 }));
+    const s = inShop(progressOf({ coins: 399, cannons: [180] }));
     expect(buyUpgrade(s, 'cannonSpeed')).toBe(false);
     expect(s.progress.cannonSpeedLevel).toBe(0);
   });

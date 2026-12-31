@@ -125,6 +125,17 @@ describe('shop taps', () => {
     expect(shopTapAction(soloShop(), undefined, { x: 800, y: MAP_LINE_Y })).toEqual({});
   });
 
+  it('a tap on Cannon Speed buys it only once a cannon is owned', () => {
+    const s = soloShop();
+    s.progress = progressOf({ coins: 900 });
+    const tap = () => step(s, input(shopTapAction(s, undefined, { x: 500, y: ROW_Y[5] })));
+    tap();
+    expect([s.progress.coins, s.progress.cannonSpeedLevel]).toEqual([900, 0]);
+    s.progress.cannons = [180];
+    tap();
+    expect([s.progress.coins, s.progress.cannonSpeedLevel]).toEqual([500, 1]);
+  });
+
   it('the map line opens the map popup, except in the pause shop', () => {
     expect(shopTapAction(soloShop(), undefined, { x: 480, y: MAP_LINE_Y })).toEqual({ mapMenu: true });
     const paused = createInitialState(1);

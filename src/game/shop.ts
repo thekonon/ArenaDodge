@@ -47,6 +47,11 @@ export function upgradeCost(progress: Progress, upgrade: Upgrade): number | null
   }
 }
 
+/** Whether an upgrade can't be bought yet because it does nothing without a cannon: Cannon Speed, unless it is at its last level. */
+export function needsCannon(progress: Progress, upgrade: Upgrade): boolean {
+  return upgrade === 'cannonSpeed' && progress.cannons.length === 0 && upgradeCost(progress, upgrade) !== null;
+}
+
 /** Base movement speed (no boost) at a Movement Speed level. */
 export function speedAtLevel(level: number): number {
   return PLAYER_SPEED + SPEED_PER_LEVEL * level;
@@ -57,11 +62,11 @@ export function fireRateAtLevel(level: number): number {
   return TICKS_PER_SECOND / (FIRE_INTERVAL_TICKS - level);
 }
 
-/** Buys the next step if there is one and the wallet can pay. Returns whether it bought. */
+/** Buys the next step if there is one, it isn't waiting for a cannon and the wallet can pay. Returns whether it bought. */
 export function buyUpgrade(state: GameState, upgrade: Upgrade): boolean {
   const p = state.progress;
   const cost = upgradeCost(p, upgrade);
-  if (cost === null || p.coins < cost) return false;
+  if (cost === null || needsCannon(p, upgrade) || p.coins < cost) return false;
   p.coins -= cost;
   if (upgrade === 'speed') p.speedLevel++;
   else if (upgrade === 'fire') p.fireLevel++;
