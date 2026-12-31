@@ -215,14 +215,19 @@ describe('Wave boss', () => {
     expect(member(through, 0).lives).toBe(1);
   });
 
-  it('does nothing to a player who left through a teleport, or to other enemies', () => {
+  it('is not escaped through the teleport, and does nothing in other rooms or to other enemies', () => {
     const s = wave([200, 150], enemy('chaser', 1500, 1000));
     run(s, { left: true }, 12);
     const left = member(s, 0);
-    expect(theWorld()!.rooms.find((r) => left.x >= r.x && left.x <= r.x + r.w)!.id).toBe('hall');
+    expect(left.x).toBeGreaterThanOrEqual(at(0, 0).x);
+    boss(s).shotTicks = 9999;
+    for (let t = 0; t < 420; t++) run(s, { left: t % 2 === 0, right: t % 2 === 1 });
+    expect(left.lives).toBe(1);
+    put(s, 0, at(500, 300, 'hall'));
+    run(s);
     expect(s.waves).toEqual([]);
     run(s, {}, 300);
-    expect(left.lives).toBe(2);
+    expect(left.lives).toBe(1);
     expect(enemiesLeft(s, theWorld()!.rooms.indexOf(arena()))).toBe(2);
   });
 });
@@ -343,8 +348,8 @@ describe('Called enemies', () => {
     });
   }
 
-  it('come too when the boss is defeated with one hit, and keep the door for a cleared room shut', () => {
-    rooms([enemy('laser-boss', 1200, 640, 2), clearedDoor(1700, 0, 20, 1280), ...two]);
+  it('come too when a plain boss is defeated with one hit, and keep the door for a cleared room shut', () => {
+    rooms([enemy('boss', 1200, 640, 2), clearedDoor(1700, 0, 20, 1280), ...two]);
     const s = solo();
     put(s, 0, at(900, 640));
     hit(s, boss(s), 2);

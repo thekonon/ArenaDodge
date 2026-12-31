@@ -58,6 +58,8 @@ export const FRAME_SIZES = {
   'item-heart': 12,
   'item-piercing': 12,
   'item-shield': 12,
+  'item-damage': 12,
+  'item-life': 12,
   /** Wall tiles for cracked walls and doors, and what is in the middle of a door: a lock, or a skull when it opens for a cleared room. */
   'wall-cracked': 10,
   door: 10,

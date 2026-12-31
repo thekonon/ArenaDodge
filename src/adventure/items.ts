@@ -6,7 +6,7 @@ import { isActive } from '../game/members';
 import { turretFits, turretTapPoint } from '../game/turrets';
 import type { GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { countOf, firstOf, hasKey, isBuff } from './carried';
+import { countOf, firstOf, hasKey, isBuff, itemOf } from './carried';
 import { theWorld } from './theWorld';
 import { DYNAMITE_RADIUS, PICKUP_REACH, type PlacedGate, wallsWith } from './world';
 
@@ -54,19 +54,24 @@ export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'boss
   return [...first, ...state.dropped];
 }
 
-/** What one player does with items in a tick, after they have moved. */
-export function updateItemsOf(state: GameState, input: InputState, m: Member): void {
-  pickUp(state, m);
+/** What one player does with items in a tick, after they have moved. `decides`: not in a browser running ahead, which gives no lives. */
+export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
+  pickUp(state, m, decides);
   open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && hasKey(m, g.key)));
   if (input.grenade) lightDynamite(state, m);
   updateTurret(state, input, m);
 }
 
-function pickUp(state: GameState, m: Member): void {
-  for (const { item, x, y } of itemsOnGround(state)) {
-    if (distance(m, { x, y }) > PICKUP_REACH) continue;
-    m.items = [...m.items, item];
-    if (state.dropped.some((d) => d.item === item)) state.dropped = state.dropped.filter((d) => d.item !== item);
+function pickUp(state: GameState, m: Member, decides: boolean): void {
+  for (const lying of itemsOnGround(state)) {
+    const { item } = lying;
+    if (distance(m, lying) > PICKUP_REACH) continue;
+    if (itemOf(item)?.kind === 'life') {
+      if (!decides) continue;
+      m.lives++;
+    } else m.items = [...m.items, item];
+    // Only this one: power-ups of a kind all have the same number.
+    if (state.dropped.includes(lying)) state.dropped = state.dropped.filter((d) => d !== lying);
     else state.taken = [...state.taken, item];
   }
 }

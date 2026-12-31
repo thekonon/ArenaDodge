@@ -136,7 +136,7 @@
       {
        "name": "hits",
        "type": "int",
-       "value": 60
+       "value": 1000
       }
      ]
     },

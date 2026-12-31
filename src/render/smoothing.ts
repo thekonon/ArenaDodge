@@ -4,7 +4,7 @@
  */
 import { isActive } from '../game/members';
 import { TICKS_PER_SECOND } from '../game/constants';
-import type { GameState, Vec } from '../game/types';
+import type { GameState, PlacedFoe, Vec } from '../game/types';
 import type { TickResult } from '../net/prediction';
 
 /** Share of a correction still shown after each tick: under a twentieth is left after 200 ms. */
@@ -45,10 +45,19 @@ export function createSmoothing(): Smoothing {
     if ((x !== 0 || y !== 0) && Math.hypot(x, y) <= limit) into.set(now, { x, y });
   };
 
-  /** Pairs each thing with the nearest one of the earlier copy that isn't taken yet; there are no ids to go by. */
-  const carryList = (into: Map<object, Vec>, before: readonly Vec[], now: readonly Vec[]) => {
+  /**
+   * Pairs each thing with itself in the earlier copy: in an adventure by its number, otherwise the nearest one
+   * that isn't taken yet.
+   */
+  const carryList = (into: Map<object, Vec>, before: readonly (Vec & PlacedFoe)[], now: readonly (Vec & PlacedFoe)[]) => {
     const free = new Set(before);
+    const byId = new Map(before.map((old) => [old.id, old]));
     for (const thing of now) {
+      if (thing.id !== undefined) {
+        const was = byId.get(thing.id);
+        if (was) carry(into, was, thing, MAX_GLIDE);
+        continue;
+      }
       let best: Vec | null = null;
       let bestDistance = SAME_ENEMY_DISTANCE;
       for (const old of free) {
@@ -73,10 +82,7 @@ export function createSmoothing(): Smoothing {
       carryList(next, before.enemies, now.enemies);
       carryList(next, before.shooters, now.shooters);
       if (before.boss && now.boss) carry(next, before.boss, now.boss, MAX_GLIDE);
-      for (const boss of now.bosses) {
-        const was = before.bosses.find((b) => b.id === boss.id);
-        if (was) carry(next, was, boss, MAX_GLIDE);
-      }
+      carryList(next, before.bosses, now.bosses);
     }
     offsets = next;
   };

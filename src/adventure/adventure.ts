@@ -6,6 +6,7 @@ import { movePlayer } from '../game/player';
 import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
+import { isClosed, updateArenas } from './arena';
 import { bossNear, callEnemies, openClearedDoors, placeEnemies, updateEnemies, updateRoomBullets } from './enemies';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
@@ -86,6 +87,7 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   adventureTick(state, inputFor);
   const defeated = bosses.filter((b) => !state.bosses.includes(b));
   callEnemies(state, defeated);
+  updateArenas(state, defeated);
   rewardLives(state, defeated);
   hurtPlayers(state);
   bringBack(state);
@@ -100,7 +102,7 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
 
 /**
  * Everything in a tick but what only the server decides for a group: who is hurt, brought back or gets a life, when
- * bosses call enemies, the doors of cleared rooms, and the end. In a browser running ahead bosses begin no attack
+ * bosses call or bring enemies and leave power-ups, when an arena opens, the doors of cleared rooms, and the end. In a browser running ahead bosses begin no attack
  * either (`starts`).
  */
 export function adventureTick(state: GameState, inputFor: InputFor, starts = true): void {
@@ -114,21 +116,21 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
     updateAim(state, gun, m);
     fire(state, gun, m);
     // After shooting: the aim of this tick belongs to the room it was made in.
-    useTeleport(m);
-    updateItemsOf(state, input, m);
+    useTeleport(state, m);
+    updateItemsOf(state, input, m, starts);
   });
   state.runTicks++;
   updateEnemies(state, starts);
   updateRoomBullets(state);
 }
 
-function useTeleport(m: Member): void {
+function useTeleport(state: GameState, m: Member): void {
   const teleports = theWorld()?.teleports ?? [];
   if (m.arrivedOn !== null) {
     const pad = teleports.find((t) => t.key === m.arrivedOn);
     if (!pad || distance(m, pad) > TELEPORT_LEAVE_RADIUS) m.arrivedOn = null;
   }
-  const pad = teleports.find((t) => t.to !== null && t.key !== m.arrivedOn && distance(m, t) <= TELEPORT_RADIUS);
+  const pad = teleports.find((t) => t.to !== null && !isClosed(state, t) && t.key !== m.arrivedOn && distance(m, t) <= TELEPORT_RADIUS);
   const to = pad && teleports.find((t) => t.key === pad.to);
   if (!to) return;
   m.x = to.x;

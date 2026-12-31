@@ -29,7 +29,8 @@ import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine } from '../adventure/adventure';
 import { itemOf } from '../adventure/carried';
-import { bossNear, COMING_TICKS } from '../adventure/enemies';
+import { isClosed } from '../adventure/arena';
+import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
 import { LASER_FIRE_TICKS, LASER_HALF_WIDTH, LASER_WARNING_TICKS, laserStrips, lasersOn } from '../adventure/laserBoss';
 import type { Gate, ItemKind } from '../adventure/room';
@@ -95,6 +96,8 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   heart: '#ff5a6a',
   piercing: '#ff6bd6',
   shield: '#7cff9b',
+  damage: '#ff3b3b',
+  life: '#7cff9b',
 };
 /** Directions a blast wave is drawn in. */
 const WAVE_DIRECTIONS = 720;
@@ -326,6 +329,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         pads.circle(t.x, t.y, PAD_RADIUS - 4).fill({ color: COLORS.arrival, alpha: 0.12 }).stroke({ width: 2, color: COLORS.arrival, alpha: 0.7 });
         continue;
       }
+      if (isClosed(state, t)) {
+        // Closed: red, still, and barred.
+        pads.circle(t.x, t.y, PAD_RADIUS).fill({ color: COLORS.enemy, alpha: 0.12 }).stroke({ width: 4, color: COLORS.enemy, alpha: 0.8 });
+        const d = PAD_RADIUS * Math.SQRT1_2;
+        pads.moveTo(t.x - d, t.y - d).lineTo(t.x + d, t.y + d).moveTo(t.x + d, t.y - d).lineTo(t.x - d, t.y + d).stroke({ width: 4, color: COLORS.enemy, alpha: 0.8 });
+        continue;
+      }
       pads.circle(t.x, t.y, PAD_RADIUS).fill({ color: COLORS.teleport, alpha: 0.18 }).stroke({ width: 4, color: COLORS.teleport });
       // Two rings running inwards.
       for (const k of [turn, (turn + 0.5) % 1]) pads.circle(t.x, t.y, PAD_RADIUS * (1 - k)).stroke({ width: 2, color: COLORS.teleport, alpha: 0.2 + 0.6 * k });
@@ -477,7 +487,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       drawWaves(state, state.waves.filter(inside), room, blocks, camera);
       // Where called enemies are about to appear: a ring that closes in, and a cross.
       for (const c of state.coming) {
-        const at = adventure.enemies[c.id];
+        const at = comingAt(adventure, c);
         if (!at || !inside(at)) continue;
         g.circle(at.x, at.y, 14 + 30 * (c.ticks / COMING_TICKS)).stroke({ width: 3, color: COLORS.enemy, alpha: 0.9 });
         g.moveTo(at.x - 9, at.y - 9).lineTo(at.x + 9, at.y + 9).moveTo(at.x + 9, at.y - 9).lineTo(at.x - 9, at.y + 9).stroke({ width: 4, color: COLORS.enemy });
@@ -486,7 +496,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (b) {
       const kind = adventure?.enemies[b.id ?? -1]?.kind;
       world.sprite(kind === 'laser-boss' || kind === 'wave-boss' ? kind : 'boss', b.x, b.y, 1, tintOf(b));
-      world.bar(b.x - 40, b.y - BOSS_RADIUS - 14, 80, 6, b.hp / b.maxHp);
+      // An arena's boss has the large bar at the top of the screen instead.
+      if (!adventure || !isSpecialBoss(b)) world.bar(b.x - 40, b.y - BOSS_RADIUS - 14, 80, 6, b.hp / b.maxHp);
     }
 
     for (const shot of state.bossShots) world.sprite('boss-shot', shot.x, shot.y);

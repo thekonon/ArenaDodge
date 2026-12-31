@@ -11,6 +11,8 @@ const NAMES: Record<ItemKind, string> = {
   heart: 'Heart',
   piercing: 'Piercing power',
   shield: 'Shield power',
+  damage: 'Damage',
+  life: 'Extra life',
 };
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
@@ -23,6 +25,8 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   heart: 'Brings a dead teammate back: walk up to their body with it. It works once.',
   piercing: 'Each of your bullets deals 1 more damage. It works until the adventure ends.',
   shield: 'Takes a hit for you, and is back 30 seconds later. It works until the adventure ends.',
+  damage: 'Each of your bullets deals 1 more damage until the adventure ends. Any number of them add up.',
+  life: 'You have 1 more life at once.',
 };
 
 export const itemName = (item: Item): string => item.name || NAMES[item.kind];
@@ -49,5 +53,9 @@ export function itemPhrase(item: Item): string {
       return 'the piercing power';
     case 'shield':
       return 'the shield power';
+    case 'damage':
+      return '1 more damage';
+    case 'life':
+      return '1 more life';
   }
 }

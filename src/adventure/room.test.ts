@@ -192,7 +192,7 @@ describe('Enemies in a room', () => {
   it('reads the special bosses and what waits for a boss', () => {
     const { room, mistakes } = inRoom(enemy('laser-boss', 300, 100), enemy('wave-boss', 400, 100, 500), appears(enemy('chaser', 100, 100, 2), 'boss-half'), appears(item('key', 200, 200, 'K'), 'boss-defeated'), item('shield', 300, 300));
     expect(mistakes).toEqual([]);
-    expect(room!.enemies.map((e) => [e.kind, e.hits, e.appears])).toEqual([['laser-boss', 50, false], ['wave-boss', 500, false], ['chaser', 2, true]]);
+    expect(room!.enemies.map((e) => [e.kind, e.hits, e.appears])).toEqual([['laser-boss', 1000, false], ['wave-boss', 500, false], ['chaser', 2, true]]);
     expect(room!.items.map((i) => [i.kind, i.appears])).toEqual([['key', true], ['shield', false]]);
   });
 

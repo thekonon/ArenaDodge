@@ -97,8 +97,8 @@ how many hits it takes:
 | `chaser` | Runs at players. Red takes 1 hit, yellow 2, green 3 and white 4. | 1 to 4, or 1 without it |
 | `shooter` | Walks slowly and shoots at players. | 1 to 4, or 1 without it |
 | `boss` | Big and slow, shoots three shots at once. | 1 to 500, or 50 without it |
-| `laser-boss` | Marks three strips for 1 second, then fires lasers along them. Walls stop them. | 1 to 500, or 50 without it |
-| `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 500, or 50 without it |
+| `laser-boss` | Marks three strips for 1 second, then fires lasers along them. Walls stop them. | 1 to 5000, or 1000 without it |
+| `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 5000, or 1000 without it |
 
 For example, a shooter that takes 2 hits:
 
@@ -108,16 +108,17 @@ For example, a shooter that takes 2 hits:
 
 Enemies stand still until a player comes within 400 with no wall in between, or shoots them. They never leave
 their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
-the adventure starts again.
+the adventure starts again. A `laser-boss` and a `wave-boss` are different: see [Arenas](#arenas).
 
-Players have 2 lives. Only defeating a `laser-boss` or `wave-boss` gives a new one, to everyone alive. So be careful
-with numbers:
+Players have 2 lives. Defeating a `laser-boss` or `wave-boss` gives a new one to everyone alive, and some of the
+power-ups in its arena are lives. So be careful with numbers:
 
 - Start with 2 to 4 enemies per screen, and mostly red ones.
 - Put enemies behind corners, so that players can take them on one after another.
-- A player without upgrades shoots 6 times a second: a boss with 50 hits takes about 10 seconds of good aim.
+- A player without upgrades shoots 6 times a second: a `boss` with 50 hits takes about 10 seconds of good aim.
 - For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
-- The whole world can have 150 enemies, and each room one boss of any kind.
+- The whole world can have 150 enemies, and each room one boss of any kind. An arena's boss brings new
+  enemies, but never more than fit into these 150.
 
 ## Boss rooms
 
@@ -143,9 +144,43 @@ What makes a good boss room:
 - **Wave boss:** walls of about 20 × 160 on all sides of the boss, 200 to 350 away from it. Its first ring starts 3
   seconds after it sees a player, and then one comes every 5 seconds. From everywhere in the room the next wall
   should be at most 400 away. The check only looks whether there is a wall at all.
-- **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport.
+- **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport. When an arena's
+  boss is defeated, they disappear with it, even if it hasn't called them yet.
 - **Reward:** a power or a key next to the boss's place. A heart near the teleport helps groups to try again.
-- Players can leave through the teleport at any time. The boss then goes back to its place, but keeps its damage.
+- **The plain boss:** players can leave its room through the teleport at any time. It then goes back to its place, but
+  keeps its damage.
+
+## Arenas
+
+A room with a `laser-boss` or a `wave-boss` is an arena. You don't have to set anything for that. In an arena:
+
+- **Nobody gets out** before the boss is defeated. Teleports that lead to other rooms are closed and look red.
+  Teammates can still come in.
+- **The boss wakes** as soon as a player arrives, wherever it stands. It regains 5 health every second.
+- **New enemies** come every 10 seconds: 8 chasers and 2 shooters that take 1 hit each. They appear anywhere that
+  players can walk to, at least 200 away from them.
+- **Power-ups** appear for every 100 damage: more damage, faster shots, faster walking, a shield or a life. Players
+  keep them until the adventure ends, so the next boss is easier.
+- **If everyone in it dies** while a teammate lives elsewhere, the boss gets all its health back.
+- **When the boss is defeated,** all enemies in the room disappear with it, and the teleports open.
+
+You choose how long the fight is with `hits`. With 1000, someone alone who hits with half their shots needs about
+4 to 6 minutes. With much less than half, healing takes back most of what they do. For a short fight try 300.
+
+These are mistakes that the check reports:
+
+- **No way out:** an arena needs at least one teleport that leads to another room.
+- **Start or exit in an arena:** put them in other rooms.
+- **A boss nobody can reach,** such as one behind a door whose key lies in another room: players would be locked in
+  for good.
+
+For example, a small arena with a wave boss:
+
+1. Make a new room of 48 × 32 tiles. Insert a point near the left edge, with the class `teleport`, the name `T1`,
+   and the string property `to` that leads to a room you have, such as `hall/T9`. Add the other end there too.
+2. Insert a point in the middle, with the class `enemy`, the property `kind` with the value `wave-boss`, and the
+   property `hits`, of the type **int**, with the value `300`.
+3. Draw four walls of about 20 × 160 around it, 200 to 350 away, one on each side.
 
 ## Doors and cracked walls
 

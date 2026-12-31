@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
+import { powerUpNumber } from '../adventure/carried';
 import { clearedDoor, door, enemy, exit, item, roomFile, start, teleport } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
@@ -12,9 +13,10 @@ import { shopTapAction } from './shopLayout';
 
 beforeAll(() =>
   useRooms({
+    pit: roomFile(1920, 640, [teleport('T1', 150, 320, 'hall/T2'), enemy('laser-boss', 1700, 320)], {}, 'The Pit'),
     den: roomFile(1920, 640, [teleport('T1', 150, 320), enemy('boss', 1700, 320)], {}, 'The Den'),
     hall: roomFile(1920, 1280, [
-      start(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), enemy('chaser', 700, 300), enemy('chaser', 700, 500),
+      start(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), teleport('T2', 300, 150, 'pit/T1'), enemy('chaser', 700, 300), enemy('chaser', 700, 500),
       clearedDoor(1000, 0, 20, 600), door(1000, 600, 20, 680, 'Red key'), item('key', 400, 900, 'Red key'), item('heart', 500, 900), item('shield', 600, 900),
     ], {}, 'The Hall'),
   }),
@@ -42,6 +44,16 @@ describe('what a player is told', () => {
     expect(adventureHint(s, ana())).toBe('Locked. It needs: Red key');
     Object.assign(ana(), at(980, 300));
     expect(adventureHint(s, ana())).toBe('Locked. It opens when all enemies in this room are defeated: 2 left');
+  });
+
+  it('that a teleport out of an arena opens when its boss is defeated', () => {
+    Object.assign(ana(), at(170, 320, 'pit'));
+    expect(adventureHint(s, ana())).toBe('No way out: the teleport opens when the boss is defeated.');
+    Object.assign(ana(), at(400, 320, 'pit'));
+    expect(adventureHint(s, ana())).toBeNull();
+    s.beaten = [theWorld()!.rooms.findIndex((r) => r.id === 'pit')];
+    Object.assign(ana(), at(170, 320, 'pit'));
+    expect(adventureHint(s, ana())).toBeNull();
   });
 
   it('that they are dead, and that a teammate needs a heart', () => {
@@ -93,6 +105,8 @@ it('everyone sees for 3 seconds who died', () => {
 it('you see when a boss gave you a life, but not when you are brought back', () => {
   const n = createPickupNotices();
   n.update(s, ana());
+  s.bosses = [];
+  n.update(s, ana());
   for (const m of s.players) m.lives++;
   expect(n.update(s, ana())).toEqual([{ slot: 1, yours: true, item: false, text: 'Boss defeated: 1 extra life' }]);
   expect(heartsOf(ana())).toBe('♥♥♥');
@@ -101,6 +115,23 @@ it('you see when a boss gave you a life, but not when you are brought back', () 
   other.update(s, ben());
   Object.assign(ben(), { out: false, lives: 2 });
   expect(other.update(s, ben())).toEqual([]);
+});
+
+it('you see each power-up you take, also a second one of the same kind, and a life that is no boss\'s reward', () => {
+  const n = createPickupNotices();
+  const damage = powerUpNumber('damage');
+  n.update(s, ana());
+  ana().items = [damage];
+  ben().items = [damage];
+  expect(n.update(s, ana()).map((x) => x.text).sort()).toEqual(['Ben has 1 more damage', 'You have 1 more damage']);
+  s.runTicks += 170;
+  n.update(s, ana());
+  ana().items = [damage, damage];
+  n.update(s, ana());
+  s.runTicks += 100;
+  expect(n.update(s, ana()).map((x) => x.text)).toEqual(['You have 1 more damage']);
+  ana().lives++;
+  expect(n.update(s, ana())[0]!.text).toBe('1 extra life');
 });
 
 it('the shield says whether it is ready', () => {

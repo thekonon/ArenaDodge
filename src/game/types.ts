@@ -196,6 +196,8 @@ export type EnemyTier = 1 | 2 | 3 | 4;
 export interface PlacedFoe {
   /** Its number in the world's list of enemies. */
   id?: number;
+  /** The number of its room, for one that a boss brought: its own number isn't in the list. */
+  room?: number;
   /** It has noticed a player or was hit; until then it stands still. */
   awake?: boolean;
 }
@@ -224,6 +226,10 @@ export interface Boss extends Vec, PlacedFoe {
   attack?: { ticks: number; angle: number } | null;
   /** Adventure: it has called its room's other enemies. */
   called?: boolean;
+  /** An arena's boss: how long it has been awake, all the damage dealt to it in this fight, and the power-ups left for that. */
+  awakeTicks?: number;
+  dealt?: number;
+  given?: number;
 }
 
 /** A wave boss's blast wave: a ring growing from where it began. */
@@ -233,9 +239,13 @@ export interface BlastWave extends Vec {
 
 /** A called enemy that is about to appear at its place. */
 export interface ComingFoe {
-  /** Its number in the world's list of enemies. */
+  /** Its number in the world's list of enemies, or a new one with everything else about it: a boss brings it. */
   id: number;
   ticks: number;
+  kind?: 'chaser' | 'shooter';
+  room?: number;
+  x?: number;
+  y?: number;
 }
 
 /** A shot fired by the boss; flies straight until it leaves the arena. */
@@ -347,6 +357,9 @@ export interface GameState {
   waves: BlastWave[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];
+  /** Adventure: the number the next enemy that a boss brings gets, and the arenas (by room number) whose boss is defeated. */
+  nextFoe: number;
+  beaten: number[];
   bossShots: BossShot[];
   /** Shooters of the current wave (from wave 3). */
   shooters: Shooter[];

@@ -5,7 +5,7 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { at, isBossKind, readRoom, type EnemyPlan, type Gate, type Item, type RoomPlan } from './room';
+import { at, isBossKind, isSpecialKind, readRoom, type EnemyPlan, type Gate, type Item, type RoomPlan } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -44,6 +44,8 @@ export interface Teleport extends Vec {
   /** `room/name`: how other teleports refer to it. */
   key: string;
   to: string | null;
+  /** The number of the room it leads out of when that is an arena: closed until its boss is defeated. */
+  arena: number | null;
 }
 
 /** `room`: the number of the room it is in. */
@@ -83,6 +85,13 @@ function clearance(room: RoomPlan, p: Vec): number {
 /** How a message names an item: `key "Cellar key"`, or only its kind. */
 const called = (item: Item) => (item.name ? `${item.kind} "${item.name}"` : `${item.kind} item`);
 
+/** Whether p is in the room, at least `margin` from its edges. */
+export const inRoomArea = (room: Wall, p: Vec, margin = 0): boolean =>
+  p.x >= room.x + margin && p.x <= room.x + room.w - margin && p.y >= room.y + margin && p.y <= room.y + room.h - margin;
+
+const specialBoss = (room: RoomPlan): EnemyPlan | undefined => room.enemies.find((e) => isSpecialKind(e.kind));
+const leadsOut = (room: RoomPlan, to: string | null): boolean => to !== null && to.split('/')[0] !== room.id;
+
 /** Mistakes in how starts, teleports and exits are placed in a room. */
 function placementMistakes(room: RoomPlan): string[] {
   const mistakes: string[] = [];
@@ -105,6 +114,11 @@ function placementMistakes(room: RoomPlan): string[] {
   if (bosses.length > 1) mistakes.push(`${room.id}: a room may have one boss, but has ${bosses.length}: ${bosses.map((b) => `${b.kind} ${at(b)}`).join(', ')}.`);
   const wave = bosses.find((b) => b.kind === 'wave-boss');
   if (wave && room.walls.length === 0) mistakes.push(`${room.id}: the room of the wave-boss at ${at(wave)} has no walls, but players need walls to hide behind.`);
+  const special = specialBoss(room);
+  if (special) {
+    for (const { what } of marks) mistakes.push(`${room.id}: ${what} can't be in the room of the ${special.kind}, which nobody can leave during the fight.`);
+    if (!room.teleports.some((t) => leadsOut(room, t.to))) mistakes.push(`${room.id}: the room of the ${special.kind} needs a teleport that leads to another room, or players couldn't leave after the fight.`);
+  }
   if (bosses.length === 0) {
     for (const { p, what } of [...items.filter((i) => i.p.appears), ...enemies.filter((e) => e.p.appears)]) {
       mistakes.push(`${room.id}: ${what} at ${at(p)} has "appears", but the room has no boss.`);
@@ -251,6 +265,9 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     more = false;
     for (const pad of pads) {
       if (used.has(pad.key) || !reached(pad)) continue;
+      // Out of an arena only after its boss is defeated.
+      const boss = leadsOut(pad.room, pad.t.to) && specialBoss(pad.room);
+      if (boss && !walkers.get(pad.room)!.reached(boss, PLAYER_RADIUS)) continue;
       used.add(pad.key);
       const to = byKey.get(pad.t.to ?? '');
       if (!to) continue;
@@ -303,7 +320,7 @@ function lay(rooms: RoomPlan[]): World {
     const walls = plan.walls.map((wall) => ({ ...wall, x: wall.x + x }));
     world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls });
     world.walls.push(...walls);
-    world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to })));
+    world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, arena: specialBoss(plan) && leadsOut(plan, t.to) ? room : null })));
     const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));
     const guard = boss < 0 ? null : world.enemies.length + boss;
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));

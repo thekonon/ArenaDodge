@@ -87,6 +87,7 @@ export function damageBoss(state: GameState, damage: number, owner?: number): nu
   if (!boss) return 0;
   const applied = Math.min(damage, boss.hp);
   boss.hp -= applied;
+  if (boss.dealt !== undefined) boss.dealt += applied;
   if (boss.awake === false) boss.awake = true;
   state.hits += applied;
   if (boss.hp <= 0) {

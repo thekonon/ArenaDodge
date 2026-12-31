@@ -46,7 +46,8 @@ export function inventoryLines(state: Pick<GameState, 'turrets'>, me: Member | u
             : null;
     lines.set(id, { id, kind: item.kind, name: itemName(item), description: itemDescription(item), count: 1, text: item.text, use });
   }
-  return [...lines.values()].sort((a, b) => ITEM_KINDS.indexOf(a.kind) - ITEM_KINDS.indexOf(b.kind));
+  const order: readonly ItemKind[] = ['damage', ...ITEM_KINDS];
+  return [...lines.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 }
 
 export interface Inventory {

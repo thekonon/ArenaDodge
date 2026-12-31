@@ -6,18 +6,21 @@ import type { Vec, Wall } from '../game/types';
 export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item', 'enemy'] as const;
 /** The kinds an item may have. */
 export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield'] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
+/** The last two are only found in arenas, never in a room file. */
+export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life';
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
 export const ENEMY_KINDS = ['chaser', 'shooter', 'boss', 'laser-boss', 'wave-boss'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 export const isBossKind = (kind: EnemyKind): boolean => kind !== 'chaser' && kind !== 'shooter';
-const BOSS_HITS = { most: 500, usual: 50 };
+/** The bosses whose rooms are arenas (`arena.ts`). */
+export const isSpecialKind = (kind: EnemyKind | undefined): boolean => kind === 'laser-boss' || kind === 'wave-boss';
+const SPECIAL_HITS = { most: 5000, usual: 1000 };
 const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
   chaser: { most: 4, usual: 1 },
   shooter: { most: 4, usual: 1 },
-  boss: BOSS_HITS,
-  'laser-boss': BOSS_HITS,
-  'wave-boss': BOSS_HITS,
+  boss: { most: 500, usual: 50 },
+  'laser-boss': SPECIAL_HITS,
+  'wave-boss': SPECIAL_HITS,
 };
 export const ITEM_NAME_MAX = 24;
 export const LETTER_TEXT_MAX = 1000;

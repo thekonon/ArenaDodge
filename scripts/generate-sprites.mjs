@@ -479,6 +479,34 @@ const itemHeart = [
   '.....rr.....',
   '............',
 ];
+const itemDamage = [
+  '.....pp.....',
+  '....piip....',
+  '...piiiip...',
+  '..piiWWiip..',
+  '.piiWppWiip.',
+  'piiip..piiip',
+  'ppp.pppp.ppp',
+  '...piiiip...',
+  '..piiWWiip..',
+  '.piiWppWiip.',
+  'piiip..piiip',
+  'ppp......ppp',
+];
+const itemLife = [
+  '............',
+  '..sss..sss..',
+  '.sSSSssSSSs.',
+  'sSSSSWWSSSSs',
+  'sSSSSWWSSSSs',
+  'sSSWWWWWWSSs',
+  '.sSWWWWWWSs.',
+  '..sSSWWSSs..',
+  '...sSWWSs...',
+  '....sSSs....',
+  '.....ss.....',
+  '............',
+];
 const itemPiercing = [
   '..........nn',
   '........nnNn',
@@ -561,6 +589,8 @@ const SPRITES = {
   'item-heart': itemHeart,
   'item-piercing': itemPiercing,
   'item-shield': itemShield,
+  'item-damage': itemDamage,
+  'item-life': itemLife,
   'wall-cracked': wallCracked,
   door,
   lock,

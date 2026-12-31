@@ -16,7 +16,7 @@ describe('building the world', () => {
     expect(world!.start).toEqual({ x: hall!.x + 300, y: 640 });
     expect(world!.exit).toEqual({ x: 700, y: 400 });
     expect(world!.walls).toEqual([{ x: hall!.x + 900, y: 0, w: 20, h: 400 }]);
-    expect(world!.teleports.find((t) => t.key === 'hall/T1')).toEqual({ key: 'hall/T1', to: 'cellar/T1', x: hall!.x + 1600, y: 640 });
+    expect(world!.teleports.find((t) => t.key === 'hall/T1')).toEqual({ key: 'hall/T1', to: 'cellar/T1', x: hall!.x + 1600, y: 640, arena: null });
     expect(roomAt(world!, world!.start)).toBe(hall);
     expect(roomAt(world!, { x: 960 + ROOM_GAP / 2, y: 100 })).toBeUndefined();
   });
@@ -151,8 +151,8 @@ describe('The world can be completed', () => {
 
   it('knows that a boss has to be reached first for what it leaves behind', () => {
     const key = appears(item('key', 500, 200, 'K'), 'boss-defeated');
-    expect(mistakesOf(one(across.door('K'), key, enemy('laser-boss', 600, 900)))).toEqual([]);
-    expect(mistakesOf(one(across.door('K'), key, enemy('laser-boss', 1400, 900)))).toContain('hall: nobody can reach the key "K" at (500, 200) from the start.');
+    expect(mistakesOf(one(across.door('K'), key, enemy('boss', 600, 900)))).toEqual([]);
+    expect(mistakesOf(one(across.door('K'), key, enemy('boss', 1400, 900)))).toContain('hall: nobody can reach the key "K" at (500, 200) from the start.');
   });
 
   it('reports what waits for a boss in a room without one, and a wave boss without walls', () => {
@@ -160,8 +160,33 @@ describe('The world can be completed', () => {
       'hall: the key "K" at (500, 200) has "appears", but the room has no boss.',
       'hall: the chaser at (600, 900) has "appears", but the room has no boss.',
     ]);
-    expect(mistakesOf(one(enemy('wave-boss', 700, 900)))).toEqual(['hall: the room of the wave-boss at (700, 900) has no walls, but players need walls to hide behind.']);
-    expect(mistakesOf(one(enemy('wave-boss', 700, 900), wall(900, 0, 20, 200)))).toEqual([]);
+    expect(mistakesOf(arena(enemy('wave-boss', 1200, 900)))).toEqual(['den: the room of the wave-boss at (1200, 900) has no walls, but players need walls to hide behind.']);
+    expect(mistakesOf(arena(enemy('wave-boss', 1200, 900), wall(900, 0, 20, 200)))).toEqual([]);
+  });
+
+  /** `one()` with a second room, den, that can be entered at (150, 150) and left again. */
+  const arena = (...objects: Parameters<typeof roomFile>[2]) => ({
+    ...one(teleport('T1', 600, 300, 'den/T1')),
+    den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), ...objects]),
+  });
+
+  it('reports an arena that nobody could leave, or that has the start or exit', () => {
+    expect(mistakesOf(arena(enemy('laser-boss', 1200, 900)))).toEqual([]);
+    const shut = arena(enemy('laser-boss', 1200, 900));
+    shut.den = roomFile(1920, 1280, [teleport('T1', 150, 150), teleport('A', 150, 600, 'den/T1'), enemy('laser-boss', 1200, 900)]);
+    expect(mistakesOf(shut)).toEqual(["den: the room of the laser-boss needs a teleport that leads to another room, or players couldn't leave after the fight."]);
+    const both = mistakesOf(one(enemy('wave-boss', 1000, 900), wall(900, 0, 20, 200), teleport('A', 600, 300, 'hall/A2'), teleport('A2', 600, 600)));
+    expect(both).toContain("hall: the exit can't be in the room of the wave-boss, which nobody can leave during the fight.");
+    expect(both).toContain("hall: the start can't be in the room of the wave-boss, which nobody can leave during the fight.");
+  });
+
+  it('knows that nobody leaves an arena before they can reach its boss', () => {
+    const files = arena(enemy('laser-boss', 1400, 900), door(1000, 0, 20, 1280, 'K'), teleport('T2', 150, 600, 'attic/T1'));
+    const attic = roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1'), item('key', 500, 400, 'K')]);
+    const mistakes = mistakesOf({ ...files, attic });
+    expect(mistakes).toContain('den: nobody can reach the laser-boss at (1400, 900) from the start.');
+    expect(mistakes).toContain('attic: no way leads into this room from the start.');
+    expect(mistakesOf({ ...arena(enemy('laser-boss', 600, 900), door(1000, 0, 20, 1280, 'K'), teleport('T2', 150, 600, 'attic/T1')), attic })).toEqual([]);
   });
 
   it('checks 30 large rooms in under 5 seconds', () => {
@@ -169,7 +194,7 @@ describe('The world can be completed', () => {
     for (let i = 0; i < 30; i++) {
       const walls = Array.from({ length: 100 }, (_, k) => wall(400 + (k % 10) * 850, 300 + Math.floor(k / 10) * 600, 400, 20));
       files[`r${i}`] = roomFile(9600, 6400, [...walls, teleport('in', 150, 150), ...(i < 29 ? [teleport('out', 9400, 6200, `r${i + 1}/in`)] : [exit(9400, 6200)]), ...(i === 0 ? [start(150, 3000)] : []),
-        ...[0, 1, 2, 3].map((k) => (k ? enemy('chaser', 1000, 1000 + k * 1000) : enemy('wave-boss', 1000, 1000))), clearedDoor(9200, 0, 20, 6400),
+        ...[0, 1, 2, 3].map((k) => (k ? enemy('chaser', 1000, 1000 + k * 1000) : enemy(i % 29 ? 'wave-boss' : 'boss', 1000, 1000))), clearedDoor(9200, 0, 20, 6400),
         // Each room's way out is behind a door, whose key is behind a cracked wall.
         door(8000, 0, 20, 6400, `K${i}`), cracked(5000, 0, 20, 6400), item('key', 7000, 200, `K${i}`), item('dynamite', 150, 5000), item('letter', 9000, 200, 'x', 'y')]);
     }
@@ -210,7 +235,7 @@ describe('Room for enemies', () => {
     files.hall = roomFile(1920, 1280, [start(300, 640), enemy('boss', 1000, 900), teleport('T1', 1600, 640, 'cellar/T1'), teleport('T2', 1600, 1100)]);
     files.cellar = roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1'), teleport('T2', 200, 500, 'hall/T2'), exit(700, 400), enemy('boss', 700, 200)]);
     expect(mistakesOf(files)).toEqual([]);
-    expect(mistakesOf(one(enemy('boss', 700, 200), enemy('laser-boss', 1000, 900)))).toEqual(['hall: a room may have one boss, but has 2: boss (700, 200), laser-boss (1000, 900).']);
+    expect(mistakesOf(one(enemy('boss', 700, 200), enemy('laser-boss', 1000, 900)))).toContain('hall: a room may have one boss, but has 2: boss (700, 200), laser-boss (1000, 900).');
     const many = (n: number) => mistakesOf(one(...Array.from({ length: n }, (_, i) => enemy('chaser', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20))));
     expect(many(MAX_ENEMIES)).toEqual([]);
     expect(many(MAX_ENEMIES + 1)).toEqual(['The world may have 150 enemies, but has 151.']);

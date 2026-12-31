@@ -1,6 +1,7 @@
 /** What an adventure tells a player about lives, doors and dead teammates, as text. */
 import { ADVENTURE_LIVES, isDead, needsHeart } from '../adventure/lives';
 import { clearedDoorHint } from '../adventure/enemies';
+import { atClosedTeleport } from '../adventure/arena';
 import { missingKey } from '../adventure/items';
 import { countOf } from '../adventure/carried';
 import { TICKS_PER_SECOND } from '../game/constants';
@@ -18,6 +19,7 @@ export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>
 /** The line about what is going on around the member, or null: being dead, a closed door, or a teammate's body. */
 export function adventureHint(state: GameState, me: Member): string | null {
   if (isDead(me)) return 'You are dead. A teammate with a heart can bring you back.';
+  if (atClosedTeleport(state, me)) return 'No way out: the teleport opens when the boss is defeated.';
   const key = missingKey(state, me);
   if (key) return `Locked. It needs: ${key}`;
   const left = clearedDoorHint(state, me);

@@ -431,13 +431,14 @@ describe('Fighting in a group reacts at once', () => {
     for (const p of n.players) expect(p.prediction.state).toMatchObject({ phase: 'playing', players: [{ out: false, lives: 2 }, { out: false, lives: 2 }] });
   });
 
-  const bossRooms = (hall: Parameters<typeof roomFile>[2], den: Parameters<typeof roomFile>[2]) => {
+  const bossRooms = (hall: Parameters<typeof roomFile>[2], den: Parameters<typeof roomFile>[2], players = 2) => {
     useRooms({
-      den: roomFile(1920, 1280, [teleport('T1', 150, 1150, 'hall/T1'), ...den]),
-      hall: roomFile(1920, 1280, [startAt(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), ...hall]),
+      den: roomFile(1920, 1280, [teleport('T1', 150, 1150, 'lobby/T2'), ...den]),
+      hall: roomFile(1920, 1280, [teleport('T1', 150, 150, 'lobby/T1'), ...hall]),
+      lobby: roomFile(960, 640, [startAt(150, 500), exit(800, 500), teleport('T1', 150, 150, 'hall/T1'), teleport('T2', 600, 150, 'den/T1')]),
     });
     expect(theWorld()).not.toBeNull();
-    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure');
+    const n = new FakeNetwork(players, () => 6, 'divide', 7, 'adventure');
     n.run(80);
     return n;
   };
@@ -522,14 +523,123 @@ describe('Fighting in a group reacts at once', () => {
     expect(copy().enemies).toHaveLength(1);
   });
 
+  it('200 ms away, two fight in an arena: nobody is taken out and put back, and new enemies and power-ups come from the server', () => {
+    const n = bossRooms([enemy('laser-boss', 1200, 640), wall(700, 300, 20, 600)], []);
+    place(n, 0, at(400, 1000));
+    place(n, 1, at(150, 200));
+    const lobby = theWorld()!.rooms.find((r) => r.id === 'lobby')!;
+    const copies = () => n.players.map((p) => p.prediction.state!);
+    const safe = () => n.server.players.forEach((m) => (m.invulnerableTicks = 100));
+    const last = new Map<number, Vec>();
+    let furthest = 0;
+    let came = 0;
+    let marked = 0;
+    // Ben walks over the teleport again and again; his own copy must not let him out either.
+    for (let t = 0; t < 1400; t++) {
+      safe();
+      n.tick((i) => (i === 1 ? (Math.floor(t / 30) % 2 ? { down: true } : { up: true }) : {}));
+      for (const s of copies()) expect(s.players[1]!.x).toBeLessThan(lobby.x);
+      expect(n.server.players[1]!.x).toBeLessThan(lobby.x);
+      const shown = n.players[0]!.shown!;
+      marked = Math.max(marked, shown.coming.length);
+      came = Math.max(came, shown.enemies.length + shown.shooters.length);
+      for (const e of [...shown.enemies, ...shown.shooters]) {
+        const was = last.get(e.id!);
+        if (was) furthest = Math.max(furthest, Math.hypot(e.x - was.x, e.y - was.y));
+        last.set(e.id!, { x: e.x, y: e.y });
+      }
+    }
+    expect([marked, came]).toEqual([10, 20]);
+    // A few that have just appeared are corrected by up to about 50 units. That fades, 23% per tick, on top of their own 2.
+    expect(furthest).toBeLessThan(15);
+
+    // Damage only on a copy leaves nothing; on the server it does, for both.
+    const [mine] = copies();
+    mine!.bosses[0]!.dealt = 500;
+    n.tick();
+    expect(copies()[0]!.dropped).toEqual([]);
+    n.run(12, () => ({}));
+    n.server.bosses[0]!.dealt = 100;
+    safe();
+    n.run(12);
+    expect(copies().map((s) => s.dropped.length)).toEqual([1, 1]);
+
+    // A copy that thinks the boss is dead keeps the arena closed, until the server opens it.
+    place(n, 1, at(150, 200));
+    n.run(20);
+    copies()[1]!.bosses = [];
+    n.players[1]!.worst = 0;
+    n.run(5, (i) => (i === 1 ? { up: true } : {}));
+    expect(copies()[1]!.players[1]!.x).toBeLessThan(lobby.x);
+    const target = n.server.bosses[0]!;
+    target.hp = 1;
+    n.server.bullets.push({ x: target.x - 50, y: target.y, vx: 600, vy: 0, damage: 1, owner: 1 });
+    n.run(20);
+    place(n, 1, at(150, 220));
+    n.run(20);
+    n.run(20, (i) => (i === 1 ? { up: true } : {}));
+    expect(n.server.enemies).toEqual([]);
+    expect(copies()[1]!.players[1]!.x).toBeGreaterThanOrEqual(lobby.x);
+  });
+
+  it('200 ms away, a third player comes into the arena where two fight, and stays', () => {
+    const n = bossRooms([enemy('laser-boss', 1200, 640), wall(700, 300, 20, 600)], [], 3);
+    const [hall, lobby] = ['hall', 'lobby'].map((id) => theWorld()!.rooms.find((r) => r.id === id)!);
+    place(n, 0, at(400, 1000));
+    place(n, 1, at(300, 1100));
+    place(n, 2, { x: lobby!.x + 150, y: 230 });
+    n.server.bosses[0]!.hp = 700;
+    const inside = (p: Vec) => p.x >= hall!.x && p.x <= hall!.x + hall!.w;
+    let entered = false;
+    for (let t = 0; t < 240; t++) {
+      n.server.players.forEach((m) => (m.invulnerableTicks = 100));
+      // Up onto the teleport, then down and up over the closed one.
+      n.tick((i) => (i !== 2 ? {} : entered && Math.floor(t / 30) % 2 ? { down: true } : { up: true }));
+      const own = n.players[2]!.me();
+      if (entered) expect(inside(own)).toBe(true);
+      entered ||= inside(own);
+    }
+    n.run(20);
+    expect(entered && inside(n.server.players[2]!)).toBe(true);
+    expect(n.server.bosses[0]!.hp).toBeLessThan(1000);
+    for (const p of n.players) expect(p.prediction.state!.bosses[0]!.awake).toBe(true);
+  });
+
+  it('stays small and quick with 150 enemies awake in one arena, its boss attacking and four players there', () => {
+    const places = Array.from({ length: 149 }, (_, i) => ({ x: 1000 + (i % 30) * 28, y: 60 + Math.floor(i / 30) * 28 }));
+    const n = bossRooms([enemy('wave-boss', 960, 640), ...[[660, 360], [660, 760], [1240, 360], [1240, 760]].map(([x, y]) => wall(x!, y!, 20, 160)), ...places.map(({ x, y }, i) => enemy(i % 5 ? 'chaser' : 'shooter', x, y, 4))], []);
+    const s = n.session;
+    for (const name of ['Cy', 'Dee']) s.addMember(name);
+    const { state } = s;
+    for (const foe of [...state.enemies, ...state.shooters]) foe.awake = true;
+    const times: number[] = [];
+    let size = 0;
+    const room = theWorld()!.rooms.find((r) => r.id === 'hall')!;
+    for (let t = 0; t < 900; t++) {
+      state.players.forEach((m, i) => {
+        if (t % 5 === 0) Object.assign(m, { x: room.x + 960 + 600 * Math.sin(t / 60 + (i * Math.PI) / 2), y: 640 + 500 * Math.cos(t / 60 + (i * Math.PI) / 2), arrivedOn: null });
+        m.invulnerableTicks = 100;
+        if (t % 10 === 0) state.bullets.push({ x: m.x, y: m.y, vx: 600, vy: 0, damage: 1, owner: m.slot });
+      });
+      const before = performance.now();
+      s.tick();
+      times.push(performance.now() - before);
+      size = Math.max(size, JSON.stringify(toSnapshot(state)).length);
+    }
+    expect(state.enemies.length + state.shooters.length + state.bosses.length + state.coming.length).toBeGreaterThan(120);
+    const average = times.reduce((a, b) => a + b) / times.length;
+    console.log(`[full arena] update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    expect(average).toBeLessThan(5);
+  });
+
   it('stays small and quick with 150 enemies, three bosses attacking and four players in different rooms', () => {
-    const kinds = ['laser-boss', 'wave-boss', 'wave-boss'] as const;
+    const kinds = [null, 'laser-boss', 'wave-boss', 'wave-boss'] as const;
     const files = Object.fromEntries(['a', 'b', 'c', 'd'].map((id, r, ids) => [id, roomFile(1920, 1280, [
       teleport('T', 150, 150, `${ids[(r + 1) % 4]}/U`), teleport('U', 150, 400),
       ...(r === 0 ? [startAt(150, 1100), exit(1800, 1180)] : []),
       ...[600, 900, 1200].map((x, i) => wall(x, i % 2 ? 0 : 400, 20, 880)),
       ...(kinds[r] ? [enemy(kinds[r], 1400, 640, 500)] : []),
-      ...Array.from({ length: r < 3 ? 37 : 36 }, (_, i) => enemy(i % 4 ? 'chaser' : 'shooter', 660 + (i % 10) * 24, 100 + Math.floor(i / 10) * 40, 1 + (i % 4))),
+      ...Array.from({ length: r > 0 ? 37 : 36 }, (_, i) => enemy(i % 4 ? 'chaser' : 'shooter', 660 + (i % 10) * 24, 100 + Math.floor(i / 10) * 40, 1 + (i % 4))),
     ])]));
     useRooms(files);
     expect(theWorld()!.enemies).toHaveLength(150);

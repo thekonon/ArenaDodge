@@ -16,6 +16,7 @@ import {
   UPGRADE_MAX_LEVEL,
 } from '../game/constants';
 import { adventureTime, exitLine, roomTitle } from '../adventure/adventure';
+import { arenaBoss } from '../adventure/arena';
 import { itemOf } from '../adventure/carried';
 import { itemsOnGround, turretToTake } from '../adventure/items';
 import { itemDescription, itemName } from '../adventure/itemText';
@@ -292,6 +293,23 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     if (me) {
       text(roomTitle(viewFocus(state, me)), SCREEN_WIDTH / 2, 24, 20, COLORS.text);
       text(heartsOf(me), SCREEN_WIDTH - 20, 24, 24, COLORS.enemy, 'right');
+      const boss = arenaBoss(state, viewFocus(state, me));
+      if (boss) {
+        const [x, y, w, h] = [300, 74, 360, 24];
+        // At the top edge of a room the view stops, and you can be behind the bar.
+        const camera = screenCamera(state, you);
+        const behind = me.x - camera.x > x - 30 && me.x - camera.x < x + w + 30 && me.y - camera.y < y + h + 30;
+        ctx.globalAlpha = behind ? 0.35 : 1;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+        ctx.fillStyle = COLORS.bossBarBack;
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = COLORS.boss;
+        ctx.fillRect(x, y, (w * boss.hp) / boss.maxHp, h);
+        text(boss.name, x + 10, y + h / 2, 15, COLORS.text, 'left');
+        text(`${boss.hp} / ${boss.maxHp}`, x + w - 10, y + h / 2, 15, COLORS.text, 'right');
+        ctx.globalAlpha = 1;
+      }
       const shield = shieldLine(me);
       if (shield) text(shield, SCREEN_WIDTH - 20, 48, 14, me.shielded ? COLORS.shield : COLORS.dim, 'right');
     }
