@@ -1,0 +1,174 @@
+# Spec Delta
+
+## Purpose
+
+Defines the items players find in an adventure, what each one does, the doors and cracked walls they open, and the inventory that shows them.
+
+## ADDED Requirements
+
+### Requirement: Picking up items
+An item on the ground SHALL be picked up by the first player whose character's centre comes within 30 units of its centre. It disappears for everyone and is theirs. If two arrive in the same moment, one of them gets it. There is no limit to what a player can carry.
+
+#### Scenario: First one there
+- **WHEN** Ana walks over a key while Ben is 100 units away
+- **THEN** Ana has the key, and it is gone from the ground on both screens
+
+#### Scenario: Both at once
+- **WHEN** Ana and Ben reach the same key in the same moment
+- **THEN** exactly one of them has it
+
+### Requirement: Buffs
+A movement speed buff SHALL make its owner walk 10% faster, and an attack speed buff SHALL make them fire 20% more often. Buffs of the same kind add up, to at most 5 that count. They never run out while the adventure goes on, and only work for the player who has them.
+
+#### Scenario: Two movement buffs
+- **WHEN** a player with 2 movement speed buffs holds D for 1 second
+- **THEN** the character moves 288 units
+
+#### Scenario: Attack speed
+- **WHEN** a group member without a rank bonus has 5 attack speed buffs and holds Space for 10 seconds
+- **THEN** they fire 120 bullets, give or take one, instead of 60
+
+#### Scenario: Teammate
+- **WHEN** Ana has a movement speed buff and Ben has none
+- **THEN** Ben walks at 240 units per second
+
+### Requirement: Keys and locked doors
+A locked door SHALL stop characters and bullets like a wall. It opens when a player who has the key it needs comes within 5 units of touching it, and then stays open for everyone. The key is kept and opens every door that needs it. A player next to a locked door without its key sees which key it needs.
+
+#### Scenario: Opening
+- **WHEN** Ana walks against a door that needs the "Cellar key", and she has it
+- **THEN** the door is gone for the whole group, and she still has the key
+
+#### Scenario: Without the key
+- **WHEN** Ben walks against that door without the key
+- **THEN** it stays closed, and he sees that it needs the "Cellar key"
+
+#### Scenario: Teammate has the key
+- **WHEN** Ana has the key but is in another room, and Ben stands at the door
+- **THEN** it stays closed
+
+### Requirement: Dynamite and cracked walls
+A player with dynamite SHALL light it with key 1, from the inventory or with the touch button. It lies where they stand and explodes 3 seconds later. Every cracked wall in that room with any part within 120 units of it is gone for everyone. The blast goes through other walls, and hurts nobody and nothing else. Until then a cracked wall stops characters and bullets like a wall, and looks different from one.
+
+#### Scenario: Blowing up a wall
+- **WHEN** Ana lights dynamite 50 units from a cracked wall
+- **THEN** 3 seconds later the wall is gone on every member's screen
+
+#### Scenario: Too far away
+- **WHEN** the cracked wall is 200 units from the dynamite
+- **THEN** it stays
+
+#### Scenario: Standing in the blast
+- **WHEN** a player stands on the dynamite when it explodes
+- **THEN** nothing happens to them
+
+### Requirement: Dynamite comes back
+After it explodes, dynamite SHALL lie again where the room's designer placed it, so that using it in the wrong place never makes the adventure impossible.
+
+#### Scenario: Wasted
+- **WHEN** a player lights the world's only dynamite far from any cracked wall
+- **THEN** after the explosion it lies at its first place, and can be picked up again
+
+### Requirement: Turrets from the ground
+A player with a turret SHALL place it in their own room with key 3 and a click, from the inventory, or with the touch button, under Survival's rules for where one fits. Everyone sees it, and it doesn't stop characters or bullets. Any player within 40 units of it takes it back with key 3 or the touch button. It does not shoot while there is nothing to shoot at.
+
+#### Scenario: Placing
+- **WHEN** a player with a turret presses 3 and clicks a free place in view
+- **THEN** the turret stands there for everyone, and is no longer in their inventory
+
+#### Scenario: Taking it back
+- **WHEN** Ben stands next to the turret that Ana placed and presses 3
+- **THEN** the turret is gone from the room and in Ben's inventory
+
+#### Scenario: In a wall
+- **WHEN** they click on a wall
+- **THEN** nothing is placed and they can click again
+
+### Requirement: Letters
+A letter SHALL have the title and text its designer wrote. Its owner reads it from the inventory, with its line breaks. A text that is longer than the page can be scrolled. The text is always shown exactly as written, never as formatting or code.
+
+#### Scenario: Reading
+- **WHEN** a player picks up the letter "Torn note" with the text "The key is\nin the garden", and chooses it in the inventory
+- **THEN** they see the title and both lines
+
+#### Scenario: Special characters
+- **WHEN** the text has "<b>Run!</b>"
+- **THEN** it shows exactly these characters
+
+### Requirement: Inventory
+B or the touch Bag button SHALL open the inventory during an adventure, and B or Esc close it. It shows the items this player carries, equal ones together with their number, or says that it is empty. While it is open, a solo adventure stands still. In a group only the player's own character stands still, and the others play on. P closes it and opens the menu.
+
+#### Scenario: Group plays on
+- **WHEN** Ana opens her inventory
+- **THEN** her character stands still, and Ben can still move, shoot and pick up items
+
+#### Scenario: Solo stands still
+- **WHEN** a solo player has the inventory open for 10 seconds
+- **THEN** the time has not gone up, and lit dynamite has not burned down
+
+#### Scenario: Equal items
+- **WHEN** a player has 3 movement speed buffs and 1 key
+- **THEN** the inventory shows the buff once with "×3", and the key
+
+#### Scenario: Not in Survival
+- **WHEN** a player presses B in Survival or on the adventure's complete screen
+- **THEN** nothing happens
+
+### Requirement: Item descriptions
+With the mouse over an item in the inventory, or over one on the ground in their view, the player SHALL see its name and what it does. Clicking or tapping an item in the inventory keeps its description shown, with a button to use it if it can be used: Read, Light or Place. Using dynamite or a turret closes the inventory.
+
+#### Scenario: Hovering in the inventory
+- **WHEN** the mouse is over a movement speed buff
+- **THEN** its name and "You walk 10% faster" are shown, and disappear when the mouse leaves
+
+#### Scenario: Hovering on the ground
+- **WHEN** the mouse is over a key that lies in the room
+- **THEN** its name and what it does are shown next to it
+
+#### Scenario: Touch
+- **WHEN** a touch player taps dynamite in the inventory
+- **THEN** its description and a Light button are shown, and tapping Light lights it and closes the inventory
+
+### Requirement: Seeing items
+Each kind of item SHALL look different on the ground and in the inventory. When a player picks up an item, everyone in the group sees for 3 seconds who has it and what it is.
+
+#### Scenario: Teammate finds a key
+- **WHEN** Ben picks up the "Cellar key" in another room
+- **THEN** Ana sees that Ben has the Cellar key
+
+#### Scenario: Your own
+- **WHEN** a solo player picks up a letter
+- **THEN** they see its name, and that B opens the inventory
+
+### Requirement: Leaving with items
+When a player leaves the group or loses the connection, their keys, dynamite, turrets and letters SHALL lie on the ground where they were, for anyone to pick up. Their buffs are gone. Lit dynamite and placed turrets stay.
+
+#### Scenario: Leaving with the key
+- **WHEN** Ana leaves while she has the Cellar key
+- **THEN** it lies where she stood, and Ben can pick it up
+
+#### Scenario: Coming back
+- **WHEN** she joins again
+- **THEN** she starts at the start point with an empty inventory, and opened doors are still open
+
+### Requirement: Items start fresh
+When an adventure starts, or starts again, every item SHALL lie at its first place, every door is locked, every cracked wall stands and every inventory is empty. Nothing from an adventure is kept in the saved progress, a wallet or an account.
+
+#### Scenario: Playing again
+- **WHEN** a group completes the adventure and plays it again
+- **THEN** nobody has buffs or items, and all of them can be found again
+
+#### Scenario: Survival afterwards
+- **WHEN** a solo player with 3 movement speed buffs leaves and starts Survival
+- **THEN** they walk at the speed of their own upgrades
+
+### Requirement: Items react at once in groups
+In a group, picking up an item, opening a door, and using dynamite or a turret SHALL show on your own screen as quickly as in solo. The server decides who gets an item, and corrects your screen when a teammate was first.
+
+#### Scenario: Slow connection
+- **WHEN** a player whose round trip to the server takes 200 ms walks against a door they have the key for
+- **THEN** it opens at once on their screen, and they are not moved back when the server replies
+
+#### Scenario: Teammate was first
+- **WHEN** the server gave the item to Ben a moment before Ana reached it
+- **THEN** Ana may see it in her inventory for a moment, and then only Ben has it

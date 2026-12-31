@@ -66,14 +66,14 @@ A teleport SHALL NOT move a player who arrived on it until their character has b
 - **THEN** they are taken back
 
 ### Requirement: Shooting in an adventure
-A player SHALL aim and shoot as in Survival, with the mouse and Space or the touch aim stick. Attack Speed, Piercing, Cannon Speed and cannons work at the levels in the wallet they play with: the browser's saved progress in solo, none in a group. The rank bonus on fire rate counts.
+A player SHALL aim and shoot as in Survival, with the mouse and Space or the touch aim stick. Attack Speed, Piercing, Cannon Speed and cannons work at the levels in the wallet they play with: the browser's saved progress in solo, none in a group. The rank bonus on fire rate counts, and so do the attack speed buffs they have found.
 
 #### Scenario: Solo with upgrades
 - **WHEN** a solo player with Attack Speed level 5 and 2 cannons holds Space
 - **THEN** they fire at the level-5 rate and the cannons fire too
 
 #### Scenario: Group
-- **WHEN** a member of an Adventure group without a rank bonus holds Space for 1 second
+- **WHEN** a member of an Adventure group without a rank bonus or buffs holds Space for 1 second
 - **THEN** exactly 6 bullets are fired
 
 #### Scenario: Aim stick
@@ -92,10 +92,10 @@ A bullet SHALL be removed when it reaches a wall or the edge of its room. Bullet
 - **THEN** it goes on in its direction in the same room
 
 ### Requirement: The same walking speed for everyone
-In an adventure every character SHALL move at 240 units per second, whatever their Movement Speed level or rank. A touch movement stick pushed only part of the way moves them slower, as in Survival.
+In an adventure every character SHALL move at 240 units per second, whatever their Movement Speed level or rank. Only the movement speed buffs they find in it make them faster. A touch movement stick pushed only part of the way moves them slower, as in Survival.
 
 #### Scenario: Upgraded player
-- **WHEN** a rank-10 solo player with Movement Speed level 5 holds D for 1 second
+- **WHEN** a rank-10 solo player with Movement Speed level 5 and no buffs holds D for 1 second
 - **THEN** the character moves 240 units
 
 ### Requirement: Completing the adventure
@@ -129,7 +129,7 @@ When the adventure is complete, everyone SHALL see "Adventure complete" with the
 - **THEN** every member is at the start point and the time runs from 0
 
 ### Requirement: Adventure screen
-During an adventure the screen SHALL show the name of your room, the time so far and, in a group, each player's name with the room they are in. An off-screen arrow points to each teammate who is in your room but out of your view, and none to teammates in other rooms. The help line names only the controls that work in an adventure.
+During an adventure the screen SHALL show the name of your room, the time so far and, in a group, each player's name with the room they are in. An off-screen arrow points to each teammate who is in your room but out of your view, and none to teammates in other rooms. The help line names only the controls that work in an adventure, including B for the inventory.
 
 #### Scenario: Where is Ben
 - **WHEN** Ben goes through a teleport to the room called "Cellar"
@@ -180,7 +180,7 @@ In a group adventure your own moving, aiming, shooting and teleporting SHALL sho
 - **THEN** they appear at its destination at once, without being seen gliding between rooms
 
 ### Requirement: Nothing else happens in an adventure
-An adventure SHALL have no enemies, waves, pickups, lives, score, coins or shop, and nothing can hurt a player. Playing one never changes the saved progress, a wallet or an account's total score. The keys and buttons for grenades, lasers, turrets and buying do nothing, and their touch buttons are not shown.
+An adventure SHALL have no enemies, waves, Survival pickups, lives, score, coins or shop, and nothing can hurt a player. Playing one never changes the saved progress, a wallet or an account's total score. Turrets bought in Survival are not carried into it. The keys and buttons for lasers and buying do nothing. The touch buttons for dynamite and turrets are shown only when there is one to use or take back.
 
 #### Scenario: Progress is kept
 - **WHEN** a player with 900 coins plays a solo adventure to the end and returns to Survival
@@ -189,3 +189,7 @@ An adventure SHALL have no enemies, waves, pickups, lives, score, coins or shop,
 #### Scenario: Account
 - **WHEN** a signed-in player completes an adventure
 - **THEN** their total score is unchanged
+
+#### Scenario: Bought turrets
+- **WHEN** a solo player who holds 2 turrets in Survival starts an adventure and presses 3
+- **THEN** nothing happens, and back in Survival they still hold 2
