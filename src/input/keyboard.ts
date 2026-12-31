@@ -30,6 +30,7 @@ const TELEPORT_KEYS = new Set(['KeyT']);
 const RESET_KEYS = new Set(['KeyR']);
 const PAUSE_KEYS = new Set(['KeyP']);
 const INVENTORY_KEYS = new Set(['KeyB']);
+const SHOP_KEYS = new Set(['KeyE']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
@@ -50,6 +51,8 @@ export interface Keyboard {
   consume(): KeyboardInput;
   /** Whether B was pressed since the last call. The inventory is this browser's own, so it is no part of the input. */
   takeInventory(): boolean;
+  /** The same for E, an adventure's shop. */
+  takeShop(): boolean;
   dispose(): void;
 }
 
@@ -78,6 +81,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let resetPressed = false;
   let pausePressed = false;
   let inventoryPressed = false;
+  let shopPressed = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return;
@@ -104,6 +108,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = true;
       if (PAUSE_KEYS.has(e.code)) pausePressed = true;
       if (INVENTORY_KEYS.has(e.code)) inventoryPressed = true;
+      if (SHOP_KEYS.has(e.code)) shopPressed = true;
     }
     held.add(e.code);
   };
@@ -177,6 +182,11 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
     takeInventory() {
       const was = inventoryPressed;
       inventoryPressed = false;
+      return was;
+    },
+    takeShop() {
+      const was = shopPressed;
+      shopPressed = false;
       return was;
     },
     dispose() {

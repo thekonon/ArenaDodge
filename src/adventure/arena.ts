@@ -31,8 +31,8 @@ const CELL = 20;
 /** A player this close to a closed teleport is told why it is closed. */
 const CLOSED_HINT_REACH = 45;
 
-/** Whether the teleport leads out of an arena whose boss isn't defeated yet. */
-export const isClosed = (state: Pick<GameState, 'beaten'>, pad: Teleport): boolean => pad.arena !== null && !state.beaten.includes(pad.arena);
+/** Whether the teleport leads out of an arena or fight room that isn't won yet. */
+export const isClosed = (state: Pick<GameState, 'beaten'>, pad: Teleport): boolean => pad.closedBy !== null && !state.beaten.includes(pad.closedBy);
 
 /** Whether the member stands at a closed teleport. */
 export const atClosedTeleport = (state: GameState, m: Member): boolean =>

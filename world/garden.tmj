@@ -96,6 +96,42 @@
      "width": 160,
      "x": 1200,
      "y": 1340
+    },
+    {
+     "height": 300,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 900,
+     "y": 800,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Gate key"
+      }
+     ]
+    },
+    {
+     "height": 20,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 340,
+     "x": 1260,
+     "y": 300,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Gate key"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -112,26 +148,7 @@
    "objects": [
     {
      "height": 0,
-     "id": 9,
-     "name": "T1",
-     "point": true,
-     "rotation": 0,
-     "type": "teleport",
-     "visible": true,
-     "width": 0,
-     "x": 220,
-     "y": 200,
-     "properties": [
-      {
-       "name": "to",
-       "type": "string",
-       "value": "cellar/T2"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 10,
+     "id": 11,
      "name": "T2",
      "point": true,
      "rotation": 0,
@@ -150,7 +167,7 @@
     },
     {
      "height": 0,
-     "id": 11,
+     "id": 12,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -175,7 +192,7 @@
    "objects": [
     {
      "height": 0,
-     "id": 12,
+     "id": 13,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -194,7 +211,7 @@
     },
     {
      "height": 0,
-     "id": 13,
+     "id": 14,
      "name": "Cellar key",
      "point": true,
      "rotation": 0,
@@ -213,7 +230,7 @@
     },
     {
      "height": 0,
-     "id": 14,
+     "id": 15,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -227,30 +244,6 @@
        "name": "kind",
        "type": "string",
        "value": "speed"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 15,
-     "name": "The last page",
-     "point": true,
-     "rotation": 0,
-     "type": "item",
-     "visible": true,
-     "width": 0,
-     "x": 760,
-     "y": 700,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "letter"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "You made it! The green circle is the way out.\n\nWait for everyone: it only opens when all of you stand on it."
       }
      ]
     },
@@ -279,8 +272,93 @@
      ]
     },
     {
-     "height": 0,
+     "height": 200,
      "id": 17,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 500,
+     "y": 420,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Sun key"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 220,
+     "y": 200,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "gatehouse/T2"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "Gate key",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 700,
+     "y": 300,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "key"
+      },
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "The last page",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 300,
+     "y": 600,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "You made it! The one in here has the key to the doors of the exit.\n\nWait for everyone: it only opens when all of you stand on it."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -299,7 +377,7 @@
     },
     {
      "height": 0,
-     "id": 18,
+     "id": 22,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -313,12 +391,17 @@
        "name": "kind",
        "type": "string",
        "value": "shooter"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       }
      ]
     },
     {
      "height": 0,
-     "id": 19,
+     "id": 23,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -341,56 +424,126 @@
      ]
     },
     {
-     "height": 300,
-     "id": 20,
+     "height": 0,
+     "id": 24,
      "name": "",
+     "point": true,
      "rotation": 0,
-     "type": "door",
+     "type": "enemy",
      "visible": true,
-     "width": 20,
+     "width": 0,
+     "x": 680,
+     "y": 1500,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 1400,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
      "x": 900,
-     "y": 800,
+     "y": 1180,
      "properties": [
       {
-       "name": "opens",
+       "name": "kind",
        "type": "string",
-       "value": "cleared"
+       "value": "chaser"
       }
      ]
     },
     {
-     "height": 20,
-     "id": 21,
+     "height": 0,
+     "id": 27,
      "name": "",
+     "point": true,
      "rotation": 0,
-     "type": "door",
+     "type": "enemy",
      "visible": true,
-     "width": 340,
-     "x": 1260,
-     "y": 300,
+     "width": 0,
+     "x": 1100,
+     "y": 1540,
      "properties": [
       {
-       "name": "opens",
+       "name": "kind",
        "type": "string",
-       "value": "cleared"
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       }
      ]
     },
     {
-     "height": 200,
-     "id": 22,
+     "height": 0,
+     "id": 28,
      "name": "",
+     "point": true,
      "rotation": 0,
-     "type": "door",
+     "type": "enemy",
      "visible": true,
-     "width": 20,
-     "x": 500,
-     "y": 420,
+     "width": 0,
+     "x": 1520,
+     "y": 1520,
      "properties": [
       {
-       "name": "key",
+       "name": "kind",
        "type": "string",
-       "value": "Sun key"
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 1500,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       }
      ]
     }
@@ -403,7 +556,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 23,
+ "nextobjectid": 30,
  "orientation": "orthogonal",
  "properties": [
   {

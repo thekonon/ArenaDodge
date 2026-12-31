@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
-import { appears, clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, wall } from './testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, start, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
 
@@ -67,8 +67,8 @@ describe('Objects in a room', () => {
 
   it('reports a misspelled class and a missing one, with the classes that exist', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'tleport', x: 400, y: 300 }, { x: 10, y: 20 }]))).toEqual([
-      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy.',
-      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy.',
+      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy, shop.',
+      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy, shop.',
     ]);
   });
 
@@ -126,8 +126,8 @@ describe('Items in a room', () => {
 
   it('reports an unknown or missing kind with the kinds that exist', () => {
     expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield.',
-      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield.',
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds.',
     ]);
   });
 
@@ -202,5 +202,31 @@ describe('Enemies in a room', () => {
       'cellar: the chaser at (100, 100) has "appears" = "later", but only "boss-half" is possible.',
       'cellar: the boss at (300, 200) can\'t have "appears": a boss is there from the start.',
     ]);
+  });
+});
+
+describe('Waves, shops and heavy rounds in a room file', () => {
+  it('reads the wave of a chaser or shooter, also as a text of digits', () => {
+    const { room, mistakes } = readRoom('hall', roomFile(960, 640, [inWave(enemy('chaser', 100, 100), 1), inWave(enemy('shooter', 200, 100, 2), '5'), enemy('chaser', 300, 100)]));
+    expect(mistakes).toEqual([]);
+    expect(room!.enemies.map((e) => e.wave)).toEqual([1, 5, null]);
+  });
+
+  it('reports a wave that is no whole number from 1 to 5, and one of a boss', () => {
+    for (const wave of [0, 6, 1.5, 'first']) {
+      expect(mistakesOf(roomFile(960, 640, [inWave(enemy('chaser', 100, 100), wave)]))).toEqual([`cellar: the chaser at (100, 100) has "wave" ${JSON.stringify(wave)}, but it must be a whole number from 1 to 5.`]);
+    }
+    expect(mistakesOf(roomFile(960, 640, [inWave(enemy('boss', 300, 300), 1)]))).toEqual(['cellar: the boss at (300, 300) can\'t have "wave": only chasers and shooters come in waves.']);
+  });
+
+  it('reads a shop as a point, or the centre of a shape', () => {
+    const { room, mistakes } = readRoom('hall', roomFile(960, 640, [shop(300, 300), { cls: 'shop', x: 500, y: 300, w: 40, h: 40 }]));
+    expect(mistakes).toEqual([]);
+    expect(room!.shops).toEqual([{ x: 300, y: 300 }, { x: 520, y: 320 }]);
+  });
+
+  it('allows heavy rounds only where a boss leaves them', () => {
+    expect(mistakesOf(roomFile(960, 640, [appears(item('heavy-rounds', 300, 300), 'boss-defeated')]))).toEqual([]);
+    expect(mistakesOf(roomFile(960, 640, [item('heavy-rounds', 300, 300)]))).toEqual(['cellar: the heavy-rounds at (300, 300) need "appears" = "boss-defeated": only bosses can leave them.']);
   });
 });

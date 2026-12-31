@@ -172,6 +172,9 @@ export interface Member extends Player {
   arrivedOn: string | null;
   /** Adventure: what they carry, as numbers in the world's list of items. */
   items: number[];
+  /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
+  purse: number;
+  bought: Partial<Record<string, number>>;
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
   wallVertical: boolean;
 }
@@ -324,6 +327,19 @@ export interface Fuse extends DroppedItem {
   ticks: number;
 }
 
+/** Coins on the ground of an adventure. */
+export interface CoinPile extends Vec {
+  value: number;
+}
+
+/** A fight under way in a room whose enemies come in waves. */
+export interface Fight {
+  /** The number of the room. */
+  room: number;
+  /** The wave that is there or marked, from 1. */
+  wave: number;
+}
+
 export interface GameState {
   mode: GameMode;
   game: GameKind;
@@ -357,9 +373,13 @@ export interface GameState {
   waves: BlastWave[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];
-  /** Adventure: the number the next enemy that a boss brings gets, and the arenas (by room number) whose boss is defeated. */
+  /** Adventure: the number the next enemy that a boss brings gets, and the arenas and fight rooms (by room number) that are won. */
   nextFoe: number;
   beaten: number[];
+  /** Adventure: fights under way in rooms whose enemies come in waves. */
+  fights: Fight[];
+  /** Adventure: coins on the ground. */
+  coins: CoinPile[];
   bossShots: BossShot[];
   /** Shooters of the current wave (from wave 3). */
   shooters: Shooter[];
@@ -405,7 +425,7 @@ export interface GameState {
   /** Ticks since the shop, or the adventure's complete or lost screen, opened (screen time, not game time). */
   shopTicks: number;
   /** Only in one room's part of an adventure (see `src/adventure/enemies.ts`): the room, which paths then stay in. */
-  room?: Wall;
+  room?: Wall & { waves?: number };
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({

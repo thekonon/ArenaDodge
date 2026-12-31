@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
 import { powerUpNumber } from '../adventure/carried';
-import { clearedDoor, door, enemy, exit, item, roomFile, start, teleport } from '../adventure/testRooms';
+import { clearedDoor, door, enemy, exit, inWave, item, roomFile, start, teleport } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import type { GameState, Vec } from '../game/types';
-import { adventureHint, heartsOf, shieldLine } from './adventureHud';
+import { adventureHint, createFightLine, heartsOf, shieldLine } from './adventureHud';
 import { BOSS_ARROW_COLOR, offscreenArrows } from './arrows';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, slotColor } from './players';
@@ -15,7 +15,9 @@ beforeAll(() =>
   useRooms({
     pit: roomFile(1920, 640, [teleport('T1', 150, 320, 'hall/T2'), enemy('laser-boss', 1700, 320)], {}, 'The Pit'),
     den: roomFile(1920, 640, [teleport('T1', 150, 320), enemy('boss', 1700, 320)], {}, 'The Den'),
+    ring: roomFile(1920, 640, [teleport('T1', 150, 320, 'hall/T3'), inWave(enemy('chaser', 1500, 320), 1), inWave(enemy('chaser', 1700, 320), 2)], {}, 'The Ring'),
     hall: roomFile(1920, 1280, [
+      teleport('T3', 450, 150, 'ring/T1'),
       start(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), teleport('T2', 300, 150, 'pit/T1'), enemy('chaser', 700, 300), enemy('chaser', 700, 500),
       clearedDoor(1000, 0, 20, 600), door(1000, 600, 20, 680, 'Red key'), item('key', 400, 900, 'Red key'), item('heart', 500, 900), item('shield', 600, 900),
     ], {}, 'The Hall'),
@@ -144,4 +146,32 @@ it('the shield says whether it is ready', () => {
 it('a tap on the lost screen starts again', () => {
   s.phase = 'lost';
   expect(shopTapAction(s, 1, { x: 10, y: 10 })).toEqual({ action: true });
+});
+
+describe('a fight', () => {
+  const ring = () => theWorld()!.rooms.findIndex((r) => r.id === 'ring');
+
+  it('tells at a closed teleport that all waves have to be defeated', () => {
+    Object.assign(ana(), at(170, 320, 'ring'));
+    expect(adventureHint(s, ana())).toBe('No way out: the teleport opens when all waves are defeated.');
+  });
+
+  it('shows the wave and its enemies in that room only, and for 3 seconds that it is won', () => {
+    const here = createFightLine();
+    const elsewhere = createFightLine();
+    const both = () => [here.update(s, at(900, 320, 'ring')), elsewhere.update(s, at(300, 1100))];
+    expect(both()).toEqual([null, null]);
+    s.fights = [{ room: ring(), wave: 2 }];
+    s.coming = [{ id: theWorld()!.enemies.findIndex((e) => e.wave === 2), ticks: 10 }];
+    expect(both()).toEqual([{ wave: 'Wave 2 of 2', left: '1 left' }, null]);
+    Object.assign(s, { fights: [], coming: [], beaten: [ring()], runTicks: 100 });
+    expect(both()).toEqual([{ wave: 'All waves defeated', left: '' }, null]);
+    s.runTicks = 279;
+    expect(both()[0]).not.toBeNull();
+    s.runTicks = 280;
+    expect(both()[0]).toBeNull();
+    // Coming in later is no news.
+    expect(elsewhere.update(s, at(900, 320, 'ring'))).toBeNull();
+    expect(elsewhere.update(s, at(900, 320, 'ring'))).toBeNull();
+  });
 });

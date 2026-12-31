@@ -18,6 +18,7 @@ import { clearLine, distanceToRect } from '../game/walls';
 import { closedGates, DOOR_HINT_REACH, open } from './items';
 import { updateLaserBoss } from './laserBoss';
 import { healBoss, restoreBoss } from './arena';
+import { stillToCome } from './fights';
 import { isBossKind, isSpecialKind } from './room';
 import { theWorld } from './theWorld';
 import { updateWaveBoss, moveWaves } from './waveBoss';
@@ -58,7 +59,7 @@ function appear(state: GameState, world: World, c: ComingFoe, awake: boolean): v
   else state.shooters.push({ ...foe, hp: 1, shotTicks: firstShot(c.id) });
 }
 
-/** Every enemy of the world waiting at its first place, but for those a boss has to call. */
+/** Every enemy of the world waiting at its first place, but for those a boss has to call or that come in waves. */
 export function placeEnemies(state: GameState): void {
   state.enemies = [];
   state.shooters = [];
@@ -70,19 +71,23 @@ export function placeEnemies(state: GameState): void {
   state.coming = [];
   state.nextFoe = FIRST_BROUGHT;
   state.beaten = [];
+  state.fights = [];
   const world = theWorld();
-  world?.enemies.forEach(({ appears }, id) => {
-    if (!appears) place(state, world, id, false);
+  world?.enemies.forEach(({ appears, wave }, id) => {
+    if (!appears && wave === null) place(state, world, id, false);
   });
 }
 
 const allFoes = (state: GameState): Foe[] => [...state.enemies, ...state.shooters, ...state.bosses];
 export const roomOf = (world: World, foe: PlacedFoe): number => foe.room ?? world.enemies[foe.id ?? -1]?.room ?? -1;
 
-/** How many enemies of a room (by number) are left, with those about to appear. */
+/** How many enemies of a room (by number) are there or about to appear. */
+export const enemiesThere = (state: GameState, world: World, room: number): number => [...allFoes(state), ...state.coming].filter((foe) => roomOf(world, foe) === room).length;
+
+/** How many enemies of a room (by number) are left, with those of waves that haven't come yet. */
 export function enemiesLeft(state: GameState, room: number): number {
   const world = theWorld();
-  return world ? [...allFoes(state), ...state.coming].filter((foe) => roomOf(world, foe) === room).length : 0;
+  return world ? enemiesThere(state, world, room) + stillToCome(state, world, room) : 0;
 }
 
 /** Back to its place, to wait again. */
@@ -96,8 +101,8 @@ function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attac
   if (foe.attack) foe.attack = null;
 }
 
-const isBrought = (foe: PlacedFoe) => foe.room !== undefined;
-
+/** Brought by a boss, or with a wave of a fight. */
+const isBrought = (world: World, foe: PlacedFoe) => foe.room !== undefined || (world.enemies[foe.id ?? -1]?.wave ?? null) !== null;
 
 /**
  * Hands one room to Survival's code as a game of its own. The things in its lists are the state's own; what
@@ -180,8 +185,8 @@ export function updateEnemies(state: GameState, starts: boolean): void {
   const left = (foe: PlacedFoe) => !busy.has(roomOf(world, foe));
   for (const foe of allFoes(state)) if (left(foe)) goHome(world, foe);
   for (const boss of state.bosses) if (left(boss) && isSpecialBoss(boss)) restoreBoss(boss);
-  // Those that a boss brought have no place to go back to.
-  const stays = (foe: PlacedFoe) => !(isBrought(foe) && left(foe));
+  // Those that a boss or a wave brought have no place to go back to.
+  const stays = (foe: PlacedFoe) => !(isBrought(world, foe) && left(foe));
   if (![...state.enemies, ...state.shooters, ...state.coming].every(stays)) {
     state.enemies = state.enemies.filter(stays);
     state.shooters = state.shooters.filter(stays);

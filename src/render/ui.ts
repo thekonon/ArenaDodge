@@ -19,6 +19,7 @@ import { adventureTime, exitLine, roomTitle } from '../adventure/adventure';
 import { arenaBoss } from '../adventure/arena';
 import { itemOf } from '../adventure/carried';
 import { itemsOnGround, turretToTake } from '../adventure/items';
+import { atShop } from '../adventure/shop';
 import { itemDescription, itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
@@ -26,7 +27,7 @@ import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
-import { adventureHint, heartsOf, shieldLine } from './adventureHud';
+import { adventureHint, createFightLine, heartsOf, shieldLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -77,6 +78,7 @@ const COLORS = {
   /** Turret steel, as in its sprite. */
   turret: '#b4c0d8',
   bossShot: '#ff8c1a',
+  coins: '#ffc93c',
   bossBarBack: 'rgba(143, 77, 255, 0.25)',
 };
 const PICKUP_COLORS: Record<PickupKind, string> = {
@@ -126,6 +128,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   let startGame: GameKind = 'survival';
   let pointer: Vec | null = null;
   const notices = createPickupNotices();
+  const fightLine = createFightLine();
 
   const circle = (x: number, y: number, r: number) => {
     ctx.beginPath();
@@ -296,10 +299,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       const boss = arenaBoss(state, viewFocus(state, me));
       if (boss) {
         const [x, y, w, h] = [300, 74, 360, 24];
-        // At the top edge of a room the view stops, and you can be behind the bar.
-        const camera = screenCamera(state, you);
-        const behind = me.x - camera.x > x - 30 && me.x - camera.x < x + w + 30 && me.y - camera.y < y + h + 30;
-        ctx.globalAlpha = behind ? 0.35 : 1;
+        ctx.globalAlpha = isBehind(state, me, you, x, y, w, h) ? 0.35 : 1;
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
         ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
         ctx.fillStyle = COLORS.bossBarBack;
@@ -310,6 +310,19 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         text(`${boss.hp} / ${boss.maxHp}`, x + w - 10, y + h / 2, 15, COLORS.text, 'right');
         ctx.globalAlpha = 1;
       }
+      const fight = fightLine.update(state, viewFocus(state, me));
+      if (fight) {
+        const [x, y, w, h] = [370, 70, 220, 30];
+        ctx.globalAlpha = isBehind(state, me, you, x, y, w, h) ? 0.35 : 1;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fillRect(x, y, w, h);
+        if (fight.left) {
+          text(fight.wave, x + 12, y + h / 2, 16, COLORS.warning, 'left');
+          text(fight.left, x + w - 12, y + h / 2, 16, COLORS.text, 'right');
+        } else text(fight.wave, x + w / 2, y + h / 2, 16, COLORS.shield);
+        ctx.globalAlpha = 1;
+      }
+      text(`${me.purse} coins`, SCREEN_WIDTH - 20, 72, 16, COLORS.coins, 'right');
       const shield = shieldLine(me);
       if (shield) text(shield, SCREEN_WIDTH - 20, 48, 14, me.shielded ? COLORS.shield : COLORS.dim, 'right');
     }
@@ -328,11 +341,18 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     });
     const hint = me ? adventureHint(state, me) : null;
     if (hint) band(hint, SCREEN_HEIGHT - 66, 18, COLORS.warning);
+    else if (atShop(state, me)) band(prompts(touch).openShop, SCREEN_HEIGHT - 66, 18, COLORS.coins);
     const bottom = SCREEN_HEIGHT - 30;
     if (me?.placing === 'turret') band(prompts(touch).placeTurret, bottom, 16, COLORS.player);
     else if (me && prompts(touch).takeTurret && turretToTake(state, me)) band(prompts(touch).takeTurret, bottom, 16, COLORS.player);
     else if (state.runTicks < ADVENTURE_HELP_TICKS) band(prompts(touch).adventureHelp, bottom, 16, COLORS.text);
     if (me && pointer && !me.placing) drawItemUnder(state, pointer, screenCamera(state, you));
+  };
+
+  /** Whether the viewer is behind something at the top of the screen: at a room's top edge the view stops, and they can be. */
+  const isBehind = (state: GameState, me: Vec, you: number | undefined, x: number, y: number, w: number, h: number): boolean => {
+    const camera = screenCamera(state, you);
+    return me.x - camera.x > x - 30 && me.x - camera.x < x + w + 30 && me.y - camera.y < y + h + 30;
   };
 
   /** A centred line on a dark band. */

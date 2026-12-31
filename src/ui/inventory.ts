@@ -55,11 +55,11 @@ export interface Inventory {
   show(lines: InventoryLine[] | null, group: boolean, touch: boolean): void;
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] =>
+export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { className, textContent: text });
 
 /** An item's picture from the game's sprite sheet, `scale` em per pixel. */
-function icon(kind: ItemKind, scale: number): HTMLElement {
+export function icon(kind: ItemKind, scale: number): HTMLElement {
   const { x, y, w, h } = atlas.frames[itemFrame(kind)].frame;
   const { size } = atlas.meta;
   const i = el('span', 'inv-icon');

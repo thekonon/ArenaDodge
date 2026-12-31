@@ -36,15 +36,16 @@ class in the Properties panel:
 | `door` | Insert Rectangle (R) | A locked door. See [Doors and cracked walls](#doors-and-cracked-walls). |
 | `cracked-wall` | Insert Rectangle (R) | A wall that dynamite blows up. |
 | `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
+| `shop` | Insert Point (I) | A shop. See [Coins and shops](#coins-and-shops). |
 
 Hold Ctrl while drawing to snap to the grid, or turn on **View > Snapping > Snap to Grid**.
 
 Leave enough space:
 
 - ways through at least 40 wide
-- 20 from a teleport or an item to any wall, door or edge, and 80 from the start and the exit
-- 100 between two teleports, and between a teleport and the start or exit
-- 20 from an enemy to any wall, door or edge (50 for a boss of any kind), and 200 to every teleport and the start
+- 20 from a teleport or an item to any wall, door or edge, and 80 from the start, the exit and a shop
+- 100 between two teleports, and between a teleport or shop and the start or exit, or each other
+- 20 from an enemy to any wall, door or edge (50 for a boss of any kind), and 200 to every teleport, shop and the start
 
 ## Connect it
 
@@ -70,11 +71,12 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `turret` | Players can place it and take it back. | |
 | `piercing` | A power: every shot does 1 more damage until the adventure ends. | |
 | `shield` | A power: takes one hit, and is back 30 seconds later, until the adventure ends. | |
+| `heavy-rounds` | Ammunition: every shot does 3 more damage until the adventure ends, and flies on through what it defeats. A second box adds nothing. | the property `appears` = `boss-defeated`: only bosses leave them |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. It does nothing for someone who plays alone. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
-group, everything but their buffs and powers stays where they stood.
+group, everything but their buffs and powers stays where they stood, their coins too.
 
 ### Write a letter
 
@@ -109,6 +111,7 @@ For example, a shooter that takes 2 hits:
 Enemies stand still until a player comes within 400 with no wall in between, or shoots them. They never leave
 their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
 the adventure starts again. A `laser-boss` and a `wave-boss` are different: see [Arenas](#arenas).
+So are enemies that come in waves: see [Fight rooms](#fight-rooms).
 
 Players have 2 lives. Defeating a `laser-boss` or `wave-boss` gives a new one to everyone alive, and some of the
 power-ups in its arena are lives. So be careful with numbers:
@@ -181,6 +184,61 @@ For example, a small arena with a wave boss:
 2. Insert a point in the middle, with the class `enemy`, the property `kind` with the value `wave-boss`, and the
    property `hits`, of the type **int**, with the value `300`.
 3. Draw four walls of about 20 × 160 around it, 200 to 350 away, one on each side.
+
+## Fight rooms
+
+A room whose enemies come in waves is a fight room: nobody gets out until all of them are defeated. All you have to
+do is give every enemy in the room the property `wave` (type **int**): the wave it comes with, from `1` to `5`.
+
+- **It begins** when a player arrives. Red crosses mark for 1 second where the enemies of wave 1 will stand. They
+  go for the players at once, wherever those are.
+- **The next wave** comes when nobody of the one before is left. Players see "Wave 2 of 3" and how many are left.
+- **The teleports** to other rooms are closed and look red until the last wave is defeated. Teammates can still come
+  in. Afterwards the room stays empty until the adventure starts again.
+- **If everyone in it dies** while a teammate lives elsewhere, the next one to enter starts again with wave 1.
+
+For example, a room with two waves:
+
+1. Make a new room of 40 × 24 tiles. Insert a point near the left edge with the class `teleport`, the name `T1`, and
+   the string property `to` that leads to a room you have, such as `hall/T9`. Add the other end there too.
+2. Insert four points with the class `enemy`, at least 200 from the teleport. Give each the string property `kind`
+   with the value `chaser`, and the property `wave`, of the type **int**, with the value `1`.
+3. Insert three more, one of them with the `kind` `shooter`, and give these the `wave` `2`.
+4. Draw some walls of about 160 × 20 to run around.
+
+These are mistakes that the check reports: an enemy without `wave` in such a room, a missing number (waves 1 and 3, but
+no 2), a boss, a shop, the start or the exit in it, no teleport that leads out, and an enemy nobody can reach.
+
+Some advice: 5 to 8 enemies in the first wave, a few more in each later one, at the edges and on all sides. Rooms of
+up to 3 × 3 screens work best: enemies further than 4000 away don't find the way to a player.
+
+## Coins and shops
+
+Enemies that are shot leave coins. You don't have to set anything for that:
+
+| Enemy | Coins |
+|---|---|
+| `chaser` | 5 for each of its `hits` |
+| `shooter` | 10 for each of its `hits` |
+| `boss` | 100 |
+| `laser-boss`, `wave-boss` | 200 |
+
+An enemy that runs into a player or turret leaves none, and neither do those that an arena's boss brings.
+
+To add a shop, insert a point and give it the class `shop`. It needs 80 to every wall, door and edge, 100 to
+teleports and 200 to enemies. It can't be in an arena or a fight room. A good place is right before one of those.
+Players stand next to it and press E.
+
+Every shop sells the same, for each player 2 levels of each in the whole adventure:
+
+| | First | Second |
+|---|---|---|
+| Attack speed | 60 | 120 |
+| Movement speed | 40 | 80 |
+| Damage | 80 | 160 |
+| A heart, for groups only | 60 | 60, and as many as they want |
+
+All levels together cost 540. Add up the coins of the enemies on the way to see what players can afford.
 
 ## Doors and cracked walls
 

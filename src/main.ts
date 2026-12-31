@@ -1,6 +1,7 @@
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { createAdventure } from './adventure/adventure';
+import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
 import { inputAim } from './game/maps';
 import { setMap } from './game/mapChoice';
@@ -29,6 +30,7 @@ import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
 import { adventureButtons } from './ui/adventureButtons';
+import { createAdventureShop, shopRows } from './ui/adventureShop';
 import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adventureMenu';
 import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
@@ -113,7 +115,7 @@ function startGame(renderer: Renderer): void {
   };
   const leaveButton = createLeaveButton(stage, gameCanvas, leaveGroup);
 
-  /** The adventure's menu and inventory are this browser's own: solo stands still under them, a group plays on. */
+  /** The adventure's menu, inventory and shop window are this browser's own: solo stands still under them, a group plays on. */
   let panel: Panel = null;
   /** What was chosen in the inventory, for the next tick's input. */
   let itemUse: 'light' | 'place' | null = null;
@@ -123,6 +125,12 @@ function startGame(renderer: Renderer): void {
       itemUse = use;
       panel = null;
     },
+  });
+  /** What was clicked in the shop window, for the next tick. */
+  let purchases: Partial<Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4'>> = {};
+  const adventureShop = createAdventureShop(stage, gameCanvas, {
+    onClose: () => (panel = null),
+    onBuy: (key) => (purchases = { ...purchases, [key]: true }),
   });
   const adventureMenu = createAdventureMenu(stage, gameCanvas, {
     onContinue: () => (panel = null),
@@ -159,6 +167,7 @@ function startGame(renderer: Renderer): void {
   const laserButton = createLaserButton(stage, gameCanvas);
   const pauseButton = createPauseButton(stage, gameCanvas);
   const bagButton = createTapButton(stage, gameCanvas, 'bag', () => 'Bag');
+  const shopButton = createTapButton(stage, gameCanvas, 'shop', () => 'Shop');
   const turretButton = createTurretButton(stage, gameCanvas);
   const wallButtons = createWallButtons(stage, gameCanvas);
 
@@ -284,6 +293,7 @@ function startGame(renderer: Renderer): void {
         groupTick(NO_INPUT);
         keyboard.consume();
         keyboard.takeInventory();
+        keyboard.takeShop();
         tapFlags = {};
         return;
       }
@@ -361,14 +371,21 @@ function startGame(renderer: Renderer): void {
       if (itemUse === 'light') input.grenade = true;
       if (itemUse === 'place') input[touchMode.on ? 'turretTap' : 'turret'] = true;
       itemUse = null;
-      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory. Esc first ends placing a turret.
+      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory, E and Shop a shop's window. Esc first ends placing a turret.
       const bag = keyboard.takeInventory();
       const bagTapped = bagButton.takeTap();
-      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped }, view?.state);
+      const shopKey = keyboard.takeShop();
+      const shopTapped = shopButton.takeTap();
+      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)));
+      // Only the open window buys: the same keys use items otherwise.
+      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, ...purchases };
+      purchases = {};
+      if (view?.state.game === 'adventure') Object.assign(input, { buy1: false, buy2: false, buy3: false, buy4: false });
       if (mode.kind === 'group') {
-        groupTick(sendingInput && !panel ? input : NO_INPUT);
+        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' ? { ...NO_INPUT, ...buying } : panel ? NO_INPUT : input);
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
+        else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
         if (input.action) startSoloAdventure();
       } else if (mode.kind === 'solo') {
@@ -394,6 +411,9 @@ function startGame(renderer: Renderer): void {
       adventureMenu.show(menu, inGroup);
       const carrier = panel === 'inventory' ? current() : null;
       inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
+      const buyer = panel === 'shop' ? current() : null;
+      const buyerMe = buyer && viewer(buyer.state, buyer.you);
+      adventureShop.show(buyer && buyerMe ? { coins: buyerMe.purse, rows: shopRows(buyer.state, buyerMe) } : null, inGroup, touchMode.on);
       const shopMe = current() ? viewer(current()!.state, current()!.you) : null;
       const shopNow = current()?.state.phase === 'shop' && !shopMe?.layoutOpen && !shopMe?.mapMenuOpen;
       accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');
@@ -404,6 +424,7 @@ function startGame(renderer: Renderer): void {
       const phase = shown?.state.phase;
       const inAdventure = adventureButtons(touchMode.on && !panel, shown?.state, shown ? viewer(shown.state, shown.you) : null);
       bagButton.show(inAdventure.bag);
+      shopButton.show(inAdventure.shop);
       grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));

@@ -1,0 +1,923 @@
+{
+ "compressionlevel": -1,
+ "height": 32,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 20,
+     "id": 1,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 400,
+     "y": 260
+    },
+    {
+     "height": 20,
+     "id": 2,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 400,
+     "y": 1000
+    },
+    {
+     "height": 20,
+     "id": 3,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 840,
+     "y": 260
+    },
+    {
+     "height": 20,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 840,
+     "y": 1000
+    },
+    {
+     "height": 20,
+     "id": 5,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 1280,
+     "y": 260
+    },
+    {
+     "height": 20,
+     "id": 6,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 1280,
+     "y": 1000
+    },
+    {
+     "height": 160,
+     "id": 7,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 680,
+     "y": 560
+    },
+    {
+     "height": 160,
+     "id": 8,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1220,
+     "y": 560
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 9,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 160,
+     "y": 640,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "cellar/T3"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "T2",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 640,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "crossroads/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "heart"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 520,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 520,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 200,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 1080,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 200,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 1080,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 720,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 720,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1180,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1180,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 28,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1560,
+     "y": 400,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 100,
+     "y": 100,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 100,
+     "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1820,
+     "y": 100,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1820,
+     "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1500,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 1160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 40,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Barracks"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 48
+}

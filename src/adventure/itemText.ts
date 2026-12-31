@@ -13,6 +13,7 @@ const NAMES: Record<ItemKind, string> = {
   shield: 'Shield power',
   damage: 'Damage',
   life: 'Extra life',
+  'heavy-rounds': 'Heavy rounds',
 };
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
@@ -27,6 +28,7 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   shield: 'Takes a hit for you, and is back 30 seconds later. It works until the adventure ends.',
   damage: 'Each of your bullets deals 1 more damage until the adventure ends. Any number of them add up.',
   life: 'You have 1 more life at once.',
+  'heavy-rounds': 'Each of your bullets deals 3 more damage, and flies on through what it defeats while it has damage left. They work until the adventure ends; a second box adds nothing.',
 };
 
 export const itemName = (item: Item): string => item.name || NAMES[item.kind];
@@ -57,5 +59,7 @@ export function itemPhrase(item: Item): string {
       return '1 more damage';
     case 'life':
       return '1 more life';
+    case 'heavy-rounds':
+      return 'heavy rounds';
   }
 }

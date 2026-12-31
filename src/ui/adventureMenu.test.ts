@@ -7,7 +7,7 @@ const lost = { game: 'adventure', phase: 'lost' } as const;
 const survival = { game: 'survival', phase: 'playing' } as const;
 
 describe('Adventure menu', () => {
-  const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, ...which });
+  const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, shop: false, ...which });
 
   it('opens and closes with P or Esc while playing, and stays as it is without a press', () => {
     expect(panelAfter(null, press({ menu: true }), playing)).toBe('menu');
@@ -24,6 +24,20 @@ describe('Adventure menu', () => {
     expect(panelAfter('inventory', press({ close: true }), playing)).toBeNull();
     expect(panelAfter('inventory', press({ menu: true }), playing)).toBe('menu');
     expect(panelAfter('menu', press({ inventory: true }), playing)).toBe('menu');
+  });
+
+  it("opens a shop's window with E next to one only, closes it with E, Esc or when no shop is near, and P goes from it to the menu", () => {
+    expect(panelAfter(null, press({ shop: true }), playing, true)).toBe('shop');
+    expect(panelAfter(null, press({ shop: true }), playing, false)).toBeNull();
+    expect(panelAfter('shop', press({ shop: true }), playing, true)).toBeNull();
+    expect(panelAfter('shop', press({ close: true }), playing, true)).toBeNull();
+    expect(panelAfter('shop', press({ menu: true }), playing, true)).toBe('menu');
+    expect(panelAfter('shop', press({ inventory: true }), playing, true)).toBe('shop');
+    expect(panelAfter('shop', press(), playing, true)).toBe('shop');
+    // Dead, for example.
+    expect(panelAfter('shop', press(), playing, false)).toBeNull();
+    for (const open of ['menu', 'inventory'] as const) expect(panelAfter(open, press({ shop: true }), playing, true)).toBe(open);
+    for (const state of [complete, lost, survival, null]) expect(panelAfter('shop', press({ shop: true }), state, true)).toBeNull();
   });
 
   it('closes when the adventure is complete, lost or left, and never opens in Survival', () => {

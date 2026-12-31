@@ -1,0 +1,111 @@
+/** An adventure's money: the coins that defeated enemies leave, and the shops where players spend them. */
+import { PLAYER_RADIUS } from '../game/constants';
+import { distance } from '../game/math';
+import { isActive } from '../game/members';
+import { nextRandom } from '../game/rng';
+import type { Boss, GameState, InputState, Member, PlacedFoe, Vec } from '../game/types';
+import { clearLine } from '../game/walls';
+import { countOf, MAX_BUFFS, powerUpNumber } from './carried';
+import { isSpecialBoss, roomOf } from './enemies';
+import { theWorld } from './theWorld';
+import { inRoomArea, PICKUP_REACH, roomWallsWith, SHOP_REACH } from './world';
+
+const COINS_PER_HIT = { chaser: 5, shooter: 10 } as const;
+/** A boss leaves this many piles… */
+const BOSS_PILES = { plain: 5, special: 10 } as const;
+const BOSS_PILE_VALUE = 20;
+/** …at most this far from it. */
+const BOSS_PILES_WITHIN = 150;
+
+/** What every shop sells, in the order of keys 1 to 4. `prices`: of each level a player can buy, or one price for as many as they want. */
+export const GOODS = [
+  { kind: 'attack-speed', prices: [60, 120] },
+  { kind: 'speed', prices: [40, 80] },
+  { kind: 'damage', prices: [80, 160] },
+  { kind: 'heart', prices: 60 },
+] as const;
+export type Good = (typeof GOODS)[number];
+export type GoodKind = Good['kind'];
+
+/** A place next to a boss that a player can walk to from where it stood. */
+function placeAround(state: GameState, boss: Vec, room: number): Vec {
+  const world = theWorld()!;
+  const walls = roomWallsWith(world, room, state.opened);
+  for (let i = 0; i < 20; i++) {
+    const a = nextRandom(state) * 2 * Math.PI;
+    const d = Math.sqrt(nextRandom(state)) * BOSS_PILES_WITHIN;
+    const p = { x: boss.x + Math.cos(a) * d, y: boss.y + Math.sin(a) * d };
+    if (inRoomArea(world.rooms[room]!, p, PLAYER_RADIUS) && clearLine(walls, boss, p, PLAYER_RADIUS)) return p;
+  }
+  return { x: boss.x, y: boss.y };
+}
+
+/** Only on the server, right after the bullets: coins for each of these enemies that they have defeated. A boss's helpers come without end, so they leave none. */
+export function leaveCoins(state: GameState, before: readonly (Vec & PlacedFoe)[]): void {
+  const world = theWorld();
+  if (!world) return;
+  const now = new Set<unknown>([...state.enemies, ...state.shooters, ...state.bosses]);
+  const piles = before.flatMap((foe) => {
+    const plan = now.has(foe) ? undefined : world.enemies[foe.id ?? -1];
+    if (!plan) return [];
+    if (plan.kind === 'chaser' || plan.kind === 'shooter') return [{ x: foe.x, y: foe.y, value: COINS_PER_HIT[plan.kind] * plan.hits }];
+    const count = isSpecialBoss(foe as Boss) ? BOSS_PILES.special : BOSS_PILES.plain;
+    return Array.from({ length: count }, () => ({ ...placeAround(state, foe, roomOf(world, foe)), value: BOSS_PILE_VALUE }));
+  });
+  if (piles.length > 0) state.coins = [...state.coins, ...piles];
+}
+
+/** The member takes the coins they walk over. */
+export function takeCoins(state: GameState, m: Member): void {
+  const here = state.coins.filter((c) => distance(m, c) <= PICKUP_REACH);
+  if (here.length === 0) return;
+  for (const c of here) m.purse += c.value;
+  state.coins = state.coins.filter((c) => !here.includes(c));
+}
+
+/** Whether the member stands at a shop. */
+export const atShop = (state: Pick<GameState, 'game' | 'phase'>, m: Member | undefined): m is Member =>
+  state.game === 'adventure' && state.phase === 'playing' && m !== undefined && isActive(m) && (theWorld()?.shops ?? []).some((p) => distance(p, m) <= SHOP_REACH);
+
+/** How many levels of it the member has bought. */
+export const boughtOf = (m: Pick<Member, 'bought'>, kind: GoodKind): number => m.bought[kind] ?? 0;
+
+/** What the next one costs the member, or null when they have bought all levels. */
+export const priceOf = (m: Pick<Member, 'bought'>, good: Good): number | null => (typeof good.prices === 'number' ? good.prices : (good.prices[boughtOf(m, good.kind)] ?? null));
+
+/** Why it can't be bought, in the words players see. */
+export function refusalText(m: Pick<Member, 'bought' | 'purse'>, good: Good, why: Refusal): string {
+  switch (why) {
+    case 'sold out':
+      return 'No more here. Bosses leave more.';
+    case 'no use':
+      return `${MAX_BUFFS} already work: more would do nothing.`;
+    case 'groups only':
+      return 'Only in groups: it brings back a teammate.';
+    case 'too expensive':
+      return `You need ${priceOf(m, good)! - m.purse} more coins.`;
+  }
+}
+
+export type Refusal = 'sold out' | 'no use' | 'groups only' | 'too expensive';
+
+/** Why the member can't buy it now, or null when they can. */
+export function refusal(state: Pick<GameState, 'mode'>, m: Pick<Member, 'bought' | 'items' | 'purse'>, good: Good): Refusal | null {
+  if (good.kind === 'heart' && state.mode === 'solo') return 'groups only';
+  const price = priceOf(m, good);
+  if (price === null) return 'sold out';
+  if ((good.kind === 'speed' || good.kind === 'attack-speed') && countOf(m, good.kind) >= MAX_BUFFS) return 'no use';
+  return m.purse < price ? 'too expensive' : null;
+}
+
+/** Buys what the input asks for, one of each at most, if the member stands at a shop and can. */
+export function buyFrom(state: GameState, input: Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4'>, m: Member): void {
+  const wanted = [input.buy1, input.buy2, input.buy3, input.buy4];
+  if (!wanted.includes(true) || !atShop(state, m)) return;
+  GOODS.forEach((good, i) => {
+    if (!wanted[i] || refusal(state, m, good) !== null) return;
+    m.purse -= priceOf(m, good)!;
+    m.bought = { ...m.bought, [good.kind]: boughtOf(m, good.kind) + 1 };
+    m.items = [...m.items, powerUpNumber(good.kind)];
+  });
+}

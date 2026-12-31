@@ -49,6 +49,11 @@ export const appears = (o: TestObject, value: string): TestObject =>
   o.props
     ? { ...o, props: { ...o.props, appears: value } }
     : { ...o, more: { ...o.more, properties: [...((o.more?.properties as unknown[] | undefined) ?? []), property('appears', value)] } };
+/** The same enemy, coming with this wave of its room's fight. */
+export const inWave = (o: TestObject, wave: unknown): TestObject => ({
+  ...o, more: { ...o.more, properties: [...((o.more?.properties as unknown[] | undefined) ?? []), { name: 'wave', type: 'int', value: wave }] },
+});
+export const shop = (x: number, y: number): TestObject => ({ cls: 'shop', x, y });
 export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y });
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });
 export const teleport = (name: string, x: number, y: number, to?: string): TestObject => ({ cls: 'teleport', name, x, y, ...(to ? { to } : {}) });

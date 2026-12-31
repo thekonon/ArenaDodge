@@ -96,6 +96,35 @@
      "width": 420,
      "x": 1500,
      "y": 720
+    },
+    {
+     "height": 20,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 0,
+     "y": 1000
+    },
+    {
+     "height": 260,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 420,
+     "y": 1020,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "cleared"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -112,7 +141,7 @@
    "objects": [
     {
      "height": 0,
-     "id": 9,
+     "id": 11,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -124,26 +153,7 @@
     },
     {
      "height": 0,
-     "id": 10,
-     "name": "T1",
-     "point": true,
-     "rotation": 0,
-     "type": "teleport",
-     "visible": true,
-     "width": 0,
-     "x": 1760,
-     "y": 160,
-     "properties": [
-      {
-       "name": "to",
-       "type": "string",
-       "value": "cellar/T1"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 11,
+     "id": 12,
      "name": "T2",
      "point": true,
      "rotation": 0,
@@ -175,30 +185,6 @@
    "objects": [
     {
      "height": 0,
-     "id": 12,
-     "name": "Torn note",
-     "point": true,
-     "rotation": 0,
-     "type": "item",
-     "visible": true,
-     "width": 0,
-     "x": 420,
-     "y": 480,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "letter"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "If you read this, follow me!\n\nThe way out leads through the cellar, but its wall has come down in the middle, and I locked the door behind me. What you need for both lies in the garden, below the hedge. Take the lower teleport.\n\nTwo more doors stand before the end. Their keys are guarded, behind the two teleports on this side of the hall. Above: when red strips light up on the floor, get out of them. Below: when it glows, get behind a wall.\n\n– A friend"
-      }
-     ]
-    },
-    {
-     "height": 0,
      "id": 13,
      "name": "",
      "point": true,
@@ -225,8 +211,70 @@
      "type": "item",
      "visible": true,
      "width": 0,
-     "x": 760,
+     "x": 540,
      "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "heart"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 160,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "guardroom/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "Torn note",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 420,
+     "y": 480,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "If you read this, follow me!\n\nThe upper teleport leads to the guard room. It closes behind you, and they come in waves, so go in with both lives. What they drop buys you things in the cellar's shop.\n\nBut its wall has come down in the middle, and I locked the door behind me. What you need for both lies in the garden, below the hedge. Take the lower teleport first.\n\nAnd leave nobody standing in this hall: something good is behind the door with the skull.\n\n– A friend"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 1150,
      "properties": [
       {
        "name": "kind",
@@ -237,7 +285,26 @@
     },
     {
      "height": 0,
-     "id": 15,
+     "id": 18,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 240,
+     "y": 1150,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "attack-speed"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -256,7 +323,7 @@
     },
     {
      "height": 0,
-     "id": 16,
+     "id": 20,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -275,7 +342,7 @@
     },
     {
      "height": 0,
-     "id": 17,
+     "id": 21,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -299,58 +366,125 @@
     },
     {
      "height": 0,
-     "id": 18,
+     "id": 22,
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 540,
-     "y": 1180,
+     "x": 1060,
+     "y": 480,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "heart"
+       "value": "chaser"
       }
      ]
     },
     {
      "height": 0,
-     "id": 19,
-     "name": "T3",
+     "id": 23,
+     "name": "",
      "point": true,
      "rotation": 0,
-     "type": "teleport",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 100,
-     "y": 120,
+     "x": 760,
+     "y": 960,
      "properties": [
       {
-       "name": "to",
+       "name": "kind",
        "type": "string",
-       "value": "observatory/T1"
+       "value": "chaser"
       }
      ]
     },
     {
      "height": 0,
-     "id": 20,
-     "name": "T4",
+     "id": 24,
+     "name": "",
      "point": true,
      "rotation": 0,
-     "type": "teleport",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 100,
+     "x": 1000,
      "y": 1160,
      "properties": [
       {
-       "name": "to",
+       "name": "kind",
        "type": "string",
-       "value": "foundry/T1"
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1450,
+     "y": 560,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1340,
+     "y": 180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 880,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
       }
      ]
     }
@@ -363,7 +497,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 21,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "properties": [
   {

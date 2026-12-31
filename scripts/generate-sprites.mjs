@@ -507,6 +507,21 @@ const itemLife = [
   '.....ss.....',
   '............',
 ];
+/** Three fat brass rounds with red tips. */
+const itemHeavyRounds = [
+  '............',
+  '.pp..pp..pp.',
+  '.ii..ii..ii.',
+  '.ii..ii..ii.',
+  '.pp..pp..pp.',
+  '.UY..UY..UY.',
+  '.UY..UY..UY.',
+  '.YY..YY..YY.',
+  '.YY..YY..YY.',
+  '.YY..YY..YY.',
+  '.yy..yy..yy.',
+  '............',
+];
 const itemPiercing = [
   '..........nn',
   '........nnNn',
@@ -554,6 +569,41 @@ const lock = ['.yyyyyy.', '.yUYYYy.', '.yYKKYy.', '.yYKKYy.', '.yYKKYy.', '.yYKK
 /** The same place on a door that opens when its room is cleared: a skull. */
 const skull = ['.KKKKKK.', 'KEEEEEEK', 'KEKEEKEK', 'KEKEEKEK', 'KEEKKEEK', '.KEEEEK.', '.KEKKEK.', '..KKKK..'];
 
+/** A gold coin. */
+const coin = ['..yyyy..', '.yUYYYy.', 'yUYYYYYy', 'yYYyyYYy', 'yYYyyYYy', 'yYYYYYYy', '.yYYYYy.', '..yyyy..'];
+
+/** A market stall from the front: a striped roof, goods on a counter. */
+function shop() {
+  const cells = Array.from({ length: 28 }, () => Array(28).fill('.'));
+  const fill = (x0, y0, x1, y1, ch) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y][x] = ch;
+  };
+  // Posts and the dark inside.
+  fill(3, 11, 24, 17, 'K');
+  fill(2, 10, 3, 26, 'o');
+  fill(24, 10, 25, 26, 'o');
+  // The roof: red and white stripes with a scalloped edge.
+  for (let x = 1; x <= 26; x++) {
+    const stripe = Math.floor((x - 1) / 4) % 2 ? 'E' : 'R';
+    const shade = stripe === 'E' ? 'e' : 'r';
+    const inset = x < 3 || x > 24 ? 2 : 0;
+    fill(x, 2 + inset, x, 9, stripe);
+    cells[10][x] = shade;
+    if ((x - 1) % 4 === 1 || (x - 1) % 4 === 2) cells[11][x] = shade;
+  }
+  // Goods: a heart, a violet and an orange box, a coin.
+  fill(6, 15, 8, 17, 'R');
+  fill(11, 14, 13, 17, 'M');
+  fill(16, 15, 18, 17, 'O');
+  fill(20, 15, 22, 17, 'Y');
+  // The counter.
+  fill(1, 18, 26, 19, 'O');
+  fill(2, 20, 25, 26, 'o');
+  for (const x of [7, 13, 19]) fill(x, 20, x, 26, 'f');
+  fill(1, 27, 26, 27, 'f');
+  return cells.map((row) => row.join(''));
+}
+
 const SPRITES = {
   player,
   'enemy-1': enemy(12, 1, 'R', 'r', 'Q'),
@@ -591,6 +641,9 @@ const SPRITES = {
   'item-shield': itemShield,
   'item-damage': itemDamage,
   'item-life': itemLife,
+  'item-heavy-rounds': itemHeavyRounds,
+  coin,
+  shop: shop(),
   'wall-cracked': wallCracked,
   door,
   lock,

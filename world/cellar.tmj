@@ -109,46 +109,7 @@
    "draworder": "topdown",
    "id": 2,
    "name": "places",
-   "objects": [
-    {
-     "height": 0,
-     "id": 9,
-     "name": "T1",
-     "point": true,
-     "rotation": 0,
-     "type": "teleport",
-     "visible": true,
-     "width": 0,
-     "x": 200,
-     "y": 160,
-     "properties": [
-      {
-       "name": "to",
-       "type": "string",
-       "value": "hall/T1"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 10,
-     "name": "T2",
-     "point": true,
-     "rotation": 0,
-     "type": "teleport",
-     "visible": true,
-     "width": 0,
-     "x": 2220,
-     "y": 160,
-     "properties": [
-      {
-       "name": "to",
-       "type": "string",
-       "value": "garden/T1"
-      }
-     ]
-    }
-   ],
+   "objects": [],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -163,7 +124,7 @@
    "objects": [
     {
      "height": 0,
-     "id": 11,
+     "id": 9,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -182,7 +143,7 @@
     },
     {
      "height": 280,
-     "id": 12,
+     "id": 10,
      "name": "",
      "rotation": 0,
      "type": "cracked-wall",
@@ -193,7 +154,7 @@
     },
     {
      "height": 280,
-     "id": 13,
+     "id": 11,
      "name": "",
      "rotation": 0,
      "type": "door",
@@ -211,7 +172,113 @@
     },
     {
      "height": 0,
+     "id": 12,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1000,
+     "y": 160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "heart"
+      }
+     ]
+    },
+    {
+     "height": 20,
+     "id": 13,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 380,
+     "x": 2020,
+     "y": 400,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Storm key"
+      }
+     ]
+    },
+    {
+     "height": 0,
      "id": 14,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 160,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "guardroom/T2"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "T2",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 2220,
+     "y": 160,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "gatehouse/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "T3",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 2220,
+     "y": 800,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "barracks/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "shop",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 600
+    },
+    {
+     "height": 0,
+     "id": 18,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -230,7 +297,7 @@
     },
     {
      "height": 0,
-     "id": 15,
+     "id": 19,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -254,7 +321,7 @@
     },
     {
      "height": 0,
-     "id": 16,
+     "id": 20,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -268,12 +335,17 @@
        "name": "kind",
        "type": "string",
        "value": "shooter"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       }
      ]
     },
     {
      "height": 0,
-     "id": 17,
+     "id": 21,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -297,38 +369,125 @@
     },
     {
      "height": 0,
-     "id": 18,
+     "id": 22,
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1000,
-     "y": 160,
+     "x": 700,
+     "y": 860,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "heart"
+       "value": "chaser"
       }
      ]
     },
     {
-     "height": 20,
-     "id": 19,
+     "height": 0,
+     "id": 23,
      "name": "",
+     "point": true,
      "rotation": 0,
-     "type": "door",
+     "type": "enemy",
      "visible": true,
-     "width": 380,
-     "x": 2020,
+     "width": 0,
+     "x": 900,
+     "y": 420,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 420,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1500,
+     "y": 500,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1860,
      "y": 400,
      "properties": [
       {
-       "name": "key",
+       "name": "kind",
        "type": "string",
-       "value": "Storm key"
+       "value": "shooter"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 620,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
       }
      ]
     }
@@ -341,7 +500,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 20,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -266,7 +266,8 @@ it('The same walking speed for everyone', () => {
 });
 
 describe('Completing the adventure', () => {
-  const atExit = inRoom('cellar', 700, 400);
+  let atExit: Vec;
+  beforeAll(() => void (atExit = inRoom('cellar', 700, 400)));
 
   it('ends when a solo player reaches the exit', () => {
     const s = createAdventure(1);

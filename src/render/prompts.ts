@@ -7,6 +7,8 @@ export interface Prompts {
   /** In an adventure: how to open the inventory (after what you picked up), and to take back a turret. */
   openInventory: string;
   takeTurret: string;
+  /** Next to a shop. */
+  openShop: string;
   playAgain: string;
   nextRun: string;
   whenReady: string;
@@ -37,6 +39,7 @@ const KEYS: Prompts = {
   adventureHelp: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Inventory: B  ·  Menu: P or Esc',
   openInventory: 'B: inventory',
   takeTurret: '3: take back the turret',
+  openShop: 'E: shop',
   playAgain: 'Press Space to play again',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
@@ -62,6 +65,7 @@ const TOUCH: Prompts = {
   adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
   openInventory: 'Bag: inventory',
   takeTurret: '',
+  openShop: 'Tap Shop to buy something',
   playAgain: 'Tap to play again',
   nextRun: 'Tap here to start next run',
   whenReady: 'Tap here when ready',

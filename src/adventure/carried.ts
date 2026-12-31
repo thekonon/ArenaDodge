@@ -13,8 +13,10 @@ export const POWER_UP_KINDS = ['damage', 'attack-speed', 'speed', 'shield', 'lif
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 /** Power-ups aren't in the world's list: each kind has one number of its own beyond it, so several may be the same. */
 const FIRST_POWER_UP = 1000;
-const POWER_UPS: Item[] = POWER_UP_KINDS.map((kind) => ({ kind, name: '', text: '', appears: false, x: 0, y: 0 }));
-export const powerUpNumber = (kind: PowerUpKind): number => FIRST_POWER_UP + POWER_UP_KINDS.indexOf(kind);
+/** Those, and what only shops sell. */
+const NUMBERED = [...POWER_UP_KINDS, 'heart'] as const;
+const POWER_UPS: Item[] = NUMBERED.map((kind) => ({ kind, name: '', text: '', appears: false, x: 0, y: 0 }));
+export const powerUpNumber = (kind: PowerUpKind | 'heart'): number => FIRST_POWER_UP + NUMBERED.indexOf(kind);
 export const isPowerUp = (index: number): boolean => index >= FIRST_POWER_UP;
 
 export const countNumber = (items: readonly number[], item: number): number => items.reduce((n, i) => n + (i === item ? 1 : 0), 0);
@@ -22,7 +24,7 @@ export const countNumber = (items: readonly number[], item: number): number => i
 export const itemOf = (index: number): Item | undefined => (isPowerUp(index) ? POWER_UPS[index - FIRST_POWER_UP] : theWorld()?.items[index]);
 
 /** A buff or power belongs to whoever found it; everything else can change hands. (An item that isn't in the world can't.) */
-export const isBuff = (index: number): boolean => ['speed', 'attack-speed', 'piercing', 'shield', 'damage'].includes(itemOf(index)?.kind ?? 'speed');
+export const isBuff = (index: number): boolean => ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds'].includes(itemOf(index)?.kind ?? 'speed');
 
 /** The first of these items that is of this kind, or undefined. */
 export const firstOf = (items: readonly number[], kind: ItemKind): number | undefined => items.find((i) => itemOf(i)?.kind === kind);
@@ -31,8 +33,9 @@ export const countOf = (m: Pick<Member, 'items'>, kind: ItemKind): number => m.i
 
 export const hasKey = (m: Pick<Member, 'items'>, name: string): boolean => m.items.some((i) => itemOf(i)?.kind === 'key' && itemOf(i)?.name === name);
 
+const HEAVY_ROUNDS_DAMAGE = 3;
 /** Damage each of the member's bullets deals on top. */
-export const extraDamage = (m: Pick<Member, 'items'>): number => (countOf(m, 'piercing') > 0 ? 1 : 0) + countOf(m, 'damage');
+export const extraDamage = (m: Pick<Member, 'items'>): number => (countOf(m, 'piercing') > 0 ? 1 : 0) + (countOf(m, 'heavy-rounds') > 0 ? HEAVY_ROUNDS_DAMAGE : 0) + countOf(m, 'damage');
 
 /** How many times faster the member walks, and how many times more often they shoot, with the buffs they found. */
 export const walkFactor = (m: Pick<Member, 'items'>): number => 1 + SPEED_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'speed'));

@@ -1,20 +1,21 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
 import { itemOf } from '../adventure/carried';
-import { door, exit, item, roomFile, start } from '../adventure/testRooms';
+import { door, exit, item, roomFile, shop, start } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import { member } from '../game/testUtils';
 import type { GameState } from '../game/types';
 import { createPickupNotices } from '../render/pickupNotices';
 import { adventureButtons } from './adventureButtons';
+import { shopRows } from './adventureShop';
 import { inventoryLines } from './inventory';
 
 useRooms({
   hall: roomFile(1920, 1280, [
     start(300, 640), exit(1700, 640), door(1000, 100, 20, 100, 'Red key'),
     item('letter', 100, 100, 'Note', '<b>Run!</b>'), item('letter', 200, 100, 'Note', 'two'), item('speed', 300, 100), item('speed', 400, 100), item('speed', 500, 100),
-    item('attack-speed', 600, 100), item('key', 700, 100, 'Red key'), item('key', 800, 100, 'Red key'), item('key', 900, 100, 'Blue key'), item('dynamite', 100, 300), item('turret', 200, 300),
+    item('attack-speed', 600, 100), item('key', 700, 100, 'Red key'), item('key', 800, 100, 'Red key'), item('key', 900, 100, 'Blue key'), item('dynamite', 100, 300), item('turret', 200, 300), shop(800, 1000),
   ]),
 });
 afterAll(() => useRooms(null));
@@ -55,12 +56,14 @@ describe('Touch buttons in an adventure', () => {
   it('are shown only on touch, in an adventure being played, when there is something to use or take', () => {
     const s = solo([]);
     const me = member(s, 0);
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', dynamite: null, turret: null });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', shop: null, dynamite: null, turret: null });
     me.items = [index('dynamite'), index('turret')];
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', dynamite: 'Dynamite ×1', turret: 'Turret ×1' });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1' });
     s.turrets = [{ x: me.x, y: me.y, hp: 20, owner: 1, cooldownTicks: 0, bossTouchTicks: 0 }];
     expect(adventureButtons(true, s, me).turret).toBe('Take turret');
-    const none = { bag: null, dynamite: null, turret: null };
+    const none = { bag: null, shop: null, dynamite: null, turret: null };
+    Object.assign(me, { x: 800, y: 950 });
+    expect(adventureButtons(true, s, me).shop).toBe('Shop');
     expect(adventureButtons(false, s, me)).toEqual(none);
     s.phase = 'complete';
     expect(adventureButtons(true, s, me)).toEqual(none);
@@ -102,5 +105,27 @@ describe('who has picked up what', () => {
     member(s, 1).items = [index('turret'), red()];
     expect(n.update(s, s.players[0]).map((x) => x.text)).toEqual(['Ben has the Red key']);
     expect(itemOf(red())!.name).toBe('Red key');
+  });
+});
+
+describe('Shop window', () => {
+  const rows = (items: number[], purse: number, bought: Record<string, number> = {}, mode: 'solo' | 'group' = 'solo') => {
+    const s = solo(items);
+    Object.assign(member(s, 0), { purse, bought });
+    return shopRows({ mode }, member(s, 0));
+  };
+
+  it('shows four goods with the price of their next level', () => {
+    expect(rows([], 1000).map((r) => [r.name, r.level, r.price])).toEqual([
+      ['Attack speed', '0 of 2 bought', '60 coins'], ['Movement speed', '0 of 2 bought', '40 coins'], ['Damage', '0 of 2 bought', '80 coins'], ['Heart', '', '60 coins'],
+    ]);
+    expect(rows([], 1000, { damage: 1, heart: 3 }, 'group').map((r) => r.price)).toEqual(['60 coins', '40 coins', '160 coins', '60 coins']);
+  });
+
+  it('says why something can\'t be bought', () => {
+    expect(rows([], 50).map((r) => r.why)).toEqual(['You need 10 more coins.', null, 'You need 30 more coins.', 'Only in groups: it brings back a teammate.']);
+    expect(rows([], 1000, { damage: 2 })[2]).toMatchObject({ price: 'Sold out', why: 'No more here. Bosses leave more.' });
+    expect(rows(Array(5).fill(index('speed')), 1000)[1]!.why).toBe('5 already work: more would do nothing.');
+    expect(rows([], 60, {}, 'group')[3]!.why).toBeNull();
   });
 });

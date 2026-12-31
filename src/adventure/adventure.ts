@@ -8,8 +8,10 @@ import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
 import { bossNear, callEnemies, openClearedDoors, placeEnemies, updateEnemies, updateRoomBullets } from './enemies';
+import { updateFights } from './fights';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
+import { buyFrom, leaveCoins, takeCoins } from './shop';
 import { theWorld } from './theWorld';
 import { EXIT_RADIUS, roomAt, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
@@ -91,6 +93,7 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   rewardLives(state, defeated);
   hurtPlayers(state);
   bringBack(state);
+  updateFights(state);
   openClearedDoors(state);
   // First: with nobody alive, "everyone alive" would be at the exit.
   if (loseIfNobodyAlive(state)) return;
@@ -102,8 +105,8 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
 
 /**
  * Everything in a tick but what only the server decides for a group: who is hurt, brought back or gets a life, when
- * bosses call or bring enemies and leave power-ups, when an arena opens, the doors of cleared rooms, and the end. In a browser running ahead bosses begin no attack
- * either (`starts`).
+ * bosses call or bring enemies and leave power-ups, the waves of fights, when an arena or fight room opens, the doors of
+ * cleared rooms, and the end. In a browser running ahead bosses begin no attack and enemies leave no coins either (`starts`).
  */
 export function adventureTick(state: GameState, inputFor: InputFor, starts = true): void {
   updateDynamite(state);
@@ -118,10 +121,14 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
     // After shooting: the aim of this tick belongs to the room it was made in.
     useTeleport(state, m);
     updateItemsOf(state, input, m, starts);
+    takeCoins(state, m);
+    buyFrom(state, input, m);
   });
   state.runTicks++;
   updateEnemies(state, starts);
+  const before = [...state.enemies, ...state.shooters, ...state.bosses];
   updateRoomBullets(state);
+  if (starts) leaveCoins(state, before);
 }
 
 function useTeleport(state: GameState, m: Member): void {

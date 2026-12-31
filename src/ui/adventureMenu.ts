@@ -5,21 +5,24 @@ import type { GameState } from '../game/types';
 export type MenuView = 'menu' | 'complete' | null;
 
 /** What is open over an adventure: only one of them at a time. */
-export type Panel = 'menu' | 'inventory' | null;
+export type Panel = 'menu' | 'inventory' | 'shop' | null;
 
-/** The presses of a tick that open and close them: P or Pause, Esc, and B or Bag. */
+/** The presses of a tick that open and close them: P or Pause, Esc, B or Bag, and E or Shop. */
 export interface PanelPresses {
   menu: boolean;
   close: boolean;
   inventory: boolean;
+  shop: boolean;
 }
 
-/** What is open after this tick's presses: something only while an adventure is being played. */
-export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameState, 'game' | 'phase'> | null | undefined): Panel {
+/** What is open after this tick's presses: something only while an adventure is being played, and the shop only `nearShop`. */
+export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameState, 'game' | 'phase'> | null | undefined, nearShop = false): Panel {
   if (state?.game !== 'adventure' || state.phase !== 'playing') return null;
+  if (open === 'shop' && !nearShop) return pressed.menu ? 'menu' : null;
   if (pressed.menu) return open === 'menu' ? null : 'menu';
   if (pressed.close) return open ? null : 'menu';
-  if (pressed.inventory && open !== 'menu') return open ? null : 'inventory';
+  if (pressed.shop && nearShop && (open === null || open === 'shop')) return open ? null : 'shop';
+  if (pressed.inventory && (open === null || open === 'inventory')) return open ? null : 'inventory';
   return open;
 }
 

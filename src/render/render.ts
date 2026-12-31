@@ -98,6 +98,7 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   shield: '#7cff9b',
   damage: '#ff3b3b',
   life: '#7cff9b',
+  'heavy-rounds': '#ffc93c',
 };
 /** Directions a blast wave is drawn in. */
 const WAVE_DIRECTIONS = 720;
@@ -441,6 +442,20 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         if (!kind || !inView({ x, y })) continue;
         world.sprite(itemFrame(kind), x, y);
         g.circle(x, y, 21 * pulse).stroke({ width: 2, color: ITEM_COLORS[kind], alpha: 0.55 });
+      }
+      for (const p of theWorld()?.shops ?? []) {
+        if (!inView(p)) continue;
+        world.sprite('shop', p.x, p.y);
+        g.circle(p.x, p.y, 42 * pulse).stroke({ width: 2, color: ITEM_COLORS.key, alpha: 0.55 });
+      }
+      // Coins: a big pile shows several.
+      for (const c of state.coins) {
+        if (!inView(c)) continue;
+        if (c.value >= 20) {
+          world.sprite('coin', c.x - 7, c.y + 5);
+          world.sprite('coin', c.x + 7, c.y + 5);
+        }
+        world.sprite('coin', c.x, c.y - (c.value >= 20 ? 5 : 0));
       }
       // Burning dynamite: a ring that closes in, blinking faster towards the end.
       for (const f of state.fuses) {

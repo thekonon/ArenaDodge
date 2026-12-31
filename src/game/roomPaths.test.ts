@@ -4,7 +4,7 @@ import { MAP_ORDER, mapOf } from './maps';
 import { noise } from './recordedRun';
 import { playingState } from './testUtils';
 import type { GameState, Vec, Wall } from './types';
-import { chaseStep, distanceToRect, openCellsFor, pathField, ROOM_WALK_LIMIT, walkDistance, type SizeClass } from './walls';
+import { chaseStep, distanceToRect, FIGHT_WALK_LIMIT, openCellsFor, pathField, ROOM_WALK_LIMIT, walkDistance, type SizeClass } from './walls';
 
 /** One room of an adventure as path finding sees it, with one player. */
 function inRoom(room: Wall, walls: Wall[], player: Vec): GameState {
@@ -86,8 +86,19 @@ describe('ways through a room', () => {
     }
   });
 
-  it('are found quickly in a room of 10 × 10 screens, also when a door opens', () => {
-    const large = { x: 0, y: 0, w: 9600, h: 6400 };
+  it('are longer in a fight room, whose enemies come from everywhere', () => {
+    const long = { x: 5000, y: 0, w: 5000, h: 640, waves: 2 };
+    for (const [away, moves] of [[FIGHT_WALK_LIMIT - 100, true], [FIGHT_WALK_LIMIT + 100, false]] as const) {
+      // Out of sight, so that it needs the way round the wall.
+      const s = inRoom(long, [{ x: 5300, y: 200, w: 20, h: 200 }], { x: 5100 + away, y: 300 });
+      const far = { x: 5100, y: 300 };
+      for (let t = 0; t < 30; t++) chaseStep(s, far, 12, 'small', s.players[0]!, 2);
+      expect(far.x !== 5100 || far.y !== 300, String(away)).toBe(moves);
+    }
+  });
+
+  it.each([['', 0, 50], [' of a fight', 2, 50]] as const)('are found quickly in a room%s of 10 × 10 screens, also when a door opens', (_, waves, most) => {
+    const large = { x: 0, y: 0, w: 9600, h: 6400, waves };
     const walls = scattered(large, 100);
     const times: number[] = [];
     // Each round is a layout never seen before, as after a door opens.
@@ -98,7 +109,7 @@ describe('ways through a room', () => {
       times.push(performance.now() - before);
     }
     const middle = [...times].sort((a, b) => a - b)[4]!;
-    console.log(`[room paths] new layout of 10 × 10 screens: ${middle.toFixed(1)} ms (worst ${Math.max(...times).toFixed(1)} ms)`);
-    expect(middle).toBeLessThan(50);
+    console.log(`[room paths] waves ${waves}: new layout of 10 × 10 screens: ${middle.toFixed(1)} ms (worst ${Math.max(...times).toFixed(1)} ms)`);
+    expect(middle).toBeLessThan(most);
   });
 });

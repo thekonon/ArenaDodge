@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appears, clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, testRooms, wall } from './testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, start, teleport, testRooms, wall } from './testRooms';
 import { buildWorld, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
@@ -16,7 +16,7 @@ describe('building the world', () => {
     expect(world!.start).toEqual({ x: hall!.x + 300, y: 640 });
     expect(world!.exit).toEqual({ x: 700, y: 400 });
     expect(world!.walls).toEqual([{ x: hall!.x + 900, y: 0, w: 20, h: 400 }]);
-    expect(world!.teleports.find((t) => t.key === 'hall/T1')).toEqual({ key: 'hall/T1', to: 'cellar/T1', x: hall!.x + 1600, y: 640, arena: null });
+    expect(world!.teleports.find((t) => t.key === 'hall/T1')).toEqual({ key: 'hall/T1', to: 'cellar/T1', x: hall!.x + 1600, y: 640, closedBy: null });
     expect(roomAt(world!, world!.start)).toBe(hall);
     expect(roomAt(world!, { x: 960 + ROOM_GAP / 2, y: 100 })).toBeUndefined();
   });
@@ -274,5 +274,50 @@ describe('the walls of one room', () => {
     expect(roomWallsWith(world, 1, [0, 2])).toHaveLength(1);
     expect(roomWallsWith(world, 1, [])).toBe(closed);
     expect(roomWallsWith(world, 0, [0])).toEqual([]);
+  });
+});
+
+describe('Fight rooms and shops in the world', () => {
+  /** `pit` with these things and a way back, and the hall where the adventure starts. */
+  const withPit = (pit: Parameters<typeof roomFile>[2], hall: Parameters<typeof roomFile>[2] = []) => ({
+    hall: roomFile(1920, 1280, [start(200, 640), exit(1700, 640), teleport('T1', 600, 200, 'pit/T1'), ...hall]),
+    pit: roomFile(1920, 640, [teleport('T1', 150, 320, 'hall/T1'), ...pit]),
+  });
+  const chaser = (x: number, wave: number, y = 320) => inWave(enemy('chaser', x, y), wave);
+
+  it('makes a room with waves a fight room, whose ways out are closed', () => {
+    const { world, mistakes } = buildWorld(withPit([chaser(800, 1), chaser(900, 2), chaser(1000, 2), teleport('A', 1500, 200, 'pit/B'), teleport('B', 1700, 200)]));
+    expect(mistakes).toEqual([]);
+    expect(world!.rooms.map((r) => r.waves)).toEqual([0, 2]);
+    expect(world!.teleports.map((t) => [t.key, t.closedBy])).toEqual([['hall/T1', null], ['pit/T1', 1], ['pit/A', null], ['pit/B', null]]);
+  });
+
+  it('reports a forgotten wave, a gap, a boss, a shop, the start and no way out', () => {
+    expect(mistakesOf(withPit([chaser(800, 1), enemy('chaser', 900, 320)]))).toEqual(['pit: the chaser at (900, 320) needs the property "wave", as the others in this room have.']);
+    expect(mistakesOf(withPit([chaser(800, 1), chaser(900, 3)]))).toEqual(['pit: wave 2 has no enemies, but there is a wave 3.']);
+    expect(mistakesOf(withPit([chaser(800, 1), enemy('boss', 1300, 320)]))).toEqual(["pit: the boss at (1300, 320) can't be in a room whose enemies come in waves."]);
+    expect(mistakesOf(withPit([chaser(800, 1), shop(1300, 320)]))).toEqual(["pit: the shop at (1300, 320) can't be in a room whose enemies come in waves."]);
+    expect(mistakesOf(one(chaser(900, 1)))).toEqual(expect.arrayContaining(["hall: the start at (200, 640) can't be in a room whose enemies come in waves.", "hall: a room whose enemies come in waves needs a teleport that leads to another room, or players couldn't leave after the fight."]));
+  });
+
+  it('knows that nobody leaves a fight room before they can reach all its enemies', () => {
+    const files = withPit([chaser(800, 1), chaser(1700, 1), door(1500, 0, 20, 640, 'Red key'), teleport('T2', 150, 500, 'attic/T1')]);
+    const attic = roomFile(960, 640, [teleport('T1', 200, 200), item('key', 700, 300, 'Red key')]);
+    const mistakes = mistakesOf({ ...files, attic });
+    expect(mistakes).toContain('pit: nobody can reach the chaser at (1700, 320) from the start.');
+    expect(mistakes.join('\n')).toMatch(/attic/);
+  });
+
+  it('places shops, and reports one that is too close to something, in an arena, or walled in', () => {
+    const { world, mistakes } = buildWorld(one(shop(900, 640), shop(900, 1000)));
+    expect(mistakes).toEqual([]);
+    expect(world!.shops).toEqual([{ x: 900, y: 640 }, { x: 900, y: 1000 }]);
+    expect(mistakesOf(one(shop(900, 70)))).toEqual(['hall: the shop at (900, 70) must be at least 80 away from every wall and room edge.']);
+    expect(mistakesOf(one(shop(900, 640), wall(970, 600, 20, 80)))).toHaveLength(1);
+    expect(mistakesOf(one(shop(290, 640)))).toEqual(['hall: the shop and the start must be at least 100 apart.']);
+    expect(mistakesOf(one(shop(900, 640), teleport('A', 900, 730)))).toHaveLength(1);
+    expect(mistakesOf(one(shop(900, 640), enemy('chaser', 1090, 640)))).toEqual(['hall: the chaser at (1090, 640) must be at least 200 away from the shop.']);
+    expect(mistakesOf(withPit([enemy('laser-boss', 1300, 320), shop(700, 320)]))).toEqual(["pit: the shop can't be in the room of the laser-boss, which nobody can leave during the fight."]);
+    expect(mistakesOf(one(shop(900, 1000), wall(700, 800, 400, 20), wall(700, 1200, 400, 20), wall(700, 800, 20, 420), wall(1080, 800, 20, 420)))).toEqual(['hall: nobody can reach the shop at (900, 1000) from the start.']);
   });
 });

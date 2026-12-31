@@ -19,16 +19,18 @@ export const EXIT_RADIUS = 60;
 export const PICKUP_REACH = 30;
 /** Dynamite blows up every cracked wall of its room with a part this close to it. */
 export const DYNAMITE_RADIUS = 120;
+/** A shop is used by a player whose centre is this close to its own. */
+export const SHOP_REACH = 60;
 export const MAX_ITEMS = 200;
 export const MAX_ENEMIES = 150;
 /** Free space needed around an enemy and around the boss, and how far both are from where players arrive. */
 const ENEMY_CLEARANCE = 20;
 const BOSS_CLEARANCE = 50;
 const ENEMY_ARRIVAL_DISTANCE = 200;
-/** Free space needed around a teleport or an item, and around the start and the exit. */
+/** Free space needed around a teleport or an item, and around the start, the exit and a shop. */
 const TELEPORT_CLEARANCE = 20;
 const START_CLEARANCE = 80;
-/** Least distance between two teleports, or a teleport and the start or exit. */
+/** Least distance between two teleports, or a teleport and the start, the exit or a shop. */
 const PAD_DISTANCE = 100;
 /** Cell size of the grid the check walks on. */
 const CELL = 10;
@@ -38,14 +40,16 @@ export interface Room extends Wall {
   title: string;
   /** Its walls, on the hidden map. */
   walls: Wall[];
+  /** How many waves of enemies come in it; 0 when it is no fight room. */
+  waves: number;
 }
 
 export interface Teleport extends Vec {
   /** `room/name`: how other teleports refer to it. */
   key: string;
   to: string | null;
-  /** The number of the room it leads out of when that is an arena: closed until its boss is defeated. */
-  arena: number | null;
+  /** The number of the room it leads out of when that is an arena or a fight room: closed until the fight there is won. */
+  closedBy: number | null;
 }
 
 /** `room`: the number of the room it is in. */
@@ -73,6 +77,7 @@ export interface World {
   items: PlacedItem[];
   gates: PlacedGate[];
   enemies: PlacedEnemy[];
+  shops: Vec[];
 }
 
 const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -90,6 +95,7 @@ export const inRoomArea = (room: Wall, p: Vec, margin = 0): boolean =>
   p.x >= room.x + margin && p.x <= room.x + room.w - margin && p.y >= room.y + margin && p.y <= room.y + room.h - margin;
 
 const specialBoss = (room: RoomPlan): EnemyPlan | undefined => room.enemies.find((e) => isSpecialKind(e.kind));
+const wavesOf = (room: RoomPlan): number => Math.max(0, ...room.enemies.map((e) => e.wave ?? 0));
 const leadsOut = (room: RoomPlan, to: string | null): boolean => to !== null && to.split('/')[0] !== room.id;
 
 /** Mistakes in how starts, teleports and exits are placed in a room. */
@@ -100,13 +106,14 @@ function placementMistakes(room: RoomPlan): string[] {
     ...room.starts.map((p) => ({ p, what: 'the start', needs: START_CLEARANCE })),
     ...room.exits.map((p) => ({ p, what: 'the exit', needs: START_CLEARANCE })),
   ];
+  const shops = room.shops.map((p) => ({ p, what: 'the shop', needs: START_CLEARANCE }));
   const items = room.items.map((item) => ({ p: item, what: `the ${called(item)}`, needs: TELEPORT_CLEARANCE }));
   const enemies = room.enemies.map((e) => ({ p: e, what: `the ${e.kind}`, needs: isBossKind(e.kind) ? BOSS_CLEARANCE : ENEMY_CLEARANCE }));
-  for (const { p, what, needs } of [...pads, ...marks, ...items, ...enemies]) {
+  for (const { p, what, needs } of [...pads, ...marks, ...shops, ...items, ...enemies]) {
     if (clearance(room, p) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from every wall and room edge.`);
   }
   for (const { p, what } of enemies) {
-    for (const other of [...pads, ...marks.filter((m) => m.what === 'the start')]) {
+    for (const other of [...pads, ...marks.filter((m) => m.what === 'the start'), ...shops]) {
       if (distance(p, other.p) < ENEMY_ARRIVAL_DISTANCE) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${ENEMY_ARRIVAL_DISTANCE} away from ${other.what}.`);
     }
   }
@@ -116,16 +123,24 @@ function placementMistakes(room: RoomPlan): string[] {
   if (wave && room.walls.length === 0) mistakes.push(`${room.id}: the room of the wave-boss at ${at(wave)} has no walls, but players need walls to hide behind.`);
   const special = specialBoss(room);
   if (special) {
-    for (const { what } of marks) mistakes.push(`${room.id}: ${what} can't be in the room of the ${special.kind}, which nobody can leave during the fight.`);
+    for (const { what } of [...marks, ...shops]) mistakes.push(`${room.id}: ${what} can't be in the room of the ${special.kind}, which nobody can leave during the fight.`);
     if (!room.teleports.some((t) => leadsOut(room, t.to))) mistakes.push(`${room.id}: the room of the ${special.kind} needs a teleport that leads to another room, or players couldn't leave after the fight.`);
+  }
+  const waves = wavesOf(room);
+  if (waves > 0) {
+    for (const { what, p } of [...marks, ...shops, ...enemies.filter((e) => isBossKind(e.p.kind))]) mistakes.push(`${room.id}: ${what} at ${at(p)} can't be in a room whose enemies come in waves.`);
+    for (const { what, p } of enemies) if (p.wave === null && !isBossKind(p.kind)) mistakes.push(`${room.id}: ${what} at ${at(p)} needs the property "wave", as the others in this room have.`);
+    for (let wave = 1; wave < waves; wave++) if (!room.enemies.some((e) => e.wave === wave)) mistakes.push(`${room.id}: wave ${wave} has no enemies, but there is a wave ${waves}.`);
+    if (!room.teleports.some((t) => leadsOut(room, t.to))) mistakes.push(`${room.id}: a room whose enemies come in waves needs a teleport that leads to another room, or players couldn't leave after the fight.`);
   }
   if (bosses.length === 0) {
     for (const { p, what } of [...items.filter((i) => i.p.appears), ...enemies.filter((e) => e.p.appears)]) {
       mistakes.push(`${room.id}: ${what} at ${at(p)} has "appears", but the room has no boss.`);
     }
   }
-  pads.forEach((pad, i) => {
-    for (const other of [...pads.slice(i + 1), ...marks]) {
+  const apart = [...pads, ...shops];
+  apart.forEach((pad, i) => {
+    for (const other of [...apart.slice(i + 1), ...marks]) {
       if (distance(pad.p, other.p) < PAD_DISTANCE) mistakes.push(`${room.id}: ${pad.what} and ${other.what} must be at least ${PAD_DISTANCE} apart.`);
     }
   });
@@ -265,9 +280,10 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     more = false;
     for (const pad of pads) {
       if (used.has(pad.key) || !reached(pad)) continue;
-      // Out of an arena only after its boss is defeated.
-      const boss = leadsOut(pad.room, pad.t.to) && specialBoss(pad.room);
-      if (boss && !walkers.get(pad.room)!.reached(boss, PLAYER_RADIUS)) continue;
+      // Out of an arena only after its boss is defeated, out of a fight room after all its waves.
+      const boss = specialBoss(pad.room);
+      const fight = boss ? [boss] : pad.room.enemies.filter((e) => e.wave !== null);
+      if (leadsOut(pad.room, pad.t.to) && !fight.every((e) => walkers.get(pad.room)!.reached(e, PLAYER_RADIUS))) continue;
       used.add(pad.key);
       const to = byKey.get(pad.t.to ?? '');
       if (!to) continue;
@@ -305,6 +321,7 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     for (const pad of pads) if (pad.room === room && !reached(pad)) mistakes.push(`${room.id}: nobody can reach the teleport "${pad.t.name}" from the start.`);
     for (const item of room.items) if (!found.has(item)) mistakes.push(`${room.id}: nobody can reach the ${called(item)} at ${at(item)} from the start.`);
     for (const e of room.enemies) if (!walkers.get(room)!.reached(e, PLAYER_RADIUS)) mistakes.push(`${room.id}: nobody can reach the ${e.kind} at ${at(e)} from the start.`);
+    for (const p of room.shops) if (!walkers.get(room)!.reached(p, SHOP_REACH)) mistakes.push(`${room.id}: nobody can reach the shop at ${at(p)} from the start.`);
     if (room.exits[0] && !walkers.get(room)?.reached(room.exits[0], EXIT_RADIUS)) mistakes.push(`${room.id}: nobody can reach the exit from the start.`);
   }
   return mistakes;
@@ -312,20 +329,21 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
 
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
-  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], enemies: [] };
+  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], enemies: [], shops: [] };
   let left = 0;
   for (const [room, plan] of rooms.entries()) {
     const x = left;
     const moved = (p: Vec): Vec => ({ x: p.x + x, y: p.y });
     const walls = plan.walls.map((wall) => ({ ...wall, x: wall.x + x }));
-    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls });
+    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan) });
     world.walls.push(...walls);
-    world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, arena: specialBoss(plan) && leadsOut(plan, t.to) ? room : null })));
+    world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, closedBy: (specialBoss(plan) || wavesOf(plan) > 0) && leadsOut(plan, t.to) ? room : null })));
     const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));
     const guard = boss < 0 ? null : world.enemies.length + boss;
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));
     world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x, room })));
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
+    world.shops.push(...plan.shops.map(moved));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
     if (plan.exits[0]) world.exit = moved(plan.exits[0]);
     world.width = x + plan.w;

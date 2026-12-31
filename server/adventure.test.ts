@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
-import { countOf, itemOf } from '../src/adventure/carried';
+import { countOf, extraDamage, itemOf } from '../src/adventure/carried';
 import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear } from '../src/adventure/enemies';
 import { lasersOn } from '../src/adventure/laserBoss';
-import { appears, clearedDoor, cracked, door, enemy, exit, item, roomFile, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { noise } from '../src/game/recordedRun';
 import { spawnWave } from '../src/game/enemies';
@@ -615,6 +615,8 @@ describe('Fighting in a group reacts at once', () => {
     const times: number[] = [];
     let size = 0;
     const room = theWorld()!.rooms.find((r) => r.id === 'hall')!;
+    // Coins nobody takes: along the edge, where no player comes.
+    state.coins = Array.from({ length: 100 }, (_, i) => ({ x: room.x + 5 + i * 19.1234, y: 1275.4321, value: 20 }));
     for (let t = 0; t < 900; t++) {
       state.players.forEach((m, i) => {
         if (t % 5 === 0) Object.assign(m, { x: room.x + 960 + 600 * Math.sin(t / 60 + (i * Math.PI) / 2), y: 640 + 500 * Math.cos(t / 60 + (i * Math.PI) / 2), arrivedOn: null });
@@ -628,6 +630,7 @@ describe('Fighting in a group reacts at once', () => {
     }
     expect(state.enemies.length + state.shooters.length + state.bosses.length + state.coming.length).toBeGreaterThan(120);
     const average = times.reduce((a, b) => a + b) / times.length;
+    expect(state.coins.length).toBeGreaterThanOrEqual(100);
     console.log(`[full arena] update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
     expect(average).toBeLessThan(5);
   });
@@ -718,5 +721,103 @@ describe('Fighting in a group reacts at once', () => {
     }
     const average = times.reduce((a, b) => a + b) / times.length;
     console.log(`[survival wave 30] update ${JSON.stringify(toSnapshot(s.state)).length} bytes with ${s.state.enemies.length + s.state.shooters.length} enemies; tick ${average.toFixed(2)} ms on average`);
+  });
+});
+
+describe('Shops and fight rooms in groups, 200 ms from the server', () => {
+  const net = (players: number) => {
+    useRooms({
+      hall: roomFile(1920, 640, [startAt(200, 320), exit(1800, 320), teleport('T1', 1500, 150, 'pit/T1'), shop(700, 320), enemy('chaser', 1200, 500)]),
+      pit: roomFile(1920, 640, [teleport('T1', 150, 320, 'hall/T1'), inWave(enemy('chaser', 1700, 100), 1), inWave(enemy('chaser', 1700, 500), 2)]),
+    });
+    const n = new FakeNetwork(players, () => 6, 'divide', 7, 'adventure');
+    n.run(40);
+    return n;
+  };
+  const at = (x: number, y: number, room = 'hall'): Vec => ({ x: theWorld()!.rooms.find((r) => r.id === room)!.x + x, y });
+  const place = (n: FakeNetwork, i: number, p: Vec) => Object.assign(n.server.players[i]!, p, { arrivedOn: null, invulnerableTicks: 1e6 });
+  const copy = (n: FakeNetwork, i = 0) => n.players[i]!.prediction.state!;
+
+  it('buying shows at once, and stays when the server replies', () => {
+    const n = net(1);
+    place(n, 0, at(700, 300));
+    n.server.players[0]!.purse = 100;
+    n.run(20);
+    n.tick(() => ({ buy3: true }));
+    const mine = () => copy(n).players[0]!;
+    expect([mine().purse, extraDamage(mine()), n.server.players[0]!.purse]).toEqual([20, 1, 100]);
+    for (let t = 0; t < 40; t++) {
+      n.tick();
+      expect([mine().purse, extraDamage(mine()), mine().bought]).toEqual([20, 1, { damage: 1 }]);
+    }
+    expect(n.server.players[0]).toMatchObject({ purse: 20, bought: { damage: 1 } });
+  });
+
+  it('walking over coins shows at once', () => {
+    const n = net(1);
+    n.server.coins = [{ ...at(400, 320), value: 10 }];
+    n.run(20);
+    let at20 = 0;
+    for (let t = 0; t < 120 && !at20; t++) {
+      n.tick(() => ({ right: true }));
+      if (copy(n).players[0]!.purse) at20 = n.server.players[0]!.purse === 0 ? 1 : 2;
+    }
+    expect(at20).toBe(1);
+    for (let t = 0; t < 30; t++) {
+      n.tick();
+      expect([copy(n).players[0]!.purse, copy(n).coins]).toEqual([10, []]);
+    }
+  });
+
+  it('sells nothing for coins that a teammate took first', () => {
+    const n = net(2);
+    place(n, 0, at(700, 300));
+    place(n, 1, at(600, 300));
+    n.server.players[0]!.purse = 70;
+    n.run(20);
+    // Only the server's Ben is there already: a pile that Ana's screen still shows, and gives to her.
+    copy(n).coins = [{ ...at(700, 300), value: 10 }];
+    n.tick((i) => (i === 0 ? { buy3: true } : {}));
+    // As her screen had it, also when an update has just put it right.
+    expect(extraDamage((n.players[0]!.last!.corrected ?? copy(n)).players[0]!)).toBe(1);
+    n.run(30);
+    expect([copy(n).players[0]!.purse, copy(n).players[0]!.items, n.server.players[0]!.purse]).toEqual([70, [], 70]);
+  });
+
+  it('sells nothing in a room without a shop, whatever a browser asks for', () => {
+    const n = net(1);
+    place(n, 0, at(900, 300, 'pit'));
+    n.server.players[0]!.purse = 1000;
+    n.run(20);
+    n.run(10, () => ({ buy1: true, buy2: true, buy3: true, buy4: true }));
+    n.run(20);
+    expect(n.server.players[0]).toMatchObject({ purse: 1000, items: [], bought: {} });
+  });
+
+  it('leaves coins, waves and the end of a fight to the server, and nobody is taken out and put back', () => {
+    const n = net(1);
+    place(n, 0, at(150, 400, 'pit'));
+    n.run(20);
+    const pit = theWorld()!.rooms.find((r) => r.id === 'pit')!;
+    const inPit = (p: Vec) => p.x >= pit.x && p.x <= pit.x + pit.w;
+    // Defeated on the copy only: no coins, no next wave, no way out.
+    n.run(70);
+    expect(copy(n).enemies).toHaveLength(2);
+    const [target] = n.server.enemies.filter((e) => inPit(e));
+    copy(n).bullets.push({ x: target!.x - 25, y: target!.y, vx: 600, vy: 0, damage: 1, owner: 1 });
+    n.tick();
+    expect([copy(n).coins, copy(n).fights[0]?.wave]).toEqual([[], 1]);
+    n.server.enemies = n.server.enemies.filter((e) => !inPit(e));
+    let left = false;
+    for (let t = 0; t < 600; t++) {
+      if (n.server.fights[0]?.wave === 2 && t > 300) n.server.enemies = n.server.enemies.filter((e) => !inPit(e));
+      n.server.players[0]!.invulnerableTicks = 100;
+      n.tick(() => (left ? {} : Math.floor(t / 20) % 2 ? { down: true } : { up: true }));
+      const [here, there] = [inPit(n.players[0]!.me()), inPit(n.server.players[0]!)];
+      if (!n.server.beaten.length) expect([here, there]).toEqual([true, true]);
+      if (left) expect(here).toBe(false);
+      left ||= !here;
+    }
+    expect([left, n.server.beaten.length, inPit(n.server.players[0]!)]).toEqual([true, 1, false]);
   });
 });

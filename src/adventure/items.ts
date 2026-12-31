@@ -26,7 +26,8 @@ export function resetItems(state: GameState): void {
   state.fuses = [];
   state.blasts = [];
   state.turrets = [];
-  for (const m of state.players) m.items = [];
+  state.coins = [];
+  for (const m of state.players) Object.assign(m, { items: [], purse: 0, bought: {} });
   useWallsOf(state);
 }
 
@@ -66,6 +67,8 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
   for (const lying of itemsOnGround(state)) {
     const { item } = lying;
     if (distance(m, lying) > PICKUP_REACH) continue;
+    // A second box of them would do nothing: it stays for a teammate.
+    if (itemOf(item)?.kind === 'heavy-rounds' && countOf(m, 'heavy-rounds') > 0) continue;
     if (itemOf(item)?.kind === 'life') {
       if (!decides) continue;
       m.lives++;
@@ -76,7 +79,11 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
   }
 }
 
-export const without = (m: Member, item: number) => void (m.items = m.items.filter((i) => i !== item));
+/** Takes one item with this number from the member; bought ones of a kind all have the same. */
+export function without(m: Member, item: number): void {
+  const at = m.items.indexOf(item);
+  m.items = m.items.filter((_, i) => i !== at);
+}
 
 function lightDynamite(state: GameState, m: Member): void {
   const item = firstOf(m.items, 'dynamite');
@@ -133,11 +140,13 @@ function placeTurret(state: GameState, m: Member, p: Vec | null): void {
   m.placing = null;
 }
 
-/** Someone leaves or dies: all they carry but their buffs stays on the ground where they are. */
+/** Someone leaves or dies: all they carry but their buffs stays on the ground where they are, and their coins in one pile. */
 export function leaveItems(state: GameState, m: Member): void {
   const left = m.items.filter((i) => !isBuff(i));
   if (left.length > 0) state.dropped = [...state.dropped, ...left.map((item) => ({ item, x: m.x, y: m.y }))];
   m.items = m.items.filter(isBuff);
+  if (m.purse > 0) state.coins = [...state.coins, { x: m.x, y: m.y, value: m.purse }];
+  m.purse = 0;
 }
 
 /** The key that a locked door next to the member needs and they don't have, or null. */

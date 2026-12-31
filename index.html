@@ -128,6 +128,26 @@
       #inventory .inv-close { align-self: center; }
       #inventory .inv-details button.primary { border-color: #5ad1ff; background: #5ad1ff; color: #0b0d12; }
       html.touch .inv-grid, html.touch .inv-letter { touch-action: pan-y; }
+      /* An adventure's shop: one line for each thing it sells. */
+      #adventure-shop { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 0.6em;
+        width: 40em; box-sizing: border-box; padding: 1em 1.3em; background: rgba(11, 13, 18, 0.95); border: 2px solid #ffc93c; border-radius: 0.6em;
+        color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      #adventure-shop[hidden], #adventure-shop [hidden] { display: none; }
+      #adventure-shop h2 { margin: 0; font-size: 1.4em; display: flex; justify-content: space-between; }
+      #adventure-shop h2 .shop-coins { color: #ffc93c; }
+      #adventure-shop p { margin: 0; font-size: 0.85em; line-height: 1.3; color: #8a94a8; text-align: center; }
+      .shop-row { display: grid; grid-template-columns: 1.2em 3em 1fr 8em; gap: 0.8em; align-items: center; padding: 0.5em 0.7em; background: #141824; border-radius: 0.4em; }
+      html.touch #adventure-shop { width: 48em; gap: 0.45em; }
+      html.touch #adventure-shop p { font-size: 1.05em; line-height: 1.2; }
+      .shop-key { color: #8a94a8; font-weight: 600; }
+      .shop-row h3 { margin: 0; font-size: 1em; }
+      .shop-row h3 span { font-weight: 400; color: #8a94a8; }
+      #adventure-shop .shop-row p { text-align: left; color: #c8d0e0; }
+      #adventure-shop .shop-row p.shop-why { color: #ffb347; }
+      #adventure-shop button { font: inherit; font-weight: 600; padding: 0.45em 0.6em; border-radius: 0.35em; border: 2px solid #ffc93c;
+        background: #ffc93c; color: #0b0d12; cursor: pointer; }
+      #adventure-shop button:disabled { border-color: #3a4560; background: transparent; color: #8a94a8; cursor: default; }
+      #adventure-shop button.shop-close { align-self: center; padding: 0.4em 1.1em; border-color: #8a94a8; background: transparent; color: #e8ecf4; }
       #auto-fire { position: absolute; right: 1.25em; top: 1.2em; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }
       /* Grenade: bottom right of the arena during a run (touch mode), sized like the lobby. */
@@ -162,7 +182,12 @@
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #ffc93c; background: rgba(11, 13, 18, 0.6); color: #ffc93c;
         cursor: pointer; touch-action: none; }
       #bag[hidden] { display: none; }
-      #auto-fire.below-hearts { top: 4em; }
+      /* Shop: under Bag, while a shop is near. */
+      #shop { position: absolute; left: 73%; top: 4em; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #ffc93c; background: #ffc93c; color: #0b0d12;
+        cursor: pointer; touch-action: none; }
+      #shop[hidden] { display: none; }
+      #auto-fire.below-hearts { top: 5.6em; }
       #auto-fire.on { border-color: #5ad1ff; color: #5ad1ff; }
       #auto-fire[hidden] { display: none; }
       /* Touch sticks: over the whole window, never in the way of touches. */

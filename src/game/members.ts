@@ -37,6 +37,8 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     placing: null,
     arrivedOn: null,
     items: [],
+    purse: 0,
+    bought: {},
     wallVertical: false,
   };
 }

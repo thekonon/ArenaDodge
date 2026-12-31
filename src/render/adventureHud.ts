@@ -2,10 +2,13 @@
 import { ADVENTURE_LIVES, isDead, needsHeart } from '../adventure/lives';
 import { clearedDoorHint } from '../adventure/enemies';
 import { atClosedTeleport } from '../adventure/arena';
+import { fightAt } from '../adventure/fights';
+import { theWorld } from '../adventure/theWorld';
+import { inRoomArea } from '../adventure/world';
 import { missingKey } from '../adventure/items';
 import { countOf } from '../adventure/carried';
 import { TICKS_PER_SECOND } from '../game/constants';
-import type { GameState, Member } from '../game/types';
+import type { GameState, Member, Vec } from '../game/types';
 
 /** "♥♡": the lives left, and those lost. */
 export const heartsOf = (m: Pick<Member, 'lives'>): string =>
@@ -16,10 +19,43 @@ export const heartsOf = (m: Pick<Member, 'lives'>): string =>
 export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>): string | null =>
   countOf(m, 'shield') === 0 ? null : m.shielded || m.shieldTicks === 0 ? 'Shield ready' : `Shield in ${Math.ceil(m.shieldTicks / TICKS_PER_SECOND)} s`;
 
+const isFightRoom = (p: Vec): boolean => theWorld()?.rooms.some((r) => r.waves > 0 && inRoomArea(r, p)) ?? false;
+
+/** How a fight is going, in the words at the top of the screen. */
+export interface FightLine {
+  wave: string;
+  left: string;
+}
+
+const WON_TICKS = 3 * TICKS_PER_SECOND;
+
+/** Follows the fights from frame to frame, to say for 3 seconds that one is won. `at`: what the viewer looks at. */
+export function createFightLine(): { update(state: GameState, at: Vec): FightLine | null } {
+  let beaten: readonly number[] = [];
+  let won: { room: number; at: number } | null = null;
+  let last = { tick: 0, room: -1 };
+  return {
+    update(state, at) {
+      const room = theWorld()?.rooms.findIndex((r) => inRoomArea(r, at)) ?? -1;
+      // Only for those who saw it: not when entering a room that was won before, nor in another game.
+      const saw = last.room === room && Math.abs(state.runTicks - last.tick) < WON_TICKS;
+      if (saw && theWorld()?.rooms[room]?.waves && state.beaten.includes(room) && !beaten.includes(room)) won = { room, at: state.runTicks };
+      beaten = state.beaten;
+      last = { tick: state.runTicks, room };
+      if (won && (won.room !== room || state.runTicks < won.at || state.runTicks >= won.at + WON_TICKS)) won = null;
+      if (won) return { wave: 'All waves defeated', left: '' };
+      const fight = fightAt(state, at);
+      return fight && { wave: `Wave ${fight.wave} of ${fight.waves}`, left: `${fight.left} left` };
+    },
+  };
+}
+
 /** The line about what is going on around the member, or null: being dead, a closed door, or a teammate's body. */
 export function adventureHint(state: GameState, me: Member): string | null {
   if (isDead(me)) return 'You are dead. A teammate with a heart can bring you back.';
-  if (atClosedTeleport(state, me)) return 'No way out: the teleport opens when the boss is defeated.';
+  if (atClosedTeleport(state, me)) {
+    return isFightRoom(me) ? 'No way out: the teleport opens when all waves are defeated.' : 'No way out: the teleport opens when the boss is defeated.';
+  }
   const key = missingKey(state, me);
   if (key) return `Locked. It needs: ${key}`;
   const left = clearedDoorHint(state, me);

@@ -25,6 +25,16 @@ describe('keyboard', () => {
     expect(keyboard.consume().pause).toBe(false);
   });
 
+  it('E is one press for a shop, and no part of the input', () => {
+    const page = new EventTarget();
+    const keyboard = createKeyboard(page as never);
+    const before = JSON.stringify(keyboard.consume());
+    page.dispatchEvent(key('keydown', 'KeyE'));
+    page.dispatchEvent(key('keydown', 'KeyE', true));
+    expect([keyboard.takeShop(), keyboard.takeShop(), keyboard.takeInventory()]).toEqual([true, false, false]);
+    expect(JSON.stringify(keyboard.consume())).toBe(before);
+  });
+
   it('B is one press for the inventory, and no part of the input', () => {
     const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
     const keyboard = createKeyboard(page as unknown as Window);
