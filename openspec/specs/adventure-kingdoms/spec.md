@@ -7,7 +7,7 @@ Defines the world that comes with the game: a starting area that explains how to
 ## Requirements
 
 ### Requirement: Starting area
-The adventure SHALL begin in a room of one screen without enemies. Signs on its floor say which controls there are (moving, aiming, shooting, bag, shop, using items, menu), what the goal is, and how teleports work. All of them can be read from the start point, on a desktop and on a phone, without anything covering them. A teleport on the right leads to the crossroads and back, and one at the bottom to the combat guide and back.
+The adventure SHALL begin in a room of one screen without enemies. Signs on its floor say which controls there are (moving, aiming, shooting, bag, map, shop, using items, menu), what the goal is, and how teleports work. All of them can be read from the start point, on a desktop and on a phone, without anything covering them. A teleport on the right leads to the crossroads and back, and one at the bottom to the combat guide and back.
 
 #### Scenario: Reading the controls
 - **WHEN** a player starts an adventure and doesn't move

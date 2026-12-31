@@ -149,7 +149,7 @@ When the adventure is complete, everyone SHALL see "Adventure complete" with the
 - **THEN** every member is at the start point and the time runs from 0
 
 ### Requirement: Adventure screen
-During an adventure the screen SHALL show the name of your room, the time so far, your lives as hearts, your coins and, in a group, each player's name with the room they are in and whether they are dead. An off-screen arrow points to each teammate, alive or dead, and to the boss once it is awake, if they are in your room but out of your view. The help line names only the controls that work in an adventure, including B for the inventory, and E next to a shop.
+During an adventure the screen SHALL show the name of your room, the time so far, your lives as hearts, your coins and, in a group, each player's name with the room they are in and whether they are dead. An off-screen arrow points to each teammate, alive or dead, and to the boss once it is awake, if they are in your room but out of your view. The help line names only an adventure's controls, including B for the inventory and M for the map; next to a shop you see E.
 
 #### Scenario: Where is Ben
 - **WHEN** Ben goes through a teleport to the room called "Cellar"
@@ -166,6 +166,10 @@ During an adventure the screen SHALL show the name of your room, the time so far
 #### Scenario: Being dead
 - **WHEN** Ben is dead
 - **THEN** he sees that he is, and that a teammate with a heart can bring him back
+
+#### Scenario: Help line
+- **WHEN** a player with a keyboard looks at the help line during an adventure
+- **THEN** it names M for the map
 
 ### Requirement: Adventure menu
 P, Esc or the touch Pause button SHALL open a menu during an adventure with Continue and Leave, and P or Esc close it. A solo adventure stands still while it is open. In a group only your own character stands still, and the others play on.

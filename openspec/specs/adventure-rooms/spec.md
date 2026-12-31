@@ -339,7 +339,7 @@ An `item` SHALL be able to have the kind `heavy-rounds`, but only with `appears`
 - **THEN** it is reported that only bosses can leave them
 
 ### Requirement: Signs in a room file
-An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{shop}`, `{menu}`, `{dynamite}` and `{turret}` stand for that control on the player's device. No text, too long a text, other words in braces, or a place outside the room is a mistake, reported like others.
+An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}` and `{turret}` stand for that control on the player's device. No text, a longer one, other words in braces, or a place outside the room is a mistake, reported like others.
 
 #### Scenario: A sign
 - **WHEN** a room has a `sign` with `text` = "Move: {move}"
@@ -352,6 +352,10 @@ An object of class `sign` SHALL have the property `text`, 1 to 200 characters. D
 #### Scenario: Next to a wall
 - **WHEN** a sign is 5 units from a wall, and a teleport lies on it
 - **THEN** the check says the world is fine
+
+#### Scenario: The map's key
+- **WHEN** a sign has the text "Map: {map}"
+- **THEN** a player with a keyboard reads "Map: M", and one on a phone "Map: Map button"
 
 ### Requirement: Theme and practice room
 A room SHALL be able to have the map property `theme`: `laser`, `blast` or `grass`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
