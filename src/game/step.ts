@@ -18,6 +18,7 @@ import { startRun } from './state';
 import { toggleTeleportMode } from './teleport';
 import { updateTurretPlacement, updateTurrets } from './turrets';
 import { buyWall, cancelWall, updateWallPlacement } from './builtWalls';
+import { withReplayedPaths } from './walls';
 import type { GameState, InputState, Member } from './types';
 import { NO_INPUT } from './types';
 
@@ -52,6 +53,15 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
     return;
   }
 
+  playTick(state, inputFor, true);
+}
+
+/**
+ * One tick of the run being played. Without `outcomes` it is only the part a browser may show before the
+ * server has decided: everyone and everything moves and shoots, but there are no hits on players, pickups,
+ * score, waves or run ends, and no boss volley (its spread is random).
+ */
+function playTick(state: GameState, inputFor: InputFor, outcomes: boolean): void {
   // Boosts count down first, so a boost ends exactly 10 s after it was collected.
   updateBoosts(state);
   state.players.forEach((m, i) => {
@@ -70,10 +80,10 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
     updateTurretPlacement(state, input, m);
   });
   state.runTicks++;
-  advanceWave(state);
+  if (outcomes) advanceWave(state);
   moveEnemies(state);
   updateShooters(state);
-  updateBoss(state);
+  updateBoss(state, outcomes);
   // After everything moved and before the bullets: enemies touching a turret are gone before they can touch a player.
   updateTurrets(state);
   // Bullet hits come before player–enemy contact, so a point-blank kill saves the player this tick.
@@ -81,12 +91,32 @@ function stepPhase(state: GameState, inputFor: InputFor): void {
   // Right after the bullets: blast kills score this tick, and cleared enemies can't touch a player.
   updateGrenades(state);
   updateLaserBeams(state);
+  if (!outcomes) return;
   updatePowerUps(state);
   // Score is final before collisions, so a death banks exactly the score the shop shows.
   updateScore(state);
   resolveEnemyCollisions(state);
   // Last, so both a bullet kill and a shield removing the final enemy count, and the HUD shows 3 s this frame.
   if (state.phase === 'playing') shortenClearedWave(state);
+}
+
+/**
+ * Shows a run being played one tick ahead of the server, for a browser's own copy of it (see
+ * `src/net/prediction.ts`): the same rules as `step`, without their outcomes. What a kill does to the
+ * score, lives and waves is put back, so those stay as the server last said. Does nothing while no run
+ * is being played.
+ */
+export function stepAhead(state: GameState, inputs: readonly InputState[]): void {
+  if (state.phase !== 'playing' || state.paused) return;
+  const { rng, hits, bossBonus, waveTicks, teleportTo } = state;
+  const lives = state.players.map((m) => [m.lives, m.killsTowardLife] as const);
+  const inputFor: InputFor = (i) => inputs[i] ?? NO_INPUT;
+  withReplayedPaths(() => playTick(state, inputFor, false));
+  Object.assign(state, { rng, hits, bossBonus, waveTicks, teleportTo });
+  state.players.forEach((m, i) => {
+    [m.lives, m.killsTowardLife] = lives[i]!;
+    m.pointerWasDown = inputFor(i).pointerDown;
+  });
 }
 
 /**

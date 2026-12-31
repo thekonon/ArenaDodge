@@ -25,12 +25,13 @@ import { createApi } from './api';
 import { EMPTY_GROUP_GRACE_MS, isExpired, loadedEmptySince } from './emptyGroups';
 import { GroupSession } from './session';
 import { createStore } from './store';
+import { noteSeen, shouldSend, UpdateClock, type Received } from './updates';
 
 /** Messages a connection may send per second; the rest are dropped. */
 const MAX_MESSAGES_PER_SECOND = 200;
 /** Most groups the server keeps, so a flood of "create" can't fill the disk. */
 const MAX_GROUPS = 200;
-/** A client this far behind on data gets no snapshot until it catches up. */
+/** The last resort for a client that takes no data: with this much unsent it gets no snapshot (see also updates.ts). */
 const MAX_BUFFERED_BYTES = 1 << 20;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** Most ticks a group catches up in one go after the process was busy. */
@@ -64,6 +65,8 @@ export interface ServerOptions {
   emptyGroupGraceMs?: number;
   /** The clock for empty groups (epoch ms); a fake one in tests. */
   now?: () => number;
+  /** Test aid: an artificial ping. Every message is held for half of it in each direction (default 0). */
+  simulatedPingMs?: number;
 }
 
 export interface RunningServer {
@@ -80,6 +83,8 @@ interface Client {
   accountId: string | null;
   group: GroupSession | null;
   slot: number;
+  /** How far this browser has got with its group's updates. */
+  received: Received;
   windowStart: number;
   windowCount: number;
 }
@@ -164,9 +169,16 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   }
   if (startChanged) saveGroups();
 
-  const send = (client: Client, msg: ServerMessage) => {
-    if (client.ws.readyState === client.ws.OPEN) client.ws.send(JSON.stringify(msg));
-  };
+  const holdMs = Math.max(0, options.simulatedPingMs ?? 0) / 2;
+  if (holdMs > 0) log(`[test] artificial ping of ${holdMs * 2} ms`);
+  /** Runs something at once, or half an artificial ping later (timers of one length keep their order). */
+  const held = (run: () => void) => void (holdMs > 0 ? setTimeout(run, holdMs) : run());
+
+  const sendText = (ws: WebSocket, text: string) =>
+    held(() => {
+      if (ws.readyState === ws.OPEN) ws.send(text);
+    });
+  const send = (client: Client, msg: ServerMessage) => sendText(client.ws, JSON.stringify(msg));
 
   let lobbyJson = '';
   /** Sends the group list to everyone, if it changed since the last time. */
@@ -175,7 +187,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     const json = JSON.stringify({ t: 'lobby', groups: list } satisfies ServerMessage);
     if (json === lobbyJson && !force) return;
     lobbyJson = json;
-    for (const c of clients) if (c.ws.readyState === c.ws.OPEN) c.ws.send(json);
+    for (const c of clients) sendText(c.ws, json);
   };
 
   /** Adds a finished group run's score to every signed-in member who played it, and updates their rank. */
@@ -212,6 +224,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     }
     client.group = group;
     client.slot = slot;
+    client.received = { sentAt: 0, seen: null };
     if (group.emptySince !== null) {
       group.emptySince = null;
       saveGroups();
@@ -255,7 +268,8 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         send(client, { t: 'left' });
         return;
       case 'input':
-        client.group?.setInput(client.slot, msg.input);
+        if (msg.seen !== undefined && !noteSeen(client.received, msg.seen)) return;
+        client.group?.setInput(client.slot, msg.input, msg.n);
         return;
     }
   };
@@ -266,9 +280,9 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   const wss = new WebSocketServer({ server: http, path: WS_PATH, maxPayload: MAX_MESSAGE_BYTES });
 
   wss.on('connection', (ws) => {
-    const client: Client = { ws, name: null, accountId: null, group: null, slot: 0, windowStart: Date.now(), windowCount: 0 };
+    const client: Client = { ws, name: null, accountId: null, group: null, slot: 0, received: { sentAt: 0, seen: null }, windowStart: Date.now(), windowCount: 0 };
     clients.add(client);
-    ws.send(lobbyJson || JSON.stringify({ t: 'lobby', groups: [] }));
+    sendText(ws, lobbyJson || JSON.stringify({ t: 'lobby', groups: [] }));
     ws.on('message', (data, isBinary) => {
       if (isBinary) return;
       const now = Date.now();
@@ -277,9 +291,14 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         client.windowCount = 0;
       }
       if (++client.windowCount > MAX_MESSAGES_PER_SECOND) return;
-      const msg = parseClientMessage(data.toString());
-      if (msg) handle(client, msg);
-      broadcastLobby();
+      const text = data.toString();
+      held(() => {
+        // Closed while the message was held: they have already left.
+        if (!clients.has(client)) return;
+        const msg = parseClientMessage(text);
+        if (msg) handle(client, msg);
+        broadcastLobby();
+      });
     });
     ws.on('close', () => {
       leaveGroup(client);
@@ -289,7 +308,8 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     ws.on('error', () => ws.terminate());
   });
 
-  // One fixed-step loop for every group with members: 60 ticks per second, then a snapshot to each member.
+  // One fixed-step loop for every group with members: 60 ticks per second, and a snapshot to each member when one is due.
+  const updateClocks = new WeakMap<GroupSession, UpdateClock>();
   let last = performance.now();
   let acc = 0;
   const loop = setInterval(() => {
@@ -309,10 +329,16 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         creditRun(group);
       }
       if (group.takeProgressChange()) saveGroups();
+      let updates = updateClocks.get(group);
+      if (!updates) updateClocks.set(group, (updates = new UpdateClock()));
+      if (!updates.due(group.state, ticks)) continue;
       const stateJson = JSON.stringify(toSnapshot(group.state));
+      const at = Math.round(now);
       for (const c of clients) {
         if (c.group !== group || c.ws.readyState !== c.ws.OPEN || c.ws.bufferedAmount > MAX_BUFFERED_BYTES) continue;
-        c.ws.send(`{"t":"snap","you":${c.slot},"state":${stateJson}}`);
+        if (!shouldSend(c.received, at)) continue;
+        c.received.sentAt = at;
+        sendText(c.ws, `{"t":"snap","you":${c.slot},"ack":${group.ack(c.slot)},"at":${at},"state":${stateJson}}`);
       }
     }
     broadcastLobby();

@@ -1,5 +1,9 @@
 /// <reference types="node" />
-/** Starts the game server for the home network: `npm run server`. */
+/**
+ * Starts the game server for the home network: `npm run server`. Settings (environment variables):
+ * - PORT: another port than 8080.
+ * - SIMULATED_PING_MS: a test aid, e.g. 100 to play as if the server were 100 ms away.
+ */
 import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -8,8 +12,9 @@ import { COMMAND_HELP, runCommand } from './commands';
 
 const port = Number(process.env.PORT) || 8080;
 const root = process.cwd();
+const simulatedPingMs = Number(process.env.SIMULATED_PING_MS) || 0;
 
-startServer({ port, distDir: resolve(root, 'dist'), dataDir: resolve(root, 'server-data') }).then(
+startServer({ port, distDir: resolve(root, 'dist'), dataDir: resolve(root, 'server-data'), simulatedPingMs }).then(
   (server) => {
     const addresses = Object.values(networkInterfaces())
       .flat()

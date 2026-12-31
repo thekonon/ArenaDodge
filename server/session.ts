@@ -1,5 +1,5 @@
 /**
- * One group's game on the server: its members, their latest inputs and the shared game state.
+ * One group's game on the server: its members, their inputs and the shared game state.
  * No sockets in here, so it can be tested with plain calls and a fake clock.
  */
 import { addMember, removeMember } from '../src/game/group';
@@ -9,16 +9,39 @@ import { DEFAULT_MAP_ID } from '../src/game/maps';
 import type { GameState, InputState, MapId, Progress } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { MAX_GROUP_PLAYERS } from '../src/game/constants';
+import { followInput, heldInput, mergeInputs } from '../src/net/inputs';
 import type { GroupInfo } from '../src/net/messages';
 
-/** Keys that count for a single tick: pressed between two ticks, they must still reach the next one. */
-const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'teleport', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'buy8', 'buy9', 'turret', 'turretTap', 'rotate', 'place'] as const;
+/** Most of a member's inputs that may wait (a tenth of a second); more are merged. */
+export const MAX_WAITING_INPUTS = 6;
+/** How long inputs must have been waiting all the time before the surplus is merged. */
+export const SURPLUS_CHECK_TICKS = 60;
+
+/** One member's inputs on their way into the game. */
+interface InputLine {
+  /** Not used yet, oldest first. `n` is null for an input without a number (an old page). */
+  waiting: { n: number | null; input: InputState }[];
+  /** The input the last tick used: its held values go on while nothing arrives. */
+  last: InputState;
+  /** The highest number received, and the one last used. */
+  received: number;
+  used: number;
+  /** The fewest inputs waiting at any tick since the last check, and the ticks since then. */
+  fewest: number;
+  checkedTicks: number;
+}
+
+/** Merges the two oldest waiting inputs into one: no press is lost, and the newer held values count. */
+function mergeOldest(line: InputLine): void {
+  const [first, second] = line.waiting.splice(0, 2);
+  if (first && second) line.waiting.unshift({ n: second.n ?? first.n, input: mergeInputs(first.input, second.input) });
+}
 
 export class GroupSession {
   readonly state: GameState;
   /** Since when (epoch ms) no one has been in the group, or null while someone is; set by the server. */
   emptySince: number | null = null;
-  private readonly pending = new Map<number, InputState>();
+  private readonly lines = new Map<number, InputLine>();
   private savedRevision: number;
   /** The phase when `takeEndedRun` last looked, to notice a run ending. */
   private lastPhase: GameState['phase'];
@@ -73,32 +96,60 @@ export class GroupSession {
   }
 
   removeMember(slot: number): void {
-    this.pending.delete(slot);
+    this.lines.delete(slot);
     removeMember(this.state, slot);
   }
 
   /**
-   * Records a member's latest input. Held keys, the mouse button and the aim replace what came before;
-   * one-tick presses add up until a tick uses them, so a press between two ticks is never lost.
+   * Queues a member's input; each tick uses one, in order. `n` must be higher than every number before
+   * it, or the input is ignored. Inputs without a number (an old page) don't queue up: until a tick uses
+   * them they are merged, so the latest counts and no press is lost.
    */
-  setInput(slot: number, input: InputState): void {
+  setInput(slot: number, input: InputState, n?: number): void {
     if (!this.state.players.some((m) => m.slot === slot)) return;
-    const prev = this.pending.get(slot) ?? NO_INPUT;
-    // The sticks (move, aimDir) are held values like the keys: each input replaces them.
-    const next: InputState = { ...input, aim: input.aim ?? prev.aim, move: input.move ?? null, aimDir: input.aimDir ?? null };
-    for (const flag of ONE_TICK_FLAGS) next[flag] = input[flag] || prev[flag];
-    this.pending.set(slot, next);
+    let line = this.lines.get(slot);
+    if (!line) this.lines.set(slot, (line = { waiting: [], last: NO_INPUT, received: 0, used: 0, fewest: Infinity, checkedTicks: 0 }));
+    if (n !== undefined) {
+      if (n <= line.received) return;
+      line.received = n;
+    }
+    const newest = line.waiting.at(-1);
+    if (n === undefined && newest?.n === null) newest.input = mergeInputs(newest.input, input);
+    else line.waiting.push({ n: n ?? null, input });
+    while (line.waiting.length > MAX_WAITING_INPUTS) mergeOldest(line);
   }
 
-  /** Advances the game one tick with each member's input, then clears the one-tick presses. */
+  /** The number of the member's last input the game has used (merged ones included), or 0. */
+  ack(slot: number): number {
+    return this.lines.get(slot)?.used ?? 0;
+  }
+
+  /** How many of the member's inputs are waiting. */
+  waitingInputs(slot: number): number {
+    return this.lines.get(slot)?.waiting.length ?? 0;
+  }
+
+  /** Advances the game one tick with each member's next input, or their held keys while none has arrived. */
   tick(): void {
-    const inputs = this.state.players.map((m) => this.pending.get(m.slot) ?? NO_INPUT);
+    const inputs = this.state.players.map((m) => {
+      const line = this.lines.get(m.slot);
+      return line ? this.nextInput(line) : NO_INPUT;
+    });
     step(this.state, inputs);
-    for (const [slot, input] of this.pending) {
-      const held = { ...input };
-      for (const flag of ONE_TICK_FLAGS) held[flag] = false;
-      this.pending.set(slot, held);
+  }
+
+  private nextInput(line: InputLine): InputState {
+    // Inputs that wait through a whole second are left over from a stall: merge them, so it leaves no lasting delay.
+    line.fewest = Math.min(line.fewest, line.waiting.length);
+    if (++line.checkedTicks >= SURPLUS_CHECK_TICKS) {
+      for (let surplus = line.fewest - 1; surplus > 0; surplus--) mergeOldest(line);
+      line.fewest = Infinity;
+      line.checkedTicks = 0;
     }
+    const next = line.waiting.shift();
+    if (next?.n) line.used = next.n;
+    line.last = next ? followInput(line.last, next.input) : heldInput(line.last);
+    return line.last;
   }
 
   /**

@@ -426,6 +426,57 @@ let fieldCache = new WeakMap<readonly Wall[], Map<string, { key: string; dist: F
 /** Forgets every cached path field, so the next one is computed afresh; for tests. */
 export function clearPathFieldCache(): void {
   fieldCache = new WeakMap();
+  targetFields = new WeakMap();
+}
+
+/** Remembered fields: to each single target cell, and to the nearest of several (by their cells). */
+interface FieldMemory {
+  single: Map<string, Float64Array>;
+  nearest: Map<string, Float64Array>;
+}
+/** Most fields remembered per layout and class: enough for a replay of a second with four players. */
+const REMEMBERED_SINGLE = 32;
+const REMEMBERED_NEAREST = 16;
+let targetFields = new WeakMap<readonly Wall[], Map<string, FieldMemory>>();
+let replaying = false;
+
+/**
+ * Runs `tick` remembering the paths to every single target. A browser replays the same second of a run
+ * over and over (see `src/net/prediction.ts`), where the usual cache, which keeps the latest field only,
+ * would compute each one again. The distances are the same.
+ */
+export function withReplayedPaths(tick: () => void): void {
+  replaying = true;
+  try {
+    tick();
+  } finally {
+    replaying = false;
+  }
+}
+
+/** The entry for the key, made if missing; the one unused for longest goes when there are too many. */
+function remember(fields: Map<string, Float64Array>, key: string, most: number, make: () => Float64Array): Float64Array {
+  const dist = fields.get(key) ?? make();
+  // Put last again: a map keeps its entries in the order they were added.
+  fields.delete(key);
+  fields.set(key, dist);
+  if (fields.size > most) fields.delete(fields.keys().next().value!);
+  return dist;
+}
+
+/** The field to the nearest of the source cells, put together from the remembered field of each. */
+function rememberedField(memory: FieldMemory, sources: readonly number[], g: Grid, open: Uint8Array): Float64Array {
+  const cells = [...new Set(sources)].sort((a, b) => a - b);
+  const single = (cell: number) => remember(memory.single, String(cell), REMEMBERED_SINGLE, () => computeField([cell], g, open));
+  if (cells.length === 1) return single(cells[0]!);
+  return remember(memory.nearest, cells.join(','), REMEMBERED_NEAREST, () => {
+    const nearest = new Float64Array(g.cols * g.rows).fill(Infinity);
+    for (const cell of cells) {
+      const dist = single(cell);
+      for (let i = 0; i < nearest.length; i++) if (dist[i]! < nearest[i]!) nearest[i] = dist[i]!;
+    }
+    return nearest;
+  });
 }
 
 /**
@@ -441,11 +492,23 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
   const sources = [...activePlayers(state), ...state.turrets].map((p) => nearestOpenCell(open, p, g));
   const key = sources.join(',');
   const slot = `${g.cols}x${g.rows}:${cls}`;
+  if (replaying) {
+    let bySlot = targetFields.get(walls);
+    if (!bySlot) targetFields.set(walls, (bySlot = new Map()));
+    let memory = bySlot.get(slot);
+    if (!memory) bySlot.set(slot, (memory = { single: new Map(), nearest: new Map() }));
+    return rememberedField(memory, sources, g, open);
+  }
   let byKey = fieldCache.get(walls);
   if (!byKey) fieldCache.set(walls, (byKey = new Map()));
   const cached = byKey.get(slot);
   if (cached && cached.key === key) return cached.dist;
+  const dist = computeField(sources, g, open);
+  byKey.set(slot, { key, dist });
+  return dist;
+}
 
+function computeField(sources: readonly number[], g: Grid, open: Uint8Array): Float64Array {
   pathFieldStats.computed++;
   const { bucketHead, entryCell, entryNext } = g;
   const { first, to, cost } = stepGraph(open, g);
@@ -486,7 +549,6 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
     }
     bucketHead[b] = -1;
   }
-  byKey.set(slot, { key, dist });
   return dist;
 }
 

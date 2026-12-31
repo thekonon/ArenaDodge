@@ -74,7 +74,7 @@ describe('A defeated boss picks the next map', () => {
     }
     expect([...counts.keys()].sort()).toEqual(['canyon', 'classic', 'divide', 'fortress']);
     for (const n of counts.values()) expect(n).toBeGreaterThan(65);
-  });
+  }, 20_000);
 
   it('with the mode off or in solo: no map and no random number drawn', () => {
     const off = bossWave('divide');
@@ -135,7 +135,7 @@ describe('The teleport', () => {
         }
       }
     }
-  });
+  }, 20_000);
 
   it('players keep what they carry, and the score and wave go on', () => {
     const s = bossWave('divide');

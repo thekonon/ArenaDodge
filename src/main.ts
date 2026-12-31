@@ -16,11 +16,13 @@ import { createLobby } from './lobby/lobby';
 import { startLoop } from './loop';
 import { createNetClient, serverUrl } from './net/client';
 import { SIGN_IN_EXPIRED } from './net/messages';
+import { createPrediction } from './net/prediction';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './game/constants';
 import { viewer } from './render/players';
 import { createRenderer, type Renderer } from './render/render';
 import { prompts } from './render/prompts';
 import { shopTapAction } from './render/shopLayout';
+import { createSmoothing } from './render/smoothing';
 import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
@@ -46,7 +48,10 @@ const storage = browserStorage();
 const solo = createInitialState(Date.now(), loadProgress(storage));
 let savedRevision = solo.progressRevision;
 
-/** Group play: the server runs the game; we send inputs and draw its latest snapshot. */
+/**
+ * Group play: the server runs the game. We send it our inputs, run our own copy of a run ahead of it so
+ * our character reacts at once, and draw that copy smoothed. The shop is drawn as the server sends it.
+ */
 type Mode =
   | { kind: 'solo' }
   | { kind: 'joining' }
@@ -54,6 +59,8 @@ type Mode =
   /** Leave was sent; waiting for the server's reply (a lost connection also ends this). */
   | { kind: 'leaving'; you: number; view: GameState | null };
 let mode: Mode = { kind: 'solo' };
+const prediction = createPrediction();
+const smoothing = createSmoothing();
 
 function startGame(renderer: Renderer): void {
   const keyboard = createKeyboard(window);
@@ -135,6 +142,8 @@ function startGame(renderer: Renderer): void {
     },
     lobby: (groups) => lobby.setGroups(groups),
     joined(_groupName, you) {
+      prediction.reset();
+      smoothing.reset();
       mode = { kind: 'group', you, view: null };
       lobby.setMessage(null);
     },
@@ -145,16 +154,26 @@ function startGame(renderer: Renderer): void {
       if (mode.kind === 'joining') mode = { kind: 'solo' };
       lobby.setMessage(message);
     },
-    snapshot(you, state) {
-      if (mode.kind === 'group') mode = { kind: 'group', you, view: { ...state, rng: 0 } };
+    update(update) {
+      if (mode.kind === 'group') prediction.receive(update);
     },
     account: (account) => accountPanel.apply({ kind: 'ok', account }),
   }, () => accountApi.token);
 
-  // A hidden or unfocused tab sends one all-keys-off input, so your character doesn't keep running.
+  /** One tick of group play: sends the input and works out what this screen shows now. */
+  const groupTick = (input: InputState) => {
+    if (mode.kind !== 'group') return;
+    const tick = prediction.tick(input);
+    net.sendInput(tick.input, tick.n, tick.seen);
+    const { state, you } = prediction;
+    if (state) mode = { kind: 'group', you, view: smoothing.show(state, you, tick) };
+  };
+
+  // An unfocused window sends all-keys-off inputs, so your character stands still while you watch the
+  // run. A hidden tab doesn't tick, so it sends one and stops.
   let sendingInput = true;
   const stopInput = () => {
-    if (mode.kind === 'group') net.sendInput(NO_INPUT);
+    groupTick(NO_INPUT);
     sendingInput = false;
   };
   window.addEventListener('blur', stopInput);
@@ -163,7 +182,7 @@ function startGame(renderer: Renderer): void {
   });
   window.addEventListener('focus', () => (sendingInput = true));
 
-  /** The game as this screen sees it: the solo game, or the group's latest snapshot. */
+  /** The game as this screen sees it: the solo game, or the group's. */
   const current = (): { state: GameState; you: number | undefined } | null => {
     if (mode.kind === 'group' || mode.kind === 'leaving') return mode.view ? { state: mode.view, you: mode.you } : null;
     return { state: solo, you: undefined };
@@ -207,8 +226,8 @@ function startGame(renderer: Renderer): void {
   const overlay = touchCanvas instanceof HTMLCanvasElement ? createTouchOverlay(touchCanvas) : null;
 
   // Touch mode on an upright screen: cover everything and take no input. Solo waits (no step, so
-  // no game time passes); a group member sends one all-off input and then nothing, so they stand
-  // still while the run goes on.
+  // no game time passes); a group member sends all-off inputs, so they stand still while the run
+  // goes on.
   const rotateCover = document.getElementById('rotate');
   let upright = false;
   const checkUpright = () => {
@@ -217,18 +236,15 @@ function startGame(renderer: Renderer): void {
   };
   window.addEventListener('resize', checkUpright);
   touchMode.onChange(checkUpright);
-  let uprightSent = false;
 
   startLoop(
     () => {
       if (upright) {
-        if (mode.kind === 'group' && !uprightSent) net.sendInput(NO_INPUT);
-        uprightSent = true;
+        groupTick(NO_INPUT);
         keyboard.consume();
         tapFlags = {};
         return;
       }
-      uprightSent = false;
       const input: InputState = {
         ...keyboard.consume(),
         aim: mouse.aim(),
@@ -299,7 +315,7 @@ function startGame(renderer: Renderer): void {
       if (wallButtons.cancel.takeTap()) input.close = true;
       if (you?.placing !== 'wall') wallFinger = null;
       if (mode.kind === 'group') {
-        if (sendingInput && !document.hidden) net.sendInput(input);
+        groupTick(sendingInput ? input : NO_INPUT);
       } else if (mode.kind === 'solo') {
         // Your rank counts from the next run; a run in progress keeps the rank it started with.
         if (solo.phase !== 'playing') solo.players[0]!.rank = soloRank;

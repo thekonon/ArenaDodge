@@ -32,6 +32,14 @@ describe('parseClientMessage', () => {
     expect(parseClientMessage('{"t":"input","input":{"up":true}}')).toEqual({ t: 'input', input: { ...NO_INPUT, up: true } });
   });
 
+  it('an input carries its number and the newest update seen; nonsense in either drops it', () => {
+    const parse = (extra: string) => parseClientMessage(`{"t":"input","input":{}${extra}}`);
+    expect(parse(',"n":3,"seen":120.5')).toEqual({ t: 'input', input: { ...NO_INPUT }, n: 3, seen: 120.5 });
+    expect(parse('')).toEqual({ t: 'input', input: { ...NO_INPUT } });
+    for (const n of ['0', '-1', '1.5', '"3"', 'null', '1e300']) expect(parse(`,"n":${n}`), n).toBeNull();
+    for (const seen of ['"3"', 'null', '1e999', '{}']) expect(parse(`,"n":1,"seen":${seen}`), seen).toBeNull();
+  });
+
   it('rejects invalid JSON, unknown types and wrong field types', () => {
     expect(parseClientMessage('not json')).toBeNull();
     expect(parseClientMessage('[1,2]')).toBeNull();
@@ -115,7 +123,7 @@ describe('server messages', () => {
     state.wave = 3;
     spawnWave(state);
     state.shooterShots = [{ x: 300, y: 200, vx: 150, vy: 0 }];
-    const parsed = parseServerMessage(JSON.stringify({ t: 'snap', you: 1, state: toSnapshot(state) }));
+    const parsed = parseServerMessage(JSON.stringify({ t: 'snap', you: 1, ack: 0, at: 0, state: toSnapshot(state) }));
     if (parsed?.t !== 'snap') throw new Error('not a snapshot');
     expect(parsed.state.shooters).toEqual(state.shooters);
     expect(parsed.state.shooters.length).toBeGreaterThan(0);

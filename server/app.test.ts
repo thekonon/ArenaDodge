@@ -163,3 +163,41 @@ describe('group play over WebSocket', () => {
     for (const c of clients) c.ws.close();
   });
 });
+
+describe('artificial ping', () => {
+  /** Starts a server with the given ping, makes a group and measures one input's way there and back. */
+  async function roundTrip(simulatedPingMs?: number): Promise<{ ms: number; acks: number[] }> {
+    const own = await startServer({ port: 0, host: '127.0.0.1', distDir: join(root, 'dist'), dataDir: join(root, `ping-${simulatedPingMs}`), log: () => {}, simulatedPingMs });
+    const ws = new WebSocket(`ws://127.0.0.1:${own.port}/ws`);
+    const acks: number[] = [];
+    let sent = 0;
+    const ms = await new Promise<number>((done, fail) => {
+      ws.on('error', fail);
+      ws.on('open', () => {
+        // Sent together: they must arrive in this order to work at all.
+        ws.send(JSON.stringify({ t: 'hello', name: 'Ana' }));
+        ws.send(JSON.stringify({ t: 'create', name: 'Ping' }));
+      });
+      ws.on('message', (data) => {
+        const msg = JSON.parse(data.toString()) as ServerMessage;
+        if (msg.t === 'joined') {
+          sent = performance.now();
+          for (let n = 1; n <= 3; n++) ws.send(JSON.stringify({ t: 'input', n, input: NO_INPUT }));
+        }
+        if (msg.t !== 'snap') return;
+        acks.push(msg.ack);
+        if (msg.ack === 3) done(performance.now() - sent);
+      });
+    });
+    ws.terminate();
+    await own.close();
+    return { ms, acks };
+  }
+
+  it('holds every message for half of it each way, in order; without it nothing is held', async () => {
+    const [far, near] = await Promise.all([roundTrip(200), roundTrip()]);
+    expect(far.ms).toBeGreaterThanOrEqual(199);
+    expect(near.ms).toBeLessThan(150);
+    expect(far.acks).toEqual([...far.acks].sort((a, b) => a - b));
+  });
+});

@@ -26,7 +26,11 @@ export type ClientMessage =
   | { t: 'create'; name: string; map: MapId }
   | { t: 'join'; groupId: string }
   | { t: 'leave' }
-  | { t: 'input'; input: InputState };
+  /**
+   * `n` counts a member's inputs up from 1 after each `joined`; `seen` is the `at` of the newest update
+   * they have received. A page from before these leaves them out.
+   */
+  | { t: 'input'; input: InputState; n?: number; seen?: number };
 
 export interface GroupInfo {
   id: string;
@@ -50,8 +54,11 @@ export type ServerMessage =
   /** Your account after a group run was added to your total score. */
   | { t: 'account'; account: AccountView }
   | { t: 'error'; message: string }
-  /** `you` is the receiver's slot. */
-  | { t: 'snap'; you: number; state: Snapshot };
+  /**
+   * `you` is the receiver's slot, `ack` the number of their last input the game has used (0 before the
+   * first), and `at` the server's clock in ms.
+   */
+  | { t: 'snap'; you: number; ack: number; at: number; state: Snapshot };
 
 /**
  * A display name: control characters removed, spaces trimmed and runs of spaces squeezed; null if
@@ -155,8 +162,15 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return typeof r.groupId === 'string' && GROUP_ID_PATTERN.test(r.groupId) ? { t: 'join', groupId: r.groupId } : null;
     case 'leave':
       return { t: 'leave' };
-    case 'input':
-      return { t: 'input', input: sanitizeInput(r.input) };
+    case 'input': {
+      const { n, seen } = r;
+      if (n !== undefined && !(Number.isSafeInteger(n) && (n as number) >= 1)) return null;
+      if (seen !== undefined && !(typeof seen === 'number' && Number.isFinite(seen))) return null;
+      const msg: ClientMessage = { t: 'input', input: sanitizeInput(r.input) };
+      if (n !== undefined) msg.n = n as number;
+      if (seen !== undefined) msg.seen = seen;
+      return msg;
+    }
     default:
       return null;
   }

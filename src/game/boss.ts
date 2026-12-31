@@ -51,8 +51,9 @@ function fireVolley(state: GameState): void {
 /**
  * Once per playing tick: moves the boss shots (dropping those that left the arena), then moves the
  * boss toward the player and counts down to its next volley. Shots fired this tick move from the next.
+ * Without `volleys` it holds its fire (a browser running ahead can't know the random spread).
  */
-export function updateBoss(state: GameState): void {
+export function updateBoss(state: GameState, volleys = true): void {
   const blocked = new Set<BossShot>();
   for (const shot of state.bossShots) {
     const from = { x: shot.x, y: shot.y };
@@ -71,7 +72,7 @@ export function updateBoss(state: GameState): void {
 
   boss.shotTicks--;
   if (boss.shotTicks <= 0) {
-    fireVolley(state);
+    if (volleys) fireVolley(state);
     boss.shotTicks = BOSS_SHOT_INTERVAL_TICKS;
   }
 }

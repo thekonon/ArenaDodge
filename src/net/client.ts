@@ -1,7 +1,8 @@
 /** The browser's connection to the game server: lobby updates, joining groups, inputs and snapshots. */
 import type { InputState, MapId } from '../game/types';
 import type { AccountView } from './accountMessages';
-import { parseServerMessage, WS_PATH, type ClientMessage, type GroupInfo, type Snapshot } from './messages';
+import { parseServerMessage, WS_PATH, type ClientMessage, type GroupInfo } from './messages';
+import type { Update } from './prediction';
 
 /** How long to wait before trying the server again. */
 export const RETRY_MS = 3000;
@@ -13,7 +14,8 @@ export interface NetEvents {
   joined(groupName: string, slot: number): void;
   left(): void;
   error(message: string): void;
-  snapshot(you: number, state: Snapshot): void;
+  /** The group's game as the server has it, about 20 times a second in a run. */
+  update(update: Update): void;
   /** Your account after a group run was added to your total. */
   account?(account: AccountView): void;
 }
@@ -23,7 +25,8 @@ export interface NetClient {
   create(playerName: string, groupName: string, map: MapId): void;
   join(playerName: string, groupId: string): void;
   leave(): void;
-  sendInput(input: InputState): void;
+  /** Your input number `n`, and the `at` of the newest update received (see prediction.ts). */
+  sendInput(input: InputState, n: number, seen?: number): void;
 }
 
 /** The game server's WebSocket address: the page's own host (the dev server passes it on). */
@@ -52,7 +55,7 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
       else if (msg.t === 'left') events.left();
       else if (msg.t === 'error') events.error(msg.message);
       else if (msg.t === 'account') events.account?.(msg.account);
-      else events.snapshot(msg.you, msg.state);
+      else events.update(msg);
     };
     ws.onclose = () => {
       if (socket !== ws) return;
@@ -90,6 +93,6 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
       send({ t: 'join', groupId });
     },
     leave: () => send({ t: 'leave' }),
-    sendInput: (input) => send({ t: 'input', input }),
+    sendInput: (input, n, seen) => send({ t: 'input', input, n, seen }),
   };
 }

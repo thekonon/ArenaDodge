@@ -4,6 +4,7 @@
 #   docker attach arena-dodge        type host commands (reset-password ...); detach with Ctrl-P Ctrl-Q
 #   docker compose down              stop it; accounts and groups stay in the arena-dodge-data volume
 # Set HOST_PORT to publish on another port, e.g. HOST_PORT=9000 docker compose up -d
+# Set SIMULATED_PING_MS=100 the same way to try the game as if the server were 100 ms away (a test aid).
 services:
   arena-dodge:
     build: .
@@ -11,6 +12,8 @@ services:
     container_name: arena-dodge
     ports:
       - "${HOST_PORT:-8080}:8080"
+    environment:
+      SIMULATED_PING_MS: ${SIMULATED_PING_MS:-0}
     volumes:
       - arena-dodge-data:/app/server-data
     restart: unless-stopped
