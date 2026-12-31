@@ -17,7 +17,10 @@ import type { Boss, ComingFoe, EnemyTier, GameState, Member, PlacedFoe, Vec } fr
 import { clearLine, distanceToRect } from '../game/walls';
 import { closedGates, DOOR_HINT_REACH, open } from './items';
 import { updateLaserBoss } from './laserBoss';
-import { healBoss, restoreBoss } from './arena';
+import { updateChargeBoss } from './chargeBoss';
+import { updateMainBoss } from './mainBoss';
+import { moveRunners, updateSentriesAndBombers, wakePacks } from './kingdomEnemies';
+import { fullHealth, healBoss, restoreBoss } from './arena';
 import { stillToCome } from './fights';
 import { isBossKind, isSpecialKind } from './room';
 import { theWorld } from './theWorld';
@@ -31,7 +34,7 @@ const SPEED_WAVE = 3;
 /** How long marks show where called enemies are about to appear. */
 export const COMING_TICKS = TICKS_PER_SECOND;
 
-type Foe = Vec & PlacedFoe;
+type Foe = Vec & PlacedFoe & { tier?: number; hp?: number };
 
 /** Ticks until a shooter's first shot once it is awake: 1–3 s, told from its number so that every copy of the game agrees. */
 const firstShot = (id: number) => SHOOTER_FIRST_SHOT_MIN_TICKS + ((id * 47) % (SHOOTER_FIRST_SHOT_MAX_TICKS - SHOOTER_FIRST_SHOT_MIN_TICKS + 1));
@@ -44,7 +47,9 @@ function place(state: GameState, world: World, id: number, awake: boolean): void
   const { kind, hits, x, y } = world.enemies[id]!;
   const foe = { x, y, id, awake };
   if (kind === 'chaser') state.enemies.push({ ...foe, tier: hits as EnemyTier });
+  else if (kind === 'runner') state.enemies.push({ ...foe, kind, tier: hits as EnemyTier });
   else if (kind === 'shooter') state.shooters.push({ ...foe, hp: hits, shotTicks: firstShot(id) });
+  else if (kind === 'sentry' || kind === 'bomber') state.shooters.push({ ...foe, kind, hp: hits, shotTicks: firstShot(id) });
   else state.bosses.push({ ...foe, hp: hits, maxHp: hits, shotTicks: BOSS_SHOT_INTERVAL_TICKS, ...(isSpecialKind(kind) ? { awakeTicks: 0, dealt: 0, given: 0 } : {}) });
 }
 
@@ -78,8 +83,26 @@ export function placeEnemies(state: GameState): void {
   });
 }
 
+/** Practice rooms that nobody is in are as new: whoever was defeated there is back. */
+export function resetPractice(state: GameState): void {
+  const world = theWorld();
+  if (!world) return;
+  world.rooms.forEach((room, index) => {
+    if (!room.practice || activePlayers(state).some((m) => inside(room, m))) return;
+    const ids = world.enemies.flatMap((e, id) => (e.room === index ? [id] : []));
+    const there = new Map(allFoes(state).map((foe) => [foe.id, foe.tier ?? foe.hp]));
+    if (ids.every((id) => there.get(id) === world.enemies[id]!.hits)) return;
+    const stays = (foe: PlacedFoe) => !ids.includes(foe.id ?? -1);
+    state.enemies = state.enemies.filter(stays);
+    state.shooters = state.shooters.filter(stays);
+    for (const id of ids) place(state, world, id, false);
+  });
+}
+
 const allFoes = (state: GameState): Foe[] => [...state.enemies, ...state.shooters, ...state.bosses];
-export const roomOf = (world: World, foe: PlacedFoe): number => foe.room ?? world.enemies[foe.id ?? -1]?.room ?? -1;
+/** What tells an enemy's room, also one that is still to appear. */
+export type Numbered = Pick<PlacedFoe, 'id' | 'room'>;
+export const roomOf = (world: World, foe: Numbered): number => foe.room ?? world.enemies[foe.id ?? -1]?.room ?? -1;
 
 /** How many enemies of a room (by number) are there or about to appear. */
 export const enemiesThere = (state: GameState, world: World, room: number): number => [...allFoes(state), ...state.coming].filter((foe) => roomOf(world, foe) === room).length;
@@ -97,12 +120,12 @@ function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attac
   foe.x = home.x;
   foe.y = home.y;
   foe.awake = false;
-  if (home.kind !== 'chaser') foe.shotTicks = isBossKind(home.kind) ? BOSS_SHOT_INTERVAL_TICKS : firstShot(foe.id!);
+  if (home.kind !== 'chaser' && home.kind !== 'runner') foe.shotTicks = isBossKind(home.kind) ? BOSS_SHOT_INTERVAL_TICKS : firstShot(foe.id!);
   if (foe.attack) foe.attack = null;
 }
 
 /** Brought by a boss, or with a wave of a fight. */
-const isBrought = (world: World, foe: PlacedFoe) => foe.room !== undefined || (world.enemies[foe.id ?? -1]?.wave ?? null) !== null;
+const isBrought = (world: World, foe: Numbered) => foe.room !== undefined || (world.enemies[foe.id ?? -1]?.wave ?? null) !== null;
 
 /**
  * Hands one room to Survival's code as a game of its own. The things in its lists are the state's own; what
@@ -182,11 +205,11 @@ export function updateEnemies(state: GameState, starts: boolean): void {
   const world = theWorld();
   if (!world) return;
   const busy = busyRooms(state, world);
-  const left = (foe: PlacedFoe) => !busy.has(roomOf(world, foe));
+  const left = (foe: Numbered) => !busy.has(roomOf(world, foe));
   for (const foe of allFoes(state)) if (left(foe)) goHome(world, foe);
-  for (const boss of state.bosses) if (left(boss) && isSpecialBoss(boss)) restoreBoss(boss);
+  for (const boss of state.bosses) if (left(boss) && isSpecialBoss(boss)) restoreBoss(boss, fullHealth(state, world, boss));
   // Those that a boss or a wave brought have no place to go back to.
-  const stays = (foe: PlacedFoe) => !(isBrought(world, foe) && left(foe));
+  const stays = (foe: Numbered) => !(isBrought(world, foe) && left(foe));
   if (![...state.enemies, ...state.shooters, ...state.coming].every(stays)) {
     state.enemies = state.enemies.filter(stays);
     state.shooters = state.shooters.filter(stays);
@@ -226,6 +249,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   for (const foe of [...enemies, ...shooters, ...(boss ? [boss] : [])]) {
     foe.awake ||= players.some((m) => distance(m, foe) <= NOTICE_RANGE && clearLine(walls, m, foe));
   }
+  wakePacks(enemies);
   const kind = boss ? world.enemies[boss.id ?? -1]?.kind : undefined;
   // Nobody can hide from an arena's boss: they can't leave either.
   if (boss && isSpecialKind(kind)) {
@@ -233,26 +257,33 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
     healBoss(boss);
   }
   const awake = boss?.awake ? boss : null;
-  Object.assign(view, { enemies: enemies.filter((e) => e.awake), shooters: shooters.filter((e) => e.awake), boss: kind === 'boss' ? awake : null });
+  // Survival's code knows only its own kinds.
+  const own = <T extends PlacedFoe>(list: readonly T[]) => list.filter((e) => e.awake && e.kind);
+  Object.assign(view, { enemies: enemies.filter((e) => e.awake && !e.kind), shooters: shooters.filter((e) => e.awake && !e.kind), boss: kind === 'boss' ? awake : null });
   moveEnemies(view);
   updateShooters(view);
+  Object.assign(view, { enemies: own(enemies), shooters: own(shooters) });
+  moveRunners(view);
+  const exploded = updateSentriesAndBombers(view, starts);
   updateBoss(view, starts);
   moveWaves(view);
   view.boss = awake;
   if (awake && kind === 'laser-boss') updateLaserBoss(view, starts);
   if (awake && kind === 'wave-boss') updateWaveBoss(view, starts);
+  if (awake && kind === 'charge-boss') updateChargeBoss(view, starts);
+  if (awake && kind === 'main-boss') updateMainBoss(view, starts);
   view.turrets = view.turrets.filter((t) => t.hp > 0);
   // Pressed against a wall next to the room's edge, an enemy could be pushed out over it.
   const keepIn = (foe: Vec, r: number) => {
     foe.x = clamp(foe.x, room.x + r, room.x + room.w - r);
     foe.y = clamp(foe.y, room.y + r, room.y + room.h - r);
   };
-  for (const e of view.enemies) keepIn(e, enemyRadius(e.tier));
-  for (const e of view.shooters) keepIn(e, SHOOTER_RADIUS);
+  for (const e of enemies) if (e.awake) keepIn(e, enemyRadius(e.tier));
+  for (const e of shooters) if (e.awake) keepIn(e, SHOOTER_RADIUS);
   if (awake) keepIn(awake, BOSS_RADIUS);
 
   // Turrets shoot at everyone they see, awake or not.
-  Object.assign(view, { enemies, shooters, boss });
+  Object.assign(view, { enemies, shooters: shooters.filter((e) => !exploded.includes(e)), boss });
   updateTurrets(view);
 }
 

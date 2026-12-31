@@ -1,0 +1,580 @@
+{
+ "compressionlevel": -1,
+ "height": 32,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 880,
+     "id": 1,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 460,
+     "y": 200
+    },
+    {
+     "height": 360,
+     "id": 2,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 860,
+     "y": 0
+    },
+    {
+     "height": 360,
+     "id": 3,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 860,
+     "y": 920
+    },
+    {
+     "height": 20,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 440,
+     "x": 1480,
+     "y": 900
+    },
+    {
+     "height": 20,
+     "id": 5,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 240,
+     "x": 1160,
+     "y": 240
+    },
+    {
+     "height": 160,
+     "id": 6,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1160,
+     "y": 1020
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 7,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 640,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "grass-2/T2"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 8,
+     "name": "T2",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1800,
+     "y": 480,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "grass-4/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 9,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 260,
+     "y": 160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 260,
+     "y": 1120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 340,
+     "y": 300,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 320,
+     "y": 940,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 620,
+     "y": 160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "shop",
+     "visible": true,
+     "width": 0,
+     "x": 660,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 640,
+     "y": 1060,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 720,
+     "y": 1120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 640,
+     "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1040,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1040,
+     "y": 200,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 800,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1560,
+     "y": 160,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1340,
+     "y": 1140,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 600,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "boss"
+      }
+     ]
+    },
+    {
+     "height": 360,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 1480,
+     "y": 920,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "cleared"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 1000,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "turret"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1800,
+     "y": 1100,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "attack-speed"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 28,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "heart"
+      }
+     ]
+    },
+    {
+     "height": 56,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 1190,
+     "y": 932,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Opens when nobody is left in this room."
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 30,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "grass"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Old Orchard"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 48
+}

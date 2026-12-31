@@ -3,27 +3,48 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
-export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop'] as const;
+export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'sign'] as const;
 /** The kinds an item may have. */
 export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds'] as const;
 /** The last two are only found in arenas, never in a room file. */
 export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life';
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
-export const ENEMY_KINDS = ['chaser', 'shooter', 'boss', 'laser-boss', 'wave-boss'] as const;
+export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
-export const isBossKind = (kind: EnemyKind): boolean => kind !== 'chaser' && kind !== 'shooter';
+/** The bosses of kingdoms: each has more health the more of them were defeated before it (`arena.ts`). */
+const KINGDOM_BOSSES = ['laser-boss', 'wave-boss', 'charge-boss'] as const;
+type KingdomBoss = (typeof KINGDOM_BOSSES)[number];
+export const isKingdomBoss = (kind: EnemyKind | undefined): kind is KingdomBoss => KINGDOM_BOSSES.some((k) => k === kind);
 /** The bosses whose rooms are arenas (`arena.ts`). */
-export const isSpecialKind = (kind: EnemyKind | undefined): boolean => kind === 'laser-boss' || kind === 'wave-boss';
+export const isSpecialKind = (kind: EnemyKind | undefined): kind is KingdomBoss | 'main-boss' => kind === 'main-boss' || isKingdomBoss(kind);
+export const isBossKind = (kind: EnemyKind): boolean => kind === 'boss' || isSpecialKind(kind);
+/** The bosses that send out blast waves, from which only walls protect. */
+export const makesWaves = (kind: EnemyKind): boolean => kind === 'wave-boss' || kind === 'main-boss';
+const USUAL_HITS = { most: 4, usual: 1 };
 const SPECIAL_HITS = { most: 5000, usual: 1000 };
 const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
-  chaser: { most: 4, usual: 1 },
-  shooter: { most: 4, usual: 1 },
+  chaser: USUAL_HITS,
+  shooter: USUAL_HITS,
+  sentry: USUAL_HITS,
+  bomber: USUAL_HITS,
+  runner: USUAL_HITS,
   boss: { most: 500, usual: 50 },
   'laser-boss': SPECIAL_HITS,
   'wave-boss': SPECIAL_HITS,
+  'charge-boss': SPECIAL_HITS,
+  'main-boss': { most: 50000, usual: 20000 },
 };
 export const ITEM_NAME_MAX = 24;
 export const LETTER_TEXT_MAX = 1000;
+export const SIGN_TEXT_MAX = 200;
+/** As wide as the text of a sign that is drawn as a point. */
+const SIGN_WIDTH = 300;
+/** What a sign can name in braces: it shows that control of the player's device. */
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'shop', 'menu', 'dynamite', 'turret'] as const;
+export type Control = (typeof CONTROLS)[number];
+/** The colours a room can have, besides the usual ones. */
+export const THEMES = ['laser', 'blast', 'grass'] as const;
+export type Theme = (typeof THEMES)[number];
 /** A room's enemies can come in this many waves. */
 export const MAX_WAVES = 5;
 /** A room is at most this many screens wide and high. */
@@ -65,6 +86,15 @@ export interface EnemyPlan extends Vec {
   wave: number | null;
 }
 
+/** Text on the floor: its centre, and how wide its lines may be. */
+export interface Sign extends Vec {
+  text: string;
+  w: number;
+  large: boolean;
+  /** As #rrggbb, or null for the usual one. */
+  color: string | null;
+}
+
 /** A room as drawn, in its own coordinates: (0, 0) is its top-left corner. */
 export interface RoomPlan {
   id: string;
@@ -79,6 +109,10 @@ export interface RoomPlan {
   items: Item[];
   enemies: EnemyPlan[];
   shops: Vec[];
+  signs: Sign[];
+  theme: Theme | null;
+  /** Hits cost nothing in it, and its enemies come back. */
+  practice: boolean;
 }
 
 type Data = Record<string, unknown>;
@@ -169,7 +203,7 @@ function readEnemy(o: Data, p: Vec, wrong: (what: string) => void): EnemyPlan | 
   }
   const { value: wave = null, written: waveWritten } = numberProperty(o, 'wave');
   if (isBossKind(kind)) {
-    if (wave !== null) wrong(`the ${kind} at ${at(p)} can't have "wave": only chasers and shooters come in waves.`);
+    if (wave !== null) wrong(`the ${kind} at ${at(p)} can't have "wave": a boss is there from the start.`);
     if (textProperty(o, 'appears') !== null) wrong(`the ${kind} at ${at(p)} can't have "appears": a boss is there from the start.`);
     return { ...p, kind, hits, appears: false, wave: null };
   }
@@ -178,6 +212,34 @@ function readEnemy(o: Data, p: Vec, wrong: (what: string) => void): EnemyPlan | 
     return null;
   }
   return { ...p, kind, hits, appears: readAppears(o, `the ${kind} at ${at(p)}`, 'boss-half', wrong), wave };
+}
+
+/** The sign an object stands for, or null after reporting what is wrong with it. */
+function readSign(o: Data, p: Vec, wrong: (what: string) => void): Sign | null {
+  const text = (rawProperty(o, 'text') ?? '').replace(/\r\n?/g, '\n');
+  if (!text) {
+    wrong(`the sign at ${at(p)} needs the property "text" with what it says.`);
+    return null;
+  }
+  if ([...text].length > SIGN_TEXT_MAX) wrong(`the text of the sign at ${at(p)} is longer than ${SIGN_TEXT_MAX} characters.`);
+  for (const [, word] of text.matchAll(/\{([^{}]*)\}/g)) {
+    if (!CONTROLS.some((c) => c === word)) wrong(`the sign at ${at(p)} has {${word}} in its text, but only these are possible: ${CONTROLS.map((c) => `{${c}}`).join(', ')}.`);
+  }
+  const size = textProperty(o, 'size');
+  if (size !== null && size !== 'large') wrong(`the sign at ${at(p)} has "size" = "${size}", but only "large" is possible.`);
+  // Tiled writes a colour as #aarrggbb.
+  const written = textProperty(o, 'color');
+  const color = written === null ? null : /^#(?:[0-9a-f]{2})?([0-9a-f]{6})$/i.exec(written);
+  if (written !== null && !color) wrong(`the sign at ${at(p)} has "color" = "${written}", but it must be like #ff8800.`);
+  return { ...p, text, w: num(o.width) || SIGN_WIDTH, large: size === 'large', color: color ? `#${color[1]!.toLowerCase()}` : null };
+}
+
+/** Whether a map has this property switched on: a tick box in Tiled, or the word true. */
+function switchedOn(map: Data, name: string, wrong: (what: string) => void): boolean {
+  const value = list(map.properties).find((p) => p.name === name)?.value;
+  if (value === undefined || value === '' || value === false || value === 'false') return false;
+  if (value !== true && value !== 'true') wrong(`the map property "${name}" is ${JSON.stringify(value)}, but it must be true or false.`);
+  return true;
 }
 
 /** The room in a file's text, and every mistake found in it (each naming the room). No room: nothing in it can be used. */
@@ -212,7 +274,12 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   const title = textProperty(map, 'title') ?? id;
   if (title !== id && [...title].length > ROOM_TITLE_MAX) wrong(`the title "${title}" is longer than ${ROOM_TITLE_MAX} characters.`);
 
-  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [], enemies: [], shops: [] };
+  const themed = textProperty(map, 'theme');
+  const theme = THEMES.find((t) => t === themed) ?? null;
+  if (themed !== null && !theme) wrong(`the theme "${themed}" doesn't exist. Themes are: ${THEMES.join(', ')}.`);
+  const practice = switchedOn(map, 'practice', wrong);
+
+  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [], enemies: [], shops: [], signs: [], theme, practice };
   /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
   const rectangle = (o: Data, x: number, y: number, what: string): Wall | null => {
     const width = num(o.width);
@@ -273,6 +340,12 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
       case 'shop':
         room.shops.push(centre);
         break;
+      case 'sign': {
+        const sign = readSign(o, centre, wrong);
+        if (sign && (sign.x < 0 || sign.y < 0 || sign.x > w || sign.y > h)) wrong(`the sign at ${at(centre)} is outside the room.`);
+        else if (sign) room.signs.push(sign);
+        break;
+      }
       case 'start':
         room.starts.push(centre);
         break;

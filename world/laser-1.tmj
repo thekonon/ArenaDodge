@@ -1,0 +1,497 @@
+{
+ "compressionlevel": -1,
+ "height": 32,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 480,
+     "id": 1,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 480,
+     "y": 0
+    },
+    {
+     "height": 480,
+     "id": 2,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 480,
+     "y": 800
+    },
+    {
+     "height": 120,
+     "id": 3,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 120,
+     "x": 860,
+     "y": 300
+    },
+    {
+     "height": 120,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 120,
+     "x": 860,
+     "y": 860
+    },
+    {
+     "height": 380,
+     "id": 5,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1300,
+     "y": 200
+    },
+    {
+     "height": 380,
+     "id": 6,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1300,
+     "y": 700
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 7,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 640,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "crossroads/T2"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 8,
+     "name": "T2",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1800,
+     "y": 640,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "laser-2/T1"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 60,
+     "y": 400,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "SENTRIES"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff6b6b"
+      }
+     ]
+    },
+    {
+     "height": 84,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 60,
+     "y": 478,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "never move. A red strip marks where they will shoot: step out of it, and hit them while they wait."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 920,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1620,
+     "y": 260,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1620,
+     "y": 1020,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 700,
+     "y": 200,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 700,
+     "y": 1080,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1140,
+     "y": 200,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1140,
+     "y": 1080,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1460,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 200,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 1080,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1160,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1460,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 980,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1780,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "attack-speed"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 25,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "laser"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Red Gate"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 48
+}

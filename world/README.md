@@ -3,7 +3,7 @@
 Every `.tmj` file in this folder is one room of the adventure world. You draw rooms in
 [Tiled](https://www.mapeditor.org/), a free map editor.
 
-The quickest start: open `hall.tmj` in Tiled and look around, or copy a room and change it.
+The quickest start: open `crossroads.tmj` in Tiled and look around, or copy a room and change it.
 
 ## Make a new room
 
@@ -17,7 +17,9 @@ The quickest start: open `hall.tmj` in Tiled and look around, or copy a room and
 2. Save it in this folder as type **JSON map files (*.tmj)**. The file name is the room's id, such as
    `attic.tmj`. Use only lowercase letters, digits and dashes.
 3. To give the room a name players see, choose **Map > Map Properties**, and under Custom Properties add
-   a string called `title`, such as `Dusty Attic` (at most 20 characters).
+   a string called `title`, such as `Dusty Attic` (at most 20 characters). There you can also add:
+   - `theme`, a string: `laser` (red), `blast` (orange) or `grass` (green). It colours the floor and the walls.
+   - `practice`, of the type **bool**: see [Practice rooms](#practice-rooms).
 4. Add a layer with **Layer > New > Object Layer**. Everything in a room is an object on such a layer.
    Tile and image layers are allowed, but the game doesn't show them.
 
@@ -37,6 +39,7 @@ class in the Properties panel:
 | `cracked-wall` | Insert Rectangle (R) | A wall that dynamite blows up. |
 | `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
 | `shop` | Insert Point (I) | A shop. See [Coins and shops](#coins-and-shops). |
+| `sign` | Insert Rectangle (R) | Text on the floor. See [Signs](#signs). |
 
 Hold Ctrl while drawing to snap to the grid, or turn on **View > Snapping > Snap to Grid**.
 
@@ -47,13 +50,41 @@ Leave enough space:
 - 100 between two teleports, and between a teleport or shop and the start or exit, or each other
 - 20 from an enemy to any wall, door or edge (50 for a boss of any kind), and 200 to every teleport, shop and the start
 
+## Signs
+
+A sign is text on the floor that everything walks over. It can be anywhere in the room, also on a teleport.
+
+1. Insert a rectangle as wide as the text may get, and give it the class `sign`. The text is in its middle. (A
+   point works too: then the text is up to 300 wide.)
+2. Add the string property `text`, with at most 200 characters. The **…** button opens a window for several lines.
+3. For a heading, add the string property `size` with the value `large`.
+4. For a colour, add the string property `color` with a value such as `#ff9f43`.
+
+A line of text is 28 high, a heading 38. About 35 letters fit into a width of 360.
+
+Players with a keyboard and players on a phone have different controls. These words in a sign turn into the ones of
+whoever reads it:
+
+| In the text | With a keyboard | On a phone |
+|---|---|---|
+| `{move}` | WASD or arrows | left thumb |
+| `{aim}` | mouse | right thumb |
+| `{shoot}` | hold Space | right thumb |
+| `{bag}` | B | Bag button |
+| `{shop}` | E | Shop button |
+| `{menu}` | P or Esc | Pause button |
+| `{dynamite}` | 1 | Dynamite button |
+| `{turret}` | 3 | Turret button |
+
+For example, `Move: {move}`.
+
 ## Connect it
 
 Select a teleport and add a custom string property called `to`. Its value is where the teleport leads,
 written as `room/teleport`:
 
-- In `hall`, a teleport `T3` with `to` = `attic/T1` takes players to the teleport `T1` in `attic`.
-- To let them come back, give `T1` in `attic` the property `to` = `hall/T3`.
+- In `crossroads`, a teleport `T9` with `to` = `attic/T1` takes players to the teleport `T1` in `attic`.
+- To let them come back, give `T1` in `attic` the property `to` = `crossroads/T9`.
 - A teleport without `to` only receives players, so the way there is one-way. Make sure they can still
   get to the exit from there: the check below doesn't look for dead ends.
 
@@ -98,9 +129,14 @@ how many hits it takes:
 |---|---|---|
 | `chaser` | Runs at players. Red takes 1 hit, yellow 2, green 3 and white 4. | 1 to 4, or 1 without it |
 | `shooter` | Walks slowly and shoots at players. | 1 to 4, or 1 without it |
+| `sentry` | Never moves. Marks a strip up to 500 long towards a player for 1 second, then fires a laser along it. | 1 to 4, or 1 without it |
+| `bomber` | Walks up to players, swells for 1 second and explodes into a ring that reaches 160 far. Walls protect. | 1 to 4, or 1 without it |
+| `runner` | Like a chaser, but almost as fast as a player. One that wakes takes along the others within 300. | 1 to 4, or 1 without it |
 | `boss` | Big and slow, shoots three shots at once. | 1 to 500, or 50 without it |
 | `laser-boss` | Marks three strips for 1 second, then fires lasers along them. Walls stop them. | 1 to 5000, or 1000 without it |
 | `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 5000, or 1000 without it |
+| `charge-boss` | Marks a strip, runs along it up to the first wall, and is stunned there for 2 seconds. | 1 to 5000, or 1000 without it |
+| `main-boss` | Uses the attacks of the three above in turn. With half its health left, each charge ends with a ring. Its room needs walls. | 1 to 50000, or 20000 without it |
 
 For example, a shooter that takes 2 hits:
 
@@ -110,18 +146,21 @@ For example, a shooter that takes 2 hits:
 
 Enemies stand still until a player comes within 400 with no wall in between, or shoots them. They never leave
 their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
-the adventure starts again. A `laser-boss` and a `wave-boss` are different: see [Arenas](#arenas).
+the adventure starts again. The last four kinds are different: see [Arenas](#arenas).
 So are enemies that come in waves: see [Fight rooms](#fight-rooms).
 
-Players have 2 lives. Defeating a `laser-boss` or `wave-boss` gives a new one to everyone alive, and some of the
+Players have 2 lives. Defeating an arena's boss gives a new one to everyone alive, and some of the
 power-ups in its arena are lives. So be careful with numbers:
 
 - Start with 2 to 4 enemies per screen, and mostly red ones.
 - Put enemies behind corners, so that players can take them on one after another.
 - A player without upgrades shoots 6 times a second: a `boss` with 50 hits takes about 10 seconds of good aim.
 - For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
-- The whole world can have 150 enemies, and each room one boss of any kind. An arena's boss brings new
-  enemies, but never more than fit into these 150.
+- The whole world can have 400 enemies, and each room one boss of any kind. At most 150 of them may be there from
+  the start: those with `wave` or `appears` don't count for that. An arena's boss brings new enemies, but never more
+  than 150 are alive at once.
+- Runners in groups of 3 to 5, near each other. Sentries where players can step aside. Bombers with some space
+  around them.
 
 ## Boss rooms
 
@@ -129,7 +168,7 @@ In a room with a boss, enemies and items can wait for the fight. Give them the s
 
 | On | Value | What happens |
 |---|---|---|
-| a `chaser` or `shooter` | `boss-half` | It comes when the boss has half its health left. Its place is marked for 1 second first. |
+| an enemy that isn't a boss | `boss-half` | It comes when the boss has half its health left. Its place is marked for 1 second first. |
 | an `item` of any kind | `boss-defeated` | It lies there once the boss is defeated. Until then nobody sees it. |
 
 For example, a key that the boss leaves behind:
@@ -147,6 +186,8 @@ What makes a good boss room:
 - **Wave boss:** walls of about 20 × 160 on all sides of the boss, 200 to 350 away from it. Its first ring starts 3
   seconds after it sees a player, and then one comes every 5 seconds. From everywhere in the room the next wall
   should be at most 400 away. The check only looks whether there is a wall at all.
+- **Charging beast:** a few pillars of about 100 × 100 to stand behind, and free space between them to step aside.
+- **Main boss:** walls as for a wave boss, with gaps of at least 100 for its charges.
 - **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport. When an arena's
   boss is defeated, they disappear with it, even if it hasn't called them yet.
 - **Reward:** a power or a key next to the boss's place. A heart near the teleport helps groups to try again.
@@ -155,32 +196,38 @@ What makes a good boss room:
 
 ## Arenas
 
-A room with a `laser-boss` or a `wave-boss` is an arena. You don't have to set anything for that. In an arena:
+A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an arena. You don't have to set anything for that. In an arena:
 
 - **Nobody gets out** before the boss is defeated. Teleports that lead to other rooms are closed and look red.
   Teammates can still come in.
 - **The boss wakes** as soon as a player arrives, wherever it stands. It regains 5 health every second.
 - **New enemies** come every 10 seconds: 8 chasers and 2 shooters that take 1 hit each. They appear anywhere that
   players can walk to, at least 200 away from them.
-- **Power-ups** appear for every 100 damage: more damage, faster shots, faster walking, a shield or a life. Players
+- **Power-ups** appear for every 100 damage, or for every tenth of the boss's health if that is more: more damage, faster shots, faster walking, a shield or a life. Players
   keep them until the adventure ends, so the next boss is easier.
 - **If everyone in it dies** while a teammate lives elsewhere, the boss gets all its health back.
 - **When the boss is defeated,** all enemies in the room disappear with it, and the teleports open.
 
+**Bosses grow.** Players get stronger with each arena, and can choose their way. So the second `laser-boss`,
+`wave-boss` or `charge-boss` that players come to has 4 times the health you gave it, and the third and all later
+ones 7 times. Write the health it should have as the first one. A `main-boss` always has what you wrote.
+
 You choose how long the fight is with `hits`. With 1000, someone alone who hits with half their shots needs about
-4 to 6 minutes. With much less than half, healing takes back most of what they do. For a short fight try 300.
+1 to 3 minutes. With much less than half, healing takes back most of what they do. For a short fight try 300.
+
+**An exit in an arena** appears only when its boss is defeated. That makes a good end of an adventure.
 
 These are mistakes that the check reports:
 
 - **No way out:** an arena needs at least one teleport that leads to another room.
-- **Start or exit in an arena:** put them in other rooms.
+- **Start or shop in an arena:** put them in other rooms.
 - **A boss nobody can reach,** such as one behind a door whose key lies in another room: players would be locked in
   for good.
 
 For example, a small arena with a wave boss:
 
 1. Make a new room of 48 × 32 tiles. Insert a point near the left edge, with the class `teleport`, the name `T1`,
-   and the string property `to` that leads to a room you have, such as `hall/T9`. Add the other end there too.
+   and the string property `to` that leads to a room you have, such as `crossroads/T9`. Add the other end there too.
 2. Insert a point in the middle, with the class `enemy`, the property `kind` with the value `wave-boss`, and the
    property `hits`, of the type **int**, with the value `300`.
 3. Draw four walls of about 20 × 160 around it, 200 to 350 away, one on each side.
@@ -200,7 +247,7 @@ do is give every enemy in the room the property `wave` (type **int**): the wave 
 For example, a room with two waves:
 
 1. Make a new room of 40 × 24 tiles. Insert a point near the left edge with the class `teleport`, the name `T1`, and
-   the string property `to` that leads to a room you have, such as `hall/T9`. Add the other end there too.
+   the string property `to` that leads to a room you have, such as `crossroads/T9`. Add the other end there too.
 2. Insert four points with the class `enemy`, at least 200 from the teleport. Give each the string property `kind`
    with the value `chaser`, and the property `wave`, of the type **int**, with the value `1`.
 3. Insert three more, one of them with the `kind` `shooter`, and give these the `wave` `2`.
@@ -209,8 +256,16 @@ For example, a room with two waves:
 These are mistakes that the check reports: an enemy without `wave` in such a room, a missing number (waves 1 and 3, but
 no 2), a boss, a shop, the start or the exit in it, no teleport that leads out, and an enemy nobody can reach.
 
+Sentries can be in a wave as well: they stay where they appear, so put them where players can get to.
+
 Some advice: 5 to 8 enemies in the first wave, a few more in each later one, at the edges and on all sides. Rooms of
 up to 3 × 3 screens work best: enemies further than 4000 away don't find the way to a player.
+
+## Practice rooms
+
+In a room with the map property `practice` (type **bool**, switched on) hits cost no life. Players see "That would have
+cost a life" instead. Its enemies leave no coins, and all of them are back when nobody is left in the room. A
+practice room needs at least one enemy, none with `wave`, and no boss. See `training.tmj` for an example.
 
 ## Coins and shops
 
@@ -218,12 +273,12 @@ Enemies that are shot leave coins. You don't have to set anything for that:
 
 | Enemy | Coins |
 |---|---|
-| `chaser` | 5 for each of its `hits` |
-| `shooter` | 10 for each of its `hits` |
+| `chaser`, `runner` | 5 for each of its `hits` |
+| `shooter`, `sentry`, `bomber` | 10 for each of its `hits` |
 | `boss` | 100 |
-| `laser-boss`, `wave-boss` | 200 |
+| a boss with an arena | 200 |
 
-An enemy that runs into a player or turret leaves none, and neither do those that an arena's boss brings.
+An enemy that runs into a player or turret, or a bomber that explodes, leaves none, and neither do those that an arena's boss brings.
 
 To add a shop, insert a point and give it the class `shop`. It needs 80 to every wall, door and edge, 100 to
 teleports and 200 to enemies. It can't be in an arena or a fight room. A good place is right before one of those.

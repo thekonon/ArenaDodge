@@ -7,6 +7,7 @@ import type { Boss, GameState, Member } from '../game/types';
 import { countOf, firstOf } from './carried';
 import { inBusyRooms, isSpecialBoss } from './enemies';
 import { leaveItems, without } from './items';
+import { sentryFires, sentryStrip } from './kingdomEnemies';
 import { inStrips, laserStrips, lasersOn } from './laserBoss';
 import { waveHits } from './waveBoss';
 
@@ -37,13 +38,8 @@ export function hurtPlayers(state: GameState): void {
   const shielded = state.players.filter((m) => m.shielded);
   const killed: Member[] = [];
   inBusyRooms(state, (view) => {
-    killed.push(...resolveHits(view));
-    const { boss, waves, walls, room } = view;
-    const strips = boss && lasersOn(boss) ? laserStrips(boss, room!, walls) : [];
-    for (const m of view.players) {
-      if (!isActive(m) || !(inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)))) continue;
-      if (takeHit(view, m)) killed.push(m);
-    }
+    if (view.room!.practice) return practise(view);
+    killed.push(...takeHits(view));
   });
   for (const m of shielded) if (!m.shielded) m.shieldTicks = SHIELD_BACK_TICKS;
   for (const m of killed) {
@@ -53,7 +49,34 @@ export function hurtPlayers(state: GameState): void {
   }
 }
 
-/** Defeating a laser or wave boss gives everyone alive a life. */
+/** Everything in a room that hurts the players in it. Returns those who died of it. */
+function takeHits(view: GameState): Member[] {
+  const killed = resolveHits(view);
+  const { boss, waves, walls, room } = view;
+  const strips = [
+    ...(boss && lasersOn(boss) ? laserStrips(boss, room!, walls) : []),
+    ...view.shooters.filter(sentryFires).map((e) => sentryStrip(e, room!, walls)!),
+  ];
+  for (const m of view.players) {
+    if (!isActive(m) || !(inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)))) continue;
+    if (takeHit(view, m)) killed.push(m);
+  }
+  return killed;
+}
+
+/** A practice room: hits do everything but cost something. */
+function practise(view: GameState): void {
+  const before = view.players.map((m) => ({ m, lives: m.lives, shielded: m.shielded }));
+  // With a life to spare, so that nobody dies.
+  for (const { m } of before) Object.assign(m, { lives: 2, shielded: false });
+  takeHits(view);
+  for (const { m, lives, shielded } of before) {
+    if (m.lives < 2) m.sparedTick = view.runTicks;
+    Object.assign(m, { lives, shielded });
+  }
+}
+
+/** Defeating an arena's boss gives everyone alive a life. */
 export function rewardLives(state: GameState, defeated: readonly Boss[]): void {
   const won = defeated.filter(isSpecialBoss).length;
   for (const m of activePlayers(state)) m.lives += won;

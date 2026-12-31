@@ -104,6 +104,23 @@ const PALETTE = {
   0: '#63543a', // shaded bottom-right edge
 };
 
+/** What a room's theme paints the floor, its edges and the walls with, instead of the colours above. */
+const THEMES = {
+  laser: { A: '#1c1117', a: '#23161d', D: '#2b1a22', Z: '#66343f', z: '#431f29', X: '#84475a', h: '#c07f8c', q: '#8f4f5b', x: '#673843', k: '#33181f' },
+  blast: { A: '#1b150f', a: '#221a12', D: '#2c2116', Z: '#694824', z: '#442e18', X: '#8a6030', h: '#b8703a', q: '#865026', x: '#5f371a', k: '#301c0d' },
+  grass: { A: '#0f1b14', a: '#132218', D: '#182b1f', Z: '#2f6143', z: '#1d402b', X: '#43815b', h: '#78b48a', q: '#4a8360', x: '#345f45', k: '#14291c' },
+};
+/** A tile in a theme's colours, each of which gets a character of its own that nobody types. */
+const themed = (grid, theme) => {
+  const first = 0xe000 + 16 * Object.keys(THEMES).indexOf(theme);
+  const chars = Object.fromEntries(Object.entries(THEMES[theme]).map(([ch, hex], i) => {
+    const own = String.fromCharCode(first + i);
+    PALETTE[own] = hex;
+    return [ch, own];
+  }));
+  return grid.map((row) => [...row].map((ch) => chars[ch] ?? ch).join(''));
+};
+
 // ---------------------------------------------------------------------------------------------
 // Grid helpers. A grid is an array of equal-length strings of palette characters.
 
@@ -179,6 +196,53 @@ function shooter() {
   return toStrings(cells);
 }
 
+/** A runner: a wolf's head seen from above, with ears, a snout and slanted eyes, in its tier's colour. */
+function runner(size, body, rim, shine) {
+  const cells = blank(size, size);
+  const mid = (size - 1) / 2;
+  // Half its width at a height from 0 to 1: broad at the cheeks, narrow at the snout.
+  const half = (t) => (t < 0.2 ? 0 : t < 0.5 ? 0.5 : 0.5 - 0.72 * (t - 0.5)) * size;
+  const inside = (x, y) => {
+    const t = (y + 0.5) / size;
+    const ear = t < 0.45 && Math.abs(Math.abs(x - mid) - 0.33 * size) <= 0.04 * size + 0.3 * t * size * 0.8;
+    return y >= 0 && y < size && (ear || Math.abs(x - mid) <= half(t) - 0.2);
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (!inside(x, y)) continue;
+      cells[y][x] = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1) ? rim : body;
+    }
+  }
+  const eyeY = Math.round(size * 0.45);
+  const left = Math.round(size * 0.24);
+  for (let i = 0; i < 2; i++) for (const x of [left + i, size - 1 - left - i]) set(cells, x, eyeY + i, 'K');
+  for (const x of [left + 2, size - 3 - left]) set(cells, x, eyeY - 1, shine);
+  for (const x of [Math.floor(mid), Math.ceil(mid)]) set(cells, x, size - 2, 'K');
+  return toStrings(cells);
+}
+
+/** The sentry: a diamond of dark steel around a red lens. It never moves, so it has no face. */
+function sentry() {
+  const cells = blank(14, 14);
+  for (let y = 0; y < 14; y++) {
+    for (let x = 0; x < 14; x++) {
+      const d = Math.abs(x - 6.5) + Math.abs(y - 6.5);
+      const r = Math.hypot(x - 6.5, y - 6.5);
+      if (d <= 7) cells[y][x] = d > 6 ? '5' : r > 3.6 ? '6' : r > 2.9 ? 'K' : r > 1.2 ? 'i' : 'w';
+    }
+  }
+  return toStrings(cells);
+}
+
+/** The bomber: a round orange bomb with a burning fuse and angry eyes. */
+function bomber() {
+  const cells = blank(14, 14);
+  disc(12, 'F', 'f', 'U').forEach((row, y) => row.forEach((ch, x) => ch !== '.' && set(cells, x + 1, y + 2, ch)));
+  for (const [x, y, ch] of [[7, 2, 'K'], [8, 1, 'K'], [9, 0, 'B'], [10, 0, 'W'], [10, 1, 'B']]) set(cells, x, y, ch);
+  for (const [x, y] of [[3, 6], [4, 7], [4, 8], [5, 8], [10, 6], [9, 7], [9, 8], [8, 8], [5, 11], [6, 10], [7, 10], [8, 11]]) set(cells, x, y, 'K');
+  return toStrings(cells);
+}
+
 /** The boss: a big violet blob with horns, glowing eyes and a toothy grin. */
 function boss() {
   const size = 40;
@@ -242,6 +306,64 @@ function waveBoss() {
     set(cells, ex + 1, 13, 'W');
   }
   for (let y = 20; y <= 32; y++) for (let x = 12; x <= 27; x++) if ((x - 19.5) ** 2 + (y - 26) ** 2 <= 38) set(cells, x, y, (x - 19.5) ** 2 + (y - 26) ** 2 <= 9 ? 'B' : 'K');
+  return toStrings(cells);
+}
+
+/** The charging beast: a green bull with bone horns that point ahead, and steaming nostrils. */
+function chargeBoss() {
+  const cells = disc(40, 'G', 'g', 'H');
+  // Horns: out from the forehead, then up.
+  [
+    '.EE..........',
+    '.EE..........',
+    'EEe..........',
+    'EEe..........',
+    'EEE..........',
+    'EEEE.........',
+    'eEEEEE.......',
+    '.eEEEEEEEE...',
+    '..eEEEEEEEEE.',
+    '...eeEEEEEEEE',
+    '.....eeeeeeee',
+  ].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') for (const px of [x, 39 - x]) set(cells, px, y + 2, ch); }));
+  // Brows and red eyes.
+  for (let i = 0; i < 7; i++) for (const px of [9 + i, 30 - i]) for (let k = 0; k < 2; k++) set(cells, px, 14 + Math.floor(i / 2) + k, 'g');
+  for (const ex of [11, 25]) {
+    for (let y = 18; y < 21; y++) for (let x = ex; x < ex + 4; x++) set(cells, x, y, 'K');
+    for (const x of [ex + 1, ex + 2]) set(cells, x, 19, 'i');
+  }
+  // The muzzle with its nostrils and a gold ring.
+  for (let y = 24; y <= 35; y++) for (let x = 10; x <= 29; x++) if (((x - 19.5) / 9.5) ** 2 + ((y - 29.5) / 6) ** 2 <= 1) set(cells, x, y, 'H');
+  for (const nx of [14, 23]) for (let y = 27; y < 30; y++) for (let x = nx; x < nx + 3; x++) set(cells, x, y, 'K');
+  for (const [x, y] of [[17, 31], [17, 32], [18, 33], [19, 34], [20, 34], [21, 33], [22, 32], [22, 31]]) set(cells, x, y, 'Y');
+  return toStrings(cells);
+}
+
+/** The main boss: red, orange and green like the three it stands above, with a crown and one eye of each. */
+function mainBoss() {
+  const cells = disc(40, 'V', 'v', null);
+  const parts = [['i', 'p'], ['O', 'o'], ['G', 'g']];
+  for (let y = 0; y < 40; y++) {
+    for (let x = 0; x < 40; x++) {
+      if (cells[y][x] !== 'V') continue;
+      const third = x < 13 ? 0 : x < 27 ? 1 : 2;
+      const seam = x === 12 || x === 13 || x === 26 || x === 27;
+      cells[y][x] = seam ? 'v' : parts[third][(x + y) % 7 === 0 ? 1 : 0];
+    }
+  }
+  // The crown.
+  for (let x = 8; x <= 31; x++) {
+    const tooth = Math.abs(((x - 8) % 8) - 3.5);
+    for (let y = Math.round(2 + tooth * 1.5); y <= 10; y++) set(cells, x, y, y === 10 ? 'y' : 'Y');
+  }
+  for (const [x, ch] of [[11, 'i'], [12, 'i'], [19, 'E'], [20, 'E'], [27, 'S'], [28, 'S']]) for (const y of [7, 8]) set(cells, x, y, ch);
+  // Three eyes.
+  for (const [ex, ch] of [[6, 'w'], [17, 'U'], [28, 'H']]) {
+    for (let y = 15; y < 21; y++) for (let x = ex; x < ex + 6; x++) set(cells, x, y, 'K');
+    for (let y = 17; y < 20; y++) for (let x = ex + 2; x < ex + 4; x++) set(cells, x, y, ch);
+  }
+  // A mouth full of teeth.
+  for (let y = 26; y <= 32; y++) for (let x = 9; x <= 30; x++) if (((x - 19.5) / 11) ** 2 + ((y - 26) / 7) ** 2 <= 1) set(cells, x, y, y < 29 && (x - 9) % 4 < 3 - (y - 26) ? 'W' : 'K');
   return toStrings(cells);
 }
 
@@ -648,6 +770,15 @@ const SPRITES = {
   door,
   lock,
   skull,
+  'runner-1': runner(12, 'R', 'r', 'Q'),
+  'runner-2': runner(14, 'Y', 'y', 'U'),
+  'runner-3': runner(16, 'G', 'g', 'H'),
+  'runner-4': runner(18, 'E', 'e', 'W'),
+  sentry: sentry(),
+  bomber: bomber(),
+  'charge-boss': chargeBoss(),
+  'main-boss': mainBoss(),
+  ...Object.fromEntries(Object.keys(THEMES).flatMap((t) => [[`floor-${t}`, themed(floor, t)], [`border-${t}`, themed(border, t)], [`wall-${t}`, themed(wall, t)]])),
 };
 
 // ---------------------------------------------------------------------------------------------

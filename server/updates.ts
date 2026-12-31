@@ -18,11 +18,11 @@ export class UpdateClock {
   /**
    * After `ticks` more ticks: whether to send the state now. In the shop always, since nothing there runs
    * ahead in the browser; during a run every third tick, and at once when the shop
-   * opens or closes, or a boss begins an attack, so that players see its warning for as long as possible.
+   * opens or closes, or a boss, sentry or bomber begins an attack, so that players see its warning for as long as possible.
    */
-  due(state: Pick<GameState, 'phase' | 'paused' | 'bosses'>, ticks: number): boolean {
+  due(state: Pick<GameState, 'phase' | 'paused' | 'bosses' | 'shooters'>, ticks: number): boolean {
     const shop = inShopScreen(state);
-    const attacking = state.bosses.filter((b) => b.attack).map((b) => b.id);
+    const attacking = [...state.bosses, ...state.shooters].filter((b) => b.attack).map((b) => b.id);
     const begins = attacking.some((id) => !this.attacking.includes(id));
     this.attacking = attacking;
     this.sinceSent += ticks;

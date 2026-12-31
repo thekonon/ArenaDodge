@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, start, teleport, testRooms, wall } from './testRooms';
-import { buildWorld, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
+import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, sign, start, teleport, testRooms, mapProps, wall } from './testRooms';
+import { buildWorld, MAX_ALIVE, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
 /** One room with a start on the left and an exit on the right, and these things too. */
 const one = (...more: Parameters<typeof roomFile>[2]) => ({ hall: roomFile(1920, 1280, [start(200, 640), exit(1700, 640), ...more]) });
+
+/** `one()` with a second room, den, that can be entered at (150, 150) and left again. */
+const arena = (...objects: Parameters<typeof roomFile>[2]) => ({
+  ...one(teleport('T1', 600, 300, 'den/T1')),
+  den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), ...objects]),
+});
 
 describe('building the world', () => {
   it('lays the rooms side by side without overlap and moves everything along', () => {
@@ -162,22 +168,30 @@ describe('The world can be completed', () => {
     ]);
     expect(mistakesOf(arena(enemy('wave-boss', 1200, 900)))).toEqual(['den: the room of the wave-boss at (1200, 900) has no walls, but players need walls to hide behind.']);
     expect(mistakesOf(arena(enemy('wave-boss', 1200, 900), wall(900, 0, 20, 200)))).toEqual([]);
+    expect(mistakesOf(arena(enemy('main-boss', 1200, 900)))[0]).toContain('the room of the main-boss at (1200, 900) has no walls');
+    expect(mistakesOf(arena(enemy('charge-boss', 1200, 900)))).toEqual([]);
   });
 
-  /** `one()` with a second room, den, that can be entered at (150, 150) and left again. */
-  const arena = (...objects: Parameters<typeof roomFile>[2]) => ({
-    ...one(teleport('T1', 600, 300, 'den/T1')),
-    den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), ...objects]),
-  });
-
-  it('reports an arena that nobody could leave, or that has the start or exit', () => {
+  it('reports an arena that nobody could leave, or that has the start', () => {
     expect(mistakesOf(arena(enemy('laser-boss', 1200, 900)))).toEqual([]);
     const shut = arena(enemy('laser-boss', 1200, 900));
     shut.den = roomFile(1920, 1280, [teleport('T1', 150, 150), teleport('A', 150, 600, 'den/T1'), enemy('laser-boss', 1200, 900)]);
     expect(mistakesOf(shut)).toEqual(["den: the room of the laser-boss needs a teleport that leads to another room, or players couldn't leave after the fight."]);
     const both = mistakesOf(one(enemy('wave-boss', 1000, 900), wall(900, 0, 20, 200), teleport('A', 600, 300, 'hall/A2'), teleport('A2', 600, 600)));
-    expect(both).toContain("hall: the exit can't be in the room of the wave-boss, which nobody can leave during the fight.");
+    expect(both.filter((m) => m.includes('the exit'))).toEqual([]);
     expect(both).toContain("hall: the start can't be in the room of the wave-boss, which nobody can leave during the fight.");
+  });
+
+  it('allows the exit in an arena when players can reach the boss and the exit', () => {
+    const world = (...den: Parameters<typeof roomFile>[2]) => ({
+      hall: roomFile(960, 640, [start(200, 300), teleport('T1', 600, 300, 'den/T1')]),
+      den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), wall(900, 0, 20, 200), exit(1200, 900), ...den]),
+    });
+    const { world: built, mistakes } = buildWorld(world(enemy('main-boss', 1200, 640)));
+    expect(mistakes).toEqual([]);
+    expect(built!.exitGuard).toBe(0);
+    expect(buildWorld(one()).world!.exitGuard).toBeNull();
+    expect(mistakesOf(world(enemy('main-boss', 1600, 640), wall(1400, 0, 20, 1280)))).toContain('den: nobody can reach the exit from the start.');
   });
 
   it('knows that nobody leaves an arena before they can reach its boss', () => {
@@ -237,8 +251,27 @@ describe('Room for enemies', () => {
     expect(mistakesOf(files)).toEqual([]);
     expect(mistakesOf(one(enemy('boss', 700, 200), enemy('laser-boss', 1000, 900)))).toContain('hall: a room may have one boss, but has 2: boss (700, 200), laser-boss (1000, 900).');
     const many = (n: number) => mistakesOf(one(...Array.from({ length: n }, (_, i) => enemy('chaser', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20))));
-    expect(many(MAX_ENEMIES)).toEqual([]);
-    expect(many(MAX_ENEMIES + 1)).toEqual(['The world may have 150 enemies, but has 151.']);
+    expect(many(MAX_ALIVE)).toEqual([]);
+    expect(many(MAX_ALIVE + 1)).toEqual(['Only 150 enemies can be there from the start, but the world has 151 that neither come in waves nor are called by a boss.']);
+    // Those that come later don't count for that.
+    const later = (n: number) => mistakesOf(arena(...Array.from({ length: n }, (_, i) => inWave(enemy('runner', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20), 1))));
+    expect(later(MAX_ENEMIES)).toEqual([]);
+    expect(later(MAX_ENEMIES + 1)).toEqual(['The world may have 400 enemies, but has 401.']);
+  });
+
+  it('puts signs anywhere in a room, and moves them along with it', () => {
+    const { world, mistakes } = buildWorld({ ...arena(enemy('chaser', 1200, 900), wall(300, 0, 20, 200), sign(150, 150, 'on the teleport'), sign(325, 100, 'by the wall')) });
+    expect(mistakes).toEqual([]);
+    expect(world!.signs.map((p) => [p.x, p.text])).toEqual([[150, 'on the teleport'], [325, 'by the wall']]);
+  });
+
+  it('reports a practice room without enemies, or with a boss or waves', () => {
+    const practice = (...objects: Parameters<typeof roomFile>[2]) =>
+      mistakesOf({ ...arena(), den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), wall(900, 0, 20, 200), ...objects], mapProps({ practice: true })) });
+    expect(practice(enemy('chaser', 1200, 900))).toEqual([]);
+    expect(practice()).toEqual(['den: a practice room needs at least one enemy.']);
+    expect(practice(enemy('wave-boss', 1200, 900))).toEqual(["den: the wave-boss at (1200, 900) can't be in a practice room."]);
+    expect(practice(inWave(enemy('chaser', 1200, 900), 1))).toEqual(['den: the chaser at (1200, 900) can\'t be in a practice room with "wave".']);
   });
 });
 

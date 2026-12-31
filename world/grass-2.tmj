@@ -1,6 +1,6 @@
 {
  "compressionlevel": -1,
- "height": 32,
+ "height": 24,
  "infinite": false,
  "layers": [
   {
@@ -10,59 +10,48 @@
    "name": "walls",
    "objects": [
     {
-     "height": 280,
+     "height": 360,
      "id": 1,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
      "width": 20,
-     "x": 460,
-     "y": 280
+     "x": 420,
+     "y": 300
     },
     {
-     "height": 280,
+     "height": 360,
      "id": 2,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
      "width": 20,
-     "x": 460,
-     "y": 780
+     "x": 1160,
+     "y": 300
     },
     {
-     "height": 280,
+     "height": 20,
      "id": 3,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 20,
-     "x": 1120,
-     "y": 220
+     "width": 360,
+     "x": 620,
+     "y": 240
     },
     {
-     "height": 280,
+     "height": 20,
      "id": 4,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 20,
-     "x": 1120,
-     "y": 720
-    },
-    {
-     "height": 20,
-     "id": 5,
-     "name": "",
-     "rotation": 0,
-     "type": "wall",
-     "visible": true,
-     "width": 200,
-     "x": 700,
-     "y": 630
+     "width": 360,
+     "x": 620,
+     "y": 700
     }
    ],
    "opacity": 1,
@@ -79,7 +68,7 @@
    "objects": [
     {
      "height": 0,
-     "id": 6,
+     "id": 5,
      "name": "T1",
      "point": true,
      "rotation": 0,
@@ -87,18 +76,18 @@
      "visible": true,
      "width": 0,
      "x": 160,
-     "y": 1120,
+     "y": 480,
      "properties": [
       {
        "name": "to",
        "type": "string",
-       "value": "cellar/T2"
+       "value": "grass-1/T2"
       }
      ]
     },
     {
      "height": 0,
-     "id": 7,
+     "id": 6,
      "name": "T2",
      "point": true,
      "rotation": 0,
@@ -106,12 +95,36 @@
      "visible": true,
      "width": 0,
      "x": 1440,
-     "y": 160,
+     "y": 480,
      "properties": [
       {
        "name": "to",
        "type": "string",
-       "value": "garden/T1"
+       "value": "grass-3/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 7,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 800,
+     "y": 80,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
       }
      ]
     },
@@ -121,16 +134,21 @@
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "enemy",
      "visible": true,
      "width": 0,
      "x": 800,
-     "y": 560,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "heart"
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
       }
      ]
     },
@@ -143,8 +161,8 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 160,
-     "y": 160,
+     "x": 1240,
+     "y": 100,
      "properties": [
       {
        "name": "kind",
@@ -167,8 +185,8 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 800,
-     "y": 100,
+     "x": 1240,
+     "y": 860,
      "properties": [
       {
        "name": "kind",
@@ -191,13 +209,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1100,
-     "y": 100,
+     "x": 1060,
+     "y": 480,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
+       "value": "shooter"
       },
       {
        "name": "wave",
@@ -215,13 +233,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1440,
-     "y": 640,
+     "x": 740,
+     "y": 480,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -239,13 +257,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1440,
-     "y": 1120,
+     "x": 820,
+     "y": 440,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -263,18 +281,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 800,
-     "y": 1180,
+     "x": 820,
+     "y": 520,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -292,8 +305,8 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 700,
-     "y": 400,
+     "x": 1300,
+     "y": 80,
      "properties": [
       {
        "name": "kind",
@@ -308,7 +321,7 @@
       {
        "name": "wave",
        "type": "int",
-       "value": 1
+       "value": 2
       }
      ]
     },
@@ -321,18 +334,23 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1000,
-     "y": 400,
+     "x": 1300,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "shooter"
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
        "type": "int",
-       "value": 1
+       "value": 2
       }
      ]
     },
@@ -345,13 +363,18 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 100,
-     "y": 300,
+     "x": 560,
+     "y": 80,
      "properties": [
       {
        "name": "kind",
        "type": "string",
        "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
@@ -369,13 +392,18 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 300,
-     "y": 80,
+     "x": 560,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
        "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
@@ -393,13 +421,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1240,
-     "y": 1200,
+     "x": 960,
+     "y": 80,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
+       "value": "shooter"
       },
       {
        "name": "wave",
@@ -417,13 +445,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1500,
-     "y": 1000,
+     "x": 960,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
+       "value": "shooter"
       },
       {
        "name": "wave",
@@ -441,18 +469,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 640,
-     "y": 100,
+     "x": 300,
+     "y": 80,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -470,18 +493,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 640,
-     "y": 1180,
+     "x": 240,
+     "y": 120,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -499,18 +517,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1300,
-     "y": 700,
+     "x": 300,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -528,18 +541,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 960,
-     "y": 1160,
+     "x": 240,
+     "y": 840,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "shooter"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
+       "value": "runner"
       },
       {
        "name": "wave",
@@ -557,13 +565,18 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 960,
-     "y": 100,
+     "x": 800,
+     "y": 480,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "shooter"
+       "value": "runner"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
@@ -581,109 +594,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 100,
-     "y": 100,
+     "x": 880,
+     "y": 480,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 27,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1500,
-     "y": 1200,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 28,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 400,
-     "y": 100,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 29,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1500,
-     "y": 600,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 30,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 800,
-     "y": 80,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
+       "value": "runner"
       },
       {
        "name": "hits",
@@ -693,181 +610,7 @@
       {
        "name": "wave",
        "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 31,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 800,
-     "y": 1200,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
        "value": 2
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 32,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1240,
-     "y": 900,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 3
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 33,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 300,
-     "y": 500,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 3
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 34,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1000,
-     "y": 640,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 35,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1300,
-     "y": 1100,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "shooter"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 36,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 600,
-     "y": 80,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "shooter"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
-      },
-      {
-       "name": "wave",
-       "type": "int",
-       "value": 3
       }
      ]
     }
@@ -880,13 +623,18 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 37,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "properties": [
   {
+   "name": "theme",
+   "type": "string",
+   "value": "grass"
+  },
+  {
    "name": "title",
    "type": "string",
-   "value": "Gatehouse"
+   "value": "Hedge Ring"
   }
  ],
  "renderorder": "right-down",

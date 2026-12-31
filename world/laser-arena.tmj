@@ -10,121 +10,70 @@
    "name": "walls",
    "objects": [
     {
-     "height": 480,
+     "height": 100,
      "id": 1,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 20,
-     "x": 640,
-     "y": 0
+     "width": 100,
+     "x": 620,
+     "y": 240
     },
     {
-     "height": 480,
+     "height": 100,
      "id": 2,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 20,
-     "x": 640,
-     "y": 800
+     "width": 100,
+     "x": 620,
+     "y": 940
     },
     {
-     "height": 960,
+     "height": 100,
      "id": 3,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 20,
-     "x": 1200,
-     "y": 320
+     "width": 100,
+     "x": 1050,
+     "y": 120
     },
     {
-     "height": 20,
+     "height": 100,
      "id": 4,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 440,
-     "x": 1200,
-     "y": 320
+     "width": 100,
+     "x": 1050,
+     "y": 1060
     },
     {
-     "height": 20,
+     "height": 100,
      "id": 5,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 200,
-     "x": 240,
+     "width": 100,
+     "x": 1480,
      "y": 240
     },
     {
-     "height": 20,
+     "height": 100,
      "id": 6,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 200,
-     "x": 240,
-     "y": 1000
-    },
-    {
-     "height": 120,
-     "id": 7,
-     "name": "",
-     "rotation": 0,
-     "type": "wall",
-     "visible": true,
-     "width": 120,
-     "x": 860,
-     "y": 560
-    },
-    {
-     "height": 20,
-     "id": 8,
-     "name": "",
-     "rotation": 0,
-     "type": "wall",
-     "visible": true,
-     "width": 420,
-     "x": 1500,
-     "y": 720
-    },
-    {
-     "height": 20,
-     "id": 9,
-     "name": "",
-     "rotation": 0,
-     "type": "wall",
-     "visible": true,
-     "width": 240,
-     "x": 0,
-     "y": 1000
-    },
-    {
-     "height": 260,
-     "id": 10,
-     "name": "",
-     "rotation": 0,
-     "type": "door",
-     "visible": true,
-     "width": 20,
-     "x": 420,
-     "y": 1020,
-     "properties": [
-      {
-       "name": "opens",
-       "type": "string",
-       "value": "cleared"
-      }
-     ]
+     "width": 100,
+     "x": 1480,
+     "y": 940
     }
    ],
    "opacity": 1,
@@ -137,68 +86,153 @@
    "color": "#5ad1ff",
    "draworder": "topdown",
    "id": 2,
-   "name": "places",
+   "name": "things",
    "objects": [
     {
      "height": 0,
-     "id": 11,
-     "name": "",
+     "id": 7,
+     "name": "T1",
      "point": true,
      "rotation": 0,
-     "type": "start",
+     "type": "teleport",
      "visible": true,
      "width": 0,
-     "x": 300,
-     "y": 640
+     "x": 140,
+     "y": 640,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "laser-4/T2"
+      }
+     ]
     },
     {
      "height": 0,
-     "id": 12,
+     "id": 8,
      "name": "T2",
      "point": true,
      "rotation": 0,
      "type": "teleport",
      "visible": true,
      "width": 0,
-     "x": 1760,
-     "y": 1120,
+     "x": 140,
+     "y": 440,
      "properties": [
       {
        "name": "to",
        "type": "string",
-       "value": "garden/T2"
+       "value": "crossroads/T2"
       }
      ]
-    }
-   ],
-   "opacity": 1,
-   "type": "objectgroup",
-   "visible": true,
-   "x": 0,
-   "y": 0
-  },
-  {
-   "color": "#ffc93c",
-   "draworder": "topdown",
-   "id": 3,
-   "name": "items",
-   "objects": [
+    },
+    {
+     "height": 0,
+     "id": 9,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "laser-boss"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 1000
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 440,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 840,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 900,
+     "y": 640,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
     {
      "height": 0,
      "id": 13,
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 540,
-     "y": 120,
+     "x": 1760,
+     "y": 240,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "speed"
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-half"
       }
      ]
     },
@@ -208,59 +242,74 @@
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 540,
-     "y": 1180,
+     "x": 1760,
+     "y": 1040,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "heart"
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-half"
       }
      ]
     },
     {
      "height": 0,
      "id": 15,
-     "name": "T1",
+     "name": "",
      "point": true,
      "rotation": 0,
-     "type": "teleport",
+     "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1760,
-     "y": 160,
+     "x": 1800,
+     "y": 640,
      "properties": [
       {
-       "name": "to",
+       "name": "kind",
        "type": "string",
-       "value": "guardroom/T1"
+       "value": "shooter"
+      },
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-half"
       }
      ]
     },
     {
      "height": 0,
      "id": 16,
-     "name": "Torn note",
+     "name": "Laser key",
      "point": true,
      "rotation": 0,
      "type": "item",
      "visible": true,
      "width": 0,
-     "x": 420,
-     "y": 480,
+     "x": 1240,
+     "y": 640,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "letter"
+       "value": "key"
       },
       {
-       "name": "text",
+       "name": "appears",
        "type": "string",
-       "value": "If you read this, follow me!\n\nThe upper teleport leads to the guard room. It closes behind you, and they come in waves, so go in with both lives. What they drop buys you things in the cellar's shop.\n\nBut its wall has come down in the middle, and I locked the door behind me. What you need for both lies in the garden, below the hedge. Take the lower teleport first.\n\nAnd leave nobody standing in this hall: something good is behind the door with the skull.\n\n– A friend"
+       "value": "boss-defeated"
       }
      ]
     },
@@ -273,13 +322,18 @@
      "type": "item",
      "visible": true,
      "width": 0,
-     "x": 120,
-     "y": 1150,
+     "x": 1360,
+     "y": 640,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "turret"
+       "value": "piercing"
+      },
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
       }
      ]
     },
@@ -292,13 +346,18 @@
      "type": "item",
      "visible": true,
      "width": 0,
-     "x": 240,
-     "y": 1150,
+     "x": 1300,
+     "y": 720,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "attack-speed"
+       "value": "heavy-rounds"
+      },
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
       }
      ]
     },
@@ -308,183 +367,16 @@
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "enemy",
+     "type": "item",
      "visible": true,
      "width": 0,
-     "x": 900,
-     "y": 240,
+     "x": 300,
+     "y": 160,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 20,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1000,
-     "y": 900,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 21,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1400,
-     "y": 900,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "shooter"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 22,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1060,
-     "y": 480,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 23,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 760,
-     "y": 960,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 24,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1000,
-     "y": 1160,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 25,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1450,
-     "y": 560,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 26,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1340,
-     "y": 180,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 27,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "enemy",
-     "visible": true,
-     "width": 0,
-     "x": 1700,
-     "y": 880,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "chaser"
+       "value": "heart"
       }
      ]
     }
@@ -496,14 +388,19 @@
    "y": 0
   }
  ],
- "nextlayerid": 4,
- "nextobjectid": 28,
+ "nextlayerid": 3,
+ "nextobjectid": 20,
  "orientation": "orthogonal",
  "properties": [
   {
+   "name": "theme",
+   "type": "string",
+   "value": "laser"
+  },
+  {
    "name": "title",
    "type": "string",
-   "value": "Entrance Hall"
+   "value": "Observatory"
   }
  ],
  "renderorder": "right-down",

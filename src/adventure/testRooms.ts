@@ -25,6 +25,9 @@ export function tiledObject({ cls, x, y, w = 0, h = 0, name = '', to, props = {}
   };
 }
 
+/** A room's map with these properties next to its title. */
+export const mapProps = (props: Record<string, unknown>): Record<string, unknown> => ({ properties: Object.entries(props).map(([name, value]) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value })) });
+
 /** A room file of w × h units (tiles of 20) with these objects on one layer. */
 export function roomFile(w: number, h: number, objects: TestObject[], map: Record<string, unknown> = {}, title?: string): string {
   return JSON.stringify({
@@ -54,6 +57,7 @@ export const inWave = (o: TestObject, wave: unknown): TestObject => ({
   ...o, more: { ...o.more, properties: [...((o.more?.properties as unknown[] | undefined) ?? []), { name: 'wave', type: 'int', value: wave }] },
 });
 export const shop = (x: number, y: number): TestObject => ({ cls: 'shop', x, y });
+export const sign = (x: number, y: number, text?: string, props: Record<string, string> = {}): TestObject => ({ cls: 'sign', x, y, props: { ...(text === undefined ? {} : { text }), ...props } });
 export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y });
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });
 export const teleport = (name: string, x: number, y: number, to?: string): TestObject => ({ cls: 'teleport', name, x, y, ...(to ? { to } : {}) });

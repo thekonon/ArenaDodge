@@ -1,0 +1,302 @@
+{
+ "compressionlevel": -1,
+ "height": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "start",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 2,
+     "name": "T1",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 860,
+     "y": 380,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "crossroads/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 3,
+     "name": "T2",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 480,
+     "y": 500,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "training/T1"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 50,
+     "y": 90,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "HOW TO PLAY"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      }
+     ]
+    },
+    {
+     "height": 308,
+     "id": 5,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 50,
+     "y": 106,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nBag: {bag}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 6,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 50,
+     "y": 380,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "YOUR GOAL"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      }
+     ]
+    },
+    {
+     "height": 112,
+     "id": 7,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 50,
+     "y": 436,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Defeat the bosses of three kingdoms. Their keys unlock the main boss. Defeat it, and the exit appears. You have 2 lives."
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 8,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 500,
+     "y": 120,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "TELEPORTS"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#8fe3ff"
+      }
+     ]
+    },
+    {
+     "height": 112,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 500,
+     "y": 174,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Walk onto a blue circle to travel. The one on the other side brings you back. A red one is closed: win the fight first."
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 200,
+     "x": 760,
+     "y": 292,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Kingdoms"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ffd24a"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 11,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 280,
+     "x": 520,
+     "y": 454,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Combat guide"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#8fe3ff"
+      }
+     ]
+    },
+    {
+     "height": 56,
+     "id": 12,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 510,
+     "y": 496,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "New here? Practise for free."
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 13,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Starting Area"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 24
+}

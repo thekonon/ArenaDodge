@@ -92,7 +92,7 @@
       {
        "name": "to",
        "type": "string",
-       "value": "hall/T1"
+       "value": "laser-1/T2"
       }
      ]
     },
@@ -111,7 +111,7 @@
       {
        "name": "to",
        "type": "string",
-       "value": "cellar/T1"
+       "value": "laser-3/T1"
       }
      ]
     },
@@ -229,6 +229,11 @@
        "value": "chaser"
       },
       {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
        "name": "wave",
        "type": "int",
        "value": 1
@@ -268,18 +273,18 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1300,
-     "y": 80,
+     "x": 1080,
+     "y": 340,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "chaser"
+       "value": "sentry"
       },
       {
        "name": "wave",
        "type": "int",
-       "value": 2
+       "value": 1
       }
      ]
     },
@@ -293,7 +298,7 @@
      "visible": true,
      "width": 0,
      "x": 1300,
-     "y": 880,
+     "y": 80,
      "properties": [
       {
        "name": "kind",
@@ -316,18 +321,13 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 600,
-     "y": 80,
+     "x": 1300,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
        "value": "chaser"
-      },
-      {
-       "name": "hits",
-       "type": "int",
-       "value": 2
       },
       {
        "name": "wave",
@@ -346,7 +346,7 @@
      "visible": true,
      "width": 0,
      "x": 600,
-     "y": 880,
+     "y": 80,
      "properties": [
       {
        "name": "kind",
@@ -374,13 +374,18 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 400,
-     "y": 60,
+     "x": 600,
+     "y": 880,
      "properties": [
       {
        "name": "kind",
        "type": "string",
        "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
@@ -399,12 +404,17 @@
      "visible": true,
      "width": 0,
      "x": 400,
-     "y": 900,
+     "y": 60,
      "properties": [
       {
        "name": "kind",
        "type": "string",
        "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
@@ -416,6 +426,35 @@
     {
      "height": 0,
      "id": 20,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 400,
+     "y": 900,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
      "name": "",
      "point": true,
      "rotation": 0,
@@ -439,20 +478,54 @@
     },
     {
      "height": 0,
-     "id": 21,
+     "id": 22,
      "name": "",
      "point": true,
      "rotation": 0,
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 1000,
-     "y": 880,
+     "x": 800,
+     "y": 300,
      "properties": [
       {
        "name": "kind",
        "type": "string",
-       "value": "shooter"
+       "value": "sentry"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 800,
+     "y": 660,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
       },
       {
        "name": "wave",
@@ -470,9 +543,14 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 22,
+ "nextobjectid": 24,
  "orientation": "orthogonal",
  "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "laser"
+  },
   {
    "name": "title",
    "type": "string",

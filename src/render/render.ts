@@ -6,6 +6,7 @@ import {
   Graphics,
   Sprite,
   Spritesheet,
+  Text,
   TilingSprite,
   type SpritesheetData,
   type Texture,
@@ -27,13 +28,15 @@ import {
 } from '../game/constants';
 import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
-import { exitLine } from '../adventure/adventure';
+import { exitLine, exitThere } from '../adventure/adventure';
 import { itemOf } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
 import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
-import { LASER_FIRE_TICKS, LASER_HALF_WIDTH, LASER_WARNING_TICKS, laserStrips, lasersOn } from '../adventure/laserBoss';
-import type { Gate, ItemKind } from '../adventure/room';
+import { CHARGE_WARNING_TICKS, STUNNED_TICKS } from '../adventure/chargeBoss';
+import { BOMB_REACH, BOMBER_SWELL_TICKS, sentryFires, sentryStrip } from '../adventure/kingdomEnemies';
+import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, laserStrips, lasersOn, type Strip } from '../adventure/laserBoss';
+import { isSpecialKind, type Gate, type ItemKind, type Theme } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
 import { WAVE_WARNING_TICKS, waveReach } from '../adventure/waveBoss';
@@ -42,13 +45,14 @@ import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Vec, Wall } from '../game/types';
+import type { BlastWave, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
 import { SLOT_HUES, viewer } from './players';
+import { signText } from './prompts';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
-import { enemyFrame, itemFrame, pickupFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
+import { enemyFrame, itemFrame, pickupFrame, runnerFrame, tileFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
 import { createUi } from './ui';
 
 /** World colours; the UI's own colours live in ui.ts. */
@@ -100,6 +104,10 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   life: '#7cff9b',
   'heavy-rounds': '#ffc93c',
 };
+/** A sign's letters, in game pixels. Bold ones stay readable in so few pixels. */
+const SIGN_FONT = { fontFamily: ['Trebuchet MS', 'Verdana', 'sans-serif'], fontWeight: 'bold' } as const;
+const SIGN_PX = 10;
+const LARGE_SIGN_PX = 15;
 /** Directions a blast wave is drawn in. */
 const WAVE_DIRECTIONS = 720;
 /** An adventure's enemy that waits is drawn darker. */
@@ -258,22 +266,22 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // its edges, all in game pixels. Rebuilt only when it changes.
   const floor = new Container();
   let floorKey = '';
-  const drawFloor = (area: Rect) => {
+  const drawFloor = (area: Rect, theme: Theme | null) => {
     const width = area.w / UNITS_PER_PIXEL;
     const height = area.h / UNITS_PER_PIXEL;
-    const key = `${area.x},${area.y} ${width}x${height}`;
+    const key = `${area.x},${area.y} ${width}x${height} ${theme}`;
     if (key === floorKey) return;
     floorKey = key;
     for (const child of floor.removeChildren()) child.destroy();
     floor.position.set(area.x / UNITS_PER_PIXEL, area.y / UNITS_PER_PIXEL);
-    floor.addChild(new TilingSprite({ texture: frames.floor, width, height }));
+    floor.addChild(new TilingSprite({ texture: frames[tileFrame('floor', theme)], width, height }));
     for (const [x, y, w, h] of [
       [0, 0, width, BORDER_PX],
       [0, height - BORDER_PX, width, BORDER_PX],
       [0, 0, BORDER_PX, height],
       [width - BORDER_PX, 0, BORDER_PX, height],
     ] as const) {
-      floor.addChild(new TilingSprite({ texture: frames.border, x, y, width: w, height: h }));
+      floor.addChild(new TilingSprite({ texture: frames[tileFrame('border', theme)], x, y, width: w, height: h }));
     }
   };
 
@@ -290,15 +298,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // stay crisp). Rebuilt only when the layout changes, not every frame.
   const walls = new Container();
   let wallsKey = '';
-  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], gates: readonly Gate[] = []) => {
+  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], gates: readonly Gate[], theme: Theme | null) => {
     const keyOf = (l: readonly Wall[]) => l.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
-    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(gates)}`;
+    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(gates)}|${theme}`;
     if (key === wallsKey) return;
     wallsKey = key;
     for (const child of walls.removeChildren()) child.destroy();
     // The players' walls in their own cyan bricks, so they can be told from the map's; doors and cracked walls likewise.
     for (const [w, tile] of [
-      ...list.map((w) => [w, frames.wall] as const),
+      ...list.map((w) => [w, frames[tileFrame('wall', theme)]] as const),
       ...built.map((w) => [w, frames['wall-built']] as const),
       ...gates.map((w) => [w, w.opens === 'blast' ? frames['wall-cracked'] : frames.door] as const),
     ]) {
@@ -311,6 +319,37 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
     for (const { x, y, w, h, opens } of gates.filter((g) => g.opens !== 'blast')) {
       walls.addChild(new Sprite({ texture: opens === 'key' ? frames.lock : frames.skull, anchor: 0.5, x: Math.round((x + w / 2) / UNITS_PER_PIXEL), y: Math.round((y + h / 2) / UNITS_PER_PIXEL), roundPixels: true }));
+    }
+  };
+
+  // A room's signs: text on its floor. Made once for each room and kind of device.
+  const signs = new Container();
+  let signsKey = '';
+  const drawSigns = (area: Rect | null, touch: boolean) => {
+    const key = area ? `${area.x} ${touch}` : '';
+    if (key === signsKey) return;
+    signsKey = key;
+    for (const child of signs.removeChildren()) child.destroy();
+    if (!area) return;
+    for (const { x, y, w, text, large, color } of theWorld()?.signs ?? []) {
+      if (x < area.x || x > area.x + area.w) continue;
+      const sign = new Text({
+        text: signText(text, touch),
+        resolution: 1,
+        style: {
+          ...SIGN_FONT,
+          fontFamily: [...SIGN_FONT.fontFamily],
+          fontSize: large ? LARGE_SIGN_PX : SIGN_PX,
+          lineHeight: large ? 19 : 14,
+          fill: color ?? (large ? '#f2f4f8' : '#b9c4dc'),
+          align: 'center',
+          wordWrap: true,
+          wordWrapWidth: w / UNITS_PER_PIXEL,
+        },
+      });
+      // Whole pixels, so that the letters stay sharp.
+      sign.position.set(Math.round(x / UNITS_PER_PIXEL - sign.width / 2), Math.round(y / UNITS_PER_PIXEL - sign.height / 2));
+      signs.addChild(sign);
     }
   };
 
@@ -341,7 +380,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       // Two rings running inwards.
       for (const k of [turn, (turn + 0.5) % 1]) pads.circle(t.x, t.y, PAD_RADIUS * (1 - k)).stroke({ width: 2, color: COLORS.teleport, alpha: 0.2 + 0.6 * k });
     }
-    if (here(world.exit)) {
+    if (here(world.exit) && exitThere(state)) {
       const busy = exitLine(state) !== null;
       const glowing = 0.16 + (busy ? 0.14 : 0.06) * Math.sin(turn * 2 * Math.PI);
       pads.circle(world.exit.x, world.exit.y, EXIT_RADIUS).fill({ color: COLORS.exit, alpha: glowing }).stroke({ width: 4, color: COLORS.exit });
@@ -351,7 +390,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
   // Everything on the map scrolls together: the scene is moved by the camera, in whole game pixels.
   const scene = new Container();
-  scene.addChild(floor, pads, walls, world.root, glow, playerLayer.root);
+  scene.addChild(floor, signs, pads, walls, world.root, glow, playerLayer.root);
   app.stage.addChild(scene);
 
   /**
@@ -389,38 +428,66 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     reaches = used;
   };
 
-  /** A laser boss's marked strips, or its lasers; a wave boss gathering for its next wave. */
-  const drawAttack = (boss: Boss, kind: string, room: Rect, blocks: readonly Wall[]) => {
+  /** Lasers along these strips: `left` of their time, from 1 to 0. */
+  const drawLasers = (strips: readonly Strip[], left: number) => {
+    for (const { width, color, alpha } of [
+      { width: 2, color: 0xff3b3b, alpha: 0.75 },
+      { width: 1, color: 0xff8080, alpha: 0.8 },
+      { width: 0.4, color: 0xffffff, alpha: 1 },
+    ]) for (const { from, to, half } of strips) glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: width * half, color, alpha: alpha * (0.55 + 0.45 * left), cap: 'round' });
+  };
+
+  /** The warning of a strip: an outline with stripes across that run away from the start, filling up as `done` goes to 1. */
+  const drawMarked = ({ from, to, half }: Strip, done: number, color: number, start: number) => {
+    const a = Math.atan2(to.y - from.y, to.x - from.x);
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const [ux, uy, vx, vy] = [Math.cos(a), Math.sin(a), -Math.sin(a) * half, Math.cos(a) * half];
+    glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: 2 * half, color, alpha: 0.12 + 0.2 * done, cap: 'round' });
+    glow.moveTo(from.x + vx, from.y + vy).lineTo(to.x + vx, to.y + vy).arc(to.x, to.y, half, a + Math.PI / 2, a - Math.PI / 2, true).lineTo(from.x - vx, from.y - vy).stroke({ width: 3, color, alpha: 0.95 });
+    for (let d = start + ((done * 80) % 40); d < length; d += 40) {
+      glow.moveTo(from.x + ux * d + vx, from.y + uy * d + vy).lineTo(from.x + ux * (d + 20) - vx, from.y + uy * (d + 20) - vy).stroke({ width: 3, color, alpha: 0.45 });
+    }
+  };
+
+  /** A sentry's marked strip or its laser; a bomber that swells, and how far its ring will reach. */
+  const drawShooterAttack = (foe: Shooter, room: Rect, blocks: readonly Wall[]) => {
+    if (!foe.attack) return;
+    const strip = sentryStrip(foe, room, blocks);
+    if (strip) {
+      if (sentryFires(foe)) drawLasers([strip], foe.attack.ticks / LASER_FIRE_TICKS);
+      else drawMarked(strip, 1 - (foe.attack.ticks - LASER_FIRE_TICKS) / LASER_WARNING_TICKS, 0xff6b6b, SHOOTER_RADIUS);
+      return;
+    }
+    const done = 1 - foe.attack.ticks / BOMBER_SWELL_TICKS;
+    glow.circle(foe.x, foe.y, BOMB_REACH).fill({ color: 0xff8c1a, alpha: 0.05 + 0.08 * done }).stroke({ width: 3, color: 0xff9f43, alpha: 0.8 });
+    glow.circle(foe.x, foe.y, SHOOTER_RADIUS + 16 * done + 3 * Math.sin(foe.attack.ticks)).fill({ color: 0xff8c1a, alpha: 0.35 + 0.4 * done }).stroke({ width: 3, color: 0xffe0a0, alpha: 0.9 });
+  };
+
+  /** A boss's attack: marked strips or lasers, gathering for a wave, or a charge. */
+  const drawAttack = (boss: Boss, room: Rect, blocks: readonly Wall[]) => {
     if (!boss.attack) return;
-    const { ticks } = boss.attack;
-    if (kind === 'wave-boss') {
+    const { ticks, what, stage, to } = boss.attack;
+    if (what === 'charge') {
+      if (stage === 'marked' && to) drawMarked({ from: boss, to, half: BOSS_RADIUS }, 1 - ticks / CHARGE_WARNING_TICKS, 0xffd24a, BOSS_RADIUS);
+      if (stage === 'running' && to) {
+        // Streaks behind it.
+        const a = boss.attack.angle;
+        for (const side of [-26, -9, 9, 26]) {
+          const [x, y] = [boss.x - Math.sin(a) * side, boss.y + Math.cos(a) * side];
+          glow.moveTo(x - Math.cos(a) * 44, y - Math.sin(a) * 44).lineTo(x - Math.cos(a) * 110, y - Math.sin(a) * 110).stroke({ width: 4, color: 0xffd24a, alpha: 0.6 });
+        }
+      }
+      return;
+    }
+    if (what === 'wave') {
       const left = ticks / WAVE_WARNING_TICKS;
       for (const k of [left, (left + 0.5) % 1]) glow.circle(boss.x, boss.y, BOSS_RADIUS + 60 * k).stroke({ width: 5, color: 0xff9f43, alpha: 1 - 0.8 * k });
       glow.circle(boss.x, boss.y, BOSS_RADIUS).fill({ color: 0xffe0a0, alpha: 0.5 * (1 - left) });
       return;
     }
     const strips = laserStrips(boss, room, blocks);
-    if (lasersOn(boss)) {
-      const fade = 0.55 + 0.45 * (ticks / LASER_FIRE_TICKS);
-      for (const { width, color, alpha } of [
-        { width: 2 * LASER_HALF_WIDTH, color: 0xff3b3b, alpha: 0.75 },
-        { width: LASER_HALF_WIDTH, color: 0xff8080, alpha: 0.8 },
-        { width: 12, color: 0xffffff, alpha: 1 },
-      ]) for (const { from, to } of strips) glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width, color, alpha: alpha * fade, cap: 'round' });
-      return;
-    }
-    // The warning: an outline with stripes across that run away from the boss, filling up as the lasers get near.
-    const done = 1 - (ticks - LASER_FIRE_TICKS) / LASER_WARNING_TICKS;
-    for (const { from, to } of strips) {
-      const a = Math.atan2(to.y - from.y, to.x - from.x);
-      const length = Math.hypot(to.x - from.x, to.y - from.y);
-      const [ux, uy, vx, vy] = [Math.cos(a), Math.sin(a), -Math.sin(a) * LASER_HALF_WIDTH, Math.cos(a) * LASER_HALF_WIDTH];
-      glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: 2 * LASER_HALF_WIDTH, color: 0xff3b3b, alpha: 0.12 + 0.2 * done, cap: 'round' });
-      glow.moveTo(from.x + vx, from.y + vy).lineTo(to.x + vx, to.y + vy).arc(to.x, to.y, LASER_HALF_WIDTH, a + Math.PI / 2, a - Math.PI / 2, true).lineTo(from.x - vx, from.y - vy).stroke({ width: 3, color: 0xff6b6b, alpha: 0.95 });
-      for (let d = BOSS_RADIUS + ((done * 80) % 40); d < length; d += 40) {
-        glow.moveTo(from.x + ux * d + vx, from.y + uy * d + vy).lineTo(from.x + ux * (d + 20) - vx, from.y + uy * (d + 20) - vy).stroke({ width: 3, color: 0xff6b6b, alpha: 0.45 });
-      }
-    }
+    if (lasersOn(boss)) return drawLasers(strips, ticks / LASER_FIRE_TICKS);
+    for (const strip of strips) drawMarked(strip, 1 - (ticks - LASER_FIRE_TICKS) / LASER_WARNING_TICKS, 0xff6b6b, BOSS_RADIUS);
   };
 
   const drawWorld = (state: GameState, you: number | undefined, camera: { x: number; y: number }) => {
@@ -481,11 +548,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     // Highest tier first, so a small enemy overlapping a big one stays visible.
     const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
-    for (const e of byTier) world.sprite(enemyFrame(e.tier), e.x, e.y, 1, tintOf(e));
+    for (const e of byTier) world.sprite(e.kind === 'runner' ? runnerFrame(e.tier) : enemyFrame(e.tier), e.x, e.y, 1, tintOf(e));
 
     // Shooters, with one dot under each for every hit it can still take, when that is 2 or more.
     for (const sh of state.shooters) {
-      world.sprite('shooter', sh.x, sh.y, 1, tintOf(sh));
+      world.sprite(sh.kind === 'sentry' || sh.kind === 'bomber' ? sh.kind : 'shooter', sh.x, sh.y, 1, tintOf(sh));
       if (sh.hp < 2) continue;
       const left = sh.x - ((sh.hp - 1) * PIP_SPACING) / 2;
       for (let i = 0; i < sh.hp; i++) world.sprite('pip', left + i * PIP_SPACING, sh.y + SHOOTER_RADIUS + 5);
@@ -498,7 +565,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (adventure && room) {
       const blocks = roomWallsWith(adventure, adventure.rooms.indexOf(room), state.opened);
       const inside = (p: Vec) => p.x >= room.x && p.x <= room.x + room.w;
-      if (b) drawAttack(b, adventure.enemies[b.id ?? -1]?.kind ?? '', room, blocks);
+      if (b) drawAttack(b, room, blocks);
+      for (const foe of state.shooters) if (inside(foe)) drawShooterAttack(foe, room, blocks);
       drawWaves(state, state.waves.filter(inside), room, blocks, camera);
       // Where called enemies are about to appear: a ring that closes in, and a cross.
       for (const c of state.coming) {
@@ -510,7 +578,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
     if (b) {
       const kind = adventure?.enemies[b.id ?? -1]?.kind;
-      world.sprite(kind === 'laser-boss' || kind === 'wave-boss' ? kind : 'boss', b.x, b.y, 1, tintOf(b));
+      world.sprite(isSpecialKind(kind) ? kind : 'boss', b.x, b.y, 1, tintOf(b));
+      if (b.attack?.stage === 'stunned') {
+        // Stars going round its head.
+        const turn = (b.attack.ticks / STUNNED_TICKS) * 4 * Math.PI;
+        for (let i = 0; i < 4; i++) g.star(b.x + 34 * Math.cos(turn + (i * Math.PI) / 2), b.y - 30 + 11 * Math.sin(turn + (i * Math.PI) / 2), 5, 8, 4).fill(0xffe66d);
+      }
       // An arena's boss has the large bar at the top of the screen instead.
       if (!adventure || !isSpecialBoss(b)) world.bar(b.x - 40, b.y - BOSS_RADIUS - 14, 80, 6, b.hp / b.maxHp);
     }
@@ -617,14 +690,17 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const focus = me ? viewFocus(state, me) : { x: 0, y: 0 };
       const area = areaAt(state, focus);
       const world = state.game === 'adventure' ? theWorld() : null;
-      drawFloor(area);
+      const room = world && roomAt(world, focus);
+      const theme = room?.theme ?? null;
+      drawFloor(area, theme);
+      drawSigns(room && state.phase !== 'start' ? room : null, touch ?? false);
       pads.visible = world !== null;
       if (world) drawPads(state, area);
       const camera = screenCamera(state, you);
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
       const gates = (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && !state.opened.includes(i));
-      drawWalls(state.phase === 'start' ? [] : ((world && roomAt(world, focus)?.walls) ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, gates);
+      drawWalls(state.phase === 'start' ? [] : (room?.walls ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, gates, theme);
       if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();

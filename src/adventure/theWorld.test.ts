@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
+import { addMember } from '../game/group';
 import { step } from '../game/step';
 import { input } from '../game/testUtils';
+import { type GameState, type Vec } from '../game/types';
 import { clearLine } from '../game/walls';
-import { ENEMY_KINDS, isBossKind, ITEM_KINDS } from './room';
 import { createAdventure } from './adventure';
+import { missingKey } from './items';
+import { ENEMY_KINDS, isBossKind, ITEM_KINDS } from './room';
+import { coinsOf } from './shop';
 import { theWorld, worldMistakes } from './theWorld';
 import { roomAt } from './world';
 
@@ -16,69 +20,157 @@ it('the rooms in the world folder have no mistakes', () => {
 
 const world = theWorld()!;
 const room = (id: string) => world.rooms.findIndex((r) => r.id === id);
-/** The rooms players can get to from the start without going through these. */
+const idAt = (p: Vec) => roomAt(world, p)!.id;
+const pad = (key: string) => world.teleports.find((t) => t.key === key)!;
+/** The rooms players can get to from the start without going through these. (Inside of a room, everything can be reached: the check sees to that.) */
 const without = (...ids: string[]) => {
-  // Not through the garden: a hedge without a gap parts its lower half, by the hall, from its upper one.
-  const avoid = new Set([...ids, 'garden'].map(room));
-  const seen = new Set([world.rooms.indexOf(roomAt(world, world.start)!)]);
-  for (const r of seen) {
+  const avoid = new Set(ids);
+  const seen = new Set([idAt(world.start)]);
+  for (const id of seen) {
     for (const t of world.teleports) {
       const to = world.teleports.find((o) => o.key === t.to);
-      const next = to ? world.rooms.indexOf(roomAt(world, to)!) : r;
-      if (roomAt(world, t) === world.rooms[r] && !avoid.has(next)) seen.add(next);
+      if (idAt(t) === id && to && !avoid.has(idAt(to))) seen.add(idAt(to));
     }
   }
   return seen;
 };
-const coinsIn = (ids: string[]) =>
-  world.enemies.filter((e) => ids.includes(world.rooms[e.room]!.id) && !isBossKind(e.kind)).reduce((n, e) => n + (e.kind === 'chaser' ? 5 : 10) * e.hits, 0);
+
+/** Each kingdom: its own enemy, its boss, its key, and the part of level 3 that players come through before the shop. */
+const KINGDOMS = [
+  { name: 'laser', foe: 'sentry', boss: 'laser-boss', key: 'Laser key', before: (p: Vec) => p.y < 640 },
+  { name: 'blast', foe: 'bomber', boss: 'wave-boss', key: 'Blast key', before: (p: Vec) => p.x > 960 },
+  { name: 'grass', foe: 'runner', boss: 'charge-boss', key: 'Grass key', before: (p: Vec) => p.x < 460 },
+] as const;
+const levels = (name: string) => [1, 2, 3, 4].map((n) => `${name}-${n}`);
+const OWN = ['start', 'training', 'crossroads', 'throne', ...KINGDOMS.flatMap(({ name }) => [...levels(name), `${name}-arena`])];
 
 // Only for the world that comes with the game: someone may well make their own.
-describe.skipIf(['guardroom', 'cellar', 'barracks', 'crossroads', 'gatehouse', 'observatory', 'foundry'].some((id) => room(id) < 0))('the sample world', () => {
-  it('has every kind of item and enemy, 3 fight rooms, 2 shops, both kinds of door and a cracked wall', () => {
+describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
+  const enemiesIn = (id: string) => world.enemies.filter((e) => world.rooms[e.room]!.id === id);
+  const coins = (list: typeof world.enemies) => list.reduce((n, e) => n + coinsOf(e), 0);
+
+  it('has 19 rooms, and every kind of item, enemy, door and cracked wall', () => {
+    expect(world.rooms.map((r) => r.id).sort()).toEqual([...OWN].sort());
     expect(ITEM_KINDS.filter((k) => !world.items.some((i) => i.kind === k))).toEqual([]);
     expect(ENEMY_KINDS.filter((k) => !world.enemies.some((e) => e.kind === k))).toEqual([]);
-    expect(world.rooms.filter((r) => r.waves > 0)).toHaveLength(3);
-    expect(world.shops).toHaveLength(2);
     expect([world.gates.some((g) => g.key), world.gates.some((g) => g.opens === 'cleared'), world.gates.some((g) => !g.key && g.opens !== 'cleared')]).toEqual([true, true, true]);
   });
 
-  it('leads to each boss only through 2 fight rooms and past both shops, and to the other boss without the first', () => {
-    for (const boss of ['observatory', 'foundry']) {
-      const other = boss === 'foundry' ? 'observatory' : 'foundry';
-      expect(without(other).has(room(boss))).toBe(true);
-      for (const id of ['guardroom', 'cellar', 'barracks', 'crossroads']) expect(without(id).has(room(boss)), `${boss} without ${id}`).toBe(false);
-    }
-    const shops = world.shops.map((p) => roomAt(world, p)!.id);
-    expect(shops).toEqual(['cellar', 'crossroads']);
+  it('starts in a room of one screen without enemies, whose signs name every control', () => {
+    expect(world.rooms[room('start')]).toMatchObject({ w: SCREEN_WIDTH, h: SCREEN_HEIGHT });
+    expect(idAt(world.start)).toBe('start');
+    expect(enemiesIn('start')).toEqual([]);
+    const text = world.signs.filter((p) => idAt(p) === 'start').map((p) => p.text).join(' ');
+    for (const control of ['move', 'aim', 'shoot', 'bag', 'shop', 'menu', 'dynamite', 'turret']) expect(text).toContain(`{${control}}`);
+    expect(world.teleports.filter((t) => idAt(t) === 'start').map((t) => t.to).sort()).toEqual(['crossroads/T1', 'training/T1']);
+    expect([pad('crossroads/T1').to, pad('training/T1').to]).toEqual(['start/T1', 'start/T2']);
   });
 
-  it('has a key of each boss between the start and the exit', () => {
-    for (const [id, key] of [['observatory', 'Sun key'], ['foundry', 'Storm key']] as const) {
-      const keys = world.items.filter((i) => i.name === key);
-      expect(keys.map((k) => [roomAt(world, k)!.id, k.guard !== null])).toEqual([[id, true]]);
-      expect(world.gates.some((g) => g.key === key)).toBe(true);
-    }
-    expect(world.items.filter((i) => i.kind === 'heavy-rounds').map((i) => roomAt(world, i)!.id).sort()).toEqual(['foundry', 'observatory']);
+  it('has a combat guide that nobody needs, for practice, with chasers of all colours and shooters', () => {
+    expect(world.rooms.filter((r) => r.practice).map((r) => r.id)).toEqual(['training']);
+    expect(without('training').size).toBe(18);
+    const kinds = enemiesIn('training').map((e) => `${e.kind} ${e.hits}`);
+    expect(kinds).toEqual(expect.arrayContaining(['chaser 1', 'chaser 2', 'chaser 3', 'chaser 4', 'shooter 1']));
+    // One after another: red chasers first, shooters last.
+    const [red, strong, shooters] = [(e: { kind: string; hits: number }) => e.kind === 'chaser' && e.hits === 1, (e: { kind: string; hits: number }) => e.hits > 1 && e.kind === 'chaser', (e: { kind: string }) => e.kind === 'shooter'].map((f) => enemiesIn('training').filter(f).map((e) => e.x));
+    expect(Math.max(...red!)).toBeLessThan(Math.min(...strong!));
+    expect(Math.max(...strong!)).toBeLessThan(Math.min(...shooters!));
   });
 
-  it.each(world.rooms.flatMap((r) => (r.waves > 0 ? [r.id] : [])))('every wave of the %s comes to the player and can be defeated', (id) => {
+  it('has a crossroads without enemies, with a shop, and all three kingdoms open from the start', () => {
+    expect(enemiesIn('crossroads')).toEqual([]);
+    expect(world.shops.map(idAt).sort()).toEqual(['blast-3', 'crossroads', 'grass-3', 'laser-3']);
+    for (const { name } of KINGDOMS) {
+      const others = KINGDOMS.filter((k) => k.name !== name).map((k) => `${k.name}-1`);
+      expect(without(...others).has(`${name}-arena`)).toBe(true);
+    }
+  });
+
+  it.each(KINGDOMS)('leads to the boss of the $name kingdom only through its 4 levels', ({ name, foe, boss, key }) => {
+    for (const id of levels(name)) expect(without(id).has(`${name}-arena`), id).toBe(false);
+    expect(levels(name).map((id) => world.rooms[room(id)]!.waves)).toEqual([0, 2, 0, 3]);
+    for (const id of [...levels(name), `${name}-arena`]) expect(world.rooms[room(id)]!.theme).toBe(name);
+    expect(enemiesIn(`${name}-arena`).find((e) => isBossKind(e.kind))).toMatchObject({ kind: boss, hits: 1000 });
+    expect(pad(`${name}-arena/T2`).to).toMatch(/^crossroads/);
+    expect(world.items.filter((i) => i.name === key).map((i) => [idAt(i), i.guard !== null])).toEqual([[`${name}-arena`, true]]);
+    expect(world.items.filter((i) => i.kind === 'heavy-rounds' && idAt(i) === `${name}-arena`)).toHaveLength(1);
+    expect(world.items.some((i) => i.kind === 'heart' && !i.guard && idAt(i).startsWith(name))).toBe(true);
+    // Its own enemy from level 1 on, with a sign; nowhere in the other kingdoms.
+    for (const id of levels(name)) expect(enemiesIn(id).some((e) => e.kind === foe), id).toBe(true);
+    expect(world.enemies.filter((e) => e.kind === foe).every((e) => world.rooms[e.room]!.id.startsWith(name))).toBe(true);
+    expect(world.signs.some((p) => idAt(p) === `${name}-1` && p.text.toLowerCase().startsWith(foe === 'sentry' ? 'sentries' : foe))).toBe(true);
+  });
+
+  it.each(KINGDOMS)('has at least 300 coins on the way to the shop of the $name kingdom', ({ name, before }) => {
+    const third = enemiesIn(`${name}-3`).filter((e) => before({ x: e.x - world.rooms[e.room]!.x, y: e.y }));
+    const shop = world.shops.find((p) => idAt(p) === `${name}-3`)!;
+    expect(before({ x: shop.x - roomAt(world, shop)!.x, y: shop.y })).toBe(false);
+    expect(coins([...enemiesIn(`${name}-1`), ...enemiesIn(`${name}-2`), ...third])).toBeGreaterThanOrEqual(300);
+  });
+
+  it('pays for everything in the shops with any two kingdoms', () => {
+    const sums = KINGDOMS.map(({ name }) => coins(world.enemies.filter((e) => world.rooms[e.room]!.id.startsWith(name))));
+    expect(sums.sort((a, b) => a - b).slice(0, 2).reduce((a, b) => a + b)).toBeGreaterThanOrEqual(540);
+  });
+
+  it('has the main boss in the room with the exit, with a way back', () => {
+    expect(idAt(world.exit)).toBe('throne');
+    expect(enemiesIn('throne').find((e) => isBossKind(e.kind))).toMatchObject({ kind: 'main-boss', hits: 20000 });
+    expect(pad('throne/T1').to).toBe('crossroads/T5');
+  });
+
+  describe('the doors to the main boss', () => {
+    const keyNumber = (name: string) => world.items.findIndex((i) => i.name === name);
+    const [laser, blast, grass] = KINGDOMS.map((k) => keyNumber(k.key)) as [number, number, number];
+    const at = (x: number, y: number) => ({ x: world.rooms[room('crossroads')]!.x + x, y });
+    /** Everyone walks right for so many seconds. */
+    const right = (s: GameState, seconds: number) => {
+      for (let t = 0; t < seconds * 60; t++) step(s, s.players.map(() => input({ right: true })));
+    };
+
+    it('stay closed without the third key, and say which one is missing', () => {
+      const s = createAdventure(1);
+      const m = s.players[0]!;
+      Object.assign(m, at(700, 130), { items: [laser, grass] });
+      right(s, 4);
+      expect(idAt(m)).toBe('crossroads');
+      expect(missingKey(s, m)).toBe('Blast key');
+    });
+
+    it('open one after another with all three, and the portal leads to the main boss', () => {
+      const s = createAdventure(1);
+      const m = s.players[0]!;
+      Object.assign(m, at(700, 130), { items: [grass, laser, blast] });
+      right(s, 4);
+      expect(s.opened).toHaveLength(3);
+      expect(idAt(m)).toBe('throne');
+    });
+
+    it('open for everyone when two players share the keys', () => {
+      const s = createAdventure(1, undefined, 'group');
+      addMember(s, 'Ana');
+      addMember(s, 'Ben');
+      const [ana, ben] = s.players as [GameState['players'][0], GameState['players'][0]];
+      Object.assign(ana, at(700, 125), { items: [laser, blast] });
+      Object.assign(ben, at(660, 135), { items: [grass] });
+      right(s, 4);
+      expect(s.opened).toHaveLength(3);
+      expect(idAt(ben)).toBe('throne');
+    });
+  });
+
+  it.each(world.rooms.flatMap((r) => (r.waves > 0 ? [r.id] : [])))('every wave of %s comes to the player and can be defeated', (id) => {
     const s = createAdventure(1);
     const [index, r] = [room(id), world.rooms[room(id)]!];
     const m = s.players[0]!;
-    const pad = world.teleports.find((t) => t.key === `${id}/T1`)!;
-    Object.assign(m, { x: pad.x, y: pad.y, arrivedOn: pad.key });
+    const { x, y, key } = pad(`${id}/T1`);
+    Object.assign(m, { x, y, arrivedOn: key });
     for (let t = 0; t < 180 * 60 && !s.beaten.includes(index); t++) {
-      // Chasers run into the player; shooters only have to come into sight.
+      // Chasers, runners and bombers come to the player; shooters and sentries only have to be where a player can see them.
       m.lives = 9;
-      if (t % 10 === 0) s.shooters = s.shooters.filter((e) => !clearLine(r.walls, m, e) || Math.hypot(e.x - m.x, e.y - m.y) > 600);
+      if (t % 10 === 0) s.shooters = s.shooters.filter((e) => e.kind !== 'sentry' && (e.kind === 'bomber' || !clearLine(r.walls, m, e) || Math.hypot(e.x - m.x, e.y - m.y) > 600));
       step(s, input());
     }
     expect(s.beaten).toEqual([index]);
-  });
-
-  it('has enough coins: 100 before the first shop, and 540 for all levels before the second', () => {
-    expect(coinsIn(['hall', 'guardroom'])).toBeGreaterThanOrEqual(100);
-    expect(coinsIn(['hall', 'garden', 'guardroom', 'cellar', 'barracks'])).toBeGreaterThanOrEqual(540);
   });
 });

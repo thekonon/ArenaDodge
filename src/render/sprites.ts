@@ -1,6 +1,6 @@
 import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS, TURRET_RADIUS } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
-import type { ItemKind } from '../adventure/room';
+import type { ItemKind, Theme } from '../adventure/room';
 import type { EnemyTier, PickupKind } from '../game/types';
 
 /** Arena units per game pixel: the game draws at 480×320 for a 960×640 arena. */
@@ -14,6 +14,9 @@ const px = (r: number) => (2 * r) / UNITS_PER_PIXEL;
 
 export const enemyFrame = (tier: EnemyTier) => `enemy-${tier}` as const;
 export const pickupFrame = (kind: PickupKind) => `pickup-${kind}` as const;
+export const runnerFrame = (tier: EnemyTier) => `runner-${tier}` as const;
+/** The tile of a room's floor, edge or walls in the colours of its theme. */
+export const tileFrame = <T extends 'floor' | 'border' | 'wall'>(tile: T, theme: Theme | null | undefined) => (theme ? (`${tile}-${theme}` as const) : tile);
 export const itemFrame = (kind: ItemKind) => `item-${kind}` as const;
 
 /**
@@ -29,7 +32,15 @@ export const FRAME_SIZES = {
   boss: px(BOSS_RADIUS),
   'laser-boss': px(BOSS_RADIUS),
   'wave-boss': px(BOSS_RADIUS),
+  'charge-boss': px(BOSS_RADIUS),
+  'main-boss': px(BOSS_RADIUS),
   shooter: px(SHOOTER_RADIUS),
+  sentry: px(SHOOTER_RADIUS),
+  bomber: px(SHOOTER_RADIUS),
+  'runner-1': px(enemyRadius(1)),
+  'runner-2': px(enemyRadius(2)),
+  'runner-3': px(enemyRadius(3)),
+  'runner-4': px(enemyRadius(4)),
   pip: 2,
   'pickup-shield': px(PICKUP_RADIUS),
   'pickup-rapidFire': px(PICKUP_RADIUS),
@@ -43,6 +54,16 @@ export const FRAME_SIZES = {
   'boss-shot': px(BOSS_SHOT_RADIUS),
   floor: 16,
   border: 8,
+  /** The same tiles, and the walls', in the colours of a room's theme. */
+  'floor-laser': 16,
+  'floor-blast': 16,
+  'floor-grass': 16,
+  'border-laser': 8,
+  'border-blast': 8,
+  'border-grass': 8,
+  'wall-laser': 10,
+  'wall-blast': 10,
+  'wall-grass': 10,
   /** One wall tile, repeated along each wall (one wall thickness square). */
   wall: 10,
   /** The same for a wall a player built. */

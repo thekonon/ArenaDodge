@@ -511,7 +511,7 @@ describe('Shield power', () => {
   });
 });
 
-it('the sample world needs the keys of both bosses', () => {
+it('the sample world needs the keys of all three kingdom bosses', () => {
   type Obj = { properties?: { name: string; value: unknown }[] };
   const files = import.meta.glob<string>('../../world/*.tmj', { query: '?raw', import: 'default', eager: true });
   const without = (kind: string) =>
@@ -523,18 +523,18 @@ it('the sample world needs the keys of both bosses', () => {
         return [path.replace(/^.*\/|\.tmj$/g, ''), JSON.stringify(data)];
       }),
     );
-  for (const [kind, key] of [['laser-boss', 'Sun key'], ['wave-boss', 'Storm key']] as const) {
+  for (const [kind, key] of [['laser-boss', 'Laser key'], ['wave-boss', 'Blast key'], ['charge-boss', 'Grass key']] as const) {
     useRooms(without(kind));
     expect(worldMistakes().join('\n')).toContain(key);
-    expect(worldMistakes().join('\n')).toMatch(/reach the exit/);
+    expect(worldMistakes().join('\n')).toContain('throne: no way leads into this room');
   }
 });
 
-it('the Old Foundry has a wall to reach in time from every free place', () => {
+it.each(['wave-boss', 'main-boss'])('the sample world has a wall to reach in time from every free place around the %s', (kind) => {
   useRooms(null);
   const world = theWorld()!;
-  const room = world.rooms.find((r) => r.id === 'foundry')!;
-  const place = world.enemies.find((e) => e.kind === 'wave-boss')!;
+  const place = world.enemies.find((e) => e.kind === kind)!;
+  const room = world.rooms[place.room]!;
   const cell = 20;
   const cols = room.w / cell;
   const rows = room.h / cell;

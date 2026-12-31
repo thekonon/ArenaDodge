@@ -1,5 +1,9 @@
+import type { Control } from '../adventure/room';
+
 /** The on-screen wording that names keys, and its touch-mode version. */
 export interface Prompts {
+  /** What an adventure's signs call its controls. */
+  controls: Record<Control, string>;
   start: string;
   help: string;
   /** The same for an adventure, and how to play it again. */
@@ -33,13 +37,17 @@ export interface Prompts {
   placeWallTitle: string;
 }
 
+const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', shop: 'E', menu: 'P or Esc', dynamite: '1', turret: '3' };
+const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', shop: 'Shop button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button' };
+
 const KEYS: Prompts = {
+  controls: KEY_CONTROLS,
   start: 'Press Space to start',
   help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
-  adventureHelp: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Inventory: B  ·  Menu: P or Esc',
-  openInventory: 'B: inventory',
-  takeTurret: '3: take back the turret',
-  openShop: 'E: shop',
+  adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Menu: ${KEY_CONTROLS.menu}`,
+  openInventory: `${KEY_CONTROLS.bag}: inventory`,
+  takeTurret: `${KEY_CONTROLS.turret}: take back the turret`,
+  openShop: `${KEY_CONTROLS.shop}: shop`,
   playAgain: 'Press Space to play again',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
@@ -60,6 +68,7 @@ const KEYS: Prompts = {
 };
 
 const TOUCH: Prompts = {
+  controls: TOUCH_CONTROLS,
   start: 'Tap Play solo to start',
   help: 'Left thumb: move  ·  Right thumb: aim and fire',
   adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
@@ -89,3 +98,6 @@ const TOUCH_AUTO_FIRE: Prompts = { ...TOUCH, help: 'Left thumb: move  ·  Auto-f
 
 /** The wording for keys or touch; with touch auto-fire on, the help line says so. */
 export const prompts = (touch: boolean, autoFire = false): Prompts => (touch ? (autoFire ? TOUCH_AUTO_FIRE : TOUCH) : KEYS);
+
+/** A sign's text as it is shown: `{move}` and the others become the names of these controls. */
+export const signText = (text: string, touch: boolean): string => text.replace(/\{(\w+)\}/g, (all, name: string) => (Object.hasOwn(prompts(touch).controls, name) ? prompts(touch).controls[name as Control] : all));

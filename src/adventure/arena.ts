@@ -1,5 +1,5 @@
 /**
- * Arenas: the rooms of laser and wave bosses. Nobody gets out until the boss is defeated; it heals, brings new
+ * Arenas: the rooms of all bosses but the plain one. Nobody gets out until the boss is defeated; it heals, brings new
  * enemies, and leaves power-ups for the damage it takes. What is chosen at random is the server's to decide.
  */
 import { PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
@@ -10,15 +10,20 @@ import type { Boss, GameState, Member, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { countOf, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
+import { isKingdomBoss, type EnemyKind } from './room';
 import { theWorld } from './theWorld';
-import { inRoomArea, MAX_ENEMIES, type Room, type Teleport, type World } from './world';
+import { inRoomArea, MAX_ALIVE, type Room, type Teleport, type World } from './world';
 
 /** An awake arena boss regains 1 health this often: 5 a second. */
 export const HEAL_EVERY_TICKS = TICKS_PER_SECOND / 5;
 export const BRING_EVERY_TICKS = 10 * TICKS_PER_SECOND;
 /** What a boss brings each time. */
 export const BROUGHT = { chaser: 8, shooter: 2 } as const;
+/** A power-up comes for this much damage, or a tenth of the boss's health if that is more. */
 export const DAMAGE_PER_POWER_UP = 100;
+/** How many times more health a kingdom's boss has when none, one, or two others are defeated: power-ups are kept, so players are far stronger by then. */
+export const GROWTH = [1, 4, 7] as const;
+const BOSS_NAMES: Partial<Record<EnemyKind, string>> = { 'laser-boss': 'Laser boss', 'wave-boss': 'Wave boss', 'charge-boss': 'Charging beast', 'main-boss': 'Main boss' };
 /** New enemies appear at least this far from living players and from each other, where there is room. */
 export const BROUGHT_DISTANCE = 200;
 const BROUGHT_APART = 60;
@@ -43,7 +48,7 @@ export function arenaBoss(state: GameState, p: Vec): { name: string; hp: number;
   const boss = bossNear(state, p);
   if (state.game !== 'adventure' || !boss || !isSpecialBoss(boss)) return null;
   const kind = theWorld()!.enemies[boss.id!]!.kind;
-  return { name: kind === 'laser-boss' ? 'Laser boss' : 'Wave boss', hp: boss.hp, maxHp: boss.maxHp };
+  return { name: BOSS_NAMES[kind] ?? '', hp: boss.hp, maxHp: boss.maxHp };
 }
 
 /** One tick of being awake: the boss heals. */
@@ -52,9 +57,19 @@ export function healBoss(boss: Boss): void {
   if (boss.awakeTicks % HEAL_EVERY_TICKS === 0) boss.hp = Math.min(boss.maxHp, boss.hp + 1);
 }
 
+/** The health an arena's boss begins a fight with now. */
+export function fullHealth(state: Pick<GameState, 'beaten'>, world: World, boss: Boss): number {
+  const { kind, hits } = world.enemies[boss.id!]!;
+  if (!isKingdomBoss(kind)) return hits;
+  const defeated = world.enemies.filter((e) => isKingdomBoss(e.kind) && state.beaten.includes(e.room)).length;
+  return hits * GROWTH[Math.min(defeated, GROWTH.length - 1)]!;
+}
+
 /** Nobody is left to fight it: the boss forgets the fight. */
-export function restoreBoss(boss: Boss): void {
-  boss.hp = boss.maxHp;
+export function restoreBoss(boss: Boss, health: number): void {
+  boss.maxHp = health;
+  boss.hp = health;
+  boss.next = 0;
   boss.awakeTicks = 0;
   boss.dealt = 0;
   boss.given = 0;
@@ -118,7 +133,7 @@ function bringEnemies(state: GameState, world: World, index: number, players: re
   const alive = state.enemies.length + state.shooters.length + state.bosses.length + state.coming.length;
   const kinds = (['chaser', 'shooter'] as const).flatMap((kind) => Array.from({ length: BROUGHT[kind] }, () => kind));
   const away: { from: Vec; by: number }[] = players.map((from) => ({ from, by: BROUGHT_DISTANCE }));
-  for (const kind of kinds.slice(0, Math.max(0, MAX_ENEMIES - alive))) {
+  for (const kind of kinds.slice(0, Math.max(0, MAX_ALIVE - alive))) {
     const p = pickPlace(state, arenaPlaces(world, index), away);
     if (!p) return;
     away.push({ from: p, by: BROUGHT_APART });
@@ -165,7 +180,8 @@ export function updateArenas(state: GameState, defeated: readonly Boss[]): void 
     const players = activePlayers(state).filter((m) => inRoomArea(world.rooms[index]!, m));
     if (players.length === 0) continue;
     if (boss.awakeTicks && boss.awakeTicks % BRING_EVERY_TICKS === 0) bringEnemies(state, world, index, players);
-    while (Math.floor((boss.dealt ?? 0) / DAMAGE_PER_POWER_UP) > (boss.given ?? 0)) {
+    const each = Math.max(DAMAGE_PER_POWER_UP, boss.maxHp / 10);
+    while (Math.floor((boss.dealt ?? 0) / each) > (boss.given ?? 0)) {
       boss.given = (boss.given ?? 0) + 1;
       leavePowerUp(state, world, index, boss, players);
     }

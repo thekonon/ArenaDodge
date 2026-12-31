@@ -15,6 +15,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     y: at.y,
     shielded: false,
     shieldTicks: 0,
+    sparedTick: null,
     invulnerableTicks: 0,
     rapidFireTicks: 0,
     speedBoostTicks: 0,

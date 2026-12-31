@@ -2,7 +2,7 @@
 import { BOSS_RADIUS, BOSS_SPEED, DT, PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { nearestTarget } from '../game/members';
-import type { BlastWave, GameState, Vec, Wall } from '../game/types';
+import type { BlastWave, Boss, GameState, Vec, Wall } from '../game/types';
 import { chaseStep, clearLine, wallHitT } from '../game/walls';
 import { TURRET_ATTACK_DAMAGE } from './laserBoss';
 
@@ -48,18 +48,32 @@ export function moveWaves(view: GameState): void {
       if (d >= before && d < wave.radius && clearLine(view.walls, wave, t)) t.hp -= TURRET_ATTACK_DAMAGE;
     }
   }
-  view.waves = view.waves.filter((w) => w.radius - WAVE_STEP - PLAYER_RADIUS < farthestCorner(w, view.room!));
+  view.waves = view.waves.filter((w) => (w.reach === undefined ? w.radius - WAVE_STEP - PLAYER_RADIUS < farthestCorner(w, view.room!) : w.radius <= w.reach));
+}
+
+/** A ring sets off from the boss. */
+export function sendWave(view: GameState, boss: Boss): void {
+  view.waves = [...view.waves, { x: boss.x, y: boss.y, radius: BOSS_RADIUS }];
+}
+
+/** The boss gathers for a blast wave. */
+export function beginWave(boss: Boss): void {
+  boss.attack = { ticks: WAVE_WARNING_TICKS, angle: 0, what: 'wave' };
+}
+
+/** One tick of gathering for it. */
+export function carryOnWave(view: GameState, boss: Boss): void {
+  if (!boss.attack || --boss.attack.ticks > 0) return;
+  boss.attack = null;
+  sendWave(view, boss);
 }
 
 /** One tick of the wave boss of a room. Without `starts` it doesn't begin to charge. */
 export function updateWaveBoss(view: GameState, starts: boolean): void {
   const boss = view.boss!;
-  if (boss.attack && --boss.attack.ticks <= 0) {
-    boss.attack = null;
-    view.waves = [...view.waves, { x: boss.x, y: boss.y, radius: BOSS_RADIUS }];
-  }
+  carryOnWave(view, boss);
   if (!boss.attack) chaseStep(view, boss, BOSS_RADIUS, 'boss', nearestTarget(view, boss), BOSS_SPEED * DT);
   if (--boss.shotTicks > 0 || !starts) return;
-  boss.attack = { ticks: WAVE_WARNING_TICKS, angle: 0 };
+  beginWave(boss);
   boss.shotTicks = WAVE_EVERY_TICKS;
 }

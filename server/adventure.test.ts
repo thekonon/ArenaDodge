@@ -8,8 +8,9 @@ import { roomTitle } from '../src/adventure/adventure';
 import { countOf, extraDamage, itemOf } from '../src/adventure/carried';
 import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear } from '../src/adventure/enemies';
+import { sentryFires } from '../src/adventure/kingdomEnemies';
 import { lasersOn } from '../src/adventure/laserBoss';
-import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, mapProps, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { noise } from '../src/game/recordedRun';
 import { spawnWave } from '../src/game/enemies';
@@ -819,5 +820,134 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
       left ||= !here;
     }
     expect([left, n.server.beaten.length, inPit(n.server.players[0]!)]).toEqual([true, 1, false]);
+  });
+});
+
+describe('The kingdoms in groups, 200 ms from the server', () => {
+  const at = (x: number, y: number, room = 'den'): Vec => ({ x: theWorld()!.rooms.find((r) => r.id === room)!.x + x, y });
+  const net = (den: Parameters<typeof roomFile>[2], players = 1, props: Record<string, unknown> = {}) => {
+    useRooms({
+      den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), wall(100, 1200, 100, 20), ...den], mapProps(props)),
+      hall: roomFile(960, 640, [startAt(150, 500), exit(800, 500), teleport('T1', 150, 150, 'den/T1')]),
+    });
+    expect(theWorld()).not.toBeNull();
+    const n = new FakeNetwork(players, () => 6, 'divide', 7, 'adventure');
+    n.run(80);
+    return n;
+  };
+  const place = (n: FakeNetwork, i: number, p: Vec) => {
+    Object.assign(n.server.players[i]!, p, { arrivedOn: null });
+    n.run(20);
+  };
+  type State = FakeNetwork['server'];
+
+  /** For how many ticks a browser shows each warning before the attack. */
+  const warnings = (n: FakeNetwork, ticks: number, warns: (s: State) => boolean, hurts: (s: State) => boolean) => {
+    const seen: number[] = [];
+    let warned = 0;
+    for (let t = 0; t < ticks; t++) {
+      n.server.players.forEach((m) => (m.invulnerableTicks = 100));
+      n.tick();
+      const copy = n.players[0]!.prediction.state!;
+      if (warns(copy)) warned++;
+      else {
+        if (warned > 0 && hurts(copy)) seen.push(warned);
+        warned = 0;
+      }
+    }
+    return seen;
+  };
+
+  it("a sentry's strip, a swelling bomber and a marked charge are seen at least 0.8 seconds before they hurt", () => {
+    const sentry = net([enemy('sentry', 900, 640)]);
+    place(sentry, 0, at(600, 640));
+    const lasers = warnings(sentry, 700, (s) => s.shooters.some((e) => e.attack && !sentryFires(e)), (s) => s.shooters.some(sentryFires));
+    expect(lasers.length).toBeGreaterThanOrEqual(2);
+
+    const bomber = net([enemy('bomber', 900, 640)]);
+    place(bomber, 0, at(600, 640));
+    const rings = warnings(bomber, 400, (s) => s.shooters.some((e) => e.attack), (s) => s.waves.length > 0);
+    expect(rings).toHaveLength(1);
+
+    const beast = net([enemy('charge-boss', 1300, 640)]);
+    place(beast, 0, at(600, 900));
+    const charges = warnings(beast, 1100, (s) => s.bosses[0]!.attack?.stage === 'marked', (s) => s.bosses[0]!.attack?.stage === 'running');
+    expect(charges.length).toBeGreaterThanOrEqual(2);
+    for (const warned of [...lasers, ...rings, ...charges]) expect(warned).toBeGreaterThanOrEqual(48);
+  });
+
+  it('a charging beast never jumps on the screen, and ends where the server has it', () => {
+    const n = net([enemy('charge-boss', 1300, 640)]);
+    place(n, 0, at(600, 900));
+    let was: Vec | null = null;
+    let furthest = 0;
+    let ran = 0;
+    for (let t = 0; t < 900; t++) {
+      n.server.players[0]!.invulnerableTicks = 100;
+      n.tick();
+      const b = n.players[0]!.shown!.bosses[0]!;
+      if (was) furthest = Math.max(furthest, Math.hypot(b.x - was.x, b.y - was.y));
+      if (b.attack?.stage === 'running') ran++;
+      was = { x: b.x, y: b.y };
+    }
+    expect(ran).toBeGreaterThan(40);
+    // 12 a tick while it runs.
+    expect(furthest).toBeLessThan(20);
+  });
+
+  it('a browser running ahead decides no attack, no practice hit and nobody who is back', () => {
+    const n = net([enemy('sentry', 900, 640), enemy('chaser', 1500, 1000)], 2, { practice: true });
+    place(n, 0, at(700, 640));
+    const copy = () => n.players[0]!.prediction.state!;
+    copy().shooters[0]!.shotTicks = 1;
+    copy().shooters[0]!.attack = null;
+    n.tick();
+    expect(copy().shooters[0]!.attack ?? null).toBeNull();
+    // Defeated on the server; it is back once the last one has left, on every screen.
+    const target = n.server.enemies[0]!;
+    n.server.bullets.push({ x: target.x - 24, y: target.y, vx: 600, vy: 0, damage: 1, owner: 1 });
+    n.run(12);
+    expect([n.server.enemies.length, copy().enemies.length]).toEqual([0, 0]);
+    for (let t = 0; t < 600 && n.server.players[0]!.sparedTick === null; t++) n.tick();
+    n.run(12);
+    expect(n.server.players[0]).toMatchObject({ lives: 2 });
+    expect(copy().players[0]!.sparedTick).toBe(n.server.players[0]!.sparedTick);
+    place(n, 0, at(200, 500, 'hall'));
+    expect([n.server.enemies.length, copy().enemies.length]).toEqual([1, 1]);
+    expect(n.server.coins).toEqual([]);
+  });
+
+  it("stays small and quick while four fight the main boss with sentries, bombers and runners, and 80 others wait elsewhere", () => {
+    const waiting = Array.from({ length: 80 }, (_, i) => enemy(['chaser', 'shooter', 'sentry', 'bomber', 'runner'][i % 5]!, 100 + (i % 20) * 40, 100 + Math.floor(i / 20) * 40, 1 + (i % 4)));
+    const own = Array.from({ length: 60 }, (_, i) => enemy(['sentry', 'bomber', 'runner', 'chaser'][i % 4]!, 1000 + (i % 20) * 28, 60 + Math.floor(i / 20) * 28, 4));
+    useRooms({
+      den: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), enemy('main-boss', 960, 640), ...[[660, 360], [660, 760], [1240, 360], [1240, 760]].map(([x, y]) => wall(x!, y!, 20, 160)), ...own]),
+      hall: roomFile(960, 640, [startAt(150, 500), exit(800, 500), teleport('T1', 150, 150, 'den/T1'), teleport('T2', 600, 500, 'far/T1')]),
+      far: roomFile(1920, 1280, [teleport('T1', 1700, 1100, 'hall/T2'), ...waiting]),
+    });
+    expect(theWorld()).not.toBeNull();
+    const s = quest();
+    for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) s.addMember(name);
+    const { state } = s;
+    const room = theWorld()!.rooms.find((r) => r.id === 'den')!;
+    for (const foe of [...state.enemies, ...state.shooters]) if (foe.x >= room.x && foe.x <= room.x + room.w) foe.awake = true;
+    state.coins = Array.from({ length: 100 }, (_, i) => ({ x: room.x + 5 + i * 19.1234, y: 1275.4321, value: 20 }));
+    const times: number[] = [];
+    let size = 0;
+    for (let t = 0; t < 900; t++) {
+      state.bosses[0]!.hp = 9000;
+      state.players.forEach((m, i) => {
+        if (t % 5 === 0) Object.assign(m, { x: room.x + 960 + 600 * Math.sin(t / 60 + (i * Math.PI) / 2), y: 640 + 500 * Math.cos(t / 60 + (i * Math.PI) / 2), arrivedOn: null });
+        m.invulnerableTicks = 100;
+      });
+      const before = performance.now();
+      s.tick();
+      times.push(performance.now() - before);
+      size = Math.max(size, JSON.stringify(toSnapshot(state)).length);
+    }
+    const average = times.reduce((a, b) => a + b) / times.length;
+    console.log(`[main boss] ${state.enemies.length + state.shooters.length + state.coming.length} enemies; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    expect(average).toBeLessThan(5);
+    expect(size).toBeLessThan(32 * 1024);
   });
 });

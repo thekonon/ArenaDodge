@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Boss } from '../src/game/types';
+import type { Boss, Shooter } from '../src/game/types';
 import { noteSeen, shouldSend, UpdateClock, type Received } from './updates';
 
-const run = { phase: 'playing', paused: false, bosses: [] } satisfies Parameters<UpdateClock['due']>[0];
+const run = { phase: 'playing', paused: false, bosses: [], shooters: [] } satisfies Parameters<UpdateClock['due']>[0];
 const pause = { ...run, paused: true };
 const shop = { ...run, phase: 'shop' as const };
 
@@ -26,6 +26,13 @@ it('sends an update at once when a boss begins an attack, and none more while it
   const c = new UpdateClock();
   const due = (...attacks: boolean[]) => c.due({ ...run, bosses: attacks.map((a, id) => boss(id, a)) }, 1);
   expect([due(false, false), due(true, false), due(true, false), due(true, true), due(true, true), due(true, true), due(true, true)]).toEqual([true, true, false, true, false, false, true]);
+});
+
+it('sends an update at once when a sentry or bomber begins an attack', () => {
+  const sentry = (id: number, attack: boolean): Shooter => ({ id, kind: 'sentry', x: 0, y: 0, hp: 1, shotTicks: 9, attack: attack ? { ticks: 90, angle: 0 } : null });
+  const c = new UpdateClock();
+  const due = (...attacks: boolean[]) => c.due({ ...run, shooters: attacks.map((a, id) => sentry(id, a)) }, 1);
+  expect([due(false, false), due(false, true), due(false, true), due(true, true), due(true, true)]).toEqual([true, true, false, true, false]);
 });
 
 describe('Slow connections', () => {

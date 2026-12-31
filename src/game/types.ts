@@ -174,6 +174,8 @@ export interface Member extends Player {
   items: number[];
   /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
   purse: number;
+  /** Adventure: when a hit in a practice room last cost them nothing (in `runTicks`), or null. */
+  sparedTick: number | null;
   bought: Partial<Record<string, number>>;
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
   wallVertical: boolean;
@@ -203,7 +205,10 @@ export interface PlacedFoe {
   room?: number;
   /** It has noticed a player or was hit; until then it stands still. */
   awake?: boolean;
+  /** One of a kingdom's own enemies (`adventure/kingdomEnemies.ts`): a runner among the enemies, the others among the shooters. */
+  kind?: KingdomKind;
 }
+export type KingdomKind = 'runner' | 'sentry' | 'bomber';
 
 export interface Enemy extends Vec, PlacedFoe {
   tier: EnemyTier;
@@ -223,10 +228,12 @@ export interface Bullet extends Vec {
 export interface Boss extends Vec, PlacedFoe {
   hp: number;
   maxHp: number;
-  /** Ticks until its next volley, or an adventure's laser or wave boss's next attack. */
+  /** Ticks until its next volley, or an arena boss's next attack. */
   shotTicks: number;
-  /** Adventure: the attack a laser or wave boss is making: the ticks left of it, and where the middle laser points. */
-  attack?: { ticks: number; angle: number } | null;
+  /** An arena's boss: the attack it is making. */
+  attack?: BossAttack | null;
+  /** The main boss: which of its attacks comes next. */
+  next?: number;
   /** Adventure: it has called its room's other enemies. */
   called?: boolean;
   /** An arena's boss: how long it has been awake, all the damage dealt to it in this fight, and the power-ups left for that. */
@@ -235,9 +242,23 @@ export interface Boss extends Vec, PlacedFoe {
   given?: number;
 }
 
-/** A wave boss's blast wave: a ring growing from where it began. */
+/** Lasers, or what `what` says. */
+export interface BossAttack {
+  /** Ticks left of it, or of the stage of a charge. */
+  ticks: number;
+  /** Where the middle laser or the charge points. */
+  angle: number;
+  what?: 'wave' | 'charge';
+  /** A charge: how far it has got, and where it ends. */
+  stage?: 'marked' | 'running' | 'stunned';
+  to?: Vec;
+}
+
+/** A blast wave: a ring growing from where it began. */
 export interface BlastWave extends Vec {
   radius: number;
+  /** A bomber's: it is gone when it is this big. */
+  reach?: number;
 }
 
 /** A called enemy that is about to appear at its place. */
@@ -263,6 +284,8 @@ export interface Shooter extends Vec, PlacedFoe {
   hp: number;
   /** Ticks until its next shot. */
   shotTicks: number;
+  /** A sentry aiming or firing its laser, or a bomber about to explode: the ticks left of it. */
+  attack?: { ticks: number; angle: number } | null;
 }
 
 /** A shooter's shot: its position is the head of a short segment trailing back along its velocity. */
@@ -425,7 +448,7 @@ export interface GameState {
   /** Ticks since the shop, or the adventure's complete or lost screen, opened (screen time, not game time). */
   shopTicks: number;
   /** Only in one room's part of an adventure (see `src/adventure/enemies.ts`): the room, which paths then stay in. */
-  room?: Wall & { waves?: number };
+  room?: Wall & { waves?: number; practice?: boolean };
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({

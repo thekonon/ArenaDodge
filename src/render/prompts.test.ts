@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_INPUT_GUARD_TICKS } from '../game/constants';
+import { CONTROLS } from '../adventure/room';
 import { groupState } from '../game/testUtils';
 import { readyPrompt } from './players';
-import { prompts } from './prompts';
+import { prompts, signText } from './prompts';
 
 describe('prompts', () => {
   it('name keys normally and say tap in touch mode', () => {
@@ -33,7 +34,7 @@ describe('prompts', () => {
   });
 
   it('never mention a key in touch mode', () => {
-    for (const text of [...Object.values(prompts(true)), ...Object.values(prompts(true, true))]) {
+    for (const text of [prompts(true), prompts(true, true)].flatMap((p) => Object.values({ ...p, controls: Object.values(p.controls).join() }))) {
       expect(text).not.toMatch(/Space|Esc|\bR\b|\(L\)|WASD|C:/);
     }
   });
@@ -49,5 +50,18 @@ describe('prompts', () => {
     s.shopTicks = SHOP_INPUT_GUARD_TICKS;
     expect(readyPrompt(s, 1)).toBe('Press Space when ready');
     expect(readyPrompt(s, 1, true)).toBe('Tap here when ready');
+  });
+});
+
+describe('Signs', () => {
+  it('name the control of the device, everywhere in the text', () => {
+    expect(signText('Move: {move}', false)).toBe('Move: WASD or arrows');
+    expect(signText('Move: {move}', true)).toBe('Move: left thumb');
+    expect(signText('{bag} {shop}\n{menu} {bag}', false)).toBe('B E\nP or Esc B');
+  });
+
+  it('have a word for each control on both kinds of device, and leave the rest of the text alone', () => {
+    for (const touch of [false, true]) for (const c of CONTROLS) expect(signText(`{${c}}`, touch)).toMatch(/^[^{}]+$/);
+    expect(signText('<b>1 {2} $& {toString}</b>', false)).toBe('<b>1 {2} $& {toString}</b>');
   });
 });

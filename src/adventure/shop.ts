@@ -3,14 +3,15 @@ import { PLAYER_RADIUS } from '../game/constants';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { nextRandom } from '../game/rng';
-import type { Boss, GameState, InputState, Member, PlacedFoe, Vec } from '../game/types';
+import type { GameState, InputState, Member, PlacedFoe, Vec } from '../game/types';
 import { clearLine } from '../game/walls';
 import { countOf, MAX_BUFFS, powerUpNumber } from './carried';
-import { isSpecialBoss, roomOf } from './enemies';
+import { roomOf } from './enemies';
+import { isSpecialKind, type EnemyKind, type EnemyPlan } from './room';
 import { theWorld } from './theWorld';
 import { inRoomArea, PICKUP_REACH, roomWallsWith, SHOP_REACH } from './world';
 
-const COINS_PER_HIT = { chaser: 5, shooter: 10 } as const;
+const COINS_PER_HIT: Partial<Record<EnemyKind, number>> = { chaser: 5, runner: 5, shooter: 10, sentry: 10, bomber: 10 };
 /** A boss leaves this many piles… */
 const BOSS_PILES = { plain: 5, special: 10 } as const;
 const BOSS_PILE_VALUE = 20;
@@ -40,6 +41,10 @@ function placeAround(state: GameState, boss: Vec, room: number): Vec {
   return { x: boss.x, y: boss.y };
 }
 
+/** What an enemy leaves when it is defeated outside of a practice room. */
+export const coinsOf = ({ kind, hits }: Pick<EnemyPlan, 'kind' | 'hits'>): number =>
+  COINS_PER_HIT[kind] !== undefined ? COINS_PER_HIT[kind] * hits : BOSS_PILE_VALUE * (isSpecialKind(kind) ? BOSS_PILES.special : BOSS_PILES.plain);
+
 /** Only on the server, right after the bullets: coins for each of these enemies that they have defeated. A boss's helpers come without end, so they leave none. */
 export function leaveCoins(state: GameState, before: readonly (Vec & PlacedFoe)[]): void {
   const world = theWorld();
@@ -47,10 +52,10 @@ export function leaveCoins(state: GameState, before: readonly (Vec & PlacedFoe)[
   const now = new Set<unknown>([...state.enemies, ...state.shooters, ...state.bosses]);
   const piles = before.flatMap((foe) => {
     const plan = now.has(foe) ? undefined : world.enemies[foe.id ?? -1];
-    if (!plan) return [];
-    if (plan.kind === 'chaser' || plan.kind === 'shooter') return [{ x: foe.x, y: foe.y, value: COINS_PER_HIT[plan.kind] * plan.hits }];
-    const count = isSpecialBoss(foe as Boss) ? BOSS_PILES.special : BOSS_PILES.plain;
-    return Array.from({ length: count }, () => ({ ...placeAround(state, foe, roomOf(world, foe)), value: BOSS_PILE_VALUE }));
+    // Those in a practice room come back, so they would be endless money.
+    if (!plan || world.rooms[plan.room]!.practice) return [];
+    if (COINS_PER_HIT[plan.kind] !== undefined) return [{ x: foe.x, y: foe.y, value: coinsOf(plan) }];
+    return Array.from({ length: coinsOf(plan) / BOSS_PILE_VALUE }, () => ({ ...placeAround(state, foe, roomOf(world, foe)), value: BOSS_PILE_VALUE }));
   });
   if (piles.length > 0) state.coins = [...state.coins, ...piles];
 }

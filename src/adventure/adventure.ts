@@ -7,7 +7,7 @@ import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
-import { bossNear, callEnemies, openClearedDoors, placeEnemies, updateEnemies, updateRoomBullets } from './enemies';
+import { bossNear, callEnemies, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
 import { updateFights } from './fights';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
@@ -43,6 +43,7 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.invulnerableTicks = ARRIVAL_SAFETY_TICKS;
   m.shielded = false;
   m.shieldTicks = 0;
+  m.sparedTick = null;
   m.arrivedOn = null;
   m.placing = null;
   m.aimDir = { x: 1, y: 0 };
@@ -94,6 +95,7 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   hurtPlayers(state);
   bringBack(state);
   updateFights(state);
+  resetPractice(state);
   openClearedDoors(state);
   // First: with nobody alive, "everyone alive" would be at the exit.
   if (loseIfNobodyAlive(state)) return;
@@ -105,7 +107,7 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
 
 /**
  * Everything in a tick but what only the server decides for a group: who is hurt, brought back or gets a life, when
- * bosses call or bring enemies and leave power-ups, the waves of fights, when an arena or fight room opens, the doors of
+ * bosses call or bring enemies and leave power-ups, the waves of fights, who is back in a practice room, when an arena or fight room opens, the doors of
  * cleared rooms, and the end. In a browser running ahead bosses begin no attack and enemies leave no coins either (`starts`).
  */
 export function adventureTick(state: GameState, inputFor: InputFor, starts = true): void {
@@ -146,10 +148,16 @@ function useTeleport(state: GameState, m: Member): void {
   m.invulnerableTicks = Math.max(m.invulnerableTicks, ARRIVAL_SAFETY_TICKS);
 }
 
+/** Whether the exit is there: one in an arena appears when its boss is defeated. */
+export function exitThere(state: Pick<GameState, 'beaten'>): boolean {
+  const guard = theWorld()?.exitGuard ?? null;
+  return guard === null || state.beaten.includes(guard);
+}
+
 /** How many living players are standing at the exit. */
 export function playersAtExit(state: GameState): number {
   const exit = theWorld()?.exit;
-  return exit ? activePlayers(state).filter((m) => distance(m, exit) <= EXIT_RADIUS).length : 0;
+  return exit && exitThere(state) ? activePlayers(state).filter((m) => distance(m, exit) <= EXIT_RADIUS).length : 0;
 }
 
 /** "At the exit: 1 / 3" while some are there, otherwise null. */

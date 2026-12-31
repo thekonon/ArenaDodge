@@ -1,6 +1,6 @@
 {
  "compressionlevel": -1,
- "height": 20,
+ "height": 24,
  "infinite": false,
  "layers": [
   {
@@ -16,20 +16,42 @@
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 400,
-     "x": 400,
-     "y": 200
+     "width": 280,
+     "x": 120,
+     "y": 340
     },
     {
-     "height": 20,
+     "height": 40,
      "id": 2,
      "name": "",
      "rotation": 0,
      "type": "wall",
      "visible": true,
-     "width": 400,
-     "x": 400,
-     "y": 580
+     "width": 20,
+     "x": 120,
+     "y": 300
+    },
+    {
+     "height": 40,
+     "id": 3,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 380,
+     "y": 300
+    },
+    {
+     "height": 20,
+     "id": 4,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 660,
+     "x": 780,
+     "y": 260
     }
    ],
    "opacity": 1,
@@ -46,113 +68,310 @@
    "objects": [
     {
      "height": 0,
-     "id": 3,
+     "id": 5,
      "name": "T1",
      "point": true,
      "rotation": 0,
      "type": "teleport",
      "visible": true,
      "width": 0,
-     "x": 160,
-     "y": 400,
+     "x": 120,
+     "y": 520,
      "properties": [
       {
        "name": "to",
        "type": "string",
-       "value": "barracks/T2"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 4,
-     "name": "T2",
-     "point": true,
-     "rotation": 0,
-     "type": "teleport",
-     "visible": true,
-     "width": 0,
-     "x": 1040,
-     "y": 160,
-     "properties": [
-      {
-       "name": "to",
-       "type": "string",
-       "value": "observatory/T1"
-      }
-     ]
-    },
-    {
-     "height": 0,
-     "id": 5,
-     "name": "T3",
-     "point": true,
-     "rotation": 0,
-     "type": "teleport",
-     "visible": true,
-     "width": 0,
-     "x": 1040,
-     "y": 640,
-     "properties": [
-      {
-       "name": "to",
-       "type": "string",
-       "value": "foundry/T1"
+       "value": "start/T1"
       }
      ]
     },
     {
      "height": 0,
      "id": 6,
-     "name": "",
+     "name": "T2",
      "point": true,
      "rotation": 0,
-     "type": "shop",
+     "type": "teleport",
      "visible": true,
      "width": 0,
-     "x": 600,
-     "y": 400
+     "x": 320,
+     "y": 800,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "laser-1/T1"
+      }
+     ]
     },
     {
      "height": 0,
      "id": 7,
-     "name": "To whoever is next",
+     "name": "T3",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "teleport",
      "visible": true,
      "width": 0,
-     "x": 300,
-     "y": 400,
+     "x": 720,
+     "y": 800,
      "properties": [
       {
-       "name": "kind",
+       "name": "to",
        "type": "string",
-       "value": "letter"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Two of them, and each guards a key. You need both, in any order.\n\nAbove, the Observatory: when red strips light up on the floor, get out of them. Below, the Foundry: when it glows, get behind a wall. Nobody gets out before it is over, so spend your coins here first.\n\nBoth leave heavy rounds. The shops have nothing like it.\n\nThen go back to the cellar: the door above opens with the Storm key. The guards of the gate wait behind it, and the last door needs the Sun key."
+       "value": "blast-1/T1"
       }
      ]
     },
     {
      "height": 0,
      "id": 8,
+     "name": "T4",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1120,
+     "y": 800,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "grass-1/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 9,
+     "name": "T5",
+     "point": true,
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1330,
+     "y": 130,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "throne/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 10,
      "name": "",
      "point": true,
      "rotation": 0,
-     "type": "item",
+     "type": "shop",
      "visible": true,
      "width": 0,
-     "x": 600,
-     "y": 700,
+     "x": 260,
+     "y": 210
+    },
+    {
+     "height": 260,
+     "id": 11,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 840,
+     "y": 0,
      "properties": [
       {
-       "name": "kind",
+       "name": "key",
        "type": "string",
-       "value": "heart"
+       "value": "Laser key"
+      }
+     ]
+    },
+    {
+     "height": 260,
+     "id": 12,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 980,
+     "y": 0,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Blast key"
+      }
+     ]
+    },
+    {
+     "height": 260,
+     "id": 13,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 1120,
+     "y": 0,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Grass key"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 14,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 490,
+     "y": 140,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "MAIN BOSS"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ffd24a"
+      }
+     ]
+    },
+    {
+     "height": 84,
+     "id": 15,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 490,
+     "y": 194,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Bring the Laser key, the Blast key and the Grass key."
+      }
+     ]
+    },
+    {
+     "height": 56,
+     "id": 16,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 460,
+     "x": 490,
+     "y": 452,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Choose a kingdom. Each has four levels and a boss that leaves its key."
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 17,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 170,
+     "y": 670,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "LASER KINGDOM"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff6b6b"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 18,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 570,
+     "y": 670,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "BLAST KINGDOM"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff9f43"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 970,
+     "y": 670,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "GRASSLANDS"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#7cff9b"
       }
      ]
     }
@@ -165,7 +384,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 9,
+ "nextobjectid": 20,
  "orientation": "orthogonal",
  "properties": [
   {
@@ -181,5 +400,5 @@
  "tilewidth": 40,
  "type": "map",
  "version": "1.10",
- "width": 30
+ "width": 36
 }

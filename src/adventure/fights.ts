@@ -1,7 +1,7 @@
 /** Fight rooms: their enemies come in waves, and nobody gets out until the last one is defeated. Teleports close as in arenas (`isClosed`). */
 import { activePlayers } from '../game/members';
-import type { GameState, PlacedFoe, Vec } from '../game/types';
-import { COMING_TICKS, enemiesThere, roomOf } from './enemies';
+import type { GameState, Vec } from '../game/types';
+import { COMING_TICKS, enemiesThere, type Numbered, roomOf } from './enemies';
 import { theWorld } from './theWorld';
 import { inRoomArea, type World } from './world';
 
@@ -23,7 +23,7 @@ export function updateFights(state: GameState): void {
     const fight = state.fights.find((f) => f.room === index);
     if (!players.some((m) => inRoomArea(room, m))) {
       if (!fight) return;
-      const stays = (foe: PlacedFoe) => roomOf(world, foe) !== index;
+      const stays = (foe: Numbered) => roomOf(world, foe) !== index;
       state.fights = others;
       state.enemies = state.enemies.filter(stays);
       state.shooters = state.shooters.filter(stays);

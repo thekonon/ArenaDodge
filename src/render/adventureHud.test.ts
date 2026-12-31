@@ -48,6 +48,15 @@ describe('what a player is told', () => {
     expect(adventureHint(s, ana())).toBe('Locked. It opens when all enemies in this room are defeated: 2 left');
   });
 
+  it('that a hit in a practice room would have cost a life, for 3 seconds', () => {
+    s.runTicks = 500;
+    ana().sparedTick = 400;
+    expect(adventureHint(s, ana())).toContain('would have cost a life');
+    expect(adventureHint(s, ben())).toBeNull();
+    s.runTicks = 580;
+    expect(adventureHint(s, ana())).toBeNull();
+  });
+
   it('that a teleport out of an arena opens when its boss is defeated', () => {
     Object.assign(ana(), at(170, 320, 'pit'));
     expect(adventureHint(s, ana())).toBe('No way out: the teleport opens when the boss is defeated.');
