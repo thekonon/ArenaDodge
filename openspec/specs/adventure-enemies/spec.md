@@ -18,7 +18,7 @@ An adventure SHALL have the chasers, shooters and bosses its designer placed, th
 - **THEN** there are 5 enemies in it, and the boss has the health its designer gave it
 
 ### Requirement: Enemies wait until they notice someone
-An enemy SHALL stand still, drawn darker, until a living player in its room is within 400 units with no wall or closed door between them, or until it is hit. From then on it goes for the nearest living player or turret in its room, around walls. A laser or wave boss, and the enemies it brings, never wait while a living player is in their arena (see `adventure-bosses`).
+An enemy SHALL stand still, drawn darker, until a living player in its room is within 400 units with no wall or closed door between them, or until it is hit. From then on it goes for the nearest living player or turret in its room, around walls. A laser or wave boss, the enemies it brings (see `adventure-bosses`) and those of a fight room (see `adventure-fights`) never wait while a living player is in their room.
 
 #### Scenario: Coming close
 - **WHEN** a player walks to 390 units from a waiting chaser, with nothing in between
@@ -44,7 +44,7 @@ An enemy SHALL never leave its room, use a teleport or open a door, and walls an
 - **THEN** it is gone and never appears in another room
 
 ### Requirement: Rooms without players
-When no living player is left in a room, its enemies SHALL be back at their places at once and wait again, still with the hits they have taken. Enemies that a boss has already called wait there too. Shots, lasers and blast waves in the room are gone, and turrets in it don't shoot until a living player is there again. An arena's boss regains all its health, and the enemies it brought are gone (see `adventure-bosses`).
+When no living player is left in a room, its enemies SHALL be back at their places at once and wait again, still with the hits they have taken. Enemies that a boss has already called wait there too. Shots, lasers and blast waves in the room are gone, and turrets in it don't shoot until a living player is there again. An arena's boss regains all its health, and the enemies it brought are gone (see `adventure-bosses`). A fight that isn't won starts over (see `adventure-fights`).
 
 #### Scenario: Leaving a fight
 - **WHEN** the only player in a room leaves it with a chaser close behind, and returns 10 seconds later
@@ -152,7 +152,7 @@ A door can be made to open when every enemy in its room is defeated. It SHALL th
 - **THEN** they see that 2 enemies are left
 
 ### Requirement: Fighting in a group reacts at once
-In a group, enemies, lasers and blast waves SHALL move smoothly on your screen, and your own bullets hit enemies as quickly as in solo. The server alone decides who is hurt, who dies or is brought back, when a boss attacks, calls or brings enemies, gives its reward or leaves a power-up, when an arena opens, and when a cleared room's door opens.
+In a group, enemies, lasers and blast waves SHALL move smoothly on your screen, and your own bullets hit enemies as quickly as in solo. The server alone decides who is hurt, who dies or is brought back, when a boss attacks, calls or brings enemies, gives its reward or leaves a power-up, when an arena opens, when a wave of a fight comes and the fight is won, where coins appear, and when a cleared room's door opens.
 
 #### Scenario: Slow connection
 - **WHEN** a player whose round trip to the server takes 200 ms shoots a chaser with 1 hit left

@@ -29,7 +29,7 @@ A room SHALL be called by its map property `title` (1 to 20 characters) on the s
 - **THEN** players in it see "cellar"
 
 ### Requirement: Objects in a room
-Rooms SHALL be made of objects on object layers, told apart by their class: `wall`, `door` and `cracked-wall` (rectangles), `start`, `teleport`, `exit`, `item` and `enemy` (points, or shapes whose centre counts). Objects of another class or none, or a rotated or non-rectangular wall, are mistakes. Tile and image layers are allowed but not shown in the game. Objects on hidden layers count too.
+Rooms SHALL be made of objects on object layers, told apart by their class: `wall`, `door` and `cracked-wall` (rectangles), `start`, `teleport`, `exit`, `item`, `enemy` and `shop` (points, or shapes whose centre counts). Objects of another class or none, or a rotated or non-rectangular wall, are mistakes. Tile and image layers are allowed but not shown in the game. Objects on hidden layers count too.
 
 #### Scenario: A wall
 - **WHEN** a `wall` rectangle is drawn at (400, 200), 300 wide and 20 high
@@ -73,7 +73,7 @@ Starts, teleports, exits and items SHALL be placed so that a character fits: at 
 - **THEN** it is reported with its room and name
 
 ### Requirement: The world can be completed
-The check SHALL report every room, teleport, item, enemy and exit that a player can't reach from the start by walking, teleporting, opening doors with keys they can reach, blowing up cracked walls with dynamite they can reach, and defeating enemies they can reach. An item that appears when a boss is defeated can only be reached if that boss can. The check takes the character's size into account.
+The check SHALL report every room, teleport, item, enemy, shop and exit that a player can't reach from the start by walking, teleporting, opening doors with keys they can reach, blowing up cracked walls with dynamite they can reach, and defeating enemies they can reach. An item that appears when a boss is defeated can only be reached if that boss can. The check takes the character's size into account.
 
 #### Scenario: Exit behind a wall
 - **WHEN** the exit is walled off from every way in
@@ -116,7 +116,7 @@ The check SHALL report every room, teleport, item, enemy and exit that a player 
 
 #### Scenario: All fine
 - **WHEN** the sample world is checked
-- **THEN** it says the world is fine and has 5 rooms
+- **THEN** it says the world is fine and has 9 rooms
 
 ### Requirement: A broken world does not break the game
 When the world has mistakes, the game SHALL still start and Survival works as usual. Choosing Adventure in the lobby shows that the world has mistakes and lists the first ones, and no adventure can be started, created or joined.
@@ -133,11 +133,11 @@ While `npm run dev` runs, saving a room in Tiled SHALL reload the page with the 
 - **THEN** the page reloads, and a new solo adventure has the wall in its new place
 
 ### Requirement: Sample world and guide
-The game SHALL come with a world of 5 connected rooms, each larger than one screen, that passes the check. It has at least one item and one enemy of every kind, a door with a key, a door for a cleared room and a cracked wall. The laser boss and the wave boss, with 1000 health each, have arenas of their own, in any order, and both must be defeated to reach the exit. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
+The game SHALL come with a world of 9 connected rooms, each larger than one screen, that passes the check. It has at least one item and enemy of every kind, 3 fight rooms, 2 shops, a door with a key, one for a cleared room, and a cracked wall. The laser and wave boss, with 1000 health each, have arenas of their own, in any order. Both must be defeated to reach the exit. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
 
 #### Scenario: Following the guide
-- **WHEN** the user follows the guide to add a sixth room connected to the sample world
-- **THEN** the check says the world is fine and has 6 rooms, and the new room can be visited in the game
+- **WHEN** the user follows the guide to add a tenth room connected to the sample world
+- **THEN** the check says the world is fine and has 10 rooms, and the new room can be visited in the game
 
 #### Scenario: Writing a letter
 - **WHEN** the user follows the guide to add a letter with their own text
@@ -155,8 +155,20 @@ The game SHALL come with a world of 5 connected rooms, each larger than one scre
 - **WHEN** the user follows the guide to add a wave boss, a wall, a chaser that it calls and a key that it leaves
 - **THEN** all of them work that way in the game, and players can't leave before the boss is defeated
 
+#### Scenario: The way to the bosses
+- **WHEN** a player goes from the start to either boss arena by the shortest way
+- **THEN** they have to win 2 fight rooms, and pass both shops
+
+#### Scenario: Enough coins
+- **WHEN** a solo player takes the coins of all enemies on the way to the arenas, without touching any
+- **THEN** they have at least 100 coins at the first shop, and at the second one at least 540 together with what they have spent, enough for all levels
+
+#### Scenario: Building a fight room
+- **WHEN** the user follows the guide to add a room with two waves of enemies and a shop next to its way out in another room
+- **THEN** both waves come in the game, the teleports open after the second, and things can be bought in the shop
+
 ### Requirement: Items in a room
-An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing` or `shield`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
+An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield` or `heavy-rounds`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
 
 #### Scenario: A letter
 - **WHEN** an `item` has the kind `letter`, the name "Torn note" and a `text` of three lines
@@ -264,3 +276,52 @@ A room with a laser boss or a wave boss SHALL have at least one teleport that le
 #### Scenario: Boss behind a door
 - **WHEN** a laser boss stands behind a door in its room, and the key can only be reached by leaving that room
 - **THEN** it is reported that the key and the boss can't be reached
+
+### Requirement: Waves in a room file
+A chaser or shooter SHALL be able to have the whole-number property `wave`, from 1 to 5: the wave it comes with. A room where an enemy has it is a fight room. All its enemies need it, its waves are numbered from 1 without gaps, and it has no boss, no shop, neither the start nor the exit, and at least one teleport that leads to another room. For the check, players can leave it only if they can reach all its enemies. Anything else is a mistake, reported with its room.
+
+#### Scenario: Two waves
+- **WHEN** a room has 6 enemies with `wave` = 1 and 8 with `wave` = 2
+- **THEN** it is a fight room with 2 waves in the game
+
+#### Scenario: Forgotten
+- **WHEN** one of a fight room's enemies has no `wave`
+- **THEN** it is reported with its room and position
+
+#### Scenario: A gap
+- **WHEN** a room has enemies of waves 1 and 3 only
+- **THEN** it is reported that wave 2 has no enemies
+
+#### Scenario: Boss in a fight room
+- **WHEN** a room has a boss and a chaser with `wave` = 1
+- **THEN** the mistake is reported
+
+#### Scenario: Enemy nobody can reach
+- **WHEN** an enemy of a wave stands behind a door whose key can only be reached by leaving that room
+- **THEN** it is reported that the key and the enemy can't be reached
+
+### Requirement: Shops in a room file
+An object of class `shop` SHALL be a point where a shop stands. It is at least 80 units from every wall, door, cracked wall and room edge, 100 from every teleport, the start and the exit, and 200 from every enemy. It is not in an arena or a fight room, and players have to be able to reach it. Anything else is a mistake, reported with its room and position. A world can have several shops, or none.
+
+#### Scenario: A shop
+- **WHEN** a room has a `shop` in a free place
+- **THEN** players find a shop there in the game
+
+#### Scenario: Next to a boss
+- **WHEN** a shop is in the room of a laser boss
+- **THEN** the mistake is reported
+
+#### Scenario: Walled in
+- **WHEN** nobody can get to a shop from the start
+- **THEN** it is reported that the shop can't be reached
+
+### Requirement: Heavy rounds in a room file
+An `item` SHALL be able to have the kind `heavy-rounds`, but only with `appears` = `boss-defeated`, so that only bosses give them.
+
+#### Scenario: Left by a boss
+- **WHEN** a room with a boss has an item of the kind `heavy-rounds` with `appears` = `boss-defeated`
+- **THEN** they lie there once the boss is defeated
+
+#### Scenario: Lying around
+- **WHEN** an item of the kind `heavy-rounds` has no `appears`
+- **THEN** it is reported that only bosses can leave them
