@@ -1,0 +1,155 @@
+# adventure-enemies Specification
+
+## Purpose
+
+Defines the enemies in the rooms of an adventure, the two lives each player has, how dead players are brought back, how an adventure is lost, and the doors that open when a room is cleared.
+
+## Requirements
+
+### Requirement: Kinds of enemies
+An adventure SHALL have the chasers, shooters and boss its designer placed, the same for every group size. They look, touch, take hits and shoot as in Survival. Chasers move at 120 units per second, shooters at 72 and the boss at 45. A chaser's hits left are its tier. A shooter's first shot comes 1 to 3 seconds after it wakes, the boss's after 2.
+
+#### Scenario: Chaser with 3 hits
+- **WHEN** a normal bullet hits a chaser that takes 3 hits
+- **THEN** it turns from green to yellow and takes 2 more
+
+#### Scenario: Group of four
+- **WHEN** four players enter a room with 5 enemies
+- **THEN** there are 5 enemies in it, and the boss has the health its designer gave it
+
+### Requirement: Enemies wait until they notice someone
+An enemy SHALL stand still, drawn darker, until a living player in its room is within 400 units with no wall or closed door between them, or until it is hit. From then on it goes for the nearest living player or turret in its room, around walls.
+
+#### Scenario: Coming close
+- **WHEN** a player walks to 390 units from a waiting chaser, with nothing in between
+- **THEN** it starts to run at them
+
+#### Scenario: Behind a wall
+- **WHEN** a player stands 100 units from a waiting chaser on the other side of a wall
+- **THEN** it stays where it is
+
+#### Scenario: Shot from far away
+- **WHEN** a bullet hits a waiting enemy 700 units away and doesn't defeat it
+- **THEN** it wakes and goes for the nearest player
+
+### Requirement: Enemies stay in their room
+An enemy SHALL never leave its room, use a teleport or open a door, and walls and closed doors stop it. While it can't get to any player or turret by walking at most 1500 units, it stands still. Enemy shots end at walls, closed doors and the room's edges, and never reach another room.
+
+#### Scenario: Through a teleport
+- **WHEN** a chased player goes through a teleport
+- **THEN** no enemy follows them
+
+#### Scenario: Shot at the edge
+- **WHEN** a shooter's shot reaches the edge of the room
+- **THEN** it is gone and never appears in another room
+
+### Requirement: Rooms without players
+When no living player is left in a room, its enemies SHALL be back at their places at once and wait again, still with the hits they have taken. Their shots are gone, and turrets in the room don't shoot until a living player is there again.
+
+#### Scenario: Leaving a fight
+- **WHEN** the only player in a room leaves it with a chaser close behind, and returns 10 seconds later
+- **THEN** the chaser is waiting at its first place
+
+#### Scenario: Wounded boss
+- **WHEN** a player takes 20 of the boss's 50 health, leaves the room and comes back
+- **THEN** the boss is at its place with 30 health
+
+### Requirement: Defeated enemies stay defeated
+A defeated enemy SHALL be gone for the whole group until the adventure starts again. An enemy that disappears by touching a player or a turret counts as defeated.
+
+#### Scenario: Coming back later
+- **WHEN** a group defeats every enemy in a room and returns to it 5 minutes later
+- **THEN** the room has no enemies
+
+#### Scenario: Playing again
+- **WHEN** an adventure starts again
+- **THEN** every enemy is at its first place with full health
+
+### Requirement: Two lives
+Every player SHALL begin an adventure with 2 lives, whatever their upgrades. Touching an enemy or its shot costs one, and the player can't be hurt for the next 2 seconds. If a life is left, a chaser, shooter or shot that touched them disappears; the boss stays. In a group a player can also be hurt with the menu or inventory open. No kills, waves or purchases give lives.
+
+#### Scenario: First hit
+- **WHEN** a chaser touches a player with 2 lives
+- **THEN** the player has 1 life, and the chaser is gone
+
+#### Scenario: Safety
+- **WHEN** a shot touches them 1 second later
+- **THEN** they still have 1 life
+
+#### Scenario: Extra Life level
+- **WHEN** a solo player with Extra Life level 3 starts an adventure
+- **THEN** they have 2 lives
+
+### Requirement: Safe arrival
+A player SHALL be safe from enemies for 1 second after going through a teleport, and after starting or joining an adventure.
+
+#### Scenario: Into a fight
+- **WHEN** Ben arrives on a teleport where a chaser that follows Ana is standing
+- **THEN** he loses no life during the first second
+
+### Requirement: Dying
+A player who loses their last life SHALL be dead. Their body stays where they died, and all they carry except buffs lies there for anyone to pick up. They can't do anything in the world, enemies ignore them, and they see the view of a living teammate. Everyone sees for 3 seconds who died.
+
+#### Scenario: Dying with the key
+- **WHEN** Ben dies while he carries the Cellar key and 2 movement speed buffs
+- **THEN** the key lies at his body, and he still has the buffs if he is brought back
+
+#### Scenario: Watching
+- **WHEN** Ben is dead and Ana goes to another room
+- **THEN** Ben sees that room
+
+#### Scenario: Leaving and joining again
+- **WHEN** a dead player leaves the group and joins it again
+- **THEN** they are at the start point with 2 lives and without buffs
+
+### Requirement: Bringing back a dead teammate
+A living player who carries a heart and whose centre comes within 30 units of a dead teammate's body SHALL bring them back there with 2 lives, and safe for 2 seconds. That uses up one heart, which stays gone until the adventure starts again. The number of times a player can be brought back is not limited.
+
+#### Scenario: With a heart
+- **WHEN** Ana carries 2 hearts and walks onto Ben's body
+- **THEN** Ben stands there with 2 lives and can play, and Ana has 1 heart
+
+#### Scenario: Without a heart
+- **WHEN** Ana walks onto Ben's body without a heart
+- **THEN** Ben stays dead, and she sees that she needs a heart
+
+#### Scenario: Two bodies, one heart
+- **WHEN** Ana carries 1 heart and comes within 30 units of two bodies at once
+- **THEN** exactly one of the two is brought back
+
+### Requirement: Losing the adventure
+When no player is alive, the adventure SHALL be lost. Everyone sees "Adventure lost" with the time played. From half a second later, Space, Enter or a tap starts it again from the beginning for the whole group, and players can leave. A player who joins meanwhile sees this screen too.
+
+#### Scenario: Solo
+- **WHEN** a solo player loses their second life
+- **THEN** they see "Adventure lost", even if they carry a heart
+
+#### Scenario: Last one alive leaves
+- **WHEN** Ben is dead and Ana, the only one alive, leaves the group
+- **THEN** Ben sees "Adventure lost" and can start again
+
+#### Scenario: At the exit
+- **WHEN** the last living player dies in the same moment as they reach the exit
+- **THEN** the adventure is lost
+
+### Requirement: Doors that open when a room is cleared
+A door can be made to open when every enemy in its room is defeated. It SHALL then open at once for everyone and stay open. No key opens it. A living player within 20 units of touching it while it is closed sees how many enemies are left.
+
+#### Scenario: Last enemy
+- **WHEN** the last of 4 enemies in the room is defeated
+- **THEN** the door is gone for the whole group
+
+#### Scenario: Still closed
+- **WHEN** a player stands at the door while 2 enemies are left in the room
+- **THEN** they see that 2 enemies are left
+
+### Requirement: Fighting in a group reacts at once
+In a group, enemies SHALL move smoothly on your screen and your own bullets hit them as quickly as in solo. The server alone decides who is hurt, who dies or is brought back, and when a cleared room's door opens.
+
+#### Scenario: Slow connection
+- **WHEN** a player whose round trip to the server takes 200 ms shoots a chaser with 1 hit left
+- **THEN** it disappears on their screen as soon as the bullet reaches it
+
+#### Scenario: Close call
+- **WHEN** a chaser touches a player only on that player's own screen, and not on the server
+- **THEN** they lose no life

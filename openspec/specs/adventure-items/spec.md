@@ -70,7 +70,7 @@ After it explodes, dynamite SHALL lie again where the room's designer placed it,
 - **THEN** after the explosion it lies at its first place, and can be picked up again
 
 ### Requirement: Turrets from the ground
-A player with a turret SHALL place it in their own room with key 3 and a click, from the inventory, or with the touch button, under Survival's rules for where one fits. Everyone sees it, and it doesn't stop characters or bullets. Any player within 40 units of it takes it back with key 3 or the touch button. It does not shoot while there is nothing to shoot at.
+A player with a turret SHALL place it in their own room with key 3 and a click, from the inventory, or with the touch button, under Survival's rules for where one fits. Everyone sees it, and it doesn't stop characters or bullets. Any player within 40 units of it takes it back with key 3 or the touch button. It shoots at enemies in its room and is worn down by them as in Survival. Destroyed, it lies at its first place again.
 
 #### Scenario: Placing
 - **WHEN** a player with a turret presses 3 and clicks a free place in view
@@ -83,6 +83,14 @@ A player with a turret SHALL place it in their own room with key 3 and a click, 
 #### Scenario: In a wall
 - **WHEN** they click on a wall
 - **THEN** nothing is placed and they can click again
+
+#### Scenario: Shooting
+- **WHEN** a chaser is 300 units from a turret in the same room with nothing in between, and a living player is in the room
+- **THEN** the turret shoots at it once a second
+
+#### Scenario: Destroyed
+- **WHEN** a turret's health reaches 0
+- **THEN** it is gone from the room and lies where its designer placed it, for anyone to pick up
 
 ### Requirement: Letters
 A letter SHALL have the title and text its designer wrote. Its owner reads it from the inventory, with its line breaks. A text that is longer than the page can be scrolled. The text is always shown exactly as written, never as formatting or code.
@@ -141,7 +149,7 @@ Each kind of item SHALL look different on the ground and in the inventory. When 
 - **THEN** they see its name, and that B opens the inventory
 
 ### Requirement: Leaving with items
-When a player leaves the group or loses the connection, their keys, dynamite, turrets and letters SHALL lie on the ground where they were, for anyone to pick up. Their buffs are gone. Lit dynamite and placed turrets stay.
+When a player leaves the group or loses the connection, their keys, dynamite, turrets, letters and hearts SHALL lie on the ground where they were, for anyone to pick up. Their buffs are gone. Lit dynamite and placed turrets stay.
 
 #### Scenario: Leaving with the key
 - **WHEN** Ana leaves while she has the Cellar key
