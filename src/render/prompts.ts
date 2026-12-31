@@ -4,6 +4,9 @@ export interface Prompts {
   help: string;
   /** The same for an adventure, and how to play it again. */
   adventureHelp: string;
+  /** In an adventure: how to open the inventory (after what you picked up), and to take back a turret. */
+  openInventory: string;
+  takeTurret: string;
   playAgain: string;
   nextRun: string;
   whenReady: string;
@@ -31,7 +34,9 @@ export interface Prompts {
 const KEYS: Prompts = {
   start: 'Press Space to start',
   help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
-  adventureHelp: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Menu: P or Esc',
+  adventureHelp: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Inventory: B  ·  Menu: P or Esc',
+  openInventory: 'B: inventory',
+  takeTurret: '3: take back the turret',
   playAgain: 'Press Space to play again',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
@@ -55,6 +60,8 @@ const TOUCH: Prompts = {
   start: 'Tap Play solo to start',
   help: 'Left thumb: move  ·  Right thumb: aim and fire',
   adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
+  openInventory: 'Bag: inventory',
+  takeTurret: '',
   playAgain: 'Tap to play again',
   nextRun: 'Tap here to start next run',
   whenReady: 'Tap here when ready',

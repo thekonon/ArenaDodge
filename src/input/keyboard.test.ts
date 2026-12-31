@@ -25,6 +25,16 @@ describe('keyboard', () => {
     expect(keyboard.consume().pause).toBe(false);
   });
 
+  it('B is one press for the inventory, and no part of the input', () => {
+    const page = Object.assign(new EventTarget(), { tagName: 'BODY' });
+    const keyboard = createKeyboard(page as unknown as Window);
+    page.dispatchEvent(key('keydown', 'KeyB'));
+    page.dispatchEvent(key('keydown', 'KeyB', true));
+    expect(Object.values(keyboard.consume()).some((v) => v === true)).toBe(false);
+    expect(keyboard.takeInventory()).toBe(true);
+    expect(keyboard.takeInventory()).toBe(false);
+  });
+
   it.each([
     ['Digit3', ['buy3', 'turret']],
     ['Digit6', ['buy6']],

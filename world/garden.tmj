@@ -159,10 +159,104 @@
    "visible": true,
    "x": 0,
    "y": 0
+  },
+  {
+   "color": "#ffc93c",
+   "draworder": "topdown",
+   "id": 3,
+   "name": "items",
+   "objects": [
+    {
+     "height": 0,
+     "id": 12,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1000,
+     "y": 1500,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "dynamite"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "Cellar key",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1480,
+     "y": 1380,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "key"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "speed"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "The last page",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 700,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "You made it! The green circle is the way out.\n\nWait for everyone: it only opens when all of you stand on it."
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
   }
  ],
- "nextlayerid": 3,
- "nextobjectid": 12,
+ "nextlayerid": 4,
+ "nextobjectid": 16,
  "orientation": "orthogonal",
  "properties": [
   {

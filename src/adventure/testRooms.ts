@@ -8,17 +8,19 @@ export interface TestObject {
   h?: number;
   name?: string;
   to?: string;
+  /** Other custom properties. */
+  props?: Record<string, string>;
   /** Anything else Tiled may save. */
   more?: Record<string, unknown>;
 }
 
 const property = (name: string, value: string) => ({ name, type: 'string', value });
 
-export function tiledObject({ cls, x, y, w = 0, h = 0, name = '', to, more }: TestObject): Record<string, unknown> {
+export function tiledObject({ cls, x, y, w = 0, h = 0, name = '', to, props = {}, more }: TestObject): Record<string, unknown> {
   return {
     id: 1, name, type: cls ?? '', x, y, width: w, height: h, rotation: 0, visible: true,
-    ...(cls && cls !== 'wall' ? { point: true } : {}),
-    ...(to === undefined ? {} : { properties: [property('to', to)] }),
+    ...(cls && !w ? { point: true } : {}),
+    ...(to === undefined && !Object.keys(props).length ? {} : { properties: Object.entries({ ...(to === undefined ? {} : { to }), ...props }).map(([k, v]) => property(k, v)) }),
     ...more,
   };
 }
@@ -34,6 +36,9 @@ export function roomFile(w: number, h: number, objects: TestObject[], map: Recor
 }
 
 export const wall = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'wall', x, y, w, h });
+export const door = (x: number, y: number, w: number, h: number, key: string): TestObject => ({ cls: 'door', x, y, w, h, props: { key } });
+export const cracked = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'cracked-wall', x, y, w, h });
+export const item = (kind: string, x: number, y: number, name?: string, text?: string): TestObject => ({ cls: 'item', x, y, ...(name ? { name } : {}), props: { kind, ...(text === undefined ? {} : { text }) } });
 export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y });
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });
 export const teleport = (name: string, x: number, y: number, to?: string): TestObject => ({ cls: 'teleport', name, x, y, ...(to ? { to } : {}) });

@@ -154,10 +154,71 @@
    "visible": true,
    "x": 0,
    "y": 0
+  },
+  {
+   "color": "#ffc93c",
+   "draworder": "topdown",
+   "id": 3,
+   "name": "items",
+   "objects": [
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 820,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "attack-speed"
+      }
+     ]
+    },
+    {
+     "height": 280,
+     "id": 12,
+     "name": "",
+     "rotation": 0,
+     "type": "cracked-wall",
+     "visible": true,
+     "width": 20,
+     "x": 800,
+     "y": 0
+    },
+    {
+     "height": 280,
+     "id": 13,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 2000,
+     "y": 680,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "Cellar key"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
   }
  ],
- "nextlayerid": 3,
- "nextobjectid": 11,
+ "nextlayerid": 4,
+ "nextobjectid": 14,
  "orientation": "orthogonal",
  "properties": [
   {

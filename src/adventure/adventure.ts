@@ -1,4 +1,4 @@
-/** The rules of an adventure: walk, shoot, teleport from room to room, and meet at the exit. */
+/** The rules of an adventure: walk, shoot, teleport from room to room, use what you find (`items.ts`), and meet at the exit. */
 import { MAX_GROUP_PLAYERS, SHOP_INPUT_GUARD_TICKS, TICKS_PER_SECOND } from '../game/constants';
 import { areaAt, mapOf } from '../game/maps';
 import { activePlayers, isActive, startPosition } from '../game/members';
@@ -6,6 +6,7 @@ import { movePlayer } from '../game/player';
 import { fire, updateAim, updateBullets } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
+import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { theWorld } from './theWorld';
 import { EXIT_RADIUS, roomAt, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
@@ -21,8 +22,7 @@ export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGR
   const state = createInitialState(seed, { ...progress, turrets: 0 }, mode);
   state.game = 'adventure';
   state.mapId = 'world';
-  // The shared list of the world's walls is never changed; only its rooms' files make it.
-  state.walls = theWorld()?.walls ?? [];
+  resetItems(state);
   if (mode === 'solo') startAdventure(state);
   return state;
 }
@@ -33,6 +33,7 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.inRun = true;
   m.out = false;
   m.arrivedOn = null;
+  m.placing = null;
   m.aimDir = { x: 1, y: 0 };
   m.fireCooldownTicks = 0;
   m.shotsFired = 0;
@@ -44,6 +45,7 @@ export function startAdventure(state: GameState): void {
   state.runTicks = 0;
   state.shopTicks = 0;
   state.bullets = [];
+  resetItems(state);
   state.players.forEach((m, i) => placeAtStart(state, m, i, state.players.length));
   state.runPlayerCount = state.players.length;
 }
@@ -72,14 +74,16 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
 
 /** Everything in a tick but reaching the end, which only the server decides for a group. */
 export function adventureTick(state: GameState, inputFor: InputFor): void {
+  updateDynamite(state);
   state.players.forEach((m, i) => {
     if (!isActive(m)) return;
     const input = inputFor(i);
     movePlayer(state, input, m);
     updateAim(state, input, m);
     fire(state, input, m);
-    // Last: the aim of this tick belongs to the room it was made in.
+    // After shooting: the aim of this tick belongs to the room it was made in.
     useTeleport(m);
+    updateItemsOf(state, input, m);
   });
   state.runTicks++;
   updateBullets(state);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
-import { exit, roomFile, start, teleport, wall } from './testRooms';
+import { cracked, door, exit, item, roomFile, start, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
 
@@ -67,8 +67,8 @@ describe('Objects in a room', () => {
 
   it('reports a misspelled class and a missing one, with the classes that exist', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'tleport', x: 400, y: 300 }, { x: 10, y: 20 }]))).toEqual([
-      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, start, teleport, exit.',
-      'cellar: the object at (10, 20) has no class. Classes are: wall, start, teleport, exit.',
+      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, start, teleport, exit, item.',
+      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, start, teleport, exit, item.',
     ]);
   });
 
@@ -104,5 +104,52 @@ describe('Objects in a room', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'wall', x: 1, y: 2, more: { template: 'a.tj' } }]))[0]).toContain('template');
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'teleport', x: 100, y: 100 }]))[0]).toContain('needs a name');
     expect(mistakesOf(roomFile(960, 640, [teleport('A', 100, 100), teleport('A', 300, 100)]))[0]).toContain('two teleports called "A"');
+  });
+});
+
+describe('Items in a room', () => {
+  const inRoom = (...objects: Parameters<typeof roomFile>[2]) => readRoom('cellar', roomFile(960, 640, objects));
+
+  it('reads every kind, and a name only where it means something', () => {
+    const { room, mistakes } = inRoom(
+      item('speed', 100, 100, 'my note'), item('attack-speed', 200, 100), item('key', 300, 100, 'Cellar key'), item('dynamite', 400, 100), item('turret', 500, 100),
+    );
+    expect(mistakes).toEqual([]);
+    expect(room!.items.map((i) => [i.kind, i.name, i.x])).toEqual([['speed', '', 100], ['attack-speed', '', 200], ['key', 'Cellar key', 300], ['dynamite', '', 400], ['turret', '', 500]]);
+  });
+
+  it("keeps a letter's text exactly as written, with its lines and special characters", () => {
+    const text = '  Dear friend,\n\n<b>Run!</b> & "hide" 🔑\n– A.';
+    expect(inRoom(item('letter', 100, 100, 'Torn note', text)).room!.items[0]).toMatchObject({ kind: 'letter', name: 'Torn note', text });
+    expect(inRoom(item('letter', 100, 100, '', 'one\r\ntwo')).room!.items[0]).toMatchObject({ name: 'Letter', text: 'one\ntwo' });
+  });
+
+  it('reports an unknown or missing kind with the kinds that exist', () => {
+    expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter.',
+    ]);
+  });
+
+  it('reports a letter without text, a key without a name, and what is too long', () => {
+    expect(inRoom(item('letter', 100, 100)).mistakes).toEqual(['cellar: the letter at (100, 100) needs the property "text" with what it says.']);
+    expect(inRoom(item('letter', 100, 100, 'x', ' \n ')).mistakes).toHaveLength(1);
+    expect(inRoom(item('key', 100, 100)).mistakes).toEqual(['cellar: the key at (100, 100) needs a name.']);
+    expect(inRoom(item('key', 100, 100, 'x'.repeat(24)), item('letter', 200, 100, 'a', '🔑'.repeat(1000))).mistakes).toEqual([]);
+    expect(inRoom(item('key', 100, 100, 'x'.repeat(25))).mistakes[0]).toContain('longer than 24');
+    expect(inRoom(item('letter', 100, 100, 'a', 'x'.repeat(1001))).mistakes[0]).toContain('longer than 1000');
+  });
+});
+
+describe('Doors and cracked walls in a room', () => {
+  it('reads them as rectangles', () => {
+    const { room, mistakes } = readRoom('cellar', roomFile(960, 640, [door(100, 0, 20, 80, 'Cellar key'), cracked(300, 600, 20, 80)]));
+    expect(mistakes).toEqual([]);
+    expect(room!.gates).toEqual([{ x: 100, y: 0, w: 20, h: 80, key: 'Cellar key' }, { x: 300, y: 600, w: 20, h: 40, key: null }]);
+  });
+
+  it('reports a door without a key, and rotated ones', () => {
+    expect(mistakesOf(roomFile(960, 640, [{ ...door(100, 0, 20, 80, ''), props: {} }]))).toEqual(['cellar: the door at (100, 0) needs the property "key" with the name of its key.']);
+    expect(mistakesOf(roomFile(960, 640, [{ ...cracked(100, 0, 20, 80), more: { rotation: 10 } }]))[0]).toContain('the cracked wall at (100, 0) must be a rectangle');
   });
 });

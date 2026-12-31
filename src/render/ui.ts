@@ -16,11 +16,15 @@ import {
   UPGRADE_MAX_LEVEL,
 } from '../game/constants';
 import { adventureTime, exitLine, roomTitle } from '../adventure/adventure';
+import { itemOf } from '../adventure/carried';
+import { itemsOnGround, missingKey, turretToTake } from '../adventure/items';
+import { itemDescription, itemName } from '../adventure/itemText';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
-import type { GameKind, GameState, PickupKind } from '../game/types';
+import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
+import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
 import { screenCamera } from './camera';
@@ -93,12 +97,16 @@ export interface Ui {
   resize(cssWidth: number, cssHeight: number): void;
   /** What the start screen describes: Survival or Adventure, as selected in the lobby. */
   setStartGame(game: GameKind): void;
+  /** The map point under the mouse, for descriptions of items on the ground; null: none. */
+  setPointer(at: Vec | null): void;
   /** Draws the screens for the player in slot `you` (solo: the only player); `touch` picks the wording. */
   draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
 }
 
 /** Where the player list's room names end, in arena units. */
 const PLAYER_LIST_RIGHT = 370;
+/** The mouse is over an item on the ground when it is this close to its centre. */
+const HOVER_REACH = 20;
 /** An adventure shows its controls for this long at the start. */
 const ADVENTURE_HELP_TICKS = 12 * TICKS_PER_SECOND;
 /** In touch mode no text is drawn smaller than this many CSS pixels. */
@@ -113,6 +121,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   let cssPerUnit = 1;
   let touch = false;
   let startGame: GameKind = 'survival';
+  let pointer: Vec | null = null;
+  const notices = createPickupNotices();
 
   const circle = (x: number, y: number, r: number) => {
     ctx.beginPath();
@@ -286,14 +296,55 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       ctx.fillRect((SCREEN_WIDTH - w) / 2, 72, w, 34);
       text(waiting, SCREEN_WIDTH / 2, 89, 22, COLORS.shield);
     }
-    if (state.runTicks < ADVENTURE_HELP_TICKS) {
-      const help = prompts(touch).adventureHelp;
-      setFont(16);
-      const w = ctx.measureText(help).width + 28;
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-      ctx.fillRect((SCREEN_WIDTH - w) / 2, SCREEN_HEIGHT - 44, w, 28);
-      text(help, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 30, 16, COLORS.text);
+    // Under the exit's line: who has just picked up what.
+    notices.update(state, me).forEach((n, i) => {
+      band(n.yours && i === 0 ? `${n.text}  ·  ${prompts(touch).openInventory}` : n.text, 124 + i * 28, 16, state.mode === 'group' ? slotColor(n.slot) : COLORS.text);
+    });
+    const key = me ? missingKey(state, me) : null;
+    if (key) band(`Locked. It needs: ${key}`, SCREEN_HEIGHT - 66, 18, COLORS.warning);
+    const bottom = SCREEN_HEIGHT - 30;
+    if (me?.placing === 'turret') band(prompts(touch).placeTurret, bottom, 16, COLORS.player);
+    else if (me && prompts(touch).takeTurret && turretToTake(state, me)) band(prompts(touch).takeTurret, bottom, 16, COLORS.player);
+    else if (state.runTicks < ADVENTURE_HELP_TICKS) band(prompts(touch).adventureHelp, bottom, 16, COLORS.text);
+    if (me && pointer && !me.placing) drawItemUnder(state, pointer, screenCamera(state, you));
+  };
+
+  /** A centred line on a dark band. */
+  const band = (s: string, y: number, size: number, color: string) => {
+    setFont(size);
+    const w = ctx.measureText(s).width + 28;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect((SCREEN_WIDTH - w) / 2, y - 14, w, 28);
+    text(s, SCREEN_WIDTH / 2, y, size, color);
+  };
+
+  /** The name and description of the item on the ground under the mouse, in a box beside it. */
+  const drawItemUnder = (state: GameState, at: Vec, camera: Vec) => {
+    const near = itemsOnGround(state).find((i) => Math.hypot(i.x - at.x, i.y - at.y) <= HOVER_REACH);
+    const item = near && itemOf(near.item);
+    if (!item) return;
+    const lines = [''];
+    setFont(13);
+    for (const word of itemDescription(item).split(' ')) {
+      const longer = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
+      if (ctx.measureText(longer).width > 220) lines.push(word);
+      else lines[lines.length - 1] = longer;
     }
+    setFont(15);
+    const nameWidth = ctx.measureText(itemName(item)).width;
+    setFont(13);
+    const w = Math.max(nameWidth, ...lines.map((l) => ctx.measureText(l).width)) + 20;
+    const h = 34 + lines.length * 17;
+    const x = Math.max(8, Math.min(SCREEN_WIDTH - w - 8, near.x - camera.x - w / 2));
+    const above = near.y - camera.y - 28 - h;
+    const y = above >= 8 ? above : near.y - camera.y + 28;
+    ctx.fillStyle = 'rgba(11, 13, 18, 0.92)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = COLORS.border;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    text(itemName(item), x + 10, y + 16, 15, COLORS.text, 'left');
+    lines.forEach((l, i) => text(l, x + 10, y + 37 + i * 17, 13, COLORS.dim, 'left'));
   };
 
   const drawShop = (state: GameState, you?: number) => {
@@ -531,6 +582,9 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   return {
     setStartGame(game) {
       startGame = game;
+    },
+    setPointer(at) {
+      pointer = at;
     },
     resize(cssWidth, cssHeight) {
       const dpr = window.devicePixelRatio || 1;

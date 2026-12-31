@@ -1,5 +1,6 @@
 import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS, TURRET_RADIUS } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
+import type { ItemKind } from '../adventure/room';
 import type { EnemyTier, PickupKind } from '../game/types';
 
 /** Arena units per game pixel: the game draws at 480×320 for a 960×640 arena. */
@@ -13,6 +14,7 @@ const px = (r: number) => (2 * r) / UNITS_PER_PIXEL;
 
 export const enemyFrame = (tier: EnemyTier) => `enemy-${tier}` as const;
 export const pickupFrame = (kind: PickupKind) => `pickup-${kind}` as const;
+export const itemFrame = (kind: ItemKind) => `item-${kind}` as const;
 
 /**
  * Every frame in the sprite sheet, with its size in pixels. The atlas (sprites.json) must match this
@@ -44,6 +46,17 @@ export const FRAME_SIZES = {
   /** The same for a wall a player built. */
   'wall-built': 10,
   turret: px(TURRET_RADIUS),
+  /** An adventure's items, on the ground and in the inventory. */
+  'item-speed': 12,
+  'item-attack-speed': 12,
+  'item-key': 12,
+  'item-dynamite': 12,
+  'item-turret': 12,
+  'item-letter': 12,
+  /** Wall tiles for cracked walls and doors, and the lock in the middle of a door. */
+  'wall-cracked': 10,
+  door: 10,
+  lock: 8,
 } as const;
 
 export type FrameName = keyof typeof FRAME_SIZES;

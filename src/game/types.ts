@@ -168,6 +168,8 @@ export interface Member extends Player {
   placing: 'turret' | 'wall' | null;
   /** Adventure: the teleport they arrived on and haven't left yet, which doesn't take them back; else null. */
   arrivedOn: string | null;
+  /** Adventure: what they carry, as numbers in the world's list of items. */
+  items: number[];
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
   wallVertical: boolean;
 }
@@ -181,6 +183,8 @@ export interface Turret extends Vec {
   cooldownTicks: number;
   /** Ticks the boss has touched it since its last HP loss to the boss. */
   bossTouchTicks: number;
+  /** Adventure: the item it was placed from. */
+  item?: number;
 }
 
 /** 1 = red (1 hit) … 4 = white (4 hits). Radius and colour follow from the tier. */
@@ -273,6 +277,17 @@ export interface Pickup extends Vec {
   ageTicks: number;
 }
 
+/** An adventure's item lying where a player left it. */
+export interface DroppedItem extends Vec {
+  item: number;
+}
+
+/** Dynamite burning in an adventure. */
+export interface Fuse extends DroppedItem {
+  /** Ticks until it explodes. */
+  ticks: number;
+}
+
 export interface GameState {
   mode: GameMode;
   game: GameKind;
@@ -320,6 +335,14 @@ export interface GameState {
   turrets: Turret[];
   /** Walls the players placed in this run; the list is replaced (never resized in place) when one comes or goes. */
   builtWalls: BuiltWall[];
+  /** Adventure: the items that aren't at their first place any more, as numbers in the world's list. */
+  taken: number[];
+  /** Adventure: items left on the ground by players who went away. */
+  dropped: DroppedItem[];
+  /** Adventure: the doors and cracked walls that are open, as numbers in the world's list of gates. */
+  opened: number[];
+  /** Adventure: burning dynamite. */
+  fuses: Fuse[];
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
   bullets: Bullet[];

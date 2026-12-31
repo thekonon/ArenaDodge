@@ -102,6 +102,32 @@
         background: transparent; color: #e8ecf4; cursor: pointer; }
       #adventure-menu button.primary { border-color: #5ad1ff; background: #5ad1ff; color: #0b0d12; }
       #adventure-menu.complete { top: 74%; padding: 0; border: none; background: transparent; }
+      /* The adventure's inventory: items on the left, the chosen one on the right. */
+      #inventory { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 0.6em;
+        width: 46em; box-sizing: border-box; padding: 1em 1.3em; background: rgba(11, 13, 18, 0.95); border: 2px solid #3a4560; border-radius: 0.6em;
+        color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      #inventory[hidden], #inventory [hidden] { display: none; }
+      #inventory h2 { margin: 0; font-size: 1.4em; text-align: center; }
+      #inventory h3 { margin: 0; font-size: 1.1em; overflow-wrap: anywhere; }
+      #inventory p { margin: 0; font-size: 0.9em; line-height: 1.35; color: #c8d0e0; }
+      #inventory .inv-note { text-align: center; font-size: 0.8em; color: #8a94a8; }
+      #inventory .inv-hint { color: #8a94a8; }
+      .inv-body { display: grid; grid-template-columns: 17.2em 1fr; gap: 1em; height: 20em; }
+      .inv-grid { display: grid; grid-template-columns: repeat(4, 4em); grid-auto-rows: 4em; gap: 0.3em; align-content: start; overflow-y: auto; }
+      #inventory .inv-item { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; background: #141824;
+        border: 2px solid #3a4560; border-radius: 0.4em; cursor: pointer; font: inherit; }
+      #inventory .inv-item:hover { border-color: #8a94a8; }
+      #inventory .inv-item.selected { border-color: #5ad1ff; }
+      .inv-icon { image-rendering: pixelated; image-rendering: crisp-edges; background-repeat: no-repeat; }
+      .inv-count { position: absolute; right: 0.25em; bottom: 0.1em; font-size: 0.85em; font-weight: 600; color: #e8ecf4; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+      .inv-details { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6em; min-width: 0; min-height: 0; }
+      .inv-letter { flex: 1; align-self: stretch; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 0.7em 0.9em; white-space: pre-wrap;
+        overflow-wrap: anywhere; line-height: 1.4; background: #ece4cf; color: #2b2418; border-radius: 0.3em; }
+      #inventory .inv-close, #inventory .inv-details button { font: inherit; font-weight: 600; padding: 0.4em 1.1em; border-radius: 0.35em;
+        border: 2px solid #8a94a8; background: transparent; color: #e8ecf4; cursor: pointer; }
+      #inventory .inv-close { align-self: center; }
+      #inventory .inv-details button.primary { border-color: #5ad1ff; background: #5ad1ff; color: #0b0d12; }
+      html.touch .inv-grid, html.touch .inv-letter { touch-action: pan-y; }
       #auto-fire { position: absolute; right: 1.25em; top: 1.2em; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: transparent; color: #8a94a8; cursor: pointer; }
       /* Grenade: bottom right of the arena during a run (touch mode), sized like the lobby. */
@@ -131,6 +157,11 @@
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #8a94a8; background: rgba(11, 13, 18, 0.6); color: #e8ecf4;
         cursor: pointer; touch-action: none; }
       #pause[hidden] { display: none; }
+      /* Bag: in an adventure (touch mode), right of Pause. */
+      #bag { position: absolute; left: 73%; top: 1.2em; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #ffc93c; background: rgba(11, 13, 18, 0.6); color: #ffc93c;
+        cursor: pointer; touch-action: none; }
+      #bag[hidden] { display: none; }
       #auto-fire.on { border-color: #5ad1ff; color: #5ad1ff; }
       #auto-fire[hidden] { display: none; }
       /* Touch sticks: over the whole window, never in the way of touches. */

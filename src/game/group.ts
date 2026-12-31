@@ -1,4 +1,5 @@
 import { joinAdventure } from '../adventure/adventure';
+import { leaveItems } from '../adventure/items';
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
 import { mapOf } from './maps';
@@ -29,6 +30,7 @@ export function removeMember(state: GameState, slot: number): void {
   // A wall still being placed is refunded to the shared wallet.
   const leaving = state.players.find((m) => m.slot === slot);
   if (leaving) cancelWall(state, leaving);
+  if (leaving && state.game === 'adventure') leaveItems(state, leaving);
   state.players = state.players.filter((m) => m.slot !== slot);
   // An adventure just goes on, or waits for the next member to start it anew.
   if (state.game === 'survival') endRunIfEveryoneOut(state);

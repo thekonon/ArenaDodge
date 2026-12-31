@@ -16,17 +16,17 @@ import {
   TURRET_TOUCH_STEP,
 } from './constants';
 import { enemyRadius } from './enemies';
-import { mapOf } from './maps';
+import { areaAt } from './maps';
 import { circlesOverlap, closestOnSegment, distance } from './math';
 import { heldTurrets, setHeldTurrets } from './shop';
 import type { GameState, InputState, Member, Turret, Vec } from './types';
 import { blockers, clearLine, distanceToRect } from './walls';
 
-/** Whether a turret can stand at p: its whole radius in the map, clear of every wall and other turret. */
-export function turretFits(state: GameState, p: Vec): boolean {
-  const map = mapOf(state);
+/** Whether a turret can stand at p: its whole radius in the map (in an adventure, in the room `by` is in), clear of every wall and other turret. */
+export function turretFits(state: GameState, p: Vec, by: Vec = p): boolean {
+  const area = areaAt(state, by);
   const r = TURRET_RADIUS;
-  if (!(p.x >= r && p.y >= r && p.x <= map.width - r && p.y <= map.height - r)) return false;
+  if (!(p.x >= area.x + r && p.y >= area.y + r && p.x <= area.x + area.w - r && p.y <= area.y + area.h - r)) return false;
   if (blockers(state).some((w) => distanceToRect(p, w) < r)) return false;
   return !state.turrets.some((t) => distance(t, p) < TURRET_SPACING);
 }
@@ -49,7 +49,7 @@ function placeTurret(state: GameState, m: Member, p: Vec): boolean {
 export function turretTapPoint(state: GameState, m: Member): Vec | null {
   for (let d = TURRET_TOUCH_RANGE; d >= TURRET_TOUCH_MIN; d -= TURRET_TOUCH_STEP) {
     const p = { x: m.x + m.aimDir.x * d, y: m.y + m.aimDir.y * d };
-    if (turretFits(state, p)) return p;
+    if (turretFits(state, p, m)) return p;
   }
   return null;
 }

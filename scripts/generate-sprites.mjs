@@ -98,6 +98,10 @@ const PALETTE = {
   5: '#b4c0d8',
   6: '#66749a',
   7: '#2e3650',
+  // cracked walls: the bricks in dry sand
+  8: '#c2ab7d', // lit top-left edge
+  9: '#8f7b56', // stone
+  0: '#63543a', // shaded bottom-right edge
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -357,6 +361,94 @@ function turret() {
   return toStrings(cells);
 }
 
+// An adventure's items: 12 × 12, so they stand out from Survival's pickups.
+const itemSpeed = [
+  '............',
+  '...mmmm.....',
+  'W..mMMm.....',
+  '...mMMm.....',
+  'WW.mMMm.....',
+  '...mMMmm....',
+  'WW.mMMMMmm..',
+  '...mMMMMMMm.',
+  'W..mMMMMMMMm',
+  '...mmmmmmmmm',
+  '...KKK..KKK.',
+  '............',
+];
+const itemAttackSpeed = [
+  '......oo....',
+  '.....oOo....',
+  '....oOo..BB.',
+  '...oOOo..BB.',
+  '..oOOOOo....',
+  '..ooOOOOo.BB',
+  '....oOOo..BB',
+  '....oOo.....',
+  '...oOo...BB.',
+  '...oo....BB.',
+  '..oo........',
+  '............',
+];
+const itemKey = [
+  '..yyyy......',
+  '.yUUYYy.....',
+  'yUy..yYy....',
+  'yU....Yy....',
+  'yY....Yy....',
+  'yYy..yYy....',
+  '.yYYYYYYy...',
+  '..yyyyyYYy..',
+  '.......yYYy.',
+  '......yYyYYy',
+  '.......y.yYy',
+  '..........y.',
+];
+const itemDynamite = [
+  '........BF..',
+  '.......KFB..',
+  '......K.....',
+  '.....K......',
+  '.pppppppppp.',
+  '.piwpiwpiwp.',
+  '.piipiipiip.',
+  '.KKKKKKKKKK.',
+  '.piipiipiip.',
+  '.piipiipiip.',
+  '.piipiipiip.',
+  '.pppppppppp.',
+];
+const itemLetter = [
+  '............',
+  '.eeeeeee....',
+  '.eWWWWWee...',
+  '.eWWWWWeee..',
+  '.eWKKKWWWWe.',
+  '.eWWWWWWWWe.',
+  '.eWKKKKKKWe.',
+  '.eWWWWWWWWe.',
+  '.eWKKKKKKWe.',
+  '.eWWWWWWWWe.',
+  '.eeeeeeeeee.',
+  '............',
+];
+/** A turret to carry: smaller than a placed one, with its legs folded out. */
+function itemTurret() {
+  const cells = disc(12, '6', '7', '5');
+  for (let y = 4; y <= 7; y++) for (let x = 4; x <= 7; x++) set(cells, x, y, 'C');
+  for (const [x, y] of [[0, 0], [11, 0], [0, 11], [11, 11], [1, 1], [10, 1], [1, 10], [10, 10]]) set(cells, x, y, '7');
+  return toStrings(cells);
+}
+
+/** A cracked wall's tile: the wall's bricks in sand colours, with a dark crack running through. */
+const CRACKED = { h: '8', q: '9', x: '0', k: 'k' };
+const crack = [[2, 0], [3, 1], [3, 2], [4, 3], [5, 3], [5, 4], [4, 5], [4, 6], [5, 7], [6, 8], [6, 9], [7, 2], [6, 3], [8, 1], [2, 6], [1, 7]];
+const wallCracked = wall.map((row, y) => [...row].map((ch, x) => (crack.some(([cx, cy]) => cx === x && cy === y) ? 'K' : (CRACKED[ch] ?? ch))).join(''));
+/** A door's tile: warm wooden planks. */
+const door = Array.from({ length: 10 }, (_, y) => (y === 9 ? 'ffffffffff' : 'Ooofoooofo'));
+/** The lock in the middle of a door: a gold plate with a keyhole. */
+const lock = ['.yyyyyy.', '.yUYYYy.', '.yYKKYy.', '.yYKKYy.', '.yYKKYy.', '.yYKKYy.', '.yYYYYy.', '.yyyyyy.'];
+
 const SPRITES = {
   player,
   'enemy-1': enemy(12, 1, 'R', 'r', 'Q'),
@@ -381,6 +473,15 @@ const SPRITES = {
   wall,
   'wall-built': wallBuilt,
   turret: turret(),
+  'item-speed': itemSpeed,
+  'item-attack-speed': itemAttackSpeed,
+  'item-key': itemKey,
+  'item-dynamite': itemDynamite,
+  'item-turret': itemTurret(),
+  'item-letter': itemLetter,
+  'wall-cracked': wallCracked,
+  door,
+  lock,
 };
 
 // ---------------------------------------------------------------------------------------------

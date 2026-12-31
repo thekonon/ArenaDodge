@@ -1,0 +1,41 @@
+/** What an adventure's items are called and do, in the words players see. */
+import type { Item, ItemKind } from './room';
+
+const NAMES: Record<ItemKind, string> = {
+  speed: 'Movement speed',
+  'attack-speed': 'Attack speed',
+  key: 'Key',
+  dynamite: 'Dynamite',
+  turret: 'Turret',
+  letter: 'Letter',
+};
+
+const DESCRIPTIONS: Record<ItemKind, string> = {
+  speed: 'You walk 10% faster. It works all the time, and up to 5 add up.',
+  'attack-speed': 'You shoot 20% more often. It works all the time, and up to 5 add up.',
+  key: 'Opens every door that needs it. Walk up to the door; you keep the key.',
+  dynamite: 'Blows up cracked walls nearby, 3 seconds after you light it. Then it can be found at its first place again.',
+  turret: 'Place it anywhere in the room, and take it back when you stand next to it. It waits for something to shoot at.',
+  letter: 'A piece of paper with something written on it.',
+};
+
+export const itemName = (item: Item): string => item.name || NAMES[item.kind];
+export const itemDescription = (item: Item): string => DESCRIPTIONS[item.kind];
+
+/** The item in the middle of a sentence: `Ben has …`. */
+export function itemPhrase(item: Item): string {
+  switch (item.kind) {
+    case 'speed':
+      return 'a movement speed buff';
+    case 'attack-speed':
+      return 'an attack speed buff';
+    case 'key':
+      return `the ${item.name}`;
+    case 'dynamite':
+      return 'dynamite';
+    case 'turret':
+      return 'a turret';
+    case 'letter':
+      return `the letter "${item.name}"`;
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { exit, roomFile, start, teleport, testRooms, wall } from './testRooms';
-import { buildWorld, roomAt, ROOM_GAP } from './world';
+import { cracked, door, exit, item, roomFile, start, teleport, testRooms, wall } from './testRooms';
+import { buildWorld, roomAt, ROOM_GAP, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
 /** One room with a start on the left and an exit on the right, and these things too. */
@@ -73,6 +73,14 @@ describe('Room to stand', () => {
     expect(mistakesOf(one(wall(1601, 600, 20, 80)))[0]).toContain('the exit at (1700, 640) must be at least 80');
   });
 
+  it('needs 20 around an item, also to doors and cracked walls', () => {
+    const near = (x: number, ...more: Parameters<typeof one>) => mistakesOf(one(item('speed', x, 200), ...more));
+    expect(near(639, wall(600, 100, 20, 200))).toEqual(['hall: the speed item at (639, 200) must be at least 20 away from every wall and room edge.']);
+    expect(near(639, item('dynamite', 400, 400), cracked(600, 100, 20, 200))).toHaveLength(1);
+    expect(near(639, item('key', 400, 400, 'K'), door(600, 100, 20, 200, 'K'))).toHaveLength(1);
+    expect(near(640, wall(600, 100, 20, 200))).toEqual([]);
+  });
+
   it('keeps teleports 100 from each other and from the start and exit', () => {
     expect(mistakesOf(one(teleport('A', 500, 200), teleport('B', 599, 200)))).toEqual(['hall: the teleport "A" and the teleport "B" must be at least 100 apart.']);
     expect(mistakesOf(one(teleport('A', 500, 200), teleport('B', 600, 200)))).toEqual([]);
@@ -106,11 +114,48 @@ describe('The world can be completed', () => {
     for (let y = 600; y < 610; y++) expect(gap(40, y)).toEqual([]);
   });
 
+  const across = { door: (key: string, x = 1000) => door(x, 0, 20, 1280, key), cracked: (x = 1000) => cracked(x, 0, 20, 1280) };
+
+  it('opens doors with keys, and cracked walls with dynamite, that can be reached', () => {
+    expect(mistakesOf(one(across.door('K'), item('key', 500, 200, 'K')))).toEqual([]);
+    expect(mistakesOf(one(across.cracked(), item('dynamite', 500, 200)))).toEqual([]);
+    for (let x = 1000; x < 1010; x++) expect(mistakesOf(one(across.door('K', x), item('key', 500, 200, 'K')))).toEqual([]);
+  });
+
+  it('takes several steps: dynamite, then the key, then the exit', () => {
+    const steps = one(item('dynamite', 400, 200), across.cracked(700), item('key', 900, 200, 'K'), across.door('K', 1200));
+    expect(mistakesOf(steps)).toEqual([]);
+  });
+
+  it('reports a key behind its own door, and everything else behind it', () => {
+    expect(mistakesOf(one(across.door('K'), item('key', 1400, 200, 'K')))).toEqual([
+      'hall: nobody can reach the key "K" at (1400, 200) from the start.',
+      'hall: nobody can reach the exit from the start.',
+    ]);
+    expect(mistakesOf(one(across.cracked(), item('dynamite', 1400, 200)))).toHaveLength(2);
+  });
+
+  it('opens only the gap itself: a wall next to it, or a second door in it, still blocks', () => {
+    expect(mistakesOf(one(across.door('K'), wall(1020, 0, 20, 1280), item('key', 500, 200, 'K')))).toEqual(['hall: nobody can reach the exit from the start.']);
+    expect(mistakesOf(one(across.door('K'), across.door('L', 1025), item('key', 500, 200, 'K'), item('key', 1400, 200, 'L')))).toHaveLength(2);
+    expect(mistakesOf(one(across.door('K'), across.door('L', 1025), item('key', 500, 200, 'K'), item('key', 500, 400, 'L')))).toEqual([]);
+  });
+
+  it('reports a key name nobody has, a cracked wall without dynamite, and too many items', () => {
+    expect(mistakesOf(one(door(1000, 100, 20, 100, 'Celar key'), item('key', 500, 200, 'Cellar key')))).toEqual(['hall: the door at (1000, 100) needs the key "Celar key", but no key has that name.']);
+    expect(mistakesOf(one(cracked(1000, 100, 20, 100)))).toEqual(['hall: the cracked wall at (1000, 100) needs dynamite, but the world has none.']);
+    const many = (n: number) => mistakesOf(one(...Array.from({ length: n }, (_, i) => item('speed', 100 + (i % 20) * 50, 700 + Math.floor(i / 20) * 50))));
+    expect(many(200)).toEqual([]);
+    expect(many(201)).toEqual(['The world may have 200 items, but has 201.']);
+  });
+
   it('checks 30 large rooms in under 5 seconds', () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 30; i++) {
       const walls = Array.from({ length: 100 }, (_, k) => wall(400 + (k % 10) * 850, 300 + Math.floor(k / 10) * 600, 400, 20));
-      files[`r${i}`] = roomFile(9600, 6400, [...walls, teleport('in', 150, 150), ...(i < 29 ? [teleport('out', 9400, 6200, `r${i + 1}/in`)] : [exit(9400, 6200)]), ...(i === 0 ? [start(150, 3000)] : [])]);
+      files[`r${i}`] = roomFile(9600, 6400, [...walls, teleport('in', 150, 150), ...(i < 29 ? [teleport('out', 9400, 6200, `r${i + 1}/in`)] : [exit(9400, 6200)]), ...(i === 0 ? [start(150, 3000)] : []),
+        // Each room's way out is behind a door, whose key is behind a cracked wall.
+        door(8000, 0, 20, 6400, `K${i}`), cracked(5000, 0, 20, 6400), item('key', 7000, 200, `K${i}`), item('dynamite', 150, 5000), item('letter', 9000, 200, 'x', 'y')]);
     }
     // Nothing leads into the first room's "in", but it can be walked to.
     const before = performance.now();
@@ -119,4 +164,14 @@ describe('The world can be completed', () => {
     console.log(`30 rooms of 10 × 10 screens: ${Math.round(took)} ms`);
     expect(took).toBeLessThan(5000);
   }, 20_000);
+});
+
+describe('walls with some doors open', () => {
+  it('has every closed one, and is the same list while the same ones are open', () => {
+    const { world } = buildWorld(one(door(1000, 100, 20, 100, 'K'), cracked(1200, 100, 20, 100), wall(600, 100, 20, 100), item('key', 500, 500, 'K'), item('dynamite', 400, 400)));
+    expect(wallsWith(world!, []).map((w) => w.x)).toEqual([600, 1000, 1200]);
+    expect(wallsWith(world!, [])).toBe(wallsWith(world!, []));
+    expect(wallsWith(world!, [0]).map((w) => w.x)).toEqual([600, 1200]);
+    expect(wallsWith(world!, [0, 1])).toBe(world!.walls);
+  });
 });

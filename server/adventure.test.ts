@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
-import { roomFile, testRooms } from '../src/adventure/testRooms';
+import { countOf, itemOf } from '../src/adventure/carried';
+import { FUSE_TICKS } from '../src/adventure/items';
+import { cracked, door, exit, item, roomFile, start as startAt, testRooms } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { noise } from '../src/game/recordedRun';
 import { DEFAULT_PROGRESS } from '../src/game/state';
@@ -149,6 +151,96 @@ describe('Group adventures react at once', () => {
     expect(n.server.walls).toHaveLength(1);
     expect(n.players[0]!.prediction.state!.walls).toBe(theWorld()!.walls);
     console.log(`an adventure update with 4 players shooting (${n.server.bullets.length} bullets): ${JSON.stringify(snapshot).length} bytes`);
+  });
+});
+
+describe('Items react at once in groups', () => {
+  /** A corridor to the right: buffs, a key, its door, dynamite, a cracked wall, a turret and a letter. */
+  const corridor = {
+    hall: roomFile(3840, 640, [
+      startAt(200, 320), exit(3700, 320), item('speed', 400, 320), item('attack-speed', 500, 320), item('key', 600, 320, 'K'), door(900, 0, 20, 640, 'K'),
+      item('dynamite', 1100, 320), item('turret', 1200, 320), cracked(1500, 0, 20, 640), item('letter', 1700, 320, 'Note', 'x'.repeat(1000)),
+    ]),
+  };
+  const net = (players: number, delay: number) => {
+    useRooms(corridor);
+    const n = new FakeNetwork(players, () => delay, 'divide', 7, 'adventure');
+    n.run(40);
+    for (const p of n.players) p.worst = 0;
+    return n;
+  };
+
+  it('is never corrected while one player uses everything, 200 ms from the server', () => {
+    const n = net(1, 6);
+    const p = n.players[0]!;
+    const me = () => p.prediction.state!.players[0]!;
+    let doorAt = 0;
+    let lit = 0;
+    for (let t = 1; t < 900; t++) {
+      const press = { grenade: t === 300, turretTap: t === 320 || t === 330 || t === 340 };
+      n.tick(() => ({ right: true, fire: true, aimDir: { x: 1, y: 0 }, ...press }));
+      if (press.grenade) lit = p.prediction.state!.fuses.length;
+      if (!doorAt && p.prediction.state!.opened.length) {
+        doorAt = t;
+        expect(n.server.opened).toEqual([]);
+      }
+      const { corrected } = p.last!;
+      if (!corrected) continue;
+      const now = p.prediction.state!;
+      for (const key of ['taken', 'dropped', 'opened', 'fuses', 'turrets', 'blasts'] as const) expect(corrected[key], `${key} at ${t}`).toEqual(now[key]);
+      expect(corrected.players[0]!.items, `items at ${t}`).toEqual(me().items);
+    }
+    expect(p.worst).toBe(0);
+    expect(doorAt).toBeGreaterThan(0);
+    expect(lit).toBe(1);
+    expect(n.server.opened).toHaveLength(2);
+    expect(me().x).toBeGreaterThan(1700);
+    expect(countOf(me(), 'letter')).toBe(1);
+    expect(FUSE_TICKS).toBe(180);
+  });
+
+  it("puts it right when a teammate was first, and shows a teammate's key and door everywhere", () => {
+    const n = net(2, 6);
+    const [ana, ben] = n.server.players;
+    Object.assign(ana!, { x: 520, y: 320 });
+    Object.assign(ben!, { x: 690, y: 320 });
+    n.run(30);
+    // Ben sets out a moment before Ana, so the server gives him the key while on her screen it still lies on the ground.
+    let anaHadIt = false;
+    for (let t = 0; t < 60; t++) {
+      n.tick((i) => (i === 0 ? { right: t >= 4 && t < 18 } : { left: t < 16 }));
+      anaHadIt ||= n.players[0]!.prediction.state!.players[0]!.items.some((i) => itemOf(i)!.kind === 'key');
+    }
+    n.run(30);
+    const has = (s: { players: { items: number[] }[] }) => s.players.map((m) => m.items.filter((i) => itemOf(i)!.kind === 'key').length);
+    expect(anaHadIt).toBe(true);
+    expect(has(n.server)).toEqual([0, 1]);
+    for (const p of n.players) expect(has(p.prediction.state!)).toEqual(has(n.server));
+  });
+
+  it('leaves what a player carried on the ground, and starts anew after everyone has left', () => {
+    useRooms(corridor);
+    const s = quest();
+    s.addMember('Ana');
+    s.addMember('Ben');
+    Object.assign(s.state.players[0]!, { x: 600, y: 320 });
+    s.tick();
+    s.removeMember(1);
+    expect(s.state.dropped).toHaveLength(1);
+    Object.assign(s.state.players[0]!, { x: 600, y: 320 });
+    s.tick();
+    expect(countOf(s.state.players[0]!, 'key')).toBe(1);
+    s.removeMember(2);
+    s.addMember('Cy');
+    expect(s.state).toMatchObject({ taken: [], dropped: [], opened: [] });
+  });
+
+  it('never sends the text of a letter', () => {
+    const n = net(1, 1);
+    Object.assign(n.server.players[0]!, { x: 1700, y: 320 });
+    n.run(5);
+    expect(countOf(n.server.players[0]!, 'letter')).toBe(1);
+    expect(JSON.stringify(toSnapshot(n.server))).not.toContain('xxx');
   });
 });
 

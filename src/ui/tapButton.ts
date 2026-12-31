@@ -2,8 +2,8 @@
 import { SCREEN_WIDTH } from '../game/constants';
 
 export interface TapButton {
-  /** Shows the button for this many held, or hides it (null). */
-  show(count: number | null): void;
+  /** Shows the button for this many held (or with this text), or hides it (null). */
+  show(count: number | string | null): void;
   /** True once after each tap: the next tick's input uses one. */
   takeTap(): boolean;
 }
@@ -14,7 +14,7 @@ export interface TapButton {
  */
 export function createTapButton(stage: HTMLElement, canvas: HTMLCanvasElement, id: string, label: (count: number) => string): TapButton {
   let tapped = false;
-  let shown: number | null = null;
+  let shown: number | string | null = null;
   const button = Object.assign(document.createElement('button'), { id, type: 'button', hidden: true });
   stage.append(button);
   // On press, not on click: using it should not wait for the finger to lift.
@@ -34,7 +34,7 @@ export function createTapButton(stage: HTMLElement, canvas: HTMLCanvasElement, i
       if (count === shown) return;
       shown = count;
       button.hidden = count === null;
-      if (count !== null) button.textContent = label(count);
+      if (count !== null) button.textContent = typeof count === 'string' ? count : label(count);
     },
     takeTap() {
       const t = tapped;

@@ -1,3 +1,4 @@
+import { fireRateFactor } from '../adventure/carried';
 import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
@@ -121,7 +122,7 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   }
   // Added, not set: at rank 0 the cooldown is exactly 0 here so this is the same as setting it; with a
   // rank bonus the interval is fractional and what is left of the last tick carries over.
-  const interval = currentFireInterval(state, m);
+  const interval = state.game === 'adventure' ? currentFireInterval(state, m) / fireRateFactor(m) : currentFireInterval(state, m);
   m.fireCooldownTicks += m.rank > 0 ? interval / rankFactor(m.rank) : interval;
 }
 

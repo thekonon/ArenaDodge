@@ -28,11 +28,14 @@ import { createSmoothing } from './render/smoothing';
 import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
-import { createAdventureMenu, menuOpenAfter, menuView } from './ui/adventureMenu';
+import { adventureButtons } from './ui/adventureButtons';
+import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adventureMenu';
 import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
+import { createInventory, inventoryLines } from './ui/inventory';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
 import { createPauseButton, pauseButtonShown } from './ui/pauseButton';
+import { createTapButton } from './ui/tapButton';
 import { createTurretButton, turretButtonCount } from './ui/turretButton';
 import { createWallButtons, wallButtonsShown } from './ui/wallButtons';
 import { inShopScreen } from './game/shop';
@@ -110,12 +113,21 @@ function startGame(renderer: Renderer): void {
   };
   const leaveButton = createLeaveButton(stage, gameCanvas, leaveGroup);
 
-  /** The adventure's menu is this browser's own: solo stands still under it, a group plays on. */
-  let menuOpen = false;
+  /** The adventure's menu and inventory are this browser's own: solo stands still under them, a group plays on. */
+  let panel: Panel = null;
+  /** What was chosen in the inventory, for the next tick's input. */
+  let itemUse: 'light' | 'place' | null = null;
+  const inventory = createInventory(stage, gameCanvas, {
+    onClose: () => (panel = null),
+    onUse: (use) => {
+      itemUse = use;
+      panel = null;
+    },
+  });
   const adventureMenu = createAdventureMenu(stage, gameCanvas, {
-    onContinue: () => (menuOpen = false),
+    onContinue: () => (panel = null),
     onLeave: () => {
-      menuOpen = false;
+      panel = null;
       if (mode.kind === 'adventure') mode = { kind: 'solo' };
       else leaveGroup();
     },
@@ -146,6 +158,7 @@ function startGame(renderer: Renderer): void {
   const grenadeButton = createGrenadeButton(stage, gameCanvas);
   const laserButton = createLaserButton(stage, gameCanvas);
   const pauseButton = createPauseButton(stage, gameCanvas);
+  const bagButton = createTapButton(stage, gameCanvas, 'bag', () => 'Bag');
   const turretButton = createTurretButton(stage, gameCanvas);
   const wallButtons = createWallButtons(stage, gameCanvas);
 
@@ -270,6 +283,7 @@ function startGame(renderer: Renderer): void {
       if (upright) {
         groupTick(NO_INPUT);
         keyboard.consume();
+        keyboard.takeInventory();
         tapFlags = {};
         return;
       }
@@ -329,6 +343,7 @@ function startGame(renderer: Renderer): void {
       if (view) input.aim = inputAim(view.state, viewer(view.state, view.you), input.aim);
       // The placement ghost follows the same map point the click will place at.
       renderer.setPlacementAim(you?.placing ? input.aim : null);
+      renderer.setPointer(touchMode.on || panel ? null : input.aim);
       Object.assign(input, tapFlags);
       tapFlags = {};
       // A tap on the Grenade button throws one, like key 1.
@@ -342,12 +357,18 @@ function startGame(renderer: Renderer): void {
       if (wallButtons.rotate.takeTap()) input.rotate = true;
       if (wallButtons.cancel.takeTap()) input.close = true;
       if (you?.placing !== 'wall') wallFinger = null;
-      // In an adventure P, Esc and the Pause button open and close its menu.
-      menuOpen = menuOpenAfter(menuOpen, input.pause || input.close, view?.state);
+      // Chosen in the inventory: like the key, or on touch like the button.
+      if (itemUse === 'light') input.grenade = true;
+      if (itemUse === 'place') input[touchMode.on ? 'turretTap' : 'turret'] = true;
+      itemUse = null;
+      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory. Esc first ends placing a turret.
+      const bag = keyboard.takeInventory();
+      const bagTapped = bagButton.takeTap();
+      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped }, view?.state);
       if (mode.kind === 'group') {
-        groupTick(sendingInput && !menuOpen ? input : NO_INPUT);
+        groupTick(sendingInput && !panel ? input : NO_INPUT);
       } else if (mode.kind === 'adventure') {
-        if (!menuOpen) step(mode.state, input);
+        if (!panel) step(mode.state, input);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
         if (input.action) startSoloAdventure();
       } else if (mode.kind === 'solo') {
@@ -369,8 +390,10 @@ function startGame(renderer: Renderer): void {
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
       lobby.setVisible(!inGroup && mode.kind !== 'adventure' && solo.phase === 'start');
       renderer.setStartGame(lobby.selectedGame);
-      const menu = mode.kind === 'leaving' ? null : menuView(menuOpen, current()?.state);
+      const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', current()?.state);
       adventureMenu.show(menu, inGroup);
+      const carrier = panel === 'inventory' ? current() : null;
+      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
       const shopMe = current() ? viewer(current()!.state, current()!.you) : null;
       const shopNow = current()?.state.phase === 'shop' && !shopMe?.layoutOpen && !shopMe?.mapMenuOpen;
       accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');
@@ -379,11 +402,13 @@ function startGame(renderer: Renderer): void {
       // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over a popup).
       const shown = current();
       const phase = shown?.state.phase;
-      grenadeButton.show(grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
+      const inAdventure = adventureButtons(touchMode.on && !panel, shown?.state, shown ? viewer(shown.state, shown.you) : null);
+      bagButton.show(inAdventure.bag);
+      grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
-      pauseButton.show(menu ? null : pauseButtonShown(touchMode.on, shown?.state));
+      pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));
       const shownMe = shown ? viewer(shown.state, shown.you) : null;
-      turretButton.show(turretButtonCount(touchMode.on, shown?.state, shownMe));
+      turretButton.show(inAdventure.turret ?? turretButtonCount(touchMode.on, shown?.state, shownMe));
       const wallShown = wallButtonsShown(touchMode.on, shown?.state, shownMe);
       wallButtons.rotate.show(wallShown);
       wallButtons.cancel.show(wallShown);
@@ -397,7 +422,7 @@ function startGame(renderer: Renderer): void {
       else renderer.draw(mode.kind === 'adventure' ? mode.state : solo, undefined, touchMode.on, autoFireButton.on);
       // The sticks show only while they work: in touch mode, during a run.
       const run = current()?.state;
-      overlay?.draw(touchMode.on && run?.phase === 'playing' && !run.paused && !menuOpen ? touch.tracker.sticks() : null);
+      overlay?.draw(touchMode.on && run?.phase === 'playing' && !run.paused && !panel ? touch.tracker.sticks() : null);
     },
   );
 }

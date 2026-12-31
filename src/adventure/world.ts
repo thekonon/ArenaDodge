@@ -5,7 +5,7 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { at, readRoom, type RoomPlan } from './room';
+import { at, readRoom, type Gate, type Item, type RoomPlan } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -15,7 +15,12 @@ export const TELEPORT_RADIUS = 20;
 export const TELEPORT_LEAVE_RADIUS = 30;
 /** A player whose centre is this close to the exit's is at the exit. */
 export const EXIT_RADIUS = 60;
-/** Free space needed around a teleport, and around the start and the exit. */
+/** An item is picked up by a player whose centre comes this close to its own. */
+export const PICKUP_REACH = 30;
+/** Dynamite blows up every cracked wall of its room with a part this close to it. */
+export const DYNAMITE_RADIUS = 120;
+export const MAX_ITEMS = 200;
+/** Free space needed around a teleport or an item, and around the start and the exit. */
 const TELEPORT_CLEARANCE = 20;
 const START_CLEARANCE = 80;
 /** Least distance between two teleports, or a teleport and the start or exit. */
@@ -45,14 +50,20 @@ export interface World {
   teleports: Teleport[];
   start: Vec;
   exit: Vec;
+  /** Every item, door and cracked wall; the game state refers to them by their place in these lists. */
+  items: Item[];
+  gates: Gate[];
 }
 
 const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Free space around a point of a room: the distance to the nearest wall or edge (negative outside the room). */
 function clearance(room: RoomPlan, p: Vec): number {
-  return Math.min(p.x, p.y, room.w - p.x, room.h - p.y, ...room.walls.map((wall) => distanceToRect(p, wall)));
+  return Math.min(p.x, p.y, room.w - p.x, room.h - p.y, ...[...room.walls, ...room.gates].map((wall) => distanceToRect(p, wall)));
 }
+
+/** How a message names an item: `key "Cellar key"`, or only its kind. */
+const called = (item: Item) => (item.name ? `${item.kind} "${item.name}"` : `${item.kind} item`);
 
 /** Mistakes in how starts, teleports and exits are placed in a room. */
 function placementMistakes(room: RoomPlan): string[] {
@@ -62,7 +73,8 @@ function placementMistakes(room: RoomPlan): string[] {
     ...room.starts.map((p) => ({ p, what: 'the start', needs: START_CLEARANCE })),
     ...room.exits.map((p) => ({ p, what: 'the exit', needs: START_CLEARANCE })),
   ];
-  for (const { p, what, needs } of [...pads, ...marks]) {
+  const items = room.items.map((item) => ({ p: item, what: `the ${called(item)}`, needs: TELEPORT_CLEARANCE }));
+  for (const { p, what, needs } of [...pads, ...marks, ...items]) {
     if (clearance(room, p) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from every wall and room edge.`);
   }
   pads.forEach((pad, i) => {
@@ -77,23 +89,21 @@ function placementMistakes(room: RoomPlan): string[] {
 class Walker {
   private readonly cols: number;
   private readonly rows: number;
-  /** 0: free and not visited yet, 1: visited, 2: a player can't stand there. */
+  /** 0: free and not visited yet, 1: visited, 2: a player can't stand there, 3: only because of a closed door or cracked wall. */
   private readonly cells: Uint8Array;
+
+  private closed: readonly Gate[];
 
   constructor(room: RoomPlan) {
     this.cols = Math.floor(room.w / CELL);
     this.rows = Math.floor(room.h / CELL);
     this.cells = new Uint8Array(this.cols * this.rows);
     const r = PLAYER_RADIUS;
-    const block = (area: Wall, blocked: (p: Vec) => boolean) => {
-      const c0 = Math.max(0, Math.floor((area.x - r) / CELL));
-      const c1 = Math.min(this.cols - 1, Math.floor((area.x + area.w + r) / CELL));
-      const r0 = Math.max(0, Math.floor((area.y - r) / CELL));
-      const r1 = Math.min(this.rows - 1, Math.floor((area.y + area.h + r) / CELL));
-      for (let row = r0; row <= r1; row++) {
-        for (let col = c0; col <= c1; col++) if (blocked(this.centre(col, row))) this.cells[row * this.cols + col] = 2;
-      }
+    const block = (area: Wall, blocked: (p: Vec) => boolean, as = 2) => {
+      for (const { cell, p } of this.around(area, r)) if (blocked(p)) this.cells[cell] = as;
     };
+    this.closed = room.gates;
+    for (const gate of room.gates) block(gate, (p) => distanceToRect(p, gate) < r, 3);
     const outside = (p: Vec) => p.x < r || p.y < r || p.x > room.w - r || p.y > room.h - r;
     for (const edge of [
       { x: 0, y: 0, w: room.w, h: 0 },
@@ -108,6 +118,15 @@ class Walker {
     return { x: (col + 0.5) * CELL, y: (row + 0.5) * CELL };
   }
 
+  /** The cells in and up to about `margin` around a rectangle. */
+  private *around(area: Wall, margin: number): Generator<{ cell: number; p: Vec }> {
+    const c0 = Math.max(0, Math.floor((area.x - margin) / CELL));
+    const c1 = Math.min(this.cols - 1, Math.floor((area.x + area.w + margin) / CELL));
+    const r0 = Math.max(0, Math.floor((area.y - margin) / CELL));
+    const r1 = Math.min(this.rows - 1, Math.floor((area.y + area.h + margin) / CELL));
+    for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) yield { cell: row * this.cols + col, p: this.centre(col, row) };
+  }
+
   /** The cells whose centre is within `radius` of p. */
   private *near(p: Vec, radius: number): Generator<number> {
     for (let row = Math.max(0, Math.floor((p.y - radius) / CELL)); row <= Math.min(this.rows - 1, Math.floor((p.y + radius) / CELL)); row++) {
@@ -119,13 +138,35 @@ class Walker {
 
   /** Visits everything that can be reached on foot from p, where a player is standing. */
   walkFrom(p: Vec): void {
+    this.visitFrom([...this.near(p, PLAYER_RADIUS)]);
+  }
+
+  /** Opens a door or cracked wall, and walks on through it from wherever a player has been. */
+  open(gate: Gate): void {
+    this.closed = this.closed.filter((g) => g !== gate);
+    const freed: number[] = [];
+    for (const { cell, p } of this.around(gate, PLAYER_RADIUS)) {
+      if (this.cells[cell] !== 3 || this.closed.some((g) => distanceToRect(p, g) < PLAYER_RADIUS)) continue;
+      this.cells[cell] = 0;
+      freed.push(cell);
+    }
+    const been = (cell: number) => this.cells[cell] === 1;
+    this.visitFrom(
+      freed.filter((cell) => {
+        const col = cell % this.cols;
+        return (col > 0 && been(cell - 1)) || (col < this.cols - 1 && been(cell + 1)) || been(cell - this.cols) || been(cell + this.cols);
+      }),
+    );
+  }
+
+  private visitFrom(cells: number[]): void {
     const todo: number[] = [];
     const visit = (cell: number) => {
       if (this.cells[cell] !== 0) return;
       this.cells[cell] = 1;
       todo.push(cell);
     };
-    for (const cell of this.near(p, PLAYER_RADIUS)) visit(cell);
+    cells.forEach(visit);
     while (todo.length > 0) {
       const cell = todo.pop()!;
       const col = cell % this.cols;
@@ -141,9 +182,22 @@ class Walker {
     for (const cell of this.near(p, radius)) if (this.cells[cell] === 1) return true;
     return false;
   }
+
+  /** The same for the nearest part of a rectangle. */
+  reachedRect(area: Wall, radius: number): boolean {
+    for (const { cell, p } of this.around(area, radius)) if (this.cells[cell] === 1 && distanceToRect(p, area) <= radius) return true;
+    return false;
+  }
 }
 
-/** Rooms, teleports and the exit that nobody can get to from the start. */
+/** Whether a player with these items (standing where `walker` has been) can open the gate. */
+function canOpen(gate: Gate, walker: Walker, keys: ReadonlySet<string>, dynamite: boolean): boolean {
+  // Standing at a door, on the grid: the nearest free cell may be almost a cell further away.
+  if (gate.key !== null) return keys.has(gate.key) && walker.reachedRect(gate, PLAYER_RADIUS + CELL);
+  return dynamite && walker.reachedRect(gate, DYNAMITE_RADIUS);
+}
+
+/** Rooms, teleports, items and the exit that nobody can get to from the start. */
 function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
   const walkers = new Map<RoomPlan, Walker>();
   const enter = (room: RoomPlan, p: Vec) => {
@@ -155,22 +209,46 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
   const pads = rooms.flatMap((room) => room.teleports.map((t) => ({ room, t, key: `${room.id}/${t.name}` })));
   const byKey = new Map(pads.map((p) => [p.key, p]));
   const reached = (p: (typeof pads)[number]) => walkers.get(p.room)?.reached(p.t, TELEPORT_RADIUS) ?? false;
+  const found = new Set<Item>();
+  const opened = new Set<Gate>();
   enter(startRoom, startRoom.starts[0]!);
-  for (let found = true; found; ) {
-    found = false;
+  // Nothing is ever used up for good, so what can be reached only grows: go on until nothing new is found.
+  for (let more = true; more; ) {
+    more = false;
     for (const pad of pads) {
       if (used.has(pad.key) || !reached(pad)) continue;
       used.add(pad.key);
       const to = byKey.get(pad.t.to ?? '');
       if (!to) continue;
       enter(to.room, to.t);
-      found = true;
+      more = true;
+    }
+    for (const [room, walker] of walkers) {
+      for (const item of room.items) {
+        if (found.has(item) || !walker.reached(item, PICKUP_REACH)) continue;
+        found.add(item);
+        more = true;
+      }
+    }
+    const keys = new Set([...found].filter((i) => i.kind === 'key').map((i) => i.name));
+    const dynamite = [...found].some((i) => i.kind === 'dynamite');
+    for (const [room, walker] of walkers) {
+      for (const gate of room.gates) {
+        if (opened.has(gate) || !canOpen(gate, walker, keys, dynamite)) continue;
+        opened.add(gate);
+        walker.open(gate);
+        more = true;
+      }
     }
   }
   const mistakes: string[] = [];
   for (const room of rooms) {
-    if (!walkers.has(room)) mistakes.push(`${room.id}: no way leads into this room from the start.`);
-    else for (const pad of pads) if (pad.room === room && !reached(pad)) mistakes.push(`${room.id}: nobody can reach the teleport "${pad.t.name}" from the start.`);
+    if (!walkers.has(room)) {
+      mistakes.push(`${room.id}: no way leads into this room from the start.`);
+      continue;
+    }
+    for (const pad of pads) if (pad.room === room && !reached(pad)) mistakes.push(`${room.id}: nobody can reach the teleport "${pad.t.name}" from the start.`);
+    for (const item of room.items) if (!found.has(item)) mistakes.push(`${room.id}: nobody can reach the ${called(item)} at ${at(item)} from the start.`);
     if (room.exits[0] && !walkers.get(room)?.reached(room.exits[0], EXIT_RADIUS)) mistakes.push(`${room.id}: nobody can reach the exit from the start.`);
   }
   return mistakes;
@@ -178,7 +256,7 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
 
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
-  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 } };
+  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [] };
   let left = 0;
   for (const plan of rooms) {
     const x = left;
@@ -187,6 +265,8 @@ function lay(rooms: RoomPlan[]): World {
     world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls });
     world.walls.push(...walls);
     world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to })));
+    world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item) })));
+    world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x })));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
     if (plan.exits[0]) world.exit = moved(plan.exits[0]);
     world.width = x + plan.w;
@@ -221,9 +301,37 @@ export function buildWorld(files: Readonly<Record<string, string>>): { world: Wo
     // A room that can't be read may be the one that has it.
     if (places.length === 0 && unread.size === 0) mistakes.push(`The world has no ${kind}.`);
   }
+  const items = rooms.flatMap((room) => room.items);
+  if (items.length > MAX_ITEMS) mistakes.push(`The world may have ${MAX_ITEMS} items, but has ${items.length}.`);
+  if (unread.size === 0) {
+    const keyNames = new Set(items.filter((i) => i.kind === 'key').map((i) => i.name));
+    const dynamite = items.some((i) => i.kind === 'dynamite');
+    for (const room of rooms) {
+      for (const gate of room.gates) {
+        if (gate.key === null && !dynamite) mistakes.push(`${room.id}: the cracked wall at ${at(gate)} needs dynamite, but the world has none.`);
+        if (gate.key !== null && !keyNames.has(gate.key)) mistakes.push(`${room.id}: the door at ${at(gate)} needs the key "${gate.key}", but no key has that name.`);
+      }
+    }
+  }
   const startRooms = rooms.filter((room) => room.starts.length > 0);
   if (unread.size === 0 && startRooms.length === 1) mistakes.push(...reachMistakes(rooms, startRooms[0]!));
   return mistakes.length > 0 ? { world: null, mistakes } : { world: lay(rooms), mistakes };
+}
+
+const wallLists = new WeakMap<World, { opened: string; walls: Wall[] }>();
+/**
+ * Everything that stops characters and bullets once these gates (by number) are open. The same ones give
+ * the same list again, so nothing that belongs to the list has to be worked out anew.
+ */
+export function wallsWith(world: World, opened: readonly number[]): Wall[] {
+  if (opened.length >= world.gates.length) return world.walls;
+  const key = opened.join();
+  const last = wallLists.get(world);
+  if (last?.opened === key) return last.walls;
+  const gone = new Set(opened);
+  const walls = [...world.walls, ...world.gates.filter((_, i) => !gone.has(i))];
+  wallLists.set(world, { opened: key, walls });
+  return walls;
 }
 
 /** The room p is in, or undefined between rooms. */

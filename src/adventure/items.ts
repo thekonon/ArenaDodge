@@ -1,0 +1,143 @@
+/** The rules of an adventure's items: picking them up, doors, dynamite, turrets, and what a player leaves behind. */
+import { BLAST_SHOW_TICKS, PLAYER_RADIUS, TICKS_PER_SECOND, TURRET_HP } from '../game/constants';
+import { areaAt } from '../game/maps';
+import { distance } from '../game/math';
+import { isActive } from '../game/members';
+import { turretFits, turretTapPoint } from '../game/turrets';
+import type { GameState, InputState, Member, Turret, Vec } from '../game/types';
+import { distanceToRect } from '../game/walls';
+import { countOf, firstOf, hasKey, itemOf } from './carried';
+import type { Gate } from './room';
+import { theWorld } from './theWorld';
+import { DYNAMITE_RADIUS, PICKUP_REACH, wallsWith } from './world';
+
+export const FUSE_TICKS = 3 * TICKS_PER_SECOND;
+/** A door opens for a player with its key this close to touching it. */
+const DOOR_REACH = 5;
+/** A player this close to touching a locked door is told which key it needs. */
+const DOOR_HINT_REACH = 20;
+/** A turret is taken back by a player whose centre is this close to its own. */
+export const TURRET_TAKE_REACH = 40;
+
+/** Everything back at its first place, and nobody has anything. */
+export function resetItems(state: GameState): void {
+  state.taken = [];
+  state.dropped = [];
+  state.opened = [];
+  state.fuses = [];
+  state.blasts = [];
+  state.turrets = [];
+  for (const m of state.players) m.items = [];
+  useWallsOf(state);
+}
+
+/** The walls as they are with the state's doors and cracked walls open. */
+export function useWallsOf(state: GameState): void {
+  const world = theWorld();
+  state.walls = world ? wallsWith(world, state.opened) : [];
+}
+
+function open(state: GameState, gates: readonly number[]): void {
+  if (gates.length === 0) return;
+  state.opened = [...state.opened, ...gates];
+  useWallsOf(state);
+}
+
+/** The closed doors or cracked walls for which `test` holds, by number. */
+function closedGates(state: GameState, test: (gate: Gate) => boolean): number[] {
+  return (theWorld()?.gates ?? []).flatMap((gate, i) => (!state.opened.includes(i) && test(gate) ? [i] : []));
+}
+
+/** The items lying on the ground: those at their first place, then those players left behind. */
+export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped'>): { item: number; x: number; y: number }[] {
+  const taken = new Set(state.taken);
+  const first = (theWorld()?.items ?? []).flatMap((p, item) => (taken.has(item) ? [] : [{ item, x: p.x, y: p.y }]));
+  return [...first, ...state.dropped];
+}
+
+/** What one player does with items in a tick, after they have moved. */
+export function updateItemsOf(state: GameState, input: InputState, m: Member): void {
+  pickUp(state, m);
+  open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && hasKey(m, g.key)));
+  if (input.grenade) lightDynamite(state, m);
+  updateTurret(state, input, m);
+}
+
+function pickUp(state: GameState, m: Member): void {
+  for (const { item, x, y } of itemsOnGround(state)) {
+    if (distance(m, { x, y }) > PICKUP_REACH) continue;
+    m.items = [...m.items, item];
+    if (state.dropped.some((d) => d.item === item)) state.dropped = state.dropped.filter((d) => d.item !== item);
+    else state.taken = [...state.taken, item];
+  }
+}
+
+const without = (m: Member, item: number) => void (m.items = m.items.filter((i) => i !== item));
+
+function lightDynamite(state: GameState, m: Member): void {
+  const item = firstOf(m.items, 'dynamite');
+  if (item === undefined) return;
+  without(m, item);
+  state.fuses = [...state.fuses, { item, x: m.x, y: m.y, ticks: FUSE_TICKS }];
+}
+
+/** Once per tick, before the players: burns the fuses down, blows up what is due, and ages the blasts on screen. */
+export function updateDynamite(state: GameState): void {
+  if (state.blasts.length > 0) {
+    state.blasts = state.blasts.map((b) => ({ ...b, ageTicks: b.ageTicks + 1 })).filter((b) => b.ageTicks < BLAST_SHOW_TICKS);
+  }
+  if (state.fuses.length === 0) return;
+  for (const f of state.fuses) f.ticks--;
+  for (const f of state.fuses.filter((x) => x.ticks <= 0)) {
+    const room = areaAt(state, f);
+    open(state, closedGates(state, (g) => g.key === null && g.x >= room.x && g.x < room.x + room.w && distanceToRect(f, g) <= DYNAMITE_RADIUS));
+    state.blasts = [...state.blasts, { x: f.x, y: f.y, ageTicks: 0 }];
+    // It lies at its first place again, so nobody can waste it.
+    state.taken = state.taken.filter((i) => i !== f.item);
+  }
+  state.fuses = state.fuses.filter((f) => f.ticks > 0);
+}
+
+/** The placed turret the member can take back, or undefined. */
+export function turretToTake(state: Pick<GameState, 'turrets'>, m: Vec): Turret | undefined {
+  return state.turrets.filter((t) => distance(t, m) <= TURRET_TAKE_REACH).sort((a, b) => distance(a, m) - distance(b, m))[0];
+}
+
+/** Key 3 or the touch button: takes back a turret next to the member, otherwise places one they carry. */
+function updateTurret(state: GameState, input: InputState, m: Member): void {
+  if (m.placing === 'turret') {
+    if (input.turret || input.close || countOf(m, 'turret') === 0) m.placing = null;
+    else if (input.place && input.aim) placeTurret(state, m, input.aim);
+    return;
+  }
+  if (!input.turret && !input.turretTap) return;
+  const near = turretToTake(state, m);
+  if (near) {
+    state.turrets = state.turrets.filter((t) => t !== near);
+    if (near.item !== undefined) m.items = [...m.items, near.item];
+  } else if (countOf(m, 'turret') > 0) {
+    if (input.turret) m.placing = 'turret';
+    else placeTurret(state, m, turretTapPoint(state, m));
+  }
+}
+
+function placeTurret(state: GameState, m: Member, p: Vec | null): void {
+  const item = firstOf(m.items, 'turret');
+  if (item === undefined || !p || !turretFits(state, p, m)) return;
+  without(m, item);
+  state.turrets = [...state.turrets, { x: p.x, y: p.y, hp: TURRET_HP, owner: m.slot, cooldownTicks: 0, bossTouchTicks: 0, item }];
+  m.placing = null;
+}
+
+/** Someone leaves: all they carry but their buffs stays on the ground where they are. */
+export function leaveItems(state: GameState, m: Member): void {
+  const left = m.items.filter((i) => !['speed', 'attack-speed'].includes(itemOf(i)?.kind ?? 'speed'));
+  if (left.length > 0) state.dropped = [...state.dropped, ...left.map((item) => ({ item, x: m.x, y: m.y }))];
+}
+
+/** The key that a locked door next to the member needs and they don't have, or null. */
+export function missingKey(state: GameState, m: Member): string | null {
+  if (!isActive(m)) return null;
+  const near = closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_HINT_REACH && !hasKey(m, g.key));
+  return near.length > 0 ? theWorld()!.gates[near[0]!]!.key : null;
+}

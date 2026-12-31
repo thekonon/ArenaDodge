@@ -195,7 +195,7 @@ export function parseServerMessage(text: string): ServerMessage | null {
   }
 }
 
-/** An adventure's walls are left out: every browser has the world itself (see `prediction.ts`). */
+/** An adventure's walls are left out: every browser has the world itself, and `opened` says which doors are gone (see `prediction.ts`). */
 export function toSnapshot(state: GameState): Snapshot {
   const { rng: _rng, ...rest } = state;
   return state.game === 'adventure' ? { ...rest, walls: [] } : rest;

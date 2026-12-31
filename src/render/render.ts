@@ -28,6 +28,9 @@ import {
 import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine } from '../adventure/adventure';
+import { itemOf } from '../adventure/carried';
+import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
+import type { Gate, ItemKind } from '../adventure/room';
 import { theWorld } from '../adventure/theWorld';
 import { EXIT_RADIUS, roomAt } from '../adventure/world';
 import { areaAt, type Rect, viewFocus } from '../game/maps';
@@ -40,7 +43,7 @@ import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
 import { SLOT_HUES, viewer } from './players';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
-import { enemyFrame, pickupFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
+import { enemyFrame, itemFrame, pickupFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
 import { createUi } from './ui';
 
 /** World colours; the UI's own colours live in ui.ts. */
@@ -77,6 +80,15 @@ const PICKUP_COLORS: Record<PickupKind, string> = {
   grenade: '#c8e05a',
   laser: '#ff3b3b',
 };
+/** The glow under an adventure's items. */
+const ITEM_COLORS: Record<ItemKind, string> = {
+  speed: '#c38bff',
+  'attack-speed': '#ff9f43',
+  key: '#ffc93c',
+  dynamite: '#ff3b3b',
+  turret: '#b4c0d8',
+  letter: '#f2f4f8',
+};
 /** How high a thrown grenade is drawn above its path at mid-flight, in arena units. */
 const GRENADE_ARC_HEIGHT = 24;
 /** A blast ring starts this big and grows to the blast radius. */
@@ -95,6 +107,8 @@ export interface Renderer {
   setStartGame(game: GameKind): void;
   /** Where on the map the viewer is pointing (cursor or finger), for the placement ghost; null: nowhere. */
   setPlacementAim(aim: Vec | null): void;
+  /** The map point under the mouse, for descriptions of items on the ground; null: none (touch, or a menu is open). */
+  setPointer(at: Vec | null): void;
 }
 
 /**
@@ -252,20 +266,27 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // stay crisp). Rebuilt only when the layout changes, not every frame.
   const walls = new Container();
   let wallsKey = '';
-  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[]) => {
+  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], gates: readonly Gate[] = []) => {
     const keyOf = (l: readonly Wall[]) => l.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
-    const key = `${keyOf(list)}|${keyOf(built)}`;
+    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(gates)}`;
     if (key === wallsKey) return;
     wallsKey = key;
     for (const child of walls.removeChildren()) child.destroy();
-    // The players' walls in their own cyan bricks, so they can be told from the map's.
-    for (const [w, tile] of [...list.map((w) => [w, frames.wall] as const), ...built.map((w) => [w, frames['wall-built']] as const)]) {
+    // The players' walls in their own cyan bricks, so they can be told from the map's; doors and cracked walls likewise.
+    for (const [w, tile] of [
+      ...list.map((w) => [w, frames.wall] as const),
+      ...built.map((w) => [w, frames['wall-built']] as const),
+      ...gates.map((w) => [w, w.key === null ? frames['wall-cracked'] : frames.door] as const),
+    ]) {
       const x = Math.round(w.x / UNITS_PER_PIXEL);
       const y = Math.round(w.y / UNITS_PER_PIXEL);
       const width = Math.round((w.x + w.w) / UNITS_PER_PIXEL) - x;
       const height = Math.round((w.y + w.h) / UNITS_PER_PIXEL) - y;
       walls.addChild(new Graphics().rect(x + 1, y + 1, width, height).fill({ color: 0x000000, alpha: 0.45 }));
       walls.addChild(new TilingSprite({ texture: tile, x, y, width, height }));
+    }
+    for (const { x, y, w, h } of gates.filter((g) => g.key !== null)) {
+      walls.addChild(new Sprite({ texture: frames.lock, anchor: 0.5, x: Math.round((x + w / 2) / UNITS_PER_PIXEL), y: Math.round((y + h / 2) / UNITS_PER_PIXEL), roundPixels: true }));
     }
   };
 
@@ -311,6 +332,25 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       world.sprite(pickupFrame(pickup.kind), pickup.x, pickup.y);
       const pulse = 1 + 0.15 * Math.sin(pickup.ageTicks / 6);
       g.circle(pickup.x, pickup.y, PICKUP_RADIUS * 1.6 * pulse).stroke({ width: 2, color: PICKUP_COLORS[pickup.kind] });
+    }
+
+    if (state.game === 'adventure') {
+      const inView = (p: Vec) => p.x > camera.x - 40 && p.x < camera.x + SCREEN_WIDTH + 40 && p.y > camera.y - 40 && p.y < camera.y + SCREEN_HEIGHT + 40;
+      const pulse = 1 + 0.08 * Math.sin((state.runTicks / 60) * Math.PI);
+      for (const { item, x, y } of itemsOnGround(state)) {
+        const kind = itemOf(item)?.kind;
+        if (!kind || !inView({ x, y })) continue;
+        world.sprite(itemFrame(kind), x, y);
+        g.circle(x, y, 21 * pulse).stroke({ width: 2, color: ITEM_COLORS[kind], alpha: 0.55 });
+      }
+      // Burning dynamite: a ring that closes in, blinking faster towards the end.
+      for (const f of state.fuses) {
+        if (!inView(f)) continue;
+        world.sprite('item-dynamite', f.x, f.y);
+        const left = f.ticks / FUSE_TICKS;
+        g.circle(f.x, f.y, 18 + 30 * left).stroke({ width: 3, color: ITEM_COLORS.dynamite, alpha: 0.8 });
+        if (Math.floor(f.ticks / (left > 0.4 ? 12 : 5)) % 2 === 0) glow.circle(f.x + 7, f.y - 11, 6).fill({ color: 0xffd27a, alpha: 0.9 });
+      }
     }
 
     // Turrets, and a health bar over each damaged turret and built wall.
@@ -398,7 +438,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (me?.placing && placementAim) {
       const turret = me.placing === 'turret';
       if (turret ? state.phase === 'playing' && !state.paused && isActive(me) : state.paused) {
-        const ok = turret ? turretFits(state, placementAim) : wallFits(state, wallGhost(me, placementAim));
+        const ok = turret ? turretFits(state, placementAim, me) : wallFits(state, wallGhost(me, placementAim));
         const color = ok ? COLORS.shield : COLORS.enemy;
         if (turret) {
           g.circle(placementAim.x, placementAim.y, TURRET_RADIUS).fill({ color, alpha: 0.35 }).stroke({ width: 2, color });
@@ -427,6 +467,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     setPlacementAim(aim) {
       placementAim = aim;
     },
+    setPointer: (at) => ui.setPointer(at),
     setStartGame: (game) => ui.setStartGame(game),
     setTouchMode(on) {
       if (on === touchMode) return;
@@ -447,7 +488,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const camera = screenCamera(state, you);
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
-      drawWalls(state.phase === 'start' ? [] : ((world && roomAt(world, focus)?.walls) ?? state.walls), state.phase === 'start' ? [] : state.builtWalls);
+      const gates = (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && !state.opened.includes(i));
+      drawWalls(state.phase === 'start' ? [] : ((world && roomAt(world, focus)?.walls) ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, gates);
       if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();

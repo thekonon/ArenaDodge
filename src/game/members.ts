@@ -35,6 +35,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     wavesTowardLife: 0,
     placing: null,
     arrivedOn: null,
+    items: [],
     wallVertical: false,
   };
 }

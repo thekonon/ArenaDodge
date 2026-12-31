@@ -3,7 +3,12 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
-export const ROOM_CLASSES = ['wall', 'start', 'teleport', 'exit'] as const;
+export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item'] as const;
+/** The kinds an item may have. */
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const ITEM_NAME_MAX = 24;
+export const LETTER_TEXT_MAX = 1000;
 /** A room is at most this many screens wide and high. */
 export const MAX_ROOM_SCREENS = 10;
 export const ROOM_TITLE_MAX = 20;
@@ -13,6 +18,19 @@ export interface TeleportPlan extends Vec {
   name: string;
   /** Where it leads, as `room/teleport`; null when it only receives players. */
   to: string | null;
+}
+
+export interface Item extends Vec {
+  kind: ItemKind;
+  /** A key's or letter's name; doors ask for a key by it. '' for the other kinds. */
+  name: string;
+  /** What a letter says, exactly as written; '' for the other kinds. */
+  text: string;
+}
+
+/** Something that blocks the way like a wall until it is opened: a door (`key`: the name of its key) or a cracked wall (null). */
+export interface Gate extends Wall {
+  key: string | null;
 }
 
 /** A room as drawn, in its own coordinates: (0, 0) is its top-left corner. */
@@ -25,6 +43,8 @@ export interface RoomPlan {
   starts: Vec[];
   exits: Vec[];
   teleports: TeleportPlan[];
+  gates: Gate[];
+  items: Item[];
 }
 
 type Data = Record<string, unknown>;
@@ -36,11 +56,12 @@ const list = (v: unknown): Data[] => (Array.isArray(v) ? v.filter(isData) : []);
 /** A place in a room, for messages: "(400, 200)". */
 export const at = (p: Vec): string => `(${Math.round(p.x)}, ${Math.round(p.y)})`;
 
-/** A custom property's text, or null when it isn't set (or empty). */
-function textProperty(owner: Data, name: string): string | null {
+/** A custom property's text as written, or null when it isn't set (or blank). */
+function rawProperty(owner: Data, name: string): string | null {
   const value = list(owner.properties).find((p) => p.name === name)?.value;
-  return typeof value === 'string' && value.trim() ? value.trim() : null;
+  return typeof value === 'string' && value.trim() ? value : null;
 }
+const textProperty = (owner: Data, name: string): string | null => rawProperty(owner, name)?.trim() ?? null;
 
 /** Every object of every object layer, moved by its layers' offsets; layers may sit in groups. */
 function objectsOf(layers: unknown, dx = 0, dy = 0): { o: Data; x: number; y: number }[] {
@@ -60,6 +81,25 @@ function centreOf(o: Data, x: number, y: number): Vec {
   const h = (o.gid === undefined ? 1 : -1) * (num(o.height) / 2);
   const a = (num(o.rotation) * Math.PI) / 180;
   return { x: x + w * Math.cos(a) - h * Math.sin(a), y: y + w * Math.sin(a) + h * Math.cos(a) };
+}
+
+/** The item an object stands for, or null after reporting what is wrong with it. */
+function readItem(o: Data, p: Vec, wrong: (what: string) => void): Item | null {
+  const written = textProperty(o, 'kind');
+  const kind = ITEM_KINDS.find((k) => k === written);
+  if (!kind) {
+    wrong(`the item at ${at(p)} has ${written ? `the kind "${written}"` : 'no property "kind"'}. Kinds are: ${ITEM_KINDS.join(', ')}.`);
+    return null;
+  }
+  // The other kinds are all alike: a name in Tiled is only the designer's own note.
+  if (kind !== 'key' && kind !== 'letter') return { ...p, kind, name: '', text: '' };
+  const name = (typeof o.name === 'string' && o.name.trim()) || (kind === 'letter' ? 'Letter' : '');
+  const text = kind === 'letter' ? (rawProperty(o, 'text') ?? '').replace(/\r\n?/g, '\n') : '';
+  if (!name) wrong(`the key at ${at(p)} needs a name.`);
+  if ([...name].length > ITEM_NAME_MAX) wrong(`the name "${name}" at ${at(p)} is longer than ${ITEM_NAME_MAX} characters.`);
+  if (kind === 'letter' && !text) wrong(`the letter at ${at(p)} needs the property "text" with what it says.`);
+  if ([...text].length > LETTER_TEXT_MAX) wrong(`the text of the letter at ${at(p)} is longer than ${LETTER_TEXT_MAX} characters.`);
+  return { ...p, kind, name, text };
 }
 
 /** The room in a file's text, and every mistake found in it (each naming the room). No room: nothing in it can be used. */
@@ -94,7 +134,24 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   const title = textProperty(map, 'title') ?? id;
   if (title !== id && [...title].length > ROOM_TITLE_MAX) wrong(`the title "${title}" is longer than ${ROOM_TITLE_MAX} characters.`);
 
-  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [] };
+  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [] };
+  /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
+  const rectangle = (o: Data, x: number, y: number, what: string): Wall | null => {
+    const width = num(o.width);
+    const height = num(o.height);
+    const shaped = o.ellipse || o.point || o.polygon || o.polyline || o.text || o.capsule || o.gid !== undefined;
+    if (shaped || num(o.rotation) !== 0 || width <= 0 || height <= 0) {
+      wrong(`the ${what} at ${at({ x, y })} must be a rectangle that isn't rotated.`);
+      return null;
+    }
+    const left = Math.max(0, x);
+    const top = Math.max(0, y);
+    const right = Math.min(w, x + width);
+    const bottom = Math.min(h, y + height);
+    if (right > left && bottom > top) return { x: left, y: top, w: right - left, h: bottom - top };
+    wrong(`the ${what} at ${at({ x, y })} is outside the room.`);
+    return null;
+  };
   for (const { o, x, y } of objectsOf(map.layers)) {
     const centre = centreOf(o, x, y);
     if (o.template !== undefined) {
@@ -105,20 +162,25 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
     const cls = [o.type, o.class].find((c): c is string => typeof c === 'string' && c.trim() !== '')?.trim();
     switch (cls) {
       case 'wall': {
-        const width = num(o.width);
-        const height = num(o.height);
-        const shaped = o.ellipse || o.point || o.polygon || o.polyline || o.text || o.capsule || o.gid !== undefined;
-        if (shaped || num(o.rotation) !== 0 || width <= 0 || height <= 0) {
-          wrong(`the wall at ${at({ x, y })} must be a rectangle that isn't rotated.`);
-          break;
-        }
-        // Only the part inside the room counts.
-        const left = Math.max(0, x);
-        const top = Math.max(0, y);
-        const right = Math.min(w, x + width);
-        const bottom = Math.min(h, y + height);
-        if (right <= left || bottom <= top) wrong(`the wall at ${at({ x, y })} is outside the room.`);
-        else room.walls.push({ x: left, y: top, w: right - left, h: bottom - top });
+        const rect = rectangle(o, x, y, 'wall');
+        if (rect) room.walls.push(rect);
+        break;
+      }
+      case 'cracked-wall': {
+        const rect = rectangle(o, x, y, 'cracked wall');
+        if (rect) room.gates.push({ ...rect, key: null });
+        break;
+      }
+      case 'door': {
+        const rect = rectangle(o, x, y, 'door');
+        const key = textProperty(o, 'key');
+        if (key === null) wrong(`the door at ${at({ x, y })} needs the property "key" with the name of its key.`);
+        else if (rect) room.gates.push({ ...rect, key });
+        break;
+      }
+      case 'item': {
+        const item = readItem(o, centre, wrong);
+        if (item) room.items.push(item);
         break;
       }
       case 'start':

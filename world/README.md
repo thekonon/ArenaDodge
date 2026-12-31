@@ -32,13 +32,16 @@ class in the Properties panel:
 | `teleport` | Insert Point (I) | A teleport. It needs a **Name**, such as `T1`. |
 | `start` | Insert Point (I) | Where players begin. One in the whole world. |
 | `exit` | Insert Point (I) | Where everyone must stand to finish. One in the whole world. |
+| `item` | Insert Point (I) | Something to pick up. See [Items](#items). |
+| `door` | Insert Rectangle (R) | A locked door. See [Doors and cracked walls](#doors-and-cracked-walls). |
+| `cracked-wall` | Insert Rectangle (R) | A wall that dynamite blows up. |
 
 Hold Ctrl while drawing to snap to the grid, or turn on **View > Snapping > Snap to Grid**.
 
 Leave enough space:
 
 - ways through at least 40 wide
-- 20 from a teleport to any wall or edge, and 80 from the start and the exit
+- 20 from a teleport or an item to any wall, door or edge, and 80 from the start and the exit
 - 100 between two teleports, and between a teleport and the start or exit
 
 ## Connect it
@@ -51,13 +54,53 @@ written as `room/teleport`:
 - A teleport without `to` only receives players, so the way there is one-way. Make sure they can still
   get to the exit from there: the check below doesn't look for dead ends.
 
+## Items
+
+An `item` needs a custom string property called `kind`. To add one, select the object, then click the
+**+** under Custom Properties in the Properties panel, type `kind` and choose the type **string**.
+
+| `kind` | What it is | Also needs |
+|---|---|---|
+| `speed` | Walk 10% faster until the adventure ends. Up to 5 add up. | |
+| `attack-speed` | Shoot 20% more often until the adventure ends. Up to 5 add up. | |
+| `key` | Opens every door that needs it. It is never used up. | a **Name**, such as `Cellar key` |
+| `dynamite` | Blows up cracked walls within 120 of it. It comes back to its place afterwards. | |
+| `turret` | Players can place it and take it back. | |
+| `letter` | A piece of paper with your text. | the property `text` |
+
+Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
+group, everything but their buffs stays where they stood.
+
+### Write a letter
+
+1. Insert a point, and give it the class `item`.
+2. Give it a **Name**: this is the title players see, such as `Torn note`.
+3. Add the property `kind` with the value `letter`.
+4. Add the property `text`, also a string, and write your text in it (at most 1000 characters). For more
+   than one line, click the **…** button next to the value: it opens a window where you can press Enter.
+
+Players open their inventory with B and choose the letter to read it. Only the player who picked it up can
+read it, so put several copies in the room if everyone should.
+
+## Doors and cracked walls
+
+Both are rectangles that block the way like a wall. Let them fill a gap completely, from wall to wall.
+
+- **Door:** add the string property `key` with the name of its key, written exactly like the key's
+  **Name**. The key can lie in any room, and one key can open several doors. A door opens when a player with
+  the key walks up to it, and then stays open for everyone.
+- **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world.
+
+Don't make players need a key after a one-way teleport if the key lies before it: whoever forgot it is
+stuck. The check below doesn't look for that.
+
 ## Check and play it
 
 ```
 npm run check:world
 ```
 
-lists every mistake, or says that the world is fine. Then:
+lists every mistake, such as a key that lies behind its own door, or says that the world is fine. Then:
 
 ```
 npm run dev

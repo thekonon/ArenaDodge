@@ -4,10 +4,23 @@ import type { GameState } from '../game/types';
 
 export type MenuView = 'menu' | 'complete' | null;
 
-/** Whether the menu is open after this tick's presses of P, Esc or Pause: only while an adventure is being played. */
-export function menuOpenAfter(open: boolean, pressed: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined): boolean {
-  if (state?.game !== 'adventure' || state.phase !== 'playing') return false;
-  return pressed ? !open : open;
+/** What is open over an adventure: only one of them at a time. */
+export type Panel = 'menu' | 'inventory' | null;
+
+/** The presses of a tick that open and close them: P or Pause, Esc, and B or Bag. */
+export interface PanelPresses {
+  menu: boolean;
+  close: boolean;
+  inventory: boolean;
+}
+
+/** What is open after this tick's presses: something only while an adventure is being played. */
+export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameState, 'game' | 'phase'> | null | undefined): Panel {
+  if (state?.game !== 'adventure' || state.phase !== 'playing') return null;
+  if (pressed.menu) return open === 'menu' ? null : 'menu';
+  if (pressed.close) return open ? null : 'menu';
+  if (pressed.inventory && open !== 'menu') return open ? null : 'inventory';
+  return open;
 }
 
 /** What to show for a game: the open menu, Leave on the complete screen, or nothing. */

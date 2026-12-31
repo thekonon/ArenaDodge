@@ -1,3 +1,4 @@
+import { walkFactor } from '../adventure/carried';
 import {
   DT,
   PLAYER_RADIUS,
@@ -13,10 +14,10 @@ import type { GameState, InputState, Member } from './types';
 
 /**
  * Movement speed in units per second: 240 + 24 per Movement Speed level, ×1.5 while Speed Boost is
- * active, × the rank bonus. In an adventure always 240.
+ * active, × the rank bonus. In an adventure 240, and faster only with the buffs found in it.
  */
 export function currentPlayerSpeed(state: GameState, m: Member = state.players[0]!): number {
-  if (state.game === 'adventure') return PLAYER_SPEED;
+  if (state.game === 'adventure') return PLAYER_SPEED * walkFactor(m);
   const base = PLAYER_SPEED + SPEED_PER_LEVEL * state.progress.speedLevel;
   const boosted = m.speedBoostTicks > 0 ? base * SPEED_BOOST_MULTIPLIER : base;
   return m.rank > 0 ? boosted * rankFactor(m.rank) : boosted;

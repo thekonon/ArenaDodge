@@ -1,23 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { menuOpenAfter, menuView } from './adventureMenu';
+import { menuView, panelAfter, type PanelPresses } from './adventureMenu';
 
 const playing = { game: 'adventure', phase: 'playing' } as const;
 const complete = { game: 'adventure', phase: 'complete' } as const;
 const survival = { game: 'survival', phase: 'playing' } as const;
 
 describe('Adventure menu', () => {
-  it('opens and closes with a press while playing, and stays as it is without one', () => {
-    expect(menuOpenAfter(false, true, playing)).toBe(true);
-    expect(menuOpenAfter(true, true, playing)).toBe(false);
-    expect(menuOpenAfter(true, false, playing)).toBe(true);
-    expect(menuOpenAfter(false, false, playing)).toBe(false);
+  const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, ...which });
+
+  it('opens and closes with P or Esc while playing, and stays as it is without a press', () => {
+    expect(panelAfter(null, press({ menu: true }), playing)).toBe('menu');
+    expect(panelAfter(null, press({ close: true }), playing)).toBe('menu');
+    expect(panelAfter('menu', press({ menu: true }), playing)).toBeNull();
+    expect(panelAfter('menu', press({ close: true }), playing)).toBeNull();
+    expect(panelAfter('menu', press(), playing)).toBe('menu');
+    expect(panelAfter(null, press(), playing)).toBeNull();
+  });
+
+  it('opens the inventory with B, closes it with B or Esc, and P goes from it to the menu', () => {
+    expect(panelAfter(null, press({ inventory: true }), playing)).toBe('inventory');
+    expect(panelAfter('inventory', press({ inventory: true }), playing)).toBeNull();
+    expect(panelAfter('inventory', press({ close: true }), playing)).toBeNull();
+    expect(panelAfter('inventory', press({ menu: true }), playing)).toBe('menu');
+    expect(panelAfter('menu', press({ inventory: true }), playing)).toBe('menu');
   });
 
   it('closes when the adventure is complete or left, and never opens in Survival', () => {
-    expect(menuOpenAfter(true, false, complete)).toBe(false);
-    expect(menuOpenAfter(false, true, complete)).toBe(false);
-    expect(menuOpenAfter(true, false, null)).toBe(false);
-    expect(menuOpenAfter(false, true, survival)).toBe(false);
+    for (const state of [complete, survival, null]) {
+      for (const which of ['menu', 'close', 'inventory'] as const) expect(panelAfter(null, press({ [which]: true }), state)).toBeNull();
+      expect(panelAfter('inventory', press(), state)).toBeNull();
+    }
   });
 
   it('shows the menu, Leave on the complete screen, or nothing', () => {

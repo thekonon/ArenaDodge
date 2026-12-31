@@ -29,6 +29,7 @@ const MAP_MENU_KEYS = new Set(['KeyM']);
 const TELEPORT_KEYS = new Set(['KeyT']);
 const RESET_KEYS = new Set(['KeyR']);
 const PAUSE_KEYS = new Set(['KeyP']);
+const INVENTORY_KEYS = new Set(['KeyB']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
@@ -47,6 +48,8 @@ export interface Keyboard {
    * `place`) come from the mouse; `turretTap` from the touch button.
    */
   consume(): KeyboardInput;
+  /** Whether B was pressed since the last call. The inventory is this browser's own, so it is no part of the input. */
+  takeInventory(): boolean;
   dispose(): void;
 }
 
@@ -74,6 +77,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let closePressed = false;
   let resetPressed = false;
   let pausePressed = false;
+  let inventoryPressed = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return;
@@ -99,6 +103,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       // R resets progress in the shop and turns a wall being placed.
       if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = true;
       if (PAUSE_KEYS.has(e.code)) pausePressed = true;
+      if (INVENTORY_KEYS.has(e.code)) inventoryPressed = true;
     }
     held.add(e.code);
   };
@@ -168,6 +173,11 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       resetPressed = false;
       pausePressed = false;
       return state;
+    },
+    takeInventory() {
+      const was = inventoryPressed;
+      inventoryPressed = false;
+      return was;
     },
     dispose() {
       target.removeEventListener('keydown', onKeyDown);

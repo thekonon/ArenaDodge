@@ -166,10 +166,85 @@
    "visible": true,
    "x": 0,
    "y": 0
+  },
+  {
+   "color": "#ffc93c",
+   "draworder": "topdown",
+   "id": 3,
+   "name": "items",
+   "objects": [
+    {
+     "height": 0,
+     "id": 12,
+     "name": "Torn note",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 420,
+     "y": 480,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "If you read this, follow me!\n\nThe way out leads through the cellar, but its wall has come down in the middle, and I locked the door behind me.\n\nWhat you need for both lies in the garden, below the hedge. Take the lower teleport.\n\n– A friend"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 540,
+     "y": 120,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "speed"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 1180,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "turret"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
   }
  ],
- "nextlayerid": 3,
- "nextobjectid": 12,
+ "nextlayerid": 4,
+ "nextobjectid": 15,
  "orientation": "orthogonal",
  "properties": [
   {

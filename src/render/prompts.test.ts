@@ -26,6 +26,7 @@ describe('prompts', () => {
       expect(adventureHelp).toMatch(/move/i);
       expect(adventureHelp).not.toMatch(/grenade|laser|turret|shop/i);
     }
+    expect(prompts(false).adventureHelp).toContain('Inventory: B');
     expect(prompts(false).adventureHelp).toContain('Menu: P or Esc');
     expect(prompts(false).playAgain).toBe('Press Space to play again');
     expect(prompts(true).playAgain).toBe('Tap to play again');
