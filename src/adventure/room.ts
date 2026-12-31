@@ -40,7 +40,7 @@ export const SIGN_TEXT_MAX = 200;
 /** As wide as the text of a sign that is drawn as a point. */
 const SIGN_WIDTH = 300;
 /** What a sign can name in braces: it shows that control of the player's device. */
-export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'shop', 'menu', 'dynamite', 'turret'] as const;
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
 export const THEMES = ['laser', 'blast', 'grass'] as const;

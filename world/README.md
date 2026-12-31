@@ -71,6 +71,7 @@ whoever reads it:
 | `{aim}` | mouse | right thumb |
 | `{shoot}` | hold Space | right thumb |
 | `{bag}` | B | Bag button |
+| `{map}` | M | Map button |
 | `{shop}` | E | Shop button |
 | `{menu}` | P or Esc | Pause button |
 | `{dynamite}` | 1 | Dynamite button |
@@ -326,3 +327,37 @@ opens the game for playing alone. It reloads each time you save a room in Tiled.
 
 The server that groups play on (`npm run server`, or the Docker image) has the rooms from when it was
 built. Stop it and start it with `npm run server` again, or build the image again, to get your changes.
+
+## Give an item to a player
+
+To help someone, or to try out a room without collecting everything first, you can hand out items. Each item
+has an id. These are always the same:
+
+| Id | What it is |
+|---|---|
+| `speed` | Movement speed, at most 5 |
+| `attack-speed` | Attack speed, at most 5 |
+| `damage` | 1 more damage, any number |
+| `piercing` | Piercing power |
+| `heavy-rounds` | Heavy rounds |
+| `shield` | Shield power |
+| `life` | An extra life, at once |
+| `heart` | A heart |
+| `dynamite` | Dynamite. Unlike the one in a room, it is gone once used |
+| `turret` | A turret |
+
+Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is
+`torn-note-2`.
+
+**In a group**, type into the window where the game server runs:
+
+- `items` lists all items of your world with their ids.
+- `give laser-key Ana` gives Ana the Laser key.
+- `give heart Ana in Friends` is for when several players are called Ana: it means the one in the group Friends.
+
+**In a solo adventure**, press F12 in the browser, open the Console, and type:
+
+- `adventure.items()`
+- `adventure.give("laser-key")`
+
+This doesn't work in a group: there only the host can give items.

@@ -48,6 +48,7 @@ export function createInitialState(
     nextFoe: 0,
     beaten: [],
     fights: [],
+    explored: [],
     coins: [],
     bossShots: [],
     shooters: [],

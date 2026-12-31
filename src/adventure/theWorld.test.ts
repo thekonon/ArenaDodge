@@ -61,7 +61,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(idAt(world.start)).toBe('start');
     expect(enemiesIn('start')).toEqual([]);
     const text = world.signs.filter((p) => idAt(p) === 'start').map((p) => p.text).join(' ');
-    for (const control of ['move', 'aim', 'shoot', 'bag', 'shop', 'menu', 'dynamite', 'turret']) expect(text).toContain(`{${control}}`);
+    for (const control of ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret']) expect(text).toContain(`{${control}}`);
     expect(world.teleports.filter((t) => idAt(t) === 'start').map((t) => t.to).sort()).toEqual(['crossroads/T1', 'training/T1']);
     expect([pad('crossroads/T1').to, pad('training/T1').to]).toEqual(['start/T1', 'start/T2']);
   });

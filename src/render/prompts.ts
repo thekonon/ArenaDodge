@@ -11,6 +11,8 @@ export interface Prompts {
   /** In an adventure: how to open the inventory (after what you picked up), and to take back a turret. */
   openInventory: string;
   takeTurret: string;
+  /** Under the open map. */
+  mapHint: string;
   /** Next to a shop. */
   openShop: string;
   playAgain: string;
@@ -37,16 +39,17 @@ export interface Prompts {
   placeWallTitle: string;
 }
 
-const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', shop: 'E', menu: 'P or Esc', dynamite: '1', turret: '3' };
-const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', shop: 'Shop button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button' };
+const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', menu: 'P or Esc', dynamite: '1', turret: '3' };
+const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button' };
 
 const KEYS: Prompts = {
   controls: KEY_CONTROLS,
   start: 'Press Space to start',
   help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
-  adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Menu: ${KEY_CONTROLS.menu}`,
+  adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Map: ${KEY_CONTROLS.map}  ·  Menu: ${KEY_CONTROLS.menu}`,
   openInventory: `${KEY_CONTROLS.bag}: inventory`,
   takeTurret: `${KEY_CONTROLS.turret}: take back the turret`,
+  mapHint: 'Drag to move  ·  Wheel to zoom  ·  M / Esc: close',
   openShop: `${KEY_CONTROLS.shop}: shop`,
   playAgain: 'Press Space to play again',
   nextRun: 'Press Space to start next run',
@@ -74,6 +77,7 @@ const TOUCH: Prompts = {
   adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
   openInventory: 'Bag: inventory',
   takeTurret: '',
+  mapHint: 'Drag to move  ·  + and − to zoom',
   openShop: 'Tap Shop to buy something',
   playAgain: 'Tap to play again',
   nextRun: 'Tap here to start next run',

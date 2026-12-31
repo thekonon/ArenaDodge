@@ -5,13 +5,14 @@ import type { GameState } from '../game/types';
 export type MenuView = 'menu' | 'complete' | null;
 
 /** What is open over an adventure: only one of them at a time. */
-export type Panel = 'menu' | 'inventory' | 'shop' | null;
+export type Panel = 'menu' | 'inventory' | 'map' | 'shop' | null;
 
-/** The presses of a tick that open and close them: P or Pause, Esc, B or Bag, and E or Shop. */
+/** The presses of a tick that open and close them: P or Pause, Esc, B or Bag, M or Map, and E or Shop. */
 export interface PanelPresses {
   menu: boolean;
   close: boolean;
   inventory: boolean;
+  map: boolean;
   shop: boolean;
 }
 
@@ -23,6 +24,7 @@ export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameS
   if (pressed.close) return open ? null : 'menu';
   if (pressed.shop && nearShop && (open === null || open === 'shop')) return open ? null : 'shop';
   if (pressed.inventory && (open === null || open === 'inventory')) return open ? null : 'inventory';
+  if (pressed.map && (open === null || open === 'map')) return open ? null : 'map';
   return open;
 }
 

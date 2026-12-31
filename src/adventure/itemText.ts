@@ -20,7 +20,7 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   speed: 'You walk 10% faster. It works all the time, and up to 5 add up.',
   'attack-speed': 'You shoot 20% more often. It works all the time, and up to 5 add up.',
   key: 'Opens every door that needs it. Walk up to the door; you keep the key.',
-  dynamite: 'Blows up cracked walls nearby, 3 seconds after you light it. Then it can be found at its first place again.',
+  dynamite: 'Blows up cracked walls nearby, 3 seconds after you light it. One found in a room then lies at its first place again.',
   turret: 'Place it anywhere in the room, and take it back when you stand next to it. It waits for something to shoot at.',
   letter: 'A piece of paper with something written on it.',
   heart: 'Brings a dead teammate back: walk up to their body with it. It works once.',

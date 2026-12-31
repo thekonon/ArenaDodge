@@ -401,6 +401,8 @@ export interface GameState {
   beaten: number[];
   /** Adventure: fights under way in rooms whose enemies come in waves. */
   fights: Fight[];
+  /** Adventure: what has been seen of each room (see `src/adventure/explored.ts`). */
+  explored: string[];
   /** Adventure: coins on the ground. */
   coins: CoinPile[];
   bossShots: BossShot[];

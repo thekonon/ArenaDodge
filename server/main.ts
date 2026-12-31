@@ -28,7 +28,7 @@ startServer({ port, distDir: resolve(root, 'dist'), dataDir: resolve(root, 'serv
     // The host types commands here; the server keeps running whatever they type.
     const input = createInterface({ input: process.stdin });
     input.on('line', (line) => {
-      runCommand(line, server.accounts).then(
+      runCommand(line, server.accounts, server.groups()).then(
         (out) => out && console.log(out),
         (err) => console.error('That command failed:', err),
       );

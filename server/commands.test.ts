@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAccountStore, type AccountStore } from './accounts';
+import { countOf, hasKey, walkFactor } from '../src/adventure/carried';
+import { door, exit, item, roomFile, start } from '../src/adventure/testRooms';
+import { useRooms } from '../src/adventure/theWorld';
+import { DEFAULT_PROGRESS } from '../src/game/state';
+import type { GameKind } from '../src/game/types';
 import { COMMAND_HELP, runCommand } from './commands';
+import { GroupSession } from './session';
 
 let dir: string;
 let accounts: AccountStore;
@@ -37,5 +43,76 @@ describe('server window commands', () => {
     expect(await runCommand('help', accounts)).toBe(COMMAND_HELP);
     expect(await runCommand('reset-password', accounts)).toBe(COMMAND_HELP);
     expect(await runCommand('   ', accounts)).toBe('');
+  });
+});
+
+describe('gifts from the server window', () => {
+  beforeEach(() => useRooms({ a: roomFile(1920, 640, [start(200, 320), exit(1800, 320), item('key', 100, 100, 'Laser key'), door(400, 0, 20, 640, 'Laser key'), item('letter', 700, 100, 'Torn note', 'x')]) }));
+  afterEach(() => useRooms(null));
+
+  const group = (name: string, players: string[], game: GameKind = 'adventure') => {
+    const g = new GroupSession(name, name, { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'ruins', false, game);
+    for (const p of players) g.addMember(p);
+    g.tick();
+    return g;
+  };
+  const type = (line: string, ...groups: GroupSession[]) => runCommand(line, accounts, groups);
+  const items = (g: GroupSession) => g.state.players.map((m) => m.items.length);
+
+  it('lists the items, and names all commands for anything unknown', async () => {
+    const lines = (await type('items')).split('\n');
+    expect(lines.find((l) => l.startsWith('speed '))).toMatch(/Movement speed .*10% faster/);
+    expect(lines.filter((l) => /^(laser-key|torn-note) /.test(l))).toHaveLength(2);
+    for (const part of ['items', 'give <item> <player>', 'reset-password <nickname>']) expect(await type('help')).toContain(part);
+    expect(await type('gives speed Ana')).toBe(COMMAND_HELP);
+    for (const line of ['give', 'give speed', 'give speed  ']) expect(await type(line)).toContain('give <item> <player>');
+  });
+
+  it('gives a key that then opens its door', async () => {
+    const g = group('Team', ['Ana', 'Ben']);
+    expect(await type('give laser-key Ana', g)).toBe('Ana now has the Laser key.');
+    const [ana, ben] = g.state.players;
+    expect([hasKey(ana!, 'Laser key'), hasKey(ben!, 'Laser key')]).toEqual([true, false]);
+    Object.assign(ana!, { x: 384, y: 320 });
+    g.tick();
+    expect(g.state.opened).toEqual([0]);
+    expect(g.state.taken).toEqual([]);
+  });
+
+  it('capital letters make no difference, names may have spaces, and a life counts at once', async () => {
+    const g = group('Team', ['Ana', 'Big Ben', 'Ann in Love']);
+    expect(await type('  GIVE Speed   big ben ', g)).toBe('Big Ben now has a movement speed buff.');
+    expect(walkFactor(g.state.players[1]!)).toBeCloseTo(1.1);
+    expect(await type('give life ana', g)).toBe('Ana now has 1 more life.');
+    expect(g.state.players[0]!.lives).toBe(3);
+    expect(await type('give heart Ann in Love', g)).toBe('Ann in Love now has a heart.');
+    expect(await type('give heart Ann in Love in Team', g)).toBe('Ann in Love now has a heart.');
+    expect(countOf(g.state.players[2]!, 'heart')).toBe(2);
+  });
+
+  it("says why it can't, and changes nothing", async () => {
+    const team = group('Team', ['Ana', 'Ben']);
+    const survivors = group('Old', ['Cy'], 'survival');
+    team.state.players[1]!.out = true;
+    expect(await type('give lazer-key Ana', team)).toBe('There is no item "lazer-key". Type "items" to see them all.');
+    expect(await type('give speed Zoe', team, survivors)).toBe('No player named Zoe is in a group. In adventures: Ana in Team, Ben in Team.');
+    expect(await type('give speed Zoe')).toContain('Nobody is in an adventure right now.');
+    expect(await type('give speed Cy', team, survivors)).toContain('items are only for adventures');
+    expect(await type('give life Ben', team)).toContain('Ben is dead');
+    expect(items(team)).toEqual([0, 0]);
+    for (let i = 0; i < 5; i++) await type('give speed Ana', team);
+    expect(await type('give speed Ana', team)).toContain('would do nothing');
+    expect(items(team)).toEqual([5, 0]);
+  });
+
+  it('asks which one when several have the name', async () => {
+    const team = group('Team', ['Ana']);
+    const friends = group('Friends', ['Ana', 'ana']);
+    const answer = await type('give heart Ana', team, friends);
+    expect(answer).toContain('give heart Ana in Team');
+    expect(answer).toContain('give heart Ana in Friends');
+    expect([items(team), items(friends)]).toEqual([[0], [0, 0]]);
+    expect(await type('give heart Ana in friends', team, friends)).toMatch(/^Ana now has a heart\. \(2 players in Friends are named Ana: this is the first/);
+    expect([items(team), items(friends)]).toEqual([[0], [1, 0]]);
   });
 });

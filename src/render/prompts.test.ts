@@ -28,6 +28,7 @@ describe('prompts', () => {
       expect(adventureHelp).not.toMatch(/grenade|laser|turret|shop/i);
     }
     expect(prompts(false).adventureHelp).toContain('Inventory: B');
+    expect(prompts(false).adventureHelp).toContain('Map: M');
     expect(prompts(false).adventureHelp).toContain('Menu: P or Esc');
     expect(prompts(false).playAgain).toBe('Press Space to play again');
     expect(prompts(true).playAgain).toBe('Tap to play again');
@@ -57,6 +58,7 @@ describe('Signs', () => {
   it('name the control of the device, everywhere in the text', () => {
     expect(signText('Move: {move}', false)).toBe('Move: WASD or arrows');
     expect(signText('Move: {move}', true)).toBe('Move: left thumb');
+    expect([signText('Map: {map}', false), signText('Map: {map}', true)]).toEqual(['Map: M', 'Map: Map button']);
     expect(signText('{bag} {shop}\n{menu} {bag}', false)).toBe('B E\nP or Esc B');
   });
 

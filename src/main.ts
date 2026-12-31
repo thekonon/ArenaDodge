@@ -1,6 +1,7 @@
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { createAdventure } from './adventure/adventure';
+import { findGift, give, giftList } from './adventure/gifts';
 import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
 import { inputAim } from './game/maps';
@@ -26,6 +27,7 @@ import { createRenderer, type Renderer } from './render/render';
 import { prompts } from './render/prompts';
 import { shopTapAction } from './render/shopLayout';
 import { createSmoothing } from './render/smoothing';
+import { mapView } from './render/mapView';
 import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
@@ -40,6 +42,7 @@ import { createPauseButton, pauseButtonShown } from './ui/pauseButton';
 import { createTapButton } from './ui/tapButton';
 import { createTurretButton, turretButtonCount } from './ui/turretButton';
 import { createWallButtons, wallButtonsShown } from './ui/wallButtons';
+import { createWorldMap } from './ui/worldMap';
 import { inShopScreen } from './game/shop';
 
 const canvas = document.getElementById('game');
@@ -115,7 +118,7 @@ function startGame(renderer: Renderer): void {
   };
   const leaveButton = createLeaveButton(stage, gameCanvas, leaveGroup);
 
-  /** The adventure's menu, inventory and shop window are this browser's own: solo stands still under them, a group plays on. */
+  /** The adventure's menu, inventory, map and shop window are this browser's own: solo stands still under them, a group plays on. */
   let panel: Panel = null;
   /** What was chosen in the inventory, for the next tick's input. */
   let itemUse: 'light' | 'place' | null = null;
@@ -126,6 +129,7 @@ function startGame(renderer: Renderer): void {
       panel = null;
     },
   });
+  const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
   /** What was clicked in the shop window, for the next tick. */
   let purchases: Partial<Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4'>> = {};
   const adventureShop = createAdventureShop(stage, gameCanvas, {
@@ -167,6 +171,7 @@ function startGame(renderer: Renderer): void {
   const laserButton = createLaserButton(stage, gameCanvas);
   const pauseButton = createPauseButton(stage, gameCanvas);
   const bagButton = createTapButton(stage, gameCanvas, 'bag', () => 'Bag');
+  const mapButton = createTapButton(stage, gameCanvas, 'map', () => 'Map');
   const shopButton = createTapButton(stage, gameCanvas, 'shop', () => 'Shop');
   const turretButton = createTurretButton(stage, gameCanvas);
   const wallButtons = createWallButtons(stage, gameCanvas);
@@ -237,6 +242,23 @@ function startGame(renderer: Renderer): void {
     if (mode.kind === 'adventure') return { state: mode.state, you: undefined };
     return { state: solo, you: undefined };
   };
+
+  // For solo players in the browser's console (F12). In a group only the server's state counts, so there it can't do anything.
+  const SOLO_ONLY = 'This only works during a solo adventure.';
+  Object.assign(window, {
+    adventure: {
+      items: () => console.log(giftList()),
+      give: (id: unknown) => {
+        const answer = () => {
+          if (mode.kind === 'group') return 'In a group only the host can give items, in the window of the game server.';
+          if (mode.kind !== 'adventure') return SOLO_ONLY;
+          const gift = findGift(String(id));
+          return gift ? give(mode.state, mode.state.players[0]!, gift) : `There is no item "${String(id)}". adventure.items() lists them all.`;
+        };
+        console.log(answer());
+      },
+    },
+  });
 
   /** A viewport point (CSS pixels) in arena units, or null when it is off the game. */
   const toArena = (p: Vec): Vec | null => {
@@ -371,16 +393,17 @@ function startGame(renderer: Renderer): void {
       if (itemUse === 'light') input.grenade = true;
       if (itemUse === 'place') input[touchMode.on ? 'turretTap' : 'turret'] = true;
       itemUse = null;
-      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory, E and Shop a shop's window. Esc first ends placing a turret.
+      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory, M and Map the map, E and Shop a shop's window. Esc first ends placing a turret.
       const bag = keyboard.takeInventory();
       const bagTapped = bagButton.takeTap();
       const shopKey = keyboard.takeShop();
       const shopTapped = shopButton.takeTap();
-      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)));
+      const mapTapped = mapButton.takeTap();
+      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)));
       // Only the open window buys: the same keys use items otherwise.
       const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, ...purchases };
       purchases = {};
-      if (view?.state.game === 'adventure') Object.assign(input, { buy1: false, buy2: false, buy3: false, buy4: false });
+      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false });
       if (mode.kind === 'group') {
         groupTick(!sendingInput ? NO_INPUT : panel === 'shop' ? { ...NO_INPUT, ...buying } : panel ? NO_INPUT : input);
       } else if (mode.kind === 'adventure') {
@@ -411,6 +434,8 @@ function startGame(renderer: Renderer): void {
       adventureMenu.show(menu, inGroup);
       const carrier = panel === 'inventory' ? current() : null;
       inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
+      const explorer = panel === 'map' ? current() : null;
+      worldMap.show(explorer && mapView(explorer.state, viewer(explorer.state, explorer.you)), inGroup, touchMode.on);
       const buyer = panel === 'shop' ? current() : null;
       const buyerMe = buyer && viewer(buyer.state, buyer.you);
       adventureShop.show(buyer && buyerMe ? { coins: buyerMe.purse, rows: shopRows(buyer.state, buyerMe) } : null, inGroup, touchMode.on);
@@ -424,6 +449,7 @@ function startGame(renderer: Renderer): void {
       const phase = shown?.state.phase;
       const inAdventure = adventureButtons(touchMode.on && !panel, shown?.state, shown ? viewer(shown.state, shown.you) : null);
       bagButton.show(inAdventure.bag);
+      mapButton.show(inAdventure.map);
       shopButton.show(inAdventure.shop);
       grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));

@@ -7,7 +7,7 @@ const lost = { game: 'adventure', phase: 'lost' } as const;
 const survival = { game: 'survival', phase: 'playing' } as const;
 
 describe('Adventure menu', () => {
-  const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, shop: false, ...which });
+  const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, map: false, shop: false, ...which });
 
   it('opens and closes with P or Esc while playing, and stays as it is without a press', () => {
     expect(panelAfter(null, press({ menu: true }), playing)).toBe('menu');
@@ -24,6 +24,18 @@ describe('Adventure menu', () => {
     expect(panelAfter('inventory', press({ close: true }), playing)).toBeNull();
     expect(panelAfter('inventory', press({ menu: true }), playing)).toBe('menu');
     expect(panelAfter('menu', press({ inventory: true }), playing)).toBe('menu');
+  });
+
+  it('opens the map with M, closes it with M or Esc, and P goes from it to the menu', () => {
+    expect(panelAfter(null, press({ map: true }), playing)).toBe('map');
+    expect(panelAfter('map', press({ map: true }), playing)).toBeNull();
+    expect(panelAfter('map', press({ close: true }), playing)).toBeNull();
+    expect(panelAfter('map', press({ menu: true }), playing)).toBe('menu');
+    expect(panelAfter('map', press(), playing)).toBe('map');
+    // One window at a time.
+    expect(panelAfter('map', press({ inventory: true, shop: true }), playing, true)).toBe('map');
+    for (const open of ['menu', 'inventory', 'shop'] as const) expect(panelAfter(open, press({ map: true }), playing, true)).toBe(open);
+    for (const state of [complete, lost, survival, null]) expect(panelAfter(null, press({ map: true }), state)).toBeNull();
   });
 
   it("opens a shop's window with E next to one only, closes it with E, Esc or when no shop is near, and P goes from it to the menu", () => {

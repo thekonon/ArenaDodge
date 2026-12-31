@@ -11,12 +11,13 @@ const FIRE_RATE_PER_BUFF = 0.2;
 /** What an arena's boss leaves for the damage it takes. */
 export const POWER_UP_KINDS = ['damage', 'attack-speed', 'speed', 'shield', 'life'] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
-/** Power-ups aren't in the world's list: each kind has one number of its own beyond it, so several may be the same. */
+/** Power-ups, what shops sell and gifts aren't in the world's list: each kind has one number of its own beyond it, so several may be the same. */
 const FIRST_POWER_UP = 1000;
-/** Those, and what only shops sell. */
-const NUMBERED = [...POWER_UP_KINDS, 'heart'] as const;
+/** Those, what shops sell, and what else can be given (`gifts.ts`). New kinds only at the end: the place gives the number. */
+const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret'] as const;
+export type NumberedKind = (typeof NUMBERED)[number];
 const POWER_UPS: Item[] = NUMBERED.map((kind) => ({ kind, name: '', text: '', appears: false, x: 0, y: 0 }));
-export const powerUpNumber = (kind: PowerUpKind | 'heart'): number => FIRST_POWER_UP + NUMBERED.indexOf(kind);
+export const powerUpNumber = (kind: NumberedKind): number => FIRST_POWER_UP + NUMBERED.indexOf(kind);
 export const isPowerUp = (index: number): boolean => index >= FIRST_POWER_UP;
 
 export const countNumber = (items: readonly number[], item: number): number => items.reduce((n, i) => n + (i === item ? 1 : 0), 0);

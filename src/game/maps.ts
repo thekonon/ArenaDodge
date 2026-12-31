@@ -282,7 +282,7 @@ export function areaAt(state: Pick<GameState, 'mapId'>, p: Vec): Rect {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Top-left corner of the view centred on p, stopped at the area's edges (always 0, 0 on a one-screen map). */
-function cameraIn(area: Rect, p: Vec): Vec {
+export function cameraIn(area: Rect, p: Vec): Vec {
   return {
     x: clamp(p.x - SCREEN_WIDTH / 2, area.x, area.x + Math.max(0, area.w - SCREEN_WIDTH)),
     y: clamp(p.y - SCREEN_HEIGHT / 2, area.y, area.y + Math.max(0, area.h - SCREEN_HEIGHT)),

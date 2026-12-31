@@ -80,7 +80,7 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 90,
+     "y": 76,
      "properties": [
       {
        "name": "text",
@@ -103,12 +103,12 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 106,
+     "y": 110,
      "properties": [
       {
        "name": "text",
        "type": "string",
-       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nBag: {bag}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}"
+       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nBag: {bag}\nMap: {map}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}"
       }
      ]
     },
@@ -121,7 +121,7 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 380,
+     "y": 388,
      "properties": [
       {
        "name": "text",
@@ -144,7 +144,7 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 436,
+     "y": 442,
      "properties": [
       {
        "name": "text",

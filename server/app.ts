@@ -76,6 +76,8 @@ export interface RunningServer {
   port: number;
   /** The accounts, for the host's commands in the server window. */
   accounts: AccountStore;
+  /** The groups there are now, for the same. */
+  groups(): GroupSession[];
   close(): Promise<void>;
 }
 
@@ -374,6 +376,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
       resolvePromise({
         port,
         accounts,
+        groups: () => [...groups.values()],
         close: () =>
           new Promise<void>((done) => {
             clearInterval(loop);

@@ -107,7 +107,7 @@ export function createPrediction(): Prediction {
       let corrected: GameState | null = null;
       if (waiting) {
         const { ack } = waiting;
-        const next: GameState = { ...waiting.state, rng: 0 };
+        const next: GameState = { ...waiting.state, rng: 0, explored: waiting.state.explored ?? [] };
         waiting = null;
         ticksSinceUpdate = 0;
         if (next.game === 'adventure') useWallsOf(next);

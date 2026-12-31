@@ -8,6 +8,7 @@ import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
 import { bossNear, callEnemies, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
+import { explore } from './explored';
 import { updateFights } from './fights';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
@@ -57,6 +58,7 @@ export function startAdventure(state: GameState): void {
   state.runTicks = 0;
   state.shopTicks = 0;
   state.bullets = [];
+  state.explored = [];
   resetItems(state);
   placeEnemies(state);
   state.players.forEach((m, i) => placeAtStart(state, m, i, state.players.length));
@@ -131,6 +133,7 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
   const before = [...state.enemies, ...state.shooters, ...state.bosses];
   updateRoomBullets(state);
   if (starts) leaveCoins(state, before);
+  explore(state);
 }
 
 function useTeleport(state: GameState, m: Member): void {

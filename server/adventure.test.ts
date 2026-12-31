@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
 import { countOf, extraDamage, itemOf } from '../src/adventure/carried';
+import { explore } from '../src/adventure/explored';
 import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear } from '../src/adventure/enemies';
 import { sentryFires } from '../src/adventure/kingdomEnemies';
@@ -15,9 +16,11 @@ import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { noise } from '../src/game/recordedRun';
 import { spawnWave } from '../src/game/enemies';
 import { DEFAULT_PROGRESS, startRun } from '../src/game/state';
-import type { Vec } from '../src/game/types';
+import type { Member, Vec } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { toSnapshot, type ServerMessage } from '../src/net/messages';
+import { createPickupNotices } from '../src/render/pickupNotices';
+import { runCommand } from './commands';
 import { BROKEN_WORLD, startServer, type RunningServer } from './app';
 import { FakeNetwork } from './fakeNetwork';
 import { GroupSession } from './session';
@@ -72,6 +75,107 @@ describe('an adventure group', () => {
     const again = new GroupSession(s.id, s.name, s.progress, 7, s.mapId, s.teleportMode, s.game);
     again.addMember('Ana');
     expect(again.state).toMatchObject({ game: 'adventure', runTicks: 0 });
+  });
+});
+
+describe('A group shares its map', () => {
+  const index = (id: string) => theWorld()!.rooms.findIndex((r) => r.id === id);
+  const explorers = () => {
+    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure');
+    n.run(30);
+    return n;
+  };
+
+  it('what one explores is on both maps, 200 ms from the server, and stays when they leave', () => {
+    const n = explorers();
+    let first = -1;
+    for (let t = 0; t < 700; t++) {
+      n.tick((i) => ({ right: i === 0 }));
+      const [ana, ben] = n.players.map((p) => p.prediction.state!);
+      if (first < 0 && ana!.explored[index('cellar')]) {
+        first = t;
+        // On her own screen at once.
+        expect(roomTitle(n.players[0]!.me())).toBe('Cellar');
+        expect(ben!.explored[index('cellar')]).toBe('');
+        expect(n.server.explored[index('cellar')]).toBe('');
+      }
+      // Once on her map it never goes away again.
+      if (first >= 0) expect(ana!.explored[index('cellar')]).not.toBe('');
+    }
+    expect(first).toBeGreaterThan(0);
+    for (const p of n.players) expect(p.prediction.state!.explored).toEqual(n.server.explored);
+    n.session.removeMember(1);
+    n.session.tick();
+    expect(n.server.explored[index('cellar')]).not.toBe('');
+    // A late friend has it too.
+    n.session.addMember('Cy');
+    n.session.tick();
+    expect(toSnapshot(n.server).explored[index('cellar')]).not.toBe('');
+  });
+
+  it('starts anew when everyone had left', () => {
+    const s = quest();
+    s.addMember('Ana');
+    Object.assign(s.state.players[0]!, { x: theWorld()!.rooms[index('cellar')]!.x + 400, y: 300 });
+    s.tick();
+    expect(s.state.explored[index('cellar')]).not.toBe('');
+    s.removeMember(1);
+    s.addMember('Ben');
+    s.tick();
+    expect(s.state.explored[index('cellar')]).toBe('');
+  });
+
+  it('copes with an update of an older server that says nothing about it', () => {
+    const n = explorers();
+    const { explored: _none, ...old } = toSnapshot(n.server);
+    n.players[0]!.prediction.receive({ t: 'snap', you: 1, ack: 0, at: 1e6, state: old as ReturnType<typeof toSnapshot> });
+    n.players[0]!.prediction.tick(NO_INPUT);
+    expect(n.players[0]!.prediction.state!.explored[index('hall')]).not.toBe('');
+  });
+
+  it('adds less than 600 bytes to an update with the whole world explored', () => {
+    useRooms(null);
+    const s = quest();
+    s.addMember('Ana');
+    const me = s.state.players[0]!;
+    for (const r of theWorld()!.rooms) {
+      for (let x = r.x + 100; x < r.x + r.w; x += 400) {
+        for (let y = 100; y < r.h; y += 300) {
+          Object.assign(me, { x, y });
+          explore(s.state);
+        }
+      }
+    }
+    expect(s.state.explored.every((seen) => /^f+[137f]?$/.test(seen))).toBe(true);
+    const bytes = JSON.stringify(s.state.explored).length;
+    console.log(`the whole world explored: ${bytes} bytes`);
+    expect(bytes).toBeLessThan(600);
+  });
+});
+
+describe('A gift on a slow connection', () => {
+  it('200 ms from the server: it arrives, stays, shows its message to everyone, and moves nobody back', async () => {
+    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure');
+    n.run(40);
+    for (const p of n.players) p.worst = 0;
+    const notices = n.players.map(() => createPickupNotices());
+    const texts = n.players.map(() => new Set<string>());
+    let had = false;
+    const walk = (ticks: number) => {
+      for (let t = 0; t < ticks; t++) {
+        n.tick((i) => ({ right: i === 0, down: i === 1 }));
+        n.players.forEach((p, i) => notices[i]!.update(p.prediction.state!, p.me() as Member).forEach((l) => texts[i]!.add(l.text)));
+        const has = countOf(n.players[0]!.me() as Member, 'dynamite') === 1;
+        if (had) expect(has).toBe(true);
+        had ||= has;
+      }
+    };
+    walk(20);
+    expect(await runCommand('give dynamite P0', { resetPassword: async () => null }, [n.session])).toBe('P0 now has dynamite.');
+    walk(60);
+    expect(had).toBe(true);
+    expect(texts.map((t) => [...t])).toEqual([['You have dynamite'], ['P0 has dynamite']]);
+    expect(n.players.map((p) => p.worst)).toEqual([0, 0]);
   });
 });
 
