@@ -22,7 +22,8 @@ function gainLife(state: GameState, m: Member): void {
  * a player no longer in the run: nothing.
  */
 export function creditKill(state: GameState, owner: number | undefined): void {
-  if (owner === undefined) return;
+  // An adventure has no score or lives to earn.
+  if (owner === undefined || state.game === 'adventure') return;
   const m = state.players.find((p) => p.slot === owner);
   if (!m || !isActive(m)) return;
   if (++m.killsTowardLife < killsPerLife(state.wave)) return;

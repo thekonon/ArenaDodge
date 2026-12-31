@@ -1,0 +1,96 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createAdventure } from '../adventure/adventure';
+import { clearedDoor, door, enemy, exit, item, roomFile, start, teleport } from '../adventure/testRooms';
+import { theWorld, useRooms } from '../adventure/theWorld';
+import { addMember } from '../game/group';
+import type { GameState, Vec } from '../game/types';
+import { adventureHint, heartsOf } from './adventureHud';
+import { BOSS_ARROW_COLOR, offscreenArrows } from './arrows';
+import { createPickupNotices } from './pickupNotices';
+import { playerLines, slotColor } from './players';
+import { shopTapAction } from './shopLayout';
+
+beforeAll(() =>
+  useRooms({
+    den: roomFile(1920, 640, [teleport('T1', 150, 320), enemy('boss', 1700, 320)], {}, 'The Den'),
+    hall: roomFile(1920, 1280, [
+      start(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), enemy('chaser', 700, 300), enemy('chaser', 700, 500),
+      clearedDoor(1000, 0, 20, 600), door(1000, 600, 20, 680, 'Red key'), item('key', 400, 900, 'Red key'), item('heart', 500, 900),
+    ], {}, 'The Hall'),
+  }),
+);
+afterAll(() => useRooms(null));
+
+const at = (x: number, y: number, id = 'hall'): Vec => ({ x: theWorld()!.rooms.find((r) => r.id === id)!.x + x, y });
+let s: GameState;
+beforeEach(() => {
+  s = createAdventure(1, undefined, 'group');
+  for (const name of ['Ana', 'Ben']) addMember(s, name);
+});
+const [ana, ben] = [() => s.players[0]!, () => s.players[1]!];
+const die = (p: Vec) => Object.assign(ben(), p, { out: true, lives: 0 });
+
+it('lives are hearts, the lost ones empty', () => {
+  expect([2, 1, 0].map((lives) => heartsOf({ lives }))).toEqual(['♥♥', '♥♡', '♡♡']);
+});
+
+describe('what a player is told', () => {
+  it('nothing most of the time', () => expect(adventureHint(s, ana())).toBeNull());
+
+  it('what a closed door needs', () => {
+    Object.assign(ana(), at(980, 1000));
+    expect(adventureHint(s, ana())).toBe('Locked. It needs: Red key');
+    Object.assign(ana(), at(980, 300));
+    expect(adventureHint(s, ana())).toBe('Locked. It opens when all enemies in this room are defeated: 2 left');
+  });
+
+  it('that they are dead, and that a teammate needs a heart', () => {
+    die(at(400, 1100));
+    expect(adventureHint(s, ben())).toBe('You are dead. A teammate with a heart can bring you back.');
+    Object.assign(ana(), at(420, 1100));
+    expect(adventureHint(s, ana())).toBe('Ben is dead. You need a heart to bring them back.');
+    ana().items = [1];
+    expect(adventureHint(s, ana())).toBeNull();
+  });
+});
+
+describe('where the others are', () => {
+  it('the player list says who is dead and where', () => {
+    die(at(600, 320, 'den'));
+    expect(playerLines(s, 1).map((l) => l.status)).toEqual(['The Hall', 'dead, The Den']);
+  });
+
+  it('an arrow points to a body in the same room, none to one in another', () => {
+    die(at(1700, 200));
+    expect(offscreenArrows(s, 1).map((a) => a.color)).toEqual([slotColor(2)]);
+    die(at(600, 320, 'den'));
+    expect(offscreenArrows(s, 1)).toEqual([]);
+  });
+
+  it('an arrow points to the boss once it is awake, in its room only', () => {
+    Object.assign(ana(), at(200, 320, 'den'));
+    expect(offscreenArrows(s, 1)).toEqual([]);
+    s.boss!.awake = true;
+    expect(offscreenArrows(s, 1).map((a) => a.color)).toEqual([BOSS_ARROW_COLOR]);
+    Object.assign(ana(), at(200, 1100));
+    expect(offscreenArrows(s, 1).map((a) => a.color)).not.toContain(BOSS_ARROW_COLOR);
+  });
+});
+
+it('everyone sees for 3 seconds who died', () => {
+  const n = createPickupNotices();
+  n.update(s, ana());
+  s.runTicks = 10;
+  die(at(400, 1100));
+  expect(n.update(s, ana())).toEqual([{ slot: 2, yours: false, item: false, text: 'Ben died' }]);
+  expect(n.update(s, ben())[0]!.text).toBe('You died');
+  s.runTicks = 189;
+  expect(n.update(s, ana())).toHaveLength(1);
+  s.runTicks = 190;
+  expect(n.update(s, ana())).toEqual([]);
+});
+
+it('a tap on the lost screen starts again', () => {
+  s.phase = 'lost';
+  expect(shopTapAction(s, 1, { x: 10, y: 10 })).toEqual({ action: true });
+});

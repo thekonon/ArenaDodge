@@ -182,8 +182,11 @@ export type SizeClass = 'small' | 'boss';
 const CLASS_RADIUS: Record<SizeClass, number> = { small: 18, boss: BOSS_RADIUS };
 const DIAGONAL = Math.SQRT2;
 
-/** The path grid over a map: PATH_CELL-sized cells, numbered row by row. */
+/** The path grid over a map, or over one room of an adventure: PATH_CELL-sized cells, numbered row by row. */
 interface Grid {
+  /** Its top-left corner on the map. */
+  x: number;
+  y: number;
   cols: number;
   rows: number;
   width: number;
@@ -197,15 +200,18 @@ interface Grid {
   entryCell: Int32Array;
   entryNext: Int32Array;
 }
-const grids = new Map<PlaceId, Grid>();
-function gridOf(state: Pick<GameState, 'mapId'>): Grid {
-  const map = mapOf(state);
+const grids = new Map<PlaceId | string, Grid>();
+function gridOf(state: Pick<GameState, 'mapId' | 'room'>): Grid {
+  const { room } = state;
+  const map = room ? { id: `${room.x},${room.y},${room.w},${room.h}`, width: room.w, height: room.h } : mapOf(state);
   let g = grids.get(map.id);
   if (!g) {
     const cols = Math.ceil(map.width / PATH_CELL);
     const rows = Math.ceil(map.height / PATH_CELL);
     const cells = cols * rows;
     g = {
+      x: room?.x ?? 0,
+      y: room?.y ?? 0,
       cols,
       rows,
       width: map.width,
@@ -221,12 +227,12 @@ function gridOf(state: Pick<GameState, 'mapId'>): Grid {
 }
 
 function cellCentre(g: Grid, i: number): Vec {
-  return { x: ((i % g.cols) + 0.5) * PATH_CELL, y: (Math.floor(i / g.cols) + 0.5) * PATH_CELL };
+  return { x: g.x + ((i % g.cols) + 0.5) * PATH_CELL, y: g.y + (Math.floor(i / g.cols) + 0.5) * PATH_CELL };
 }
 
 function cellOf(g: Grid, p: Vec): number {
-  const c = Math.max(0, Math.min(g.cols - 1, Math.floor(p.x / PATH_CELL)));
-  const r = Math.max(0, Math.min(g.rows - 1, Math.floor(p.y / PATH_CELL)));
+  const c = Math.max(0, Math.min(g.cols - 1, Math.floor((p.x - g.x) / PATH_CELL)));
+  const r = Math.max(0, Math.min(g.rows - 1, Math.floor((p.y - g.y) / PATH_CELL)));
   return r * g.cols + c;
 }
 
@@ -246,20 +252,37 @@ function layoutKey(walls: readonly Wall[]): string {
  * Cached by the layout's content, so a map's fixed walls (a new array every wave) are worked out once.
  * Few layouts are ever live at once; the cache is emptied when it grows past OPEN_CACHE_SIZE.
  */
+/** Closes the cells whose centre is less than r from the wall. */
+function closeAround(open: Uint8Array, wall: Wall, r: number, g: Grid): void {
+  const c0 = Math.max(0, Math.floor((wall.x - g.x - r) / PATH_CELL));
+  const c1 = Math.min(g.cols - 1, Math.floor((wall.x - g.x + wall.w + r) / PATH_CELL));
+  const r0 = Math.max(0, Math.floor((wall.y - g.y - r) / PATH_CELL));
+  const r1 = Math.min(g.rows - 1, Math.floor((wall.y - g.y + wall.h + r) / PATH_CELL));
+  for (let row = r0; row <= r1; row++) {
+    for (let c = c0; c <= c1; c++) {
+      const i = row * g.cols + c;
+      if (open[i] && distanceToRect(cellCentre(g, i), wall) < r) open[i] = 0;
+    }
+  }
+}
+
 const OPEN_CACHE_SIZE = 64;
 const openCache = new Map<string, Uint8Array>();
 function openCells(walls: readonly Wall[], cls: SizeClass, g: Grid): Uint8Array {
-  const key = `${g.cols}x${g.rows}:${cls}:${layoutKey(walls)}`;
+  const key = `${g.x},${g.y},${g.width}x${g.height}:${cls}:${layoutKey(walls)}`;
   const cached = openCache.get(key);
   if (cached) return cached;
   if (openCache.size >= OPEN_CACHE_SIZE) openCache.clear();
   const r = CLASS_RADIUS[cls];
   const open = new Uint8Array(g.cols * g.rows);
-  for (let i = 0; i < open.length; i++) {
-    const p = cellCentre(g, i);
-    const inside = p.x >= r && p.y >= r && p.x <= g.width - r && p.y <= g.height - r;
-    open[i] = inside && walls.every((w) => distanceToRect(p, w) >= r) ? 1 : 0;
-  }
+  // Clear of the edges first, row by row, then of each wall.
+  const inside = (cell: number, size: number) => (cell + 0.5) * PATH_CELL >= r && (cell + 0.5) * PATH_CELL <= size - r;
+  let c0 = 0;
+  while (c0 < g.cols && !inside(c0, g.width)) c0++;
+  let c1 = g.cols;
+  while (c1 > c0 && !inside(c1 - 1, g.width)) c1--;
+  for (let row = 0; row < g.rows; row++) if (inside(row, g.height)) open.fill(1, row * g.cols + c0, row * g.cols + c1);
+  for (const w of walls) closeAround(open, w, r, g);
   openCache.set(key, open);
   return open;
 }
@@ -288,42 +311,37 @@ function nearestOpenCell(open: Uint8Array, p: Vec, g: Grid): number {
   return best;
 }
 
-/**
- * For each cell, the cells a mover may step to from it (4 straight, plus diagonals with both sides
- * open) and what each step costs: a flat list per cell, `first[i]` to `first[i + 1]`, built once per
- * layout and class.
- */
-interface StepGraph {
-  first: Int32Array;
-  to: Int32Array;
-  cost: Float64Array;
-}
-const graphCache = new WeakMap<Uint8Array, StepGraph>();
-function stepGraph(open: Uint8Array, g: Grid): StepGraph {
-  const cached = graphCache.get(open);
+/** The steps from a cell, and what each costs: 4 straight, then 4 diagonal. */
+const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const STEP_COSTS = STEPS.map(([dc, dr]) => (dc !== 0 && dr !== 0 ? DIAGONAL : 1));
+
+/** For each cell, which of the STEPS a mover may take from it (bit k: step k; diagonals need both sides open). Built once per layout and class. */
+const stepCache = new WeakMap<Uint8Array, Uint8Array>();
+function stepsFrom(open: Uint8Array, g: Grid): Uint8Array {
+  const cached = stepCache.get(open);
   if (cached) return cached;
-  const first = new Int32Array(open.length + 1);
-  const to: number[] = [];
-  const cost: number[] = [];
-  const at = (c: number, r: number) => (c < 0 || r < 0 || c >= g.cols || r >= g.rows || !open[r * g.cols + c] ? -1 : r * g.cols + c);
+  const { cols, rows } = g;
+  const steps = new Uint8Array(open.length);
+  let c = -1;
   for (let i = 0; i < open.length; i++) {
-    first[i] = to.length;
+    if (++c === cols) c = 0;
     if (!open[i]) continue;
-    const c = i % g.cols;
-    const r = Math.floor(i / g.cols);
-    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const j = at(c + dc, r + dr);
-      if (j >= 0) to.push(j), cost.push(1);
-    }
-    for (const [dc, dr] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-      const j = at(c + dc, r + dr);
-      if (j >= 0 && at(c + dc, r) >= 0 && at(c, r + dr) >= 0) to.push(j), cost.push(DIAGONAL);
-    }
+    const right = c < cols - 1 && open[i + 1] === 1;
+    const left = c > 0 && open[i - 1] === 1;
+    const down = i + cols < cols * rows && open[i + cols] === 1;
+    const up = i >= cols && open[i - cols] === 1;
+    steps[i] =
+      (right ? 1 : 0) |
+      (left ? 2 : 0) |
+      (down ? 4 : 0) |
+      (up ? 8 : 0) |
+      (right && down && open[i + cols + 1] ? 16 : 0) |
+      (right && up && open[i - cols + 1] ? 32 : 0) |
+      (left && down && open[i + cols - 1] ? 64 : 0) |
+      (left && up && open[i - cols - 1] ? 128 : 0);
   }
-  first[open.length] = to.length;
-  const graph = { first, to: Int32Array.from(to), cost: Float64Array.from(cost) };
-  graphCache.set(open, graph);
-  return graph;
+  stepCache.set(open, steps);
+  return steps;
 }
 
 /** The path grid's size and which of its cells a mover of the class can stand in; for tests. */
@@ -391,16 +409,7 @@ export function splitsAreas(state: GameState, wall: Wall): boolean {
     if (!before) areaCache.set(open, (before = areaLabels(open, g)));
     const r = CLASS_RADIUS[cls];
     const after = open.slice();
-    const c0 = Math.max(0, Math.floor((wall.x - r) / PATH_CELL));
-    const c1 = Math.min(g.cols - 1, Math.floor((wall.x + wall.w + r) / PATH_CELL));
-    const r0 = Math.max(0, Math.floor((wall.y - r) / PATH_CELL));
-    const r1 = Math.min(g.rows - 1, Math.floor((wall.y + wall.h + r) / PATH_CELL));
-    for (let row = r0; row <= r1; row++) {
-      for (let c = c0; c <= c1; c++) {
-        const i = row * g.cols + c;
-        if (after[i] && distanceToRect(cellCentre(g, i), wall) < r) after[i] = 0;
-      }
-    }
+    closeAround(after, wall, r, g);
     const now = areaLabels(after, g);
     // Each area of before must still be at most one area now.
     const becomes = new Map<number, number>();
@@ -437,6 +446,10 @@ interface FieldMemory {
 /** Most fields remembered per layout and class: enough for a replay of a second with four players. */
 const REMEMBERED_SINGLE = 32;
 const REMEMBERED_NEAREST = 16;
+/** Fewer in very large rooms, so a layout's fields together have at most about this many cells. */
+const REMEMBERED_CELLS = 2_000_000;
+/** In a room of an adventure nobody walks further than this to a target: it bounds the work however large the room is. */
+export const ROOM_WALK_LIMIT = 1500;
 let targetFields = new WeakMap<readonly Wall[], Map<string, FieldMemory>>();
 let replaying = false;
 
@@ -465,11 +478,12 @@ function remember(fields: Map<string, Float64Array>, key: string, most: number, 
 }
 
 /** The field to the nearest of the source cells, put together from the remembered field of each. */
-function rememberedField(memory: FieldMemory, sources: readonly number[], g: Grid, open: Uint8Array): Float64Array {
+function rememberedField(memory: FieldMemory, sources: readonly number[], g: Grid, open: Uint8Array, limit: number): Float64Array {
   const cells = [...new Set(sources)].sort((a, b) => a - b);
-  const single = (cell: number) => remember(memory.single, String(cell), REMEMBERED_SINGLE, () => computeField([cell], g, open));
+  const room = Math.max(4, Math.floor(REMEMBERED_CELLS / open.length));
+  const single = (cell: number) => remember(memory.single, String(cell), Math.min(REMEMBERED_SINGLE, room), () => computeField([cell], g, open, limit));
   if (cells.length === 1) return single(cells[0]!);
-  return remember(memory.nearest, cells.join(','), REMEMBERED_NEAREST, () => {
+  return remember(memory.nearest, cells.join(','), Math.min(REMEMBERED_NEAREST, room), () => {
     const nearest = new Float64Array(g.cols * g.rows).fill(Infinity);
     for (const cell of cells) {
       const dist = single(cell);
@@ -492,12 +506,13 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
   const sources = [...activePlayers(state), ...state.turrets].map((p) => nearestOpenCell(open, p, g));
   const key = sources.join(',');
   const slot = `${g.cols}x${g.rows}:${cls}`;
-  if (replaying) {
+  // Groups in the same room share its wall list, so one remembered field would be theirs in turn.
+  if (replaying || state.room) {
     let bySlot = targetFields.get(walls);
     if (!bySlot) targetFields.set(walls, (bySlot = new Map()));
     let memory = bySlot.get(slot);
     if (!memory) bySlot.set(slot, (memory = { single: new Map(), nearest: new Map() }));
-    return rememberedField(memory, sources, g, open);
+    return rememberedField(memory, sources, g, open, state.room ? ROOM_WALK_LIMIT / PATH_CELL : Infinity);
   }
   let byKey = fieldCache.get(walls);
   if (!byKey) fieldCache.set(walls, (byKey = new Map()));
@@ -508,10 +523,12 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
   return dist;
 }
 
-function computeField(sources: readonly number[], g: Grid, open: Uint8Array): Float64Array {
+/** `limit`: cells further away than this stay Infinity. */
+function computeField(sources: readonly number[], g: Grid, open: Uint8Array, limit = Infinity): Float64Array {
   pathFieldStats.computed++;
   const { bucketHead, entryCell, entryNext } = g;
-  const { first, to, cost } = stepGraph(open, g);
+  const steps = stepsFrom(open, g);
+  const offsets = STEPS.map(([dc, dr]) => dr * g.cols + dc);
   const dist = new Float64Array(g.cols * g.rows).fill(Infinity);
   // A bucket queue (Dial's algorithm) by whole cells of distance. Every step costs at least 1, so a
   // cell taken from bucket b can only improve cells in later buckets: everything in a bucket is final
@@ -538,10 +555,12 @@ function computeField(sources: readonly number[], g: Grid, open: Uint8Array): Fl
       if (done[i]) continue;
       done[i] = 1;
       const d = dist[i]!;
-      for (let k = first[i]!; k < first[i + 1]!; k++) {
-        const j = to[k]!;
-        const nd = d + cost[k]!;
-        if (nd < dist[j]!) {
+      const from = steps[i]!;
+      for (let k = 0; k < 8; k++) {
+        if (!(from & (1 << k))) continue;
+        const j = i + offsets[k]!;
+        const nd = d + STEP_COSTS[k]!;
+        if (nd < dist[j]! && nd <= limit) {
           dist[j] = nd;
           push(nd, j);
         }
@@ -578,23 +597,27 @@ function stepToward(p: Vec, to: Vec, step: number): void {
 /**
  * One tick of chasing `target` for a mover of radius r: straight at it when nothing is in the way
  * (always so on a wave without walls), otherwise along the path field toward the nearest player
- * by the way around. Then out of any wall it is pressed against.
+ * by the way around. Then out of any wall it is pressed against. In a room of an adventure it stands
+ * still while there is no way of at most ROOM_WALK_LIMIT.
  */
 export function chaseStep(state: GameState, mover: Vec, r: number, cls: SizeClass, target: Vec, step: number): void {
   const walls = blockers(state);
   if (walls.length === 0 || clearLine(walls, mover, target, r)) {
+    if (state.room && Math.hypot(target.x - mover.x, target.y - mover.y) > ROOM_WALK_LIMIT) return;
     stepToward(mover, target, step);
   } else {
-    stepToward(mover, nextWaypoint(state, mover, r, cls) ?? target, step);
+    const next = nextWaypoint(state, mover, r, cls);
+    if (next === 'no way' && state.room) return;
+    stepToward(mover, next === 'no way' || next === null ? target : next, step);
   }
   pushOutOfWalls(walls, mover, r);
 }
 
 /**
  * The centre of the cell next to the mover with the shortest way to a player, preferring cells it
- * can go straight to; null if it already stands where the way ends or no way is known.
+ * can go straight to; null if it already stands where the way ends.
  */
-function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): Vec | null {
+function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): Vec | null | 'no way' {
   const g = gridOf(state);
   const dist = pathField(state, cls);
   const walls = blockers(state);
@@ -626,7 +649,8 @@ function nextWaypoint(state: GameState, mover: Vec, r: number, cls: SizeClass): 
     }
   }
   const chosen = best ?? fallback;
+  if (!chosen) return 'no way';
   const chosenD = best ? bestD : fallbackD;
   // At the end of the way (the player's own cell) the last stretch is straight at the player.
-  return chosen && chosenD > 0 ? chosen : null;
+  return chosenD > 0 ? chosen : null;
 }

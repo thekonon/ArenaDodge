@@ -87,9 +87,12 @@ export function damageBoss(state: GameState, damage: number, owner?: number): nu
   if (!boss) return 0;
   const applied = Math.min(damage, boss.hp);
   boss.hp -= applied;
+  if (boss.awake === false) boss.awake = true;
   state.hits += applied;
   if (boss.hp <= 0) {
     state.boss = null;
+    // In an adventure there is no wave to end.
+    if (state.game === 'adventure') return applied;
     // Defeating the boss is one kill for whoever dealt the last hit.
     creditKill(state, owner);
     state.bossBonus += BOSS_BONUS_PER_WAVE * state.wave;

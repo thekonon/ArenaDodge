@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
-import { cracked, door, exit, item, roomFile, start, teleport, wall } from './testRooms';
+import { clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
 
@@ -67,8 +67,8 @@ describe('Objects in a room', () => {
 
   it('reports a misspelled class and a missing one, with the classes that exist', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'tleport', x: 400, y: 300 }, { x: 10, y: 20 }]))).toEqual([
-      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, start, teleport, exit, item.',
-      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, start, teleport, exit, item.',
+      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy.',
+      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy.',
     ]);
   });
 
@@ -126,8 +126,8 @@ describe('Items in a room', () => {
 
   it('reports an unknown or missing kind with the kinds that exist', () => {
     expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter.',
-      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter.',
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart.',
     ]);
   });
 
@@ -145,11 +145,47 @@ describe('Doors and cracked walls in a room', () => {
   it('reads them as rectangles', () => {
     const { room, mistakes } = readRoom('cellar', roomFile(960, 640, [door(100, 0, 20, 80, 'Cellar key'), cracked(300, 600, 20, 80)]));
     expect(mistakes).toEqual([]);
-    expect(room!.gates).toEqual([{ x: 100, y: 0, w: 20, h: 80, key: 'Cellar key' }, { x: 300, y: 600, w: 20, h: 40, key: null }]);
+    expect(room!.gates).toEqual([{ x: 100, y: 0, w: 20, h: 80, opens: 'key', key: 'Cellar key' }, { x: 300, y: 600, w: 20, h: 40, opens: 'blast', key: null }]);
   });
 
   it('reports a door without a key, and rotated ones', () => {
-    expect(mistakesOf(roomFile(960, 640, [{ ...door(100, 0, 20, 80, ''), props: {} }]))).toEqual(['cellar: the door at (100, 0) needs the property "key" with the name of its key.']);
+    expect(mistakesOf(roomFile(960, 640, [{ ...door(100, 0, 20, 80, ''), props: {} }]))).toEqual(['cellar: the door at (100, 0) needs the property "key" with the name of its key, or "opens" with the value "cleared".']);
     expect(mistakesOf(roomFile(960, 640, [{ ...cracked(100, 0, 20, 80), more: { rotation: 10 } }]))[0]).toContain('the cracked wall at (100, 0) must be a rectangle');
+  });
+
+  it('reads a door for a cleared room, and reports both ways to open or an unknown one', () => {
+    const { room, mistakes } = readRoom('cellar', roomFile(960, 640, [clearedDoor(100, 0, 20, 80)]));
+    expect(mistakes).toEqual([]);
+    expect(room!.gates).toEqual([{ x: 100, y: 0, w: 20, h: 80, opens: 'cleared', key: null }]);
+    const withProps = (props: Record<string, string>) => mistakesOf(roomFile(960, 640, [{ ...door(100, 0, 20, 80, ''), props }]));
+    expect(withProps({ key: 'Cellar key', opens: 'cleared' })).toEqual(['cellar: the door at (100, 0) has both "key" and "opens": remove one of them.']);
+    expect(withProps({ opens: 'never' })).toEqual(['cellar: the door at (100, 0) has "opens" = "never", but only "cleared" is possible.']);
+  });
+});
+
+describe('Enemies in a room', () => {
+  const inRoom = (...objects: Parameters<typeof roomFile>[2]) => readRoom('cellar', roomFile(960, 640, objects));
+
+  it('reads every kind with its hits, or the usual number without them', () => {
+    const { room, mistakes } = inRoom(enemy('chaser', 100, 100, 4), enemy('shooter', 200, 100), enemy('boss', 300, 100), enemy('boss', 400, 100, 500), enemy('shooter', 500, 100, '2'));
+    expect(mistakes).toEqual([]);
+    expect(room!.enemies.map((e) => [e.kind, e.hits, e.x])).toEqual([['chaser', 4, 100], ['shooter', 1, 200], ['boss', 50, 300], ['boss', 500, 400], ['shooter', 2, 500]]);
+  });
+
+  it('reports too many hits and what is not a whole number, with what is allowed', () => {
+    expect(inRoom(enemy('shooter', 100, 200, 9)).mistakes).toEqual(['cellar: the shooter at (100, 200) has "hits" 9, but it must be a whole number from 1 to 4.']);
+    for (const hits of [0, -1, 1.5, 'two', true, null, 5]) expect(inRoom(enemy('chaser', 100, 200, hits)).mistakes, String(hits)).toHaveLength(1);
+    expect(inRoom(enemy('boss', 100, 200, 501)).mistakes[0]).toContain('from 1 to 500');
+  });
+
+  it('reports an unknown or missing kind', () => {
+    expect(inRoom(enemy('dragon', 100, 200), { cls: 'enemy', x: 10, y: 20 }).mistakes).toEqual([
+      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, boss.',
+      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, boss.',
+    ]);
+  });
+
+  it('reads a heart as an item', () => {
+    expect(inRoom(item('heart', 100, 100)).room!.items).toEqual([{ kind: 'heart', name: '', text: '', x: 100, y: 100 }]);
   });
 });

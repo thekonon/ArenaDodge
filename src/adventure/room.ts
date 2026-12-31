@@ -3,10 +3,18 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
-export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item'] as const;
+export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item', 'enemy'] as const;
 /** The kinds an item may have. */
-export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter'] as const;
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
+/** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
+export const ENEMY_KINDS = ['chaser', 'shooter', 'boss'] as const;
+export type EnemyKind = (typeof ENEMY_KINDS)[number];
+const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
+  chaser: { most: 4, usual: 1 },
+  shooter: { most: 4, usual: 1 },
+  boss: { most: 500, usual: 50 },
+};
 export const ITEM_NAME_MAX = 24;
 export const LETTER_TEXT_MAX = 1000;
 /** A room is at most this many screens wide and high. */
@@ -28,9 +36,18 @@ export interface Item extends Vec {
   text: string;
 }
 
-/** Something that blocks the way like a wall until it is opened: a door (`key`: the name of its key) or a cracked wall (null). */
+/**
+ * Something that blocks the way like a wall until it is opened: a door that needs a key (`key`: its name) or its
+ * room cleared of enemies, or a cracked wall that needs a blast.
+ */
 export interface Gate extends Wall {
+  opens: 'key' | 'cleared' | 'blast';
   key: string | null;
+}
+
+export interface EnemyPlan extends Vec {
+  kind: EnemyKind;
+  hits: number;
 }
 
 /** A room as drawn, in its own coordinates: (0, 0) is its top-left corner. */
@@ -45,6 +62,7 @@ export interface RoomPlan {
   teleports: TeleportPlan[];
   gates: Gate[];
   items: Item[];
+  enemies: EnemyPlan[];
 }
 
 type Data = Record<string, unknown>;
@@ -102,6 +120,25 @@ function readItem(o: Data, p: Vec, wrong: (what: string) => void): Item | null {
   return { ...p, kind, name, text };
 }
 
+/** The enemy an object stands for, or null after reporting what is wrong with it. */
+function readEnemy(o: Data, p: Vec, wrong: (what: string) => void): EnemyPlan | null {
+  const written = textProperty(o, 'kind');
+  const kind = ENEMY_KINDS.find((k) => k === written);
+  if (!kind) {
+    wrong(`the enemy at ${at(p)} has ${written ? `the kind "${written}"` : 'no property "kind"'}. Kinds are: ${ENEMY_KINDS.join(', ')}.`);
+    return null;
+  }
+  const { most, usual } = ENEMY_HITS[kind];
+  const value = list(o.properties).find((q) => q.name === 'hits')?.value;
+  // Tiled makes a new property a string unless told otherwise, so digits in one are fine too.
+  const hits = value === undefined || value === '' ? usual : typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value) : value;
+  if (typeof hits !== 'number' || !Number.isInteger(hits) || hits < 1 || hits > most) {
+    wrong(`the ${kind} at ${at(p)} has "hits" ${JSON.stringify(value)}, but it must be a whole number from 1 to ${most}.`);
+    return null;
+  }
+  return { ...p, kind, hits };
+}
+
 /** The room in a file's text, and every mistake found in it (each naming the room). No room: nothing in it can be used. */
 export function readRoom(id: string, text: string): { room: RoomPlan | null; mistakes: string[] } {
   const mistakes: string[] = [];
@@ -134,7 +171,7 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   const title = textProperty(map, 'title') ?? id;
   if (title !== id && [...title].length > ROOM_TITLE_MAX) wrong(`the title "${title}" is longer than ${ROOM_TITLE_MAX} characters.`);
 
-  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [] };
+  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [], enemies: [] };
   /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
   const rectangle = (o: Data, x: number, y: number, what: string): Wall | null => {
     const width = num(o.width);
@@ -168,19 +205,28 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
       }
       case 'cracked-wall': {
         const rect = rectangle(o, x, y, 'cracked wall');
-        if (rect) room.gates.push({ ...rect, key: null });
+        if (rect) room.gates.push({ ...rect, opens: 'blast', key: null });
         break;
       }
       case 'door': {
         const rect = rectangle(o, x, y, 'door');
         const key = textProperty(o, 'key');
-        if (key === null) wrong(`the door at ${at({ x, y })} needs the property "key" with the name of its key.`);
-        else if (rect) room.gates.push({ ...rect, key });
+        const opens = textProperty(o, 'opens');
+        if (opens !== null && opens !== 'cleared') wrong(`the door at ${at({ x, y })} has "opens" = "${opens}", but only "cleared" is possible.`);
+        else if (opens !== null && key !== null) wrong(`the door at ${at({ x, y })} has both "key" and "opens": remove one of them.`);
+        else if (opens === null && key === null) {
+          wrong(`the door at ${at({ x, y })} needs the property "key" with the name of its key, or "opens" with the value "cleared".`);
+        } else if (rect) room.gates.push({ ...rect, opens: opens === null ? 'key' : 'cleared', key });
         break;
       }
       case 'item': {
         const item = readItem(o, centre, wrong);
         if (item) room.items.push(item);
+        break;
+      }
+      case 'enemy': {
+        const enemy = readEnemy(o, centre, wrong);
+        if (enemy) room.enemies.push(enemy);
         break;
       }
       case 'start':

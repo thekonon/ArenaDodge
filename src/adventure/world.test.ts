@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cracked, door, exit, item, roomFile, start, teleport, testRooms, wall } from './testRooms';
-import { buildWorld, roomAt, ROOM_GAP, wallsWith } from './world';
+import { clearedDoor, cracked, door, enemy, exit, item, roomFile, start, teleport, testRooms, wall } from './testRooms';
+import { buildWorld, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
 /** One room with a start on the left and an exit on the right, and these things too. */
@@ -154,6 +154,7 @@ describe('The world can be completed', () => {
     for (let i = 0; i < 30; i++) {
       const walls = Array.from({ length: 100 }, (_, k) => wall(400 + (k % 10) * 850, 300 + Math.floor(k / 10) * 600, 400, 20));
       files[`r${i}`] = roomFile(9600, 6400, [...walls, teleport('in', 150, 150), ...(i < 29 ? [teleport('out', 9400, 6200, `r${i + 1}/in`)] : [exit(9400, 6200)]), ...(i === 0 ? [start(150, 3000)] : []),
+        ...[0, 1, 2, 3].map((k) => enemy('chaser', 1000, 1000 + k * 1000)), clearedDoor(9200, 0, 20, 6400),
         // Each room's way out is behind a door, whose key is behind a cracked wall.
         door(8000, 0, 20, 6400, `K${i}`), cracked(5000, 0, 20, 6400), item('key', 7000, 200, `K${i}`), item('dynamite', 150, 5000), item('letter', 9000, 200, 'x', 'y')]);
     }
@@ -173,5 +174,64 @@ describe('walls with some doors open', () => {
     expect(wallsWith(world!, [])).toBe(wallsWith(world!, []));
     expect(wallsWith(world!, [0]).map((w) => w.x)).toEqual([600, 1200]);
     expect(wallsWith(world!, [0, 1])).toBe(world!.walls);
+  });
+});
+
+describe('Room for enemies', () => {
+  it('reports an enemy next to a teleport or the start, with the teleport\'s name', () => {
+    expect(mistakesOf(one(teleport('A', 1000, 200), teleport('B', 200, 200, 'hall/A'), enemy('chaser', 1000, 320)))).toEqual(['hall: the chaser at (1000, 320) must be at least 200 away from the teleport "A".']);
+    expect(mistakesOf(one(enemy('shooter', 390, 640)))).toEqual(['hall: the shooter at (390, 640) must be at least 200 away from the start.']);
+    expect(mistakesOf(one(enemy('shooter', 400, 640), enemy('chaser', 1700, 640)))).toEqual([]);
+  });
+
+  it('reports a boss 30 units from a wall, and other enemies closer than 20', () => {
+    expect(mistakesOf(one(wall(900, 0, 20, 400), enemy('boss', 950, 200)))).toEqual(['hall: the boss at (950, 200) must be at least 50 away from every wall and room edge.']);
+    expect(mistakesOf(one(wall(900, 0, 20, 400), enemy('chaser', 939, 200)))).toHaveLength(1);
+    expect(mistakesOf(one(wall(900, 0, 20, 400), enemy('chaser', 940, 200), enemy('boss', 970, 300)))).toEqual([]);
+  });
+
+  it('reports two bosses with both rooms, and too many enemies', () => {
+    const files = testRooms();
+    files.hall = roomFile(1920, 1280, [start(300, 640), enemy('boss', 1000, 900), teleport('T1', 1600, 640, 'cellar/T1'), teleport('T2', 1600, 1100)]);
+    files.cellar = roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1'), teleport('T2', 200, 500, 'hall/T2'), exit(700, 400), enemy('boss', 700, 200)]);
+    expect(mistakesOf(files)).toEqual(['The world may have one boss, but has 2: cellar (700, 200), hall (1000, 900).']);
+    const many = (n: number) => mistakesOf(one(...Array.from({ length: n }, (_, i) => enemy('chaser', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20))));
+    expect(many(MAX_ENEMIES)).toEqual([]);
+    expect(many(MAX_ENEMIES + 1)).toEqual(['The world may have 150 enemies, but has 151.']);
+  });
+});
+
+describe('Enemies and the way to the exit', () => {
+  const shut = clearedDoor(1000, 0, 20, 1280);
+  it('goes through a door for a cleared room when every enemy there can be reached', () => {
+    expect(mistakesOf(one(shut, enemy('chaser', 600, 200), enemy('boss', 700, 900)))).toEqual([]);
+  });
+
+  it('reports an enemy behind the door it opens, and everything behind that door', () => {
+    expect(mistakesOf(one(shut, enemy('chaser', 600, 200), enemy('chaser', 1300, 200)))).toEqual([
+      'hall: nobody can reach the chaser at (1300, 200) from the start.',
+      'hall: nobody can reach the exit from the start.',
+    ]);
+  });
+
+  it('reports an enemy that is walled in, and a door in a room without enemies', () => {
+    expect(mistakesOf(one(wall(1300, 0, 20, 220), wall(1300, 200, 620, 20), enemy('shooter', 1500, 100)))).toEqual(['hall: nobody can reach the shooter at (1500, 100) from the start.']);
+    expect(mistakesOf(one(shut))).toContain('hall: the door at (1000, 0) opens when the room is cleared, but the room has no enemies.');
+  });
+});
+
+describe('the walls of one room', () => {
+  it('are the same list until a door of that room opens, and come back for the same doors', () => {
+    const files = testRooms();
+    files.hall = roomFile(1920, 1280, [start(300, 640), cracked(600, 0, 20, 100), cracked(700, 0, 20, 100), item('dynamite', 300, 900), teleport('T1', 1600, 640, 'cellar/T1'), teleport('T2', 1600, 1100)]);
+    files.cellar = roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1'), teleport('T2', 200, 500, 'hall/T2'), exit(700, 400), cracked(500, 0, 20, 100)]);
+    const world = buildWorld(files).world!;
+    // Gate 0 is the cellar's, 1 and 2 the hall's.
+    const closed = roomWallsWith(world, 1, []);
+    expect(closed).toHaveLength(2);
+    expect(roomWallsWith(world, 1, [0])).toBe(closed);
+    expect(roomWallsWith(world, 1, [0, 2])).toHaveLength(1);
+    expect(roomWallsWith(world, 1, [])).toBe(closed);
+    expect(roomWallsWith(world, 0, [0])).toEqual([]);
   });
 });

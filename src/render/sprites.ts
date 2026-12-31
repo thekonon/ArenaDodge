@@ -53,10 +53,12 @@ export const FRAME_SIZES = {
   'item-dynamite': 12,
   'item-turret': 12,
   'item-letter': 12,
-  /** Wall tiles for cracked walls and doors, and the lock in the middle of a door. */
+  'item-heart': 12,
+  /** Wall tiles for cracked walls and doors, and what is in the middle of a door: a lock, or a skull when it opens for a cleared room. */
   'wall-cracked': 10,
   door: 10,
   lock: 8,
+  skull: 8,
 } as const;
 
 export type FrameName = keyof typeof FRAME_SIZES;

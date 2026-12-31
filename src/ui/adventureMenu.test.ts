@@ -3,6 +3,7 @@ import { menuView, panelAfter, type PanelPresses } from './adventureMenu';
 
 const playing = { game: 'adventure', phase: 'playing' } as const;
 const complete = { game: 'adventure', phase: 'complete' } as const;
+const lost = { game: 'adventure', phase: 'lost' } as const;
 const survival = { game: 'survival', phase: 'playing' } as const;
 
 describe('Adventure menu', () => {
@@ -25,17 +26,18 @@ describe('Adventure menu', () => {
     expect(panelAfter('menu', press({ inventory: true }), playing)).toBe('menu');
   });
 
-  it('closes when the adventure is complete or left, and never opens in Survival', () => {
-    for (const state of [complete, survival, null]) {
+  it('closes when the adventure is complete, lost or left, and never opens in Survival', () => {
+    for (const state of [complete, lost, survival, null]) {
       for (const which of ['menu', 'close', 'inventory'] as const) expect(panelAfter(null, press({ [which]: true }), state)).toBeNull();
       expect(panelAfter('inventory', press(), state)).toBeNull();
     }
   });
 
-  it('shows the menu, Leave on the complete screen, or nothing', () => {
+  it('shows the menu, Leave on the complete and lost screens, or nothing', () => {
     expect(menuView(true, playing)).toBe('menu');
     expect(menuView(false, playing)).toBeNull();
     expect(menuView(false, complete)).toBe('complete');
+    expect(menuView(false, lost)).toBe('complete');
     expect(menuView(true, survival)).toBeNull();
     expect(menuView(false, null)).toBeNull();
   });

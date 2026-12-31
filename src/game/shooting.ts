@@ -188,6 +188,7 @@ export function updateBullets(state: GameState): void {
         bullet.damage -= applied;
         state.hits += applied;
         sh.hp -= applied;
+        if (sh.awake === false) sh.awake = true;
         if (sh.hp <= 0) {
           state.shooters.splice(target.index, 1);
           creditKill(state, bullet.owner);
@@ -202,7 +203,10 @@ export function updateBullets(state: GameState): void {
       if (applied >= enemy.tier) {
         state.enemies.splice(hitIndex, 1);
         creditKill(state, bullet.owner);
-      } else enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
+      } else {
+        enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
+        if (enemy.awake === false) enemy.awake = true;
+      }
     }
     if (bullet.damage > 0 && tWall === Infinity && !isOutside(bullet, area, state.game === 'adventure')) survivors.push(bullet);
   }

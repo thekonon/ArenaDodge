@@ -5,7 +5,7 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { at, readRoom, type Gate, type Item, type RoomPlan } from './room';
+import { at, readRoom, type EnemyPlan, type Gate, type Item, type RoomPlan } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -20,6 +20,11 @@ export const PICKUP_REACH = 30;
 /** Dynamite blows up every cracked wall of its room with a part this close to it. */
 export const DYNAMITE_RADIUS = 120;
 export const MAX_ITEMS = 200;
+export const MAX_ENEMIES = 150;
+/** Free space needed around an enemy and around the boss, and how far both are from where players arrive. */
+const ENEMY_CLEARANCE = 20;
+const BOSS_CLEARANCE = 50;
+const ENEMY_ARRIVAL_DISTANCE = 200;
 /** Free space needed around a teleport or an item, and around the start and the exit. */
 const TELEPORT_CLEARANCE = 20;
 const START_CLEARANCE = 80;
@@ -41,6 +46,14 @@ export interface Teleport extends Vec {
   to: string | null;
 }
 
+/** `room`: the number of the room it is in. */
+export interface PlacedGate extends Gate {
+  room: number;
+}
+export interface PlacedEnemy extends EnemyPlan {
+  room: number;
+}
+
 export interface World {
   width: number;
   height: number;
@@ -50,9 +63,10 @@ export interface World {
   teleports: Teleport[];
   start: Vec;
   exit: Vec;
-  /** Every item, door and cracked wall; the game state refers to them by their place in these lists. */
+  /** Every item, door, cracked wall and enemy; the game state refers to them by their place in these lists. */
   items: Item[];
-  gates: Gate[];
+  gates: PlacedGate[];
+  enemies: PlacedEnemy[];
 }
 
 const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -74,8 +88,14 @@ function placementMistakes(room: RoomPlan): string[] {
     ...room.exits.map((p) => ({ p, what: 'the exit', needs: START_CLEARANCE })),
   ];
   const items = room.items.map((item) => ({ p: item, what: `the ${called(item)}`, needs: TELEPORT_CLEARANCE }));
-  for (const { p, what, needs } of [...pads, ...marks, ...items]) {
+  const enemies = room.enemies.map((e) => ({ p: e, what: `the ${e.kind}`, needs: e.kind === 'boss' ? BOSS_CLEARANCE : ENEMY_CLEARANCE }));
+  for (const { p, what, needs } of [...pads, ...marks, ...items, ...enemies]) {
     if (clearance(room, p) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from every wall and room edge.`);
+  }
+  for (const { p, what } of enemies) {
+    for (const other of [...pads, ...marks.filter((m) => m.what === 'the start')]) {
+      if (distance(p, other.p) < ENEMY_ARRIVAL_DISTANCE) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${ENEMY_ARRIVAL_DISTANCE} away from ${other.what}.`);
+    }
   }
   pads.forEach((pad, i) => {
     for (const other of [...pads.slice(i + 1), ...marks]) {
@@ -190,14 +210,15 @@ class Walker {
   }
 }
 
-/** Whether a player with these items (standing where `walker` has been) can open the gate. */
-function canOpen(gate: Gate, walker: Walker, keys: ReadonlySet<string>, dynamite: boolean): boolean {
+/** Whether a player with these items (standing where `walker` has been) can open the gate. `cleared`: they can get to every enemy in the room. */
+function canOpen(gate: Gate, walker: Walker, keys: ReadonlySet<string>, dynamite: boolean, cleared: boolean): boolean {
+  if (gate.opens === 'cleared') return cleared;
   // Standing at a door, on the grid: the nearest free cell may be almost a cell further away.
   if (gate.key !== null) return keys.has(gate.key) && walker.reachedRect(gate, PLAYER_RADIUS + CELL);
   return dynamite && walker.reachedRect(gate, DYNAMITE_RADIUS);
 }
 
-/** Rooms, teleports, items and the exit that nobody can get to from the start. */
+/** Rooms, teleports, items, enemies and the exit that nobody can get to from the start. */
 function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
   const walkers = new Map<RoomPlan, Walker>();
   const enter = (room: RoomPlan, p: Vec) => {
@@ -233,8 +254,10 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     const keys = new Set([...found].filter((i) => i.kind === 'key').map((i) => i.name));
     const dynamite = [...found].some((i) => i.kind === 'dynamite');
     for (const [room, walker] of walkers) {
+      // Whoever can walk up to an enemy can also shoot it.
+      const cleared = room.enemies.every((e) => walker.reached(e, PLAYER_RADIUS));
       for (const gate of room.gates) {
-        if (opened.has(gate) || !canOpen(gate, walker, keys, dynamite)) continue;
+        if (opened.has(gate) || !canOpen(gate, walker, keys, dynamite, cleared)) continue;
         opened.add(gate);
         walker.open(gate);
         more = true;
@@ -249,6 +272,7 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     }
     for (const pad of pads) if (pad.room === room && !reached(pad)) mistakes.push(`${room.id}: nobody can reach the teleport "${pad.t.name}" from the start.`);
     for (const item of room.items) if (!found.has(item)) mistakes.push(`${room.id}: nobody can reach the ${called(item)} at ${at(item)} from the start.`);
+    for (const e of room.enemies) if (!walkers.get(room)!.reached(e, PLAYER_RADIUS)) mistakes.push(`${room.id}: nobody can reach the ${e.kind} at ${at(e)} from the start.`);
     if (room.exits[0] && !walkers.get(room)?.reached(room.exits[0], EXIT_RADIUS)) mistakes.push(`${room.id}: nobody can reach the exit from the start.`);
   }
   return mistakes;
@@ -256,9 +280,9 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
 
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
-  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [] };
+  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], enemies: [] };
   let left = 0;
-  for (const plan of rooms) {
+  for (const [room, plan] of rooms.entries()) {
     const x = left;
     const moved = (p: Vec): Vec => ({ x: p.x + x, y: p.y });
     const walls = plan.walls.map((wall) => ({ ...wall, x: wall.x + x }));
@@ -266,7 +290,8 @@ function lay(rooms: RoomPlan[]): World {
     world.walls.push(...walls);
     world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to })));
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item) })));
-    world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x })));
+    world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x, room })));
+    world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
     if (plan.exits[0]) world.exit = moved(plan.exits[0]);
     world.width = x + plan.w;
@@ -303,12 +328,17 @@ export function buildWorld(files: Readonly<Record<string, string>>): { world: Wo
   }
   const items = rooms.flatMap((room) => room.items);
   if (items.length > MAX_ITEMS) mistakes.push(`The world may have ${MAX_ITEMS} items, but has ${items.length}.`);
+  const enemies = rooms.flatMap((room) => room.enemies);
+  if (enemies.length > MAX_ENEMIES) mistakes.push(`The world may have ${MAX_ENEMIES} enemies, but has ${enemies.length}.`);
+  const bosses = rooms.flatMap((room) => room.enemies.filter((e) => e.kind === 'boss').map((e) => `${room.id} ${at(e)}`));
+  if (bosses.length > 1) mistakes.push(`The world may have one boss, but has ${bosses.length}: ${bosses.join(', ')}.`);
   if (unread.size === 0) {
     const keyNames = new Set(items.filter((i) => i.kind === 'key').map((i) => i.name));
     const dynamite = items.some((i) => i.kind === 'dynamite');
     for (const room of rooms) {
       for (const gate of room.gates) {
-        if (gate.key === null && !dynamite) mistakes.push(`${room.id}: the cracked wall at ${at(gate)} needs dynamite, but the world has none.`);
+        if (gate.opens === 'blast' && !dynamite) mistakes.push(`${room.id}: the cracked wall at ${at(gate)} needs dynamite, but the world has none.`);
+        if (gate.opens === 'cleared' && room.enemies.length === 0) mistakes.push(`${room.id}: the door at ${at(gate)} opens when the room is cleared, but the room has no enemies.`);
         if (gate.key !== null && !keyNames.has(gate.key)) mistakes.push(`${room.id}: the door at ${at(gate)} needs the key "${gate.key}", but no key has that name.`);
       }
     }
@@ -331,6 +361,27 @@ export function wallsWith(world: World, opened: readonly number[]): Wall[] {
   const gone = new Set(opened);
   const walls = [...world.walls, ...world.gates.filter((_, i) => !gone.has(i))];
   wallLists.set(world, { opened: key, walls });
+  return walls;
+}
+
+/** Most wall lists kept per room: one for each set of open doors that groups playing at the same time have there. */
+const MAX_ROOM_LISTS = 32;
+const roomLists = new WeakMap<Room, Map<string, Wall[]>>();
+/**
+ * The same for one room only. The paths found in it belong to the list (see `src/game/walls.ts`), so doors
+ * that open in other rooms, or in another group's adventure, leave it as it is.
+ */
+export function roomWallsWith(world: World, index: number, opened: readonly number[]): Wall[] {
+  const room = world.rooms[index]!;
+  const closed = world.gates.flatMap((gate, i) => (gate.room === index && !opened.includes(i) ? [i] : []));
+  let lists = roomLists.get(room);
+  if (!lists) roomLists.set(room, (lists = new Map()));
+  const key = closed.join();
+  const walls = lists.get(key) ?? [...room.walls, ...closed.map((i) => world.gates[i]!)];
+  // Put last again, so the one unused for longest goes first.
+  lists.delete(key);
+  lists.set(key, walls);
+  if (lists.size > MAX_ROOM_LISTS) lists.delete(lists.keys().next().value!);
   return walls;
 }
 

@@ -1,5 +1,5 @@
-/** `complete`: everyone has reached the exit of an adventure. */
-export type Phase = 'start' | 'playing' | 'shop' | 'complete';
+/** An adventure ends `complete` when everyone alive has reached the exit, or `lost` when nobody is alive. */
+export type Phase = 'start' | 'playing' | 'shop' | 'complete' | 'lost';
 
 /** Solo: one player in the browser, as always. Group: up to 4 players, run by the game server. */
 export type GameMode = 'solo' | 'group';
@@ -190,7 +190,15 @@ export interface Turret extends Vec {
 /** 1 = red (1 hit) … 4 = white (4 hits). Radius and colour follow from the tier. */
 export type EnemyTier = 1 | 2 | 3 | 4;
 
-export interface Enemy extends Vec {
+/** What an enemy of an adventure has on top. */
+export interface PlacedFoe {
+  /** Its number in the world's list of enemies. */
+  id?: number;
+  /** It has noticed a player or was hit; until then it stands still. */
+  awake?: boolean;
+}
+
+export interface Enemy extends Vec, PlacedFoe {
   tier: EnemyTier;
 }
 
@@ -205,7 +213,7 @@ export interface Bullet extends Vec {
 }
 
 /** The boss of a boss wave: a big, slow circle with health points instead of a tier. */
-export interface Boss extends Vec {
+export interface Boss extends Vec, PlacedFoe {
   hp: number;
   maxHp: number;
   /** Ticks until its next volley. */
@@ -219,7 +227,7 @@ export interface BossShot extends Vec {
 }
 
 /** A slow enemy that walks at the players and fires slow shots at them. */
-export interface Shooter extends Vec {
+export interface Shooter extends Vec, PlacedFoe {
   /** Bullet hits it can still take. */
   hp: number;
   /** Ticks until its next shot. */
@@ -357,8 +365,10 @@ export interface GameState {
   paused: boolean;
   /** The part of this run's score already banked into the wallet (by pausing), so nothing is banked twice. */
   bankedScore: number;
-  /** Ticks since the shop, or the adventure's complete screen, opened (screen time, not game time). */
+  /** Ticks since the shop, or the adventure's complete or lost screen, opened (screen time, not game time). */
   shopTicks: number;
+  /** Only in one room's part of an adventure (see `src/adventure/enemies.ts`): the room, which paths then stay in. */
+  room?: Wall;
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({

@@ -120,7 +120,14 @@
      "visible": true,
      "width": 0,
      "x": 220,
-     "y": 200
+     "y": 200,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "cellar/T2"
+      }
+     ]
     },
     {
      "height": 0,
@@ -246,6 +253,128 @@
        "value": "You made it! The green circle is the way out.\n\nWait for everyone: it only opens when all of you stand on it."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 700,
+     "y": 240,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "boss"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 40
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 1240,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1000,
+     "y": 1360,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1420,
+     "y": 1220,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "height": 300,
+     "id": 20,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 900,
+     "y": 800,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "cleared"
+      }
+     ]
+    },
+    {
+     "height": 20,
+     "id": 21,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 340,
+     "x": 1260,
+     "y": 300,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "cleared"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -256,7 +385,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 16,
+ "nextobjectid": 22,
  "orientation": "orthogonal",
  "properties": [
   {

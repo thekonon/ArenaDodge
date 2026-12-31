@@ -1,8 +1,9 @@
-/** The touch auto-fire toggle on the start screen and in the shop. */
+/** The touch auto-fire toggle on the start screen, in the shop, and with an adventure's menu or end. */
 import { SCREEN_WIDTH } from '../game/constants';
 
 export interface AutoFireButton {
-  setVisible(visible: boolean): void;
+  /** `belowHearts` moves it down, clear of an adventure's hearts at the top right. */
+  setVisible(visible: boolean, belowHearts?: boolean): void;
   readonly on: boolean;
 }
 
@@ -38,8 +39,9 @@ export function createAutoFireButton(
   fit();
 
   return {
-    setVisible(visible) {
+    setVisible(visible, belowHearts = false) {
       button.hidden = !visible;
+      button.classList.toggle('below-hearts', belowHearts);
     },
     get on() {
       return on;

@@ -432,6 +432,20 @@ const itemLetter = [
   '.eeeeeeeeee.',
   '............',
 ];
+const itemHeart = [
+  '............',
+  '..rrr..rrr..',
+  '.rRRRrrRRRr.',
+  'rRQQRRRRRRRr',
+  'rRQRRRRRRRRr',
+  'rRRRRRRRRRRr',
+  '.rRRRRRRRRr.',
+  '..rRRRRRRr..',
+  '...rRRRRr...',
+  '....rRRr....',
+  '.....rr.....',
+  '............',
+];
 /** A turret to carry: smaller than a placed one, with its legs folded out. */
 function itemTurret() {
   const cells = disc(12, '6', '7', '5');
@@ -448,6 +462,8 @@ const wallCracked = wall.map((row, y) => [...row].map((ch, x) => (crack.some(([c
 const door = Array.from({ length: 10 }, (_, y) => (y === 9 ? 'ffffffffff' : 'Ooofoooofo'));
 /** The lock in the middle of a door: a gold plate with a keyhole. */
 const lock = ['.yyyyyy.', '.yUYYYy.', '.yYKKYy.', '.yYKKYy.', '.yYKKYy.', '.yYKKYy.', '.yYYYYy.', '.yyyyyy.'];
+/** The same place on a door that opens when its room is cleared: a skull. */
+const skull = ['.KKKKKK.', 'KEEEEEEK', 'KEKEEKEK', 'KEKEEKEK', 'KEEKKEEK', '.KEEEEK.', '.KEKKEK.', '..KKKK..'];
 
 const SPRITES = {
   player,
@@ -479,9 +495,11 @@ const SPRITES = {
   'item-dynamite': itemDynamite,
   'item-turret': itemTurret(),
   'item-letter': itemLetter,
+  'item-heart': itemHeart,
   'wall-cracked': wallCracked,
   door,
   lock,
+  skull,
 };
 
 // ---------------------------------------------------------------------------------------------

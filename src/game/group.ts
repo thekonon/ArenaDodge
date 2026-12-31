@@ -1,4 +1,4 @@
-import { joinAdventure } from '../adventure/adventure';
+import { joinAdventure, loseIfNobodyAlive } from '../adventure/adventure';
 import { leaveItems } from '../adventure/items';
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
@@ -32,6 +32,7 @@ export function removeMember(state: GameState, slot: number): void {
   if (leaving) cancelWall(state, leaving);
   if (leaving && state.game === 'adventure') leaveItems(state, leaving);
   state.players = state.players.filter((m) => m.slot !== slot);
-  // An adventure just goes on, or waits for the next member to start it anew.
+  // An adventure goes on while someone is alive, or waits for the next member to start it anew.
   if (state.game === 'survival') endRunIfEveryoneOut(state);
+  else loseIfNobodyAlive(state);
 }

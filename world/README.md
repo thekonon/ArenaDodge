@@ -35,6 +35,7 @@ class in the Properties panel:
 | `item` | Insert Point (I) | Something to pick up. See [Items](#items). |
 | `door` | Insert Rectangle (R) | A locked door. See [Doors and cracked walls](#doors-and-cracked-walls). |
 | `cracked-wall` | Insert Rectangle (R) | A wall that dynamite blows up. |
+| `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
 
 Hold Ctrl while drawing to snap to the grid, or turn on **View > Snapping > Snap to Grid**.
 
@@ -43,6 +44,7 @@ Leave enough space:
 - ways through at least 40 wide
 - 20 from a teleport or an item to any wall, door or edge, and 80 from the start and the exit
 - 100 between two teleports, and between a teleport and the start or exit
+- 20 from an enemy to any wall, door or edge (50 for a boss), and 200 to every teleport and the start
 
 ## Connect it
 
@@ -67,6 +69,7 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `dynamite` | Blows up cracked walls within 120 of it. It comes back to its place afterwards. | |
 | `turret` | Players can place it and take it back. | |
 | `letter` | A piece of paper with your text. | the property `text` |
+| `heart` | Brings a dead teammate back, once. It does nothing for someone who plays alone. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
 group, everything but their buffs stays where they stood.
@@ -82,13 +85,45 @@ group, everything but their buffs stays where they stood.
 Players open their inventory with B and choose the letter to read it. Only the player who picked it up can
 read it, so put several copies in the room if everyone should.
 
+## Enemies
+
+An `enemy` needs the string property `kind`, like an item. With the property `hits` (type **int**) you choose
+how many hits it takes:
+
+| `kind` | What it does | `hits` |
+|---|---|---|
+| `chaser` | Runs at players. Red takes 1 hit, yellow 2, green 3 and white 4. | 1 to 4, or 1 without it |
+| `shooter` | Walks slowly and shoots at players. | 1 to 4, or 1 without it |
+| `boss` | Big and slow, shoots three shots at once. One in the whole world. | 1 to 500, or 50 without it |
+
+For example, a shooter that takes 2 hits:
+
+1. Insert a point, and give it the class `enemy`.
+2. Add the property `kind` with the value `shooter`.
+3. Add the property `hits`, choose the type **int**, and enter `2`.
+
+Enemies stand still until a player comes within 400 with no wall in between, or shoots them. They never leave
+their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
+the adventure starts again.
+
+Players have 2 lives, and there are no new ones, so be careful with numbers:
+
+- Start with 2 to 4 enemies per screen, and mostly red ones.
+- Put enemies behind corners, so that players can take them on one after another.
+- A player without upgrades shoots 6 times a second: a boss with 50 hits takes about 10 seconds of good aim.
+- For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
+- The whole world can have 150 enemies.
+
 ## Doors and cracked walls
 
-Both are rectangles that block the way like a wall. Let them fill a gap completely, from wall to wall.
+They are rectangles that block the way like a wall. Let them fill a gap completely, from wall to wall.
 
 - **Door:** add the string property `key` with the name of its key, written exactly like the key's
   **Name**. The key can lie in any room, and one key can open several doors. A door opens when a player with
   the key walks up to it, and then stays open for everyone.
+- **Door for a cleared room:** instead of `key`, add the string property `opens` with the value `cleared`. It
+  opens for everyone when all enemies in its room are defeated. They must all be in front of the door, and
+  players must be able to come back to those they left behind.
 - **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world.
 
 Don't make players need a key after a one-way teleport if the key lies before it: whoever forgot it is

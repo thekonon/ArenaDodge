@@ -39,6 +39,11 @@ export const wall = (x: number, y: number, w: number, h: number): TestObject => 
 export const door = (x: number, y: number, w: number, h: number, key: string): TestObject => ({ cls: 'door', x, y, w, h, props: { key } });
 export const cracked = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'cracked-wall', x, y, w, h });
 export const item = (kind: string, x: number, y: number, name?: string, text?: string): TestObject => ({ cls: 'item', x, y, ...(name ? { name } : {}), props: { kind, ...(text === undefined ? {} : { text }) } });
+/** A door that opens when its room is cleared. */
+export const clearedDoor = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'door', x, y, w, h, props: { opens: 'cleared' } });
+export const enemy = (kind: string, x: number, y: number, hits?: unknown): TestObject => ({
+  cls: 'enemy', x, y, more: { properties: [property('kind', kind), ...(hits === undefined ? [] : [{ name: 'hits', type: 'int', value: hits }])] },
+});
 export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y });
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });
 export const teleport = (name: string, x: number, y: number, to?: string): TestObject => ({ cls: 'teleport', name, x, y, ...(to ? { to } : {}) });

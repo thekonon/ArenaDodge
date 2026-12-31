@@ -115,7 +115,7 @@ export function stepAhead(state: GameState, inputs: readonly InputState[]): void
   if (state.phase !== 'playing' || state.paused) return;
   if (state.game === 'adventure') {
     // Teleports only depend on where you walk, so they show at once; the end is the server's to tell.
-    adventureTick(state, (i) => inputs[i] ?? NO_INPUT);
+    adventureTick(state, (i) => inputs[i] ?? NO_INPUT, false);
     return;
   }
   const { rng, hits, bossBonus, waveTicks, teleportTo } = state;

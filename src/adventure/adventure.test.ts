@@ -251,7 +251,7 @@ describe('Bullets in rooms', () => {
     expect(s.bullets).toHaveLength(1);
     expect(s.bullets[0]!.x).toBeCloseTo(inRoom('hall', 1750, 0).x);
     expect(s.bullets[0]!.y).toBe(640);
-    expect(member(s, 1).lives).toBe(1);
+    expect(member(s, 1).lives).toBe(2);
   });
 });
 

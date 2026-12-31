@@ -399,7 +399,7 @@ function startGame(renderer: Renderer): void {
       accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');
       leaveButton.setVisible(mode.kind === 'group' && canLeave(true, mode.view, mode.you));
       leaveButton.setLabel(prompts(touchMode.on).leave);
-      // The auto-fire toggle: touch mode only, on the start screen and in the shop (not over a popup).
+      // The auto-fire toggle: touch mode only, on the start screen, in the shop (not over a popup), and with an adventure's menu or end.
       const shown = current();
       const phase = shown?.state.phase;
       const inAdventure = adventureButtons(touchMode.on && !panel, shown?.state, shown ? viewer(shown.state, shown.you) : null);
@@ -414,7 +414,9 @@ function startGame(renderer: Renderer): void {
       wallButtons.cancel.show(wallShown);
       autoFireButton.setVisible(
         touchMode.on &&
-          ((phase === 'start' && !inGroup) || (!!shown && inShopScreen(shown.state) && !shownMe?.layoutOpen && !shownMe?.mapMenuOpen && shownMe?.placing !== 'wall')),
+          ((phase === 'start' && !inGroup) ||
+            menu !== null || (!!shown && inShopScreen(shown.state) && !shownMe?.layoutOpen && !shownMe?.mapMenuOpen && shownMe?.placing !== 'wall')),
+        menu !== null,
       );
     },
     () => {

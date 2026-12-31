@@ -1,4 +1,4 @@
-/** The adventure's menu: Continue and Leave, and on the complete screen only Leave. It belongs to this browser; nobody else notices it. */
+/** The adventure's menu: Continue and Leave, and on the complete and lost screens only Leave. It belongs to this browser; nobody else notices it. */
 import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState } from '../game/types';
 
@@ -23,10 +23,10 @@ export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameS
   return open;
 }
 
-/** What to show for a game: the open menu, Leave on the complete screen, or nothing. */
+/** What to show for a game: the open menu, Leave on the complete and lost screens, or nothing. */
 export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined): MenuView {
   if (state?.game !== 'adventure') return null;
-  return state.phase === 'complete' ? 'complete' : open ? 'menu' : null;
+  return state.phase === 'complete' || state.phase === 'lost' ? 'complete' : open ? 'menu' : null;
 }
 
 export interface AdventureMenu {

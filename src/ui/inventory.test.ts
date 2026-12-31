@@ -83,7 +83,7 @@ describe('who has picked up what', () => {
     expect(n.update(s, s.players[0])).toEqual([]);
     s.runTicks = 10;
     member(s, 1).items = [red()];
-    expect(n.update(s, s.players[0])).toEqual([{ slot: 2, yours: false, text: 'Ben has the Red key' }]);
+    expect(n.update(s, s.players[0])).toEqual([{ slot: 2, yours: false, item: true, text: 'Ben has the Red key' }]);
     s.runTicks = 189;
     member(s, 0).items = [index('letter')];
     expect(n.update(s, s.players[0]).map((x) => x.text)).toEqual(['You have the letter "Note"', 'Ben has the Red key']);

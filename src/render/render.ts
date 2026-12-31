@@ -31,13 +31,14 @@ import { exitLine } from '../adventure/adventure';
 import { itemOf } from '../adventure/carried';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
 import type { Gate, ItemKind } from '../adventure/room';
+import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
 import { EXIT_RADIUS, roomAt } from '../adventure/world';
 import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BuiltWall, GameKind, GameState, PickupKind, Vec, Wall } from '../game/types';
+import type { BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -88,7 +89,10 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   dynamite: '#ff3b3b',
   turret: '#b4c0d8',
   letter: '#f2f4f8',
+  heart: '#ff5a6a',
 };
+/** An adventure's enemy that waits is drawn darker. */
+const tintOf = (foe: PlacedFoe): number => (foe.awake === false ? 0x808080 : 0xffffff);
 /** How high a thrown grenade is drawn above its path at mid-flight, in arena units. */
 const GRENADE_ARC_HEIGHT = 24;
 /** A blast ring starts this big and grows to the blast radius. */
@@ -138,7 +142,7 @@ class Layer {
   }
 
   /** A sprite centred on (x, y) in arena units, at one texture pixel per game pixel. */
-  sprite(frame: FrameName | Texture, x: number, y: number, alpha = 1): void {
+  sprite(frame: FrameName | Texture, x: number, y: number, alpha = 1, tint = 0xffffff): void {
     let s = this.sprites.children[this.spriteCount] as Sprite | undefined;
     if (!s) {
       s = new Sprite({ anchor: 0.5, roundPixels: true });
@@ -148,6 +152,7 @@ class Layer {
     s.texture = typeof frame === 'string' ? this.frames[frame] : frame;
     s.position.set(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL);
     s.alpha = alpha;
+    s.tint = tint;
   }
 
   /** A health bar: a faint full-width back with the filled share in boss violet, or `color` (arena units). */
@@ -201,6 +206,14 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     playerFrames.set(Number(slot), texture);
     source.destroy();
   }
+
+  const grey = new ColorMatrixFilter();
+  grey.desaturate();
+  const body = new Sprite(frames.player);
+  body.filters = [grey];
+  const bodyFrame = app.renderer.generateTexture({ target: body, resolution: 1, antialias: false });
+  bodyFrame.source.scaleMode = 'nearest';
+  body.destroy();
 
   const ui = createUi(uiCanvas);
   let placementAim: Vec | null = null;
@@ -276,7 +289,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     for (const [w, tile] of [
       ...list.map((w) => [w, frames.wall] as const),
       ...built.map((w) => [w, frames['wall-built']] as const),
-      ...gates.map((w) => [w, w.key === null ? frames['wall-cracked'] : frames.door] as const),
+      ...gates.map((w) => [w, w.opens === 'blast' ? frames['wall-cracked'] : frames.door] as const),
     ]) {
       const x = Math.round(w.x / UNITS_PER_PIXEL);
       const y = Math.round(w.y / UNITS_PER_PIXEL);
@@ -285,8 +298,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       walls.addChild(new Graphics().rect(x + 1, y + 1, width, height).fill({ color: 0x000000, alpha: 0.45 }));
       walls.addChild(new TilingSprite({ texture: tile, x, y, width, height }));
     }
-    for (const { x, y, w, h } of gates.filter((g) => g.key !== null)) {
-      walls.addChild(new Sprite({ texture: frames.lock, anchor: 0.5, x: Math.round((x + w / 2) / UNITS_PER_PIXEL), y: Math.round((y + h / 2) / UNITS_PER_PIXEL), roundPixels: true }));
+    for (const { x, y, w, h, opens } of gates.filter((g) => g.opens !== 'blast')) {
+      walls.addChild(new Sprite({ texture: opens === 'key' ? frames.lock : frames.skull, anchor: 0.5, x: Math.round((x + w / 2) / UNITS_PER_PIXEL), y: Math.round((y + h / 2) / UNITS_PER_PIXEL), roundPixels: true }));
     }
   };
 
@@ -367,11 +380,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     // Highest tier first, so a small enemy overlapping a big one stays visible.
     const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
-    for (const e of byTier) world.sprite(enemyFrame(e.tier), e.x, e.y);
+    for (const e of byTier) world.sprite(enemyFrame(e.tier), e.x, e.y, 1, tintOf(e));
 
     // Shooters, with one dot under each for every hit it can still take, when that is 2 or more.
     for (const sh of state.shooters) {
-      world.sprite('shooter', sh.x, sh.y);
+      world.sprite('shooter', sh.x, sh.y, 1, tintOf(sh));
       if (sh.hp < 2) continue;
       const left = sh.x - ((sh.hp - 1) * PIP_SPACING) / 2;
       for (let i = 0; i < sh.hp; i++) world.sprite('pip', left + i * PIP_SPACING, sh.y + SHOOTER_RADIUS + 5);
@@ -379,7 +392,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     if (state.boss) {
       const b = state.boss;
-      world.sprite('boss', b.x, b.y);
+      world.sprite('boss', b.x, b.y, 1, tintOf(b));
       world.bar(b.x - 40, b.y - BOSS_RADIUS - 14, 80, 6, b.hp / b.maxHp);
     }
 
@@ -448,6 +461,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         }
       }
     }
+
+    // An adventure's dead: grey and see-through, under everyone who is alive.
+    if (state.game === 'adventure') for (const p of state.players.filter(isDead)) playerLayer.sprite(bodyFrame, p.x, p.y, 0.6);
 
     // Every player still in the run, tinted by slot; yours is drawn last so it stays on top.
     const players = state.players.filter(isActive).sort((a, b) => Number(a === me) - Number(b === me));

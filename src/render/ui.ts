@@ -17,13 +17,15 @@ import {
 } from '../game/constants';
 import { adventureTime, exitLine, roomTitle } from '../adventure/adventure';
 import { itemOf } from '../adventure/carried';
-import { itemsOnGround, missingKey, turretToTake } from '../adventure/items';
+import { itemsOnGround, turretToTake } from '../adventure/items';
 import { itemDescription, itemName } from '../adventure/itemText';
+import { isDead } from '../adventure/lives';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
+import { adventureHint, heartsOf } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -50,7 +52,7 @@ import {
   UPGRADES_LABEL_Y,
 } from './shopLayout';
 import { drawMapCard } from './mapCard';
-import { MAP_ORDER, MAPS, mapSizeLabel } from '../game/maps';
+import { MAP_ORDER, MAPS, mapSizeLabel, viewFocus } from '../game/maps';
 
 const COLORS = {
   arena: '#141824',
@@ -163,7 +165,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   const drawNameTags = (state: GameState, you?: number) => {
     const camera = screenCamera(state, you);
     for (const p of state.players) {
-      if (isActive(p)) text(p.name, p.x - camera.x, p.y - camera.y - PLAYER_RADIUS - 16, 13, slotColor(p.slot));
+      // In an adventure a dead teammate's body keeps its name.
+      if (isActive(p) || (state.game === 'adventure' && isDead(p))) text(p.name, p.x - camera.x, p.y - camera.y - PLAYER_RADIUS - 16, 13, slotColor(p.slot));
     }
   };
 
@@ -286,7 +289,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       drawPlayerList(state, you, 20, 52, 14);
     }
     const me = viewer(state, you);
-    if (me) text(roomTitle(me), SCREEN_WIDTH / 2, 24, 20, COLORS.text);
+    if (me) {
+      text(roomTitle(viewFocus(state, me)), SCREEN_WIDTH / 2, 24, 20, COLORS.text);
+      text(heartsOf(me), SCREEN_WIDTH - 20, 24, 24, COLORS.enemy, 'right');
+    }
     text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);
     const waiting = state.mode === 'group' ? exitLine(state) : null;
     if (waiting) {
@@ -296,12 +302,12 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       ctx.fillRect((SCREEN_WIDTH - w) / 2, 72, w, 34);
       text(waiting, SCREEN_WIDTH / 2, 89, 22, COLORS.shield);
     }
-    // Under the exit's line: who has just picked up what.
+    // Under the exit's line: who has just picked up what, or died.
     notices.update(state, me).forEach((n, i) => {
-      band(n.yours && i === 0 ? `${n.text}  ·  ${prompts(touch).openInventory}` : n.text, 124 + i * 28, 16, state.mode === 'group' ? slotColor(n.slot) : COLORS.text);
+      band(n.yours && n.item && i === 0 ? `${n.text}  ·  ${prompts(touch).openInventory}` : n.text, 124 + i * 28, 16, state.mode === 'group' ? slotColor(n.slot) : COLORS.text);
     });
-    const key = me ? missingKey(state, me) : null;
-    if (key) band(`Locked. It needs: ${key}`, SCREEN_HEIGHT - 66, 18, COLORS.warning);
+    const hint = me ? adventureHint(state, me) : null;
+    if (hint) band(hint, SCREEN_HEIGHT - 66, 18, COLORS.warning);
     const bottom = SCREEN_HEIGHT - 30;
     if (me?.placing === 'turret') band(prompts(touch).placeTurret, bottom, 16, COLORS.player);
     else if (me && prompts(touch).takeTurret && turretToTake(state, me)) band(prompts(touch).takeTurret, bottom, 16, COLORS.player);
@@ -612,11 +618,11 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
           ],
           94,
         );
-      } else if (state.phase === 'complete') {
+      } else if (state.phase === 'complete' || state.phase === 'lost') {
         const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
         drawOverlay(
           [
-            ['ADVENTURE COMPLETE', 52, COLORS.shield],
+            state.phase === 'complete' ? ['ADVENTURE COMPLETE', 52, COLORS.shield] : ['ADVENTURE LOST', 52, COLORS.enemy],
             [`Time ${adventureTime(state)}`, 32, COLORS.text],
             [prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
           ],

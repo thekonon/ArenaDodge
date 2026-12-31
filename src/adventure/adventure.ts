@@ -1,12 +1,14 @@
-/** The rules of an adventure: walk, shoot, teleport from room to room, use what you find (`items.ts`), and meet at the exit. */
+/** The rules of an adventure: walk, shoot, teleport from room to room, use what you find (`items.ts`), survive its enemies (`enemies.ts`, `lives.ts`), and meet at the exit. */
 import { MAX_GROUP_PLAYERS, SHOP_INPUT_GUARD_TICKS, TICKS_PER_SECOND } from '../game/constants';
 import { areaAt, mapOf } from '../game/maps';
 import { activePlayers, isActive, startPosition } from '../game/members';
 import { movePlayer } from '../game/player';
-import { fire, updateAim, updateBullets } from '../game/shooting';
+import { fire, updateAim, updateBullets, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
+import { openClearedDoors, placeEnemies, updateEnemies } from './enemies';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
+import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers } from './lives';
 import { theWorld } from './theWorld';
 import { EXIT_RADIUS, roomAt, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
@@ -23,6 +25,7 @@ export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGR
   state.game = 'adventure';
   state.mapId = 'world';
   resetItems(state);
+  placeEnemies(state);
   if (mode === 'solo') startAdventure(state);
   return state;
 }
@@ -32,6 +35,9 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   Object.assign(m, startPosition(index, count, mapOf(state).start));
   m.inRun = true;
   m.out = false;
+  m.outTick = null;
+  m.lives = ADVENTURE_LIVES;
+  m.invulnerableTicks = ARRIVAL_SAFETY_TICKS;
   m.arrivedOn = null;
   m.placing = null;
   m.aimDir = { x: 1, y: 0 };
@@ -46,6 +52,7 @@ export function startAdventure(state: GameState): void {
   state.shopTicks = 0;
   state.bullets = [];
   resetItems(state);
+  placeEnemies(state);
   state.players.forEach((m, i) => placeAtStart(state, m, i, state.players.length));
   state.runPlayerCount = state.players.length;
 }
@@ -56,9 +63,17 @@ export function joinAdventure(state: GameState, m: Member): void {
   else placeAtStart(state, m, m.slot - 1, MAX_GROUP_PLAYERS);
 }
 
-/** One tick of an adventure, being played or complete. */
+/** Ends the adventure when nobody in it is alive. Returns whether it did. */
+export function loseIfNobodyAlive(state: GameState): boolean {
+  if (state.phase !== 'playing' || state.players.length === 0 || activePlayers(state).length > 0) return false;
+  state.phase = 'lost';
+  state.shopTicks = 0;
+  return true;
+}
+
+/** One tick of an adventure, being played, complete or lost. */
 export function stepAdventure(state: GameState, inputFor: InputFor): void {
-  if (state.phase === 'complete') {
+  if (state.phase === 'complete' || state.phase === 'lost') {
     state.shopTicks++;
     // Not at once, so someone still shooting doesn't skip the screen.
     if (state.shopTicks >= SHOP_INPUT_GUARD_TICKS && state.players.some((_, i) => inputFor(i).action)) startAdventure(state);
@@ -66,26 +81,36 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   }
   if (state.players.length === 0) return;
   adventureTick(state, inputFor);
+  hurtPlayers(state);
+  bringBack(state);
+  openClearedDoors(state);
+  // First: with nobody alive, "everyone alive" would be at the exit.
+  if (loseIfNobodyAlive(state)) return;
   if (playersAtExit(state) === activePlayers(state).length) {
     state.phase = 'complete';
     state.shopTicks = 0;
   }
 }
 
-/** Everything in a tick but reaching the end, which only the server decides for a group. */
-export function adventureTick(state: GameState, inputFor: InputFor): void {
+/**
+ * Everything in a tick but what only the server decides for a group: who is hurt or brought back, the doors of
+ * cleared rooms, and the end. A browser running ahead leaves out the boss's `volleys` too.
+ */
+export function adventureTick(state: GameState, inputFor: InputFor, volleys = true): void {
   updateDynamite(state);
   state.players.forEach((m, i) => {
     if (!isActive(m)) return;
     const input = inputFor(i);
     movePlayer(state, input, m);
-    updateAim(state, input, m);
-    fire(state, input, m);
+    const gun = withAutoFire(state, input, m);
+    updateAim(state, gun, m);
+    fire(state, gun, m);
     // After shooting: the aim of this tick belongs to the room it was made in.
     useTeleport(m);
     updateItemsOf(state, input, m);
   });
   state.runTicks++;
+  updateEnemies(state, volleys);
   updateBullets(state);
 }
 
@@ -101,9 +126,10 @@ function useTeleport(m: Member): void {
   m.x = to.x;
   m.y = to.y;
   m.arrivedOn = to.key;
+  m.invulnerableTicks = Math.max(m.invulnerableTicks, ARRIVAL_SAFETY_TICKS);
 }
 
-/** How many players are standing at the exit. */
+/** How many living players are standing at the exit. */
 export function playersAtExit(state: GameState): number {
   const exit = theWorld()?.exit;
   return exit ? activePlayers(state).filter((m) => distance(m, exit) <= EXIT_RADIUS).length : 0;

@@ -10,6 +10,9 @@ const FIRE_RATE_PER_BUFF = 0.2;
 
 export const itemOf = (index: number): Item | undefined => theWorld()?.items[index];
 
+/** A buff belongs to whoever found it; everything else can change hands. (An item that isn't in the world can't.) */
+export const isBuff = (index: number): boolean => ['speed', 'attack-speed'].includes(itemOf(index)?.kind ?? 'speed');
+
 /** The first of these items that is of this kind, or undefined. */
 export const firstOf = (items: readonly number[], kind: ItemKind): number | undefined => items.find((i) => itemOf(i)?.kind === kind);
 

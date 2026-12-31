@@ -7,10 +7,11 @@ import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
 import { countOf, itemOf } from '../src/adventure/carried';
 import { FUSE_TICKS } from '../src/adventure/items';
-import { cracked, door, exit, item, roomFile, start as startAt, testRooms } from '../src/adventure/testRooms';
+import { clearedDoor, cracked, door, enemy, exit, item, roomFile, start as startAt, teleport, testRooms } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { noise } from '../src/game/recordedRun';
-import { DEFAULT_PROGRESS } from '../src/game/state';
+import { spawnWave } from '../src/game/enemies';
+import { DEFAULT_PROGRESS, startRun } from '../src/game/state';
 import type { Vec } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { toSnapshot, type ServerMessage } from '../src/net/messages';
@@ -315,5 +316,167 @@ describe('over the real server', () => {
     ana.send({ t: 'create', name: 'Fine', map: 'divide' });
     await ana.wait('snap', (m) => m.state.game === 'survival' && m.state.phase === 'shop');
     ana.ws.close();
+  });
+});
+
+describe('Fighting in a group reacts at once', () => {
+  const at = (x: number, y: number, id = 'hall'): Vec => ({ x: theWorld()!.rooms.find((r) => r.id === id)!.x + x, y });
+  const fight = (hall: Parameters<typeof roomFile>[2], players: number, delay: (t: number, i: number) => number) => {
+    useRooms({ hall: roomFile(1920, 1280, [startAt(150, 1150), exit(1800, 1180), ...hall]) });
+    const n = new FakeNetwork(players, delay, 'divide', 7, 'adventure');
+    n.run(80);
+    return n;
+  };
+  /** Moves someone on the server, and waits until every browser has heard of it. */
+  const place = (n: FakeNetwork, i: number, p: Vec) => {
+    Object.assign(n.server.players[i]!, p);
+    n.run(20);
+  };
+
+  it('a chaser 200 ms from the server disappears as soon as your bullet reaches it', () => {
+    const n = fight([enemy('chaser', 700, 640), enemy('chaser', 1700, 200)], 1, () => 6);
+    const p = n.players[0]!;
+    place(n, 0, at(500, 640));
+    const aimDir = { x: 1, y: 0 };
+    let bullet = 0;
+    for (; bullet < 60 && p.prediction.state!.enemies.length === 2; bullet++) n.tick(() => ({ fire: true, aimDir }));
+    // The chaser comes closer meanwhile, so sooner than a bullet flies 200 units.
+    expect(bullet).toBeLessThan(22);
+    expect(n.server.enemies).toHaveLength(2);
+    n.run(12);
+    expect(n.server.enemies).toHaveLength(1);
+    expect(p.prediction.state!.enemies).toHaveLength(1);
+  });
+
+  it('only the server decides hits, deaths, hearts and doors', () => {
+    const n = fight([enemy('chaser', 700, 640), clearedDoor(1000, 0, 20, 1280), item('heart', 300, 100)], 2, () => 6);
+    const [ana] = n.players;
+    const copy = () => ana!.prediction.state!;
+    // Touched only on her own screen.
+    copy().enemies[0]!.x = ana!.me().x;
+    copy().enemies[0]!.y = ana!.me().y;
+    n.tick();
+    expect(copy().players[0]!.lives).toBe(2);
+    n.run(20);
+    expect(n.server.players[0]!.lives).toBe(2);
+    expect(copy().enemies[0]).toMatchObject(at(700, 640));
+    // Gone only on her own screen: the door stays shut there.
+    copy().enemies = [];
+    n.tick();
+    expect(copy().opened).toEqual([]);
+    // Dead on the server: the browser hears of it, and that she is back.
+    n.server.players[0]!.out = true;
+    n.server.players[0]!.lives = 0;
+    n.run(12);
+    expect(copy().players[0]).toMatchObject({ out: true, lives: 0 });
+    n.server.taken = [0];
+    n.server.players[1]!.items = [0];
+    Object.assign(n.server.players[1]!, { x: n.server.players[0]!.x, y: n.server.players[0]!.y });
+    n.run(12);
+    expect(copy().players[0]).toMatchObject({ out: false, lives: 2 });
+    n.server.enemies = [];
+    n.run(12);
+    expect(copy().opened).toEqual([0]);
+  });
+
+  it('enemies glide on every screen, and both sides end up the same', () => {
+    const uneven = (t: number, i: number) => 1 + Math.floor(noise(t * 7 + i) * 6);
+    const n = fight([enemy('chaser', 900, 300, 4), enemy('chaser', 900, 900, 4), enemy('shooter', 1200, 640, 4), enemy('boss', 1500, 640, 200)], 2, uneven);
+    place(n, 0, at(600, 500));
+    place(n, 1, at(600, 800));
+    const last = new Map<number, Vec>();
+    let furthest = 0;
+    let moved = 0;
+    for (let t = 0; t < 400; t++) {
+      for (const m of n.server.players) m.invulnerableTicks = 100;
+      n.tick((i, k) => ({ left: noise((k >> 5) + i) < 0.5, right: noise((k >> 5) + i) >= 0.5, up: (k >> 6) % 2 === 0, down: (k >> 6) % 2 === 1 }));
+      const shown = n.players[0]!.shown!;
+      for (const foe of [...shown.enemies, ...shown.shooters, shown.boss!]) {
+        const was = last.get(foe.id!);
+        if (was) furthest = Math.max(furthest, Math.hypot(foe.x - was.x, foe.y - was.y));
+        if (was && was.x !== foe.x) moved++;
+        last.set(foe.id!, { x: foe.x, y: foe.y });
+      }
+    }
+    expect(moved).toBeGreaterThan(500);
+    // 2 units are a chaser's step; a correction adds a little.
+    expect(furthest).toBeLessThan(12);
+    n.run(60);
+    const copy = n.players[0]!.prediction.state!;
+    expect(copy.enemies.map((e) => [e.id, e.tier, e.awake])).toEqual(n.server.enemies.map((e) => [e.id, e.tier, e.awake]));
+    expect(copy.boss!.hp).toBe(n.server.boss!.hp);
+  });
+
+  it('joining, dying, leaving and losing come out the same on both sides', () => {
+    const n = fight([enemy('shooter', 1200, 200)], 2, () => 4);
+    const s = n.server;
+    const die = (i: number) => {
+      Object.assign(s.players[i]!, { lives: 1, invulnerableTicks: 0 });
+      s.shooterShots.push({ x: s.players[i]!.x, y: s.players[i]!.y, vx: 0.001, vy: 0 });
+      n.run(12);
+    };
+    die(1);
+    for (const p of n.players) expect(p.prediction.state!.players.map((m) => m.out)).toEqual([false, true]);
+    // The dead player's screen shows the living one's room, and their own keys do nothing.
+    n.run(20, (i) => (i === 1 ? { right: true, fire: true } : {}));
+    expect(n.players[1]!.me()).toMatchObject({ x: s.players[1]!.x, y: s.players[1]!.y });
+    expect(n.players[1]!.worst).toBe(0);
+    die(0);
+    for (const p of n.players) expect(p.prediction.state!.phase).toBe('lost');
+    n.run(40);
+    n.tick((i) => ({ action: i === 1 }));
+    n.run(12);
+    for (const p of n.players) expect(p.prediction.state).toMatchObject({ phase: 'playing', players: [{ out: false, lives: 2 }, { out: false, lives: 2 }] });
+  });
+
+  it('stays small and quick with 150 enemies and four players in four rooms', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const files = Object.fromEntries(ids.map((id, r) => [id, roomFile(1920, 1280, [
+      teleport('T', 150, 150, `${ids[(r + 1) % 4]}/U`), teleport('U', 150, 400),
+      ...(r === 0 ? [startAt(150, 1100), exit(1800, 1180)] : []),
+      ...[600, 900, 1200].map((x, i) => ({ cls: 'wall', x, y: i % 2 ? 0 : 400, w: 20, h: 880 })),
+      ...Array.from({ length: r < 2 ? 38 : 37 }, (_, i) => enemy(i % 4 ? 'chaser' : 'shooter', 660 + (i % 10) * 24, 100 + Math.floor(i / 10) * 40, 1 + (i % 4))),
+    ])]));
+    useRooms(files);
+    expect(theWorld()).not.toBeNull();
+    const s = quest();
+    for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) s.addMember(name);
+    const { state } = s;
+    for (const foe of [...state.enemies, ...state.shooters]) foe.awake = true;
+    const times: number[] = [];
+    let size = 0;
+    for (let t = 0; t < 900; t++) {
+      state.players.forEach((m, i) => {
+        const room = theWorld()!.rooms[i]!;
+        // Round the far side of the room, always in reach and never caught.
+        if (t % 5 === 0) Object.assign(m, { x: room.x + 1500 + 300 * Math.sin(t / 90 + i), y: 640 + 400 * Math.cos(t / 90 + i), arrivedOn: null });
+        m.invulnerableTicks = 100;
+      });
+      const before = performance.now();
+      s.tick();
+      times.push(performance.now() - before);
+      size = Math.max(size, JSON.stringify(toSnapshot(state)).length);
+    }
+    expect(state.enemies.length + state.shooters.length).toBe(150);
+    const average = times.reduce((a, b) => a + b) / times.length;
+    console.log(`[adventure fight] update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    expect(average).toBeLessThan(5);
+  });
+
+  it('for comparison: a late Survival wave with four players', () => {
+    const s = new GroupSession('s', 'Late', { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'fortress');
+    for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) s.addMember(name);
+    startRun(s.state);
+    s.state.wave = 30;
+    spawnWave(s.state);
+    const times: number[] = [];
+    for (let t = 0; t < 600; t++) {
+      for (const m of s.state.players) m.invulnerableTicks = 100;
+      const before = performance.now();
+      s.tick();
+      times.push(performance.now() - before);
+    }
+    const average = times.reduce((a, b) => a + b) / times.length;
+    console.log(`[survival wave 30] update ${JSON.stringify(toSnapshot(s.state)).length} bytes with ${s.state.enemies.length + s.state.shooters.length} enemies; tick ${average.toFixed(2)} ms on average`);
   });
 });
