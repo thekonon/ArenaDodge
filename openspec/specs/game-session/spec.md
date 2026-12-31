@@ -7,10 +7,10 @@ Defines the lifecycle of a run (start screen, playing, game over, restart), what
 ## Requirements
 
 ### Requirement: Start screen
-When the page loads, the game SHALL show a start screen with the game's title, the prompt "Press Space to start" ("Tap Play solo to start" in touch mode) and the lobby (see `multiplayer-lobby`). No game time passes until the player chooses Play solo or presses Space or Enter while no lobby text field has focus, which starts a solo run, or until they create or join a group.
+When the page loads, the game SHALL show a start screen with the game's title, the prompt "Press Space to start" ("Tap Play solo to start" in touch mode) and the lobby (see `multiplayer-lobby`). No game time passes until the player chooses Play solo or presses Space or Enter while no lobby text field has focus, which starts the selected mode solo, or until they create or join a group.
 
 #### Scenario: Starting the first run
-- **WHEN** the player presses Space on the start screen
+- **WHEN** the player presses Space on the start screen with Survival selected
 - **THEN** a run starts with the character at the map's start point, wave 1 beginning and a score of 0
 
 #### Scenario: Typing a name
@@ -20,6 +20,10 @@ When the page loads, the game SHALL show a start screen with the game's title, t
 #### Scenario: Touch prompt
 - **WHEN** the start screen is shown in touch mode
 - **THEN** it says "Tap Play solo to start"
+
+#### Scenario: Starting an adventure
+- **WHEN** the player presses Space on the start screen with Adventure selected
+- **THEN** a solo adventure starts
 
 ### Requirement: Touching an enemy ends the run
 Two objects SHALL count as touching when their circles overlap; a shooter shot touches as in `shooter-enemies`. If an unshielded player touches an enemy, the boss, a boss shot or a shooter shot outside a safety window, that player SHALL lose a life if they have one to spare (see `player-lives`), and otherwise be out of the run. When no player is left in the run, the run SHALL end at once and the game SHALL switch to the shop screen. In solo the only player being out ends the run.

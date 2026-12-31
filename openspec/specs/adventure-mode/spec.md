@@ -1,0 +1,191 @@
+# adventure-mode Specification
+
+## Purpose
+
+Defines Adventure, the second way to play: one player or a group explores a world of rooms connected by teleports and completes it by reaching the exit together.
+
+## Requirements
+
+### Requirement: Starting an adventure
+An adventure SHALL begin with every player at the world's start point, spread around it as in a group run, and its time at 0. The time goes up only while the adventure is being played. Everyone plays in the same world. A solo adventure works without a game server.
+
+#### Scenario: Solo
+- **WHEN** a player starts a solo adventure and no game server is running
+- **THEN** their character stands at the start point and the time runs from 0
+
+#### Scenario: Group created
+- **WHEN** Ana creates an Adventure group
+- **THEN** she is in the world at the start point at once, without a shop first
+
+### Requirement: Rooms bound what is in them
+A character SHALL stay fully inside the room they are in, and the room's edges stop them like walls. Walls stop movement as in Survival, and moving along a wall or edge continues.
+
+#### Scenario: Room edge
+- **WHEN** a player walks right against the right edge of their room
+- **THEN** the character stops there, fully inside the room
+
+#### Scenario: Sliding
+- **WHEN** a player at the top edge holds W and D
+- **THEN** the character moves right along the edge
+
+### Requirement: Your view stays in your room
+Each player SHALL see one screen centred on their own character, never past the edges of the room they are in. No part of another room is ever shown.
+
+#### Scenario: Corner of a room
+- **WHEN** a character stands in the top-left corner of a room
+- **THEN** the view shows the room's top-left screen, with the character off-centre
+
+#### Scenario: Different rooms
+- **WHEN** two group members are in different rooms
+- **THEN** each sees only their own room
+
+### Requirement: Teleports
+A player whose character's centre comes within 20 units of a teleport's centre SHALL be moved at once to the centre of the teleport it leads to. Only that player moves. A teleport without a destination only receives players. Teleports that lead somewhere look different from those that don't.
+
+#### Scenario: Through a teleport
+- **WHEN** Ana walks onto teleport T1 in room 1, which leads to T1 in room 2
+- **THEN** she stands on T1 in room 2, her view shows room 2, and Ben stays where he was
+
+#### Scenario: One way
+- **WHEN** a player steps on a teleport without a destination
+- **THEN** nothing happens
+
+#### Scenario: Two at once
+- **WHEN** two players step on the same teleport together
+- **THEN** both arrive at its destination
+
+### Requirement: Arriving does not send you back
+A teleport SHALL NOT move a player who arrived on it until their character has been more than 30 units from its centre.
+
+#### Scenario: Standing still after arriving
+- **WHEN** a player arrives on a teleport that leads back, and doesn't move
+- **THEN** they stay in the new room
+
+#### Scenario: Going back
+- **WHEN** they then walk 40 units away and return to it
+- **THEN** they are taken back
+
+### Requirement: Shooting in an adventure
+A player SHALL aim and shoot as in Survival, with the mouse and Space or the touch aim stick. Attack Speed, Piercing, Cannon Speed and cannons work at the levels in the wallet they play with: the browser's saved progress in solo, none in a group. The rank bonus on fire rate counts.
+
+#### Scenario: Solo with upgrades
+- **WHEN** a solo player with Attack Speed level 5 and 2 cannons holds Space
+- **THEN** they fire at the level-5 rate and the cannons fire too
+
+#### Scenario: Group
+- **WHEN** a member of an Adventure group without a rank bonus holds Space for 1 second
+- **THEN** exactly 6 bullets are fired
+
+#### Scenario: Aim stick
+- **WHEN** a touch player pushes the aim stick, whether auto-fire is on or off
+- **THEN** their character fires in that direction
+
+### Requirement: Bullets in rooms
+A bullet SHALL be removed when it reaches a wall or the edge of its room. Bullets pass over players, teleports and the exit without any effect, and never go through a teleport.
+
+#### Scenario: Room edge
+- **WHEN** a bullet reaches the edge of the room it was fired in
+- **THEN** it is removed and never appears in another room
+
+#### Scenario: Over a teleport
+- **WHEN** a bullet flies over a teleport
+- **THEN** it goes on in its direction in the same room
+
+### Requirement: The same walking speed for everyone
+In an adventure every character SHALL move at 240 units per second, whatever their Movement Speed level or rank. A touch movement stick pushed only part of the way moves them slower, as in Survival.
+
+#### Scenario: Upgraded player
+- **WHEN** a rank-10 solo player with Movement Speed level 5 holds D for 1 second
+- **THEN** the character moves 240 units
+
+### Requirement: Completing the adventure
+The adventure SHALL be complete when the centre of every player's character is within 60 units of the exit's centre at the same time. While only some are there, everyone sees how many are, such as "At the exit: 1 / 3".
+
+#### Scenario: Solo
+- **WHEN** a solo player walks onto the exit
+- **THEN** the adventure is complete
+
+#### Scenario: Waiting for a teammate
+- **WHEN** 2 of 3 players are at the exit
+- **THEN** everyone sees "At the exit: 2 / 3" and the adventure goes on
+
+#### Scenario: The missing player leaves
+- **WHEN** 2 of 3 players are at the exit and the third leaves the group
+- **THEN** the adventure is complete
+
+### Requirement: Adventure complete screen
+When the adventure is complete, everyone SHALL see "Adventure complete" with the time it took in minutes and seconds. From half a second later, Space, Enter or a tap starts the adventure again from the beginning, for the whole group whoever presses it. The player can also leave from this screen.
+
+#### Scenario: Time
+- **WHEN** an adventure is completed 125.4 seconds after it began
+- **THEN** the screen shows a time of 2:05
+
+#### Scenario: Still shooting
+- **WHEN** a player presses Space 0.2 seconds after the screen appears
+- **THEN** nothing happens and the screen stays
+
+#### Scenario: Again
+- **WHEN** any group member presses Space later
+- **THEN** every member is at the start point and the time runs from 0
+
+### Requirement: Adventure screen
+During an adventure the screen SHALL show the name of your room, the time so far and, in a group, each player's name with the room they are in. An off-screen arrow points to each teammate who is in your room but out of your view, and none to teammates in other rooms. The help line names only the controls that work in an adventure.
+
+#### Scenario: Where is Ben
+- **WHEN** Ben goes through a teleport to the room called "Cellar"
+- **THEN** Ana's player list shows "Cellar" next to Ben, and she sees no arrow to him
+
+#### Scenario: Same large room
+- **WHEN** Ben is in Ana's room but outside her view
+- **THEN** an arrow in his colour points toward him
+
+### Requirement: Adventure menu
+P, Esc or the touch Pause button SHALL open a menu during an adventure with Continue and Leave, and P or Esc close it. A solo adventure stands still while it is open. In a group only your own character stands still, and the others play on.
+
+#### Scenario: Solo pause
+- **WHEN** a solo player opens the menu for 10 seconds and chooses Continue
+- **THEN** the adventure goes on where it was, and the time has not gone up
+
+#### Scenario: Group menu
+- **WHEN** Ana opens the menu in a group
+- **THEN** her character stands still, and Ben can still move and teleport
+
+### Requirement: Leaving an adventure
+Leave SHALL take the player to the start screen, and out of the group in a group. Closing the page or losing the connection also takes a member out. A solo adventure starts from the beginning the next time. A group's adventure goes on for the others, and starts from the beginning for whoever joins after everyone had left.
+
+#### Scenario: One of two leaves
+- **WHEN** Ana leaves while Ben is playing
+- **THEN** Ana is on the start screen, and Ben's adventure goes on
+
+#### Scenario: Everyone left
+- **WHEN** the last player leaves the group and Ben joins it 2 minutes later
+- **THEN** the adventure starts from the beginning
+
+### Requirement: Joining an adventure in progress
+A player who joins an Adventure group while others are playing SHALL play at once, starting at the start point, without changing the time. A player who joins while the complete screen is shown sees that screen.
+
+#### Scenario: Late friend
+- **WHEN** Ben joins while Ana is in room 3 and the time is 4:00
+- **THEN** Ben is at the start point and can move, and both see the time go on from 4:00
+
+### Requirement: Group adventures react at once
+In a group adventure your own moving, aiming, shooting and teleporting SHALL show on your screen as quickly as in solo, whatever the delay to the server, and teammates move smoothly as in `responsive-group-play`. The server alone decides when the adventure is complete.
+
+#### Scenario: Teleporting on a slow connection
+- **WHEN** a player whose round trip to the server takes 200 ms walks onto a teleport
+- **THEN** they are in the other room on their screen in the next frame, and are not moved back when the server replies
+
+#### Scenario: Teammate teleports
+- **WHEN** a teammate goes through a teleport
+- **THEN** they appear at its destination at once, without being seen gliding between rooms
+
+### Requirement: Nothing else happens in an adventure
+An adventure SHALL have no enemies, waves, pickups, lives, score, coins or shop, and nothing can hurt a player. Playing one never changes the saved progress, a wallet or an account's total score. The keys and buttons for grenades, lasers, turrets and buying do nothing, and their touch buttons are not shown.
+
+#### Scenario: Progress is kept
+- **WHEN** a player with 900 coins plays a solo adventure to the end and returns to Survival
+- **THEN** they have 900 coins and the same upgrades
+
+#### Scenario: Account
+- **WHEN** a signed-in player completes an adventure
+- **THEN** their total score is unchanged
