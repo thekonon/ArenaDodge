@@ -133,7 +133,7 @@ While `npm run dev` runs, saving a room in Tiled SHALL reload the page with the 
 - **THEN** the page reloads, and a new solo adventure has the wall in its new place
 
 ### Requirement: Sample world and guide
-The game SHALL come with a world of 5 connected rooms, each larger than one screen, that passes the check. It has at least one item and one enemy of every kind, a door with a key, a door for a cleared room and a cracked wall. The laser boss and the wave boss each have a room of their own, can be fought in any order, and both must be defeated to reach the exit. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these in it.
+The game SHALL come with a world of 5 connected rooms, each larger than one screen, that passes the check. It has at least one item and one enemy of every kind, a door with a key, a door for a cleared room and a cracked wall. The laser boss and the wave boss, with 1000 health each, have arenas of their own, in any order, and both must be defeated to reach the exit. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
 
 #### Scenario: Following the guide
 - **WHEN** the user follows the guide to add a sixth room connected to the sample world
@@ -153,7 +153,7 @@ The game SHALL come with a world of 5 connected rooms, each larger than one scre
 
 #### Scenario: Building a boss room
 - **WHEN** the user follows the guide to add a wave boss, a wall, a chaser that it calls and a key that it leaves
-- **THEN** all of them work that way in the game
+- **THEN** all of them work that way in the game, and players can't leave before the boss is defeated
 
 ### Requirement: Items in a room
 An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing` or `shield`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
@@ -198,15 +198,15 @@ Objects of class `door` and `cracked-wall` SHALL be rectangles under the same ru
 - **THEN** the mistake is reported
 
 ### Requirement: Enemies in a room
-An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `boss`, `laser-boss` or `wave-boss`. The whole-number property `hits` says how many hits it takes: 1 to 4 for a chaser or shooter, 1 without it; 1 to 500 for a boss of any kind, 50 without it. A room has at most one boss of any kind, and one with a wave boss needs at least one wall. Anything else is a mistake, reported with its room and position. A world has at most 150 enemies.
+An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `boss`, `laser-boss` or `wave-boss`. The whole-number property `hits` is how many hits it takes: 1 to 4 for a chaser or shooter, else 1; 1 to 500 for a `boss`, else 50; 1 to 5000 for a laser or wave boss, else 1000. A room has at most one boss of any kind, and one with a wave boss needs at least one wall. Anything else is a mistake, reported with its room and position. A world has at most 150 enemies.
 
 #### Scenario: A white chaser
 - **WHEN** an `enemy` has the kind `chaser` and `hits` = 4
 - **THEN** a white chaser waits there in the game
 
 #### Scenario: Without hits
-- **WHEN** a `boss` has no property `hits`
-- **THEN** it has 50 health
+- **WHEN** a `boss` and, in another room, a `laser-boss` have no property `hits`
+- **THEN** the boss has 50 health and the laser boss 1000
 
 #### Scenario: Too many hits
 - **WHEN** a shooter has `hits` = 9
@@ -249,3 +249,18 @@ A chaser or shooter with the property `appears` = `boss-half` SHALL be called by
 #### Scenario: No boss
 - **WHEN** a key has `appears` = `boss-defeated` in a room without a boss
 - **THEN** the mistake is reported
+
+### Requirement: Arenas in a room file
+A room with a laser boss or a wave boss SHALL have at least one teleport that leads to another room, and neither the start nor the exit. For the check, players can leave it only if they can reach its boss. Anything else is a mistake, reported with its room.
+
+#### Scenario: No way out
+- **WHEN** the teleports in a laser boss's room only receive players
+- **THEN** it is reported that players couldn't leave after the fight
+
+#### Scenario: Exit in an arena
+- **WHEN** a wave boss's room has the exit
+- **THEN** the mistake is reported
+
+#### Scenario: Boss behind a door
+- **WHEN** a laser boss stands behind a door in its room, and the key can only be reached by leaving that room
+- **THEN** it is reported that the key and the boss can't be reached

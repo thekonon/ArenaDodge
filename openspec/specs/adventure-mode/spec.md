@@ -40,7 +40,7 @@ Each player SHALL see one screen centred on their own character, never past the 
 - **THEN** each sees only their own room
 
 ### Requirement: Teleports
-A player whose character's centre comes within 20 units of a teleport's centre SHALL be moved at once to the centre of the teleport it leads to. Only that player moves. A teleport without a destination only receives players. Teleports that lead somewhere look different from those that don't.
+A player whose character's centre comes within 20 units of a teleport's centre SHALL be moved at once to the centre of the teleport it leads to. Only that player moves. A teleport without a destination only receives players, and one that leads out of an arena is closed until its boss is defeated (see `adventure-bosses`). Teleports that lead somewhere, those that don't, and closed ones all look different.
 
 #### Scenario: Through a teleport
 - **WHEN** Ana walks onto teleport T1 in room 1, which leads to T1 in room 2
