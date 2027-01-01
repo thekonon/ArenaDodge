@@ -1258,6 +1258,28 @@ describe('The kingdoms in groups, 200 ms from the server', () => {
     }
   });
 
+  it("a laser bot on Easy shows each of its shots once, 200 ms from the server", () => {
+    const n = net([enemy('boss', 900, 640, 500)]);
+    n.server.players[0]!.items = [powerUpNumber('laser-bot')];
+    place(n, 0, at(700, 640));
+    n.run(40);
+    const p = n.players[0]!;
+    let [shown, was] = [0, 0];
+    const hp = n.server.bosses[0]!.hp;
+    for (let t = 0; t < 600; t++) {
+      n.server.players[0]!.invulnerableTicks = 100;
+      Object.assign(n.server.bosses[0]!, at(900, 640), { shotTicks: 9999 });
+      n.tick();
+      const now = p.prediction.state!.botShots.length;
+      expect(now).toBeLessThanOrEqual(1);
+      if (now > was) shown++;
+      was = now;
+    }
+    const fired = (hp - n.server.bosses[0]!.hp) / 5;
+    expect([10, 11]).toContain(fired);
+    expect(Math.abs(shown - fired)).toBeLessThanOrEqual(1);
+  });
+
   it('a respawned player can walk as soon as they see it, and no screen goes back, 200 ms from the server', () => {
     for (const everyone of [false, true]) {
       const n = net([enemy('chaser', 1800, 1200, 4)], 2);

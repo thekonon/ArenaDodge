@@ -12,6 +12,7 @@ import { countOf, itemOf, powerUpNumber, type NumberedKind } from './carried';
 import { itemsOnGround } from './items';
 import { door, enemy, exit, item, roomFile, start, teleport, type TestObject, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
+import { itemDescription } from './itemText';
 import { botAt, movePushed, PLAYER_WAVE_REACH } from './weapons';
 import { roomWallsWith } from './world';
 
@@ -112,12 +113,25 @@ describe('Weapons that exist once', () => {
 });
 
 describe('Laser bot', () => {
-  it('fires every 3 seconds for 5 damage at a boss in reach', () => {
+  it.each([['easy', 60, [9, 10]], ['medium', 180, [3, 4]], ['hard', 180, [3, 4]]] as const)('on %s fires every %i ticks for 5 damage at a boss in reach', (difficulty, every, shots) => {
     const s = inDen(['laser-bot'], enemy('boss', 800, 600, 500));
+    s.difficulty = difficulty;
     const keep = still(s);
-    run(s, {}, 540, keep);
-    expect([3, 4]).toContain((500 - s.bosses[0]!.hp) / 5);
-    expect((500 - s.bosses[0]!.hp) % 5).toBe(0);
+    const at: number[] = [];
+    let hp = 500;
+    run(s, {}, 540, () => {
+      keep();
+      if (s.bosses[0]!.hp === hp) return;
+      expect(hp - s.bosses[0]!.hp).toBe(5);
+      hp = s.bosses[0]!.hp;
+      at.push(s.runTicks);
+    });
+    expect(shots).toContain(at.length);
+    expect(at.slice(1).map((t, i) => t - at[i]!)).toEqual(Array(at.length - 1).fill(every));
+  });
+
+  it('has both times in its description', () => {
+    expect(itemDescription(itemOf(powerUpNumber('laser-bot'))!)).toContain('Every 3 seconds, or every second on Easy, it shoots');
   });
 
   it('adds the extra damage of its owner', () => {

@@ -7,9 +7,9 @@ import { cannonDir, pushBullet } from '../game/shooting';
 import type { BlastWave, Boss, Enemy, GameState, InputState, Member, PlayerWave, Shooter, ThrownRing, Vec, Wall } from '../game/types';
 import { clearLine, distanceToRect } from '../game/walls';
 import { countOf, extraDamage } from './carried';
+import { rulesOf } from './difficulty';
 import { inParts, rangesOf, RING_DIRECTIONS, ringPoint } from './waveBoss';
 
-export const BOT_EVERY_TICKS = 3 * TICKS_PER_SECOND;
 export const BOT_DAMAGE = 5;
 /** As far as enemies notice players, so that it wakes nobody who wouldn't have woken. */
 export const BOT_REACH = 400;
@@ -185,7 +185,7 @@ function fireBot(view: GameState, m: Member): void {
   // Seen from its owner: the bot itself may be above a wall.
   const target = near.find(({ foe }) => clearLine(view.walls, m, foe))?.foe;
   if (!target) return;
-  m.botTicks = BOT_EVERY_TICKS;
+  m.botTicks = rulesOf(view).botEvery;
   view.botShots.push({ from: botAt(m, view.runTicks), to: { x: target.x, y: target.y }, ageTicks: 0 });
   const damage = BOT_DAMAGE + extraDamage(m);
   if (target === view.boss) damageBoss(view, damage, m.slot);

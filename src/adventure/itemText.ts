@@ -32,7 +32,7 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   damage: 'Each of your bullets deals 1 more damage until the adventure ends. Any number of them add up.',
   life: 'You have 1 more life at once.',
   'heavy-rounds': 'Each of your bullets deals 3 more damage, and flies on through what it defeats while it has damage left. They work until the adventure ends; a second box adds nothing.',
-  'laser-bot': 'Flies around you. Every 3 seconds it shoots the nearest enemy you can see, for 5 damage and your extra damage on top.',
+  'laser-bot': 'Flies around you. Every 3 seconds, or every second on Easy, it shoots the nearest enemy you can see, for 5 damage and your extra damage on top.',
   'blast-wave': 'Sends a ring out from you that deals 1 damage to every enemy near you and pushes it away. It also throws rings back at bosses, and shots at whoever fired them. Key 2 or the Blast button sends it, once every 5 seconds.',
   'ring-cannon': 'While you shoot, it fires 12 bullets in all directions every 2 seconds. They hit as hard as those of your gun.',
 };

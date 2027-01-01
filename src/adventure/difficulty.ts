@@ -42,6 +42,8 @@ export interface DifficultyRules {
   halfCoins: boolean;
   /** Fight rooms and doors for cleared rooms are open, except in arenas. */
   openRooms: boolean;
+  /** Ticks from one shot of a laser bot to the next. */
+  botEvery: number;
   boss: BossRules;
 }
 
@@ -63,9 +65,9 @@ const HARD_BOSS: BossRules = {
 };
 
 export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyRules>> = {
-  easy: { name: 'Easy', about: "Bosses don't heal, and enemies leave all their coins.", bossesHeal: false, halfCoins: false, openRooms: false, boss: EASY_BOSS },
-  medium: { name: 'Medium', about: 'Bosses are stronger and heal, and enemies leave half the coins.', bossesHeal: true, halfCoins: true, openRooms: false, boss: MEDIUM_BOSS },
-  hard: { name: 'Hard', about: 'Like Medium with even stronger bosses, but you can run past fights: only arenas lock you in.', bossesHeal: true, halfCoins: true, openRooms: true, boss: HARD_BOSS },
+  easy: { name: 'Easy', about: "Bosses don't heal, and enemies leave all their coins.", bossesHeal: false, halfCoins: false, openRooms: false, botEvery: seconds(1), boss: EASY_BOSS },
+  medium: { name: 'Medium', about: 'Bosses are stronger and heal, and enemies leave half the coins.', bossesHeal: true, halfCoins: true, openRooms: false, botEvery: seconds(3), boss: MEDIUM_BOSS },
+  hard: { name: 'Hard', about: 'Like Medium with even stronger bosses, but you can run past fights: only arenas lock you in.', bossesHeal: true, halfCoins: true, openRooms: true, botEvery: seconds(3), boss: HARD_BOSS },
 };
 export const DIFFICULTY_ORDER: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 

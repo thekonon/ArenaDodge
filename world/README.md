@@ -105,7 +105,7 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `piercing` | A power: every shot does 1 more damage until the adventure ends. | |
 | `shield` | A power: takes one hit, and is back 30 seconds later, until the adventure ends. | |
 | `heavy-rounds` | Ammunition: every shot does 3 more damage until the adventure ends, and flies on through what it defeats. A second box adds nothing. | the property `appears` = `boss-defeated`: only bosses leave them |
-| `laser-bot` | A weapon: flies around its owner, and every 3 seconds shoots the nearest enemy for 5 damage and the owner's extra damage. | |
+| `laser-bot` | A weapon: flies around its owner, and every 3 seconds, or every second on Easy, shoots the nearest enemy for 5 damage and the owner's extra damage. | |
 | `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. Where it meets the ring of a wave boss, that part flies back and costs the boss 20 health, and 4 more for each extra damage of the owner. It also ends the rings of bombers and turns shots round. | |
 | `ring-cannon` | A weapon: while its owner shoots, it fires 12 bullets in all directions every 2 seconds. | |
 | `letter` | A piece of paper with your text. | the property `text` |
@@ -294,6 +294,7 @@ Players choose one in the lobby. Your rooms are the same on all three, and you d
 | How far everyone in an arena walks to a player | 1500 | 4000 | 4000 |
 | Crowd at half health, main boss | none | 20, 30 | 30, 40 |
 | Power-ups in an arena's fight | about 10 | 6 | 3 |
+| A player's laser bot shoots | every second | every 3 s | every 3 s |
 | Fight rooms and doors for a cleared room | closed until cleared | closed until cleared | open |
 
 Every attack is marked for 1 second and rings are equally fast on all three, so a room that is fair on Easy is fair on
