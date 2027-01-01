@@ -86,7 +86,7 @@ A group SHALL be able to continue without limit on Easy, 3 times on Medium and o
 - **THEN** they can still continue once
 
 ### Requirement: Choosing on the lost screen
-When the group can continue, the lost screen SHALL offer "Continue" and "Start over", and say at which room's boss the checkpoint is and, on Medium and Hard, how often they can still continue. Space, Enter or a tap on the button continues; R or its button starts over; a tap elsewhere does nothing. Both work from half a second after the loss. When they can't, the screen is as before, and says so if all continues are used up.
+When the group can continue, the lost screen SHALL offer "Continue" and "Start over", and say in which room the checkpoint was reached and, on Medium and Hard, how often they can still continue. Space, Enter or a tap on the button continues; R or its button starts over; a tap elsewhere does nothing. Both work from half a second after the loss. When they can't, the screen is as before, and says so if all continues are used up.
 
 #### Scenario: Keyboard
 - **WHEN** a player on Medium who has defeated the laser boss dies and presses Space a second later
@@ -118,3 +118,22 @@ Any member SHALL be able to choose, alive or not before, and the first choice co
 #### Scenario: Slow connection
 - **WHEN** a player whose round trip to the server takes 200 ms continues
 - **THEN** they are at the checkpoint a moment later, and not moved back
+
+### Requirement: Checkpoints reached by arriving
+A room without an arena's boss SHALL be able to have a checkpoint too: the teleport its designer marked. The first time a living player arrives on it, it is the last checkpoint for everyone in the adventure, as after a boss, and they see "Checkpoint reached". Arriving there again changes nothing, and arriving by command counts like a teleport. Players who continue begin on that teleport.
+
+#### Scenario: Half-way
+- **WHEN** Ana arrives in the fourth level of the fortress for the first time, and everyone dies later
+- **THEN** they continue there, and see "Checkpoint reached" when she arrived
+
+#### Scenario: After a boss
+- **WHEN** players reach the Workshop, go back and defeat the last kingdom boss, and then die
+- **THEN** they continue from that boss's checkpoint
+
+#### Scenario: Coming back
+- **WHEN** players defeat a boss after reaching the fourth level, and walk through that level again
+- **THEN** the boss's checkpoint is still the last one
+
+#### Scenario: The main boss again
+- **WHEN** everyone dies at the main boss, and they continue after having reached the Workshop last
+- **THEN** they are in the Workshop with 2 lives

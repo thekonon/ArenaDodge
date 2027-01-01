@@ -1,0 +1,110 @@
+## Purpose
+
+Defines the materials that a group finds in an adventure, the craftsman who makes items of them, and what the crafted items do.
+
+## ADDED Requirements
+
+### Requirement: Materials
+There SHALL be three materials: steel, crystal and feathers. A piece that any player picks up counts for everyone in the adventure, also for those who are dead or join later: each of them can use it once. Everyone sees what was found. Materials aren't carried: they aren't lost by dying, leaving or continuing, and they are gone when the adventure starts over. The bag shows how many of each a player has left.
+
+#### Scenario: For everyone
+- **WHEN** Ana picks up 2 steel while Ben is in the Grasslands
+- **THEN** both have 2 steel
+
+#### Scenario: Each uses their own
+- **WHEN** Ana makes an item for 2 steel
+- **THEN** she has 2 steel less, and Ben has as much as before
+
+#### Scenario: Joining later
+- **WHEN** Cleo joins after 6 pieces were found
+- **THEN** she has those 6 pieces
+
+#### Scenario: Dying
+- **WHEN** a player with 3 crystals dies
+- **THEN** nothing of it lies on the ground, and they still have 3 when they live again
+
+#### Scenario: Starting over
+- **WHEN** the adventure starts over
+- **THEN** nobody has any material, and all lie at their places
+
+### Requirement: The craftsman
+A craftsman SHALL stand in a room as a shop does, and is opened and closed in the same way, with E or the touch Craft button. His window shows the six items, what each does and needs, and what the player has. Keys 1 to 6 or a tap make one, if the player has enough and hasn't made it yet. He says what is missing otherwise. Nothing is paid in coins. In groups it works at once, and several can be there at the same time.
+
+#### Scenario: Making one
+- **WHEN** a player with 2 steel and 1 crystal makes the Master rounds
+- **THEN** they have them at once, and no steel or crystal left
+
+#### Scenario: Not enough
+- **WHEN** a player with 1 steel wants the Master rounds
+- **THEN** nothing is made, and they see that 1 steel and 1 crystal are missing
+
+#### Scenario: Twice
+- **WHEN** a player wants to make the same item again
+- **THEN** it is marked as made, and nothing is used
+
+#### Scenario: With nothing found
+- **WHEN** a player without materials opens the window
+- **THEN** they see all six items and that vaults in the fortress hold what they need
+
+#### Scenario: Phone
+- **WHEN** the window is open on a phone of 844 × 390
+- **THEN** all six items can be read and tapped, and the window can be closed
+
+### Requirement: Recipes
+The craftsman SHALL make: Master rounds for 2 steel and 1 crystal, a Power core for 1 steel and 2 crystals, Winged boots for 1 steel and 2 feathers, Snowshoes for 1 crystal and 1 feather, Plate armour for 2 steel and 1 feather, and a Guardian core for 1 crystal and 1 feather. Six steel, five crystals and five feathers are exactly enough for all.
+
+#### Scenario: Everything
+- **WHEN** a player has 6 steel, 5 crystals and 5 feathers and makes all six
+- **THEN** they have all six items and nothing left
+
+### Requirement: Crafted damage
+Master rounds SHALL give every shot of their owner 6 more damage, like other damage bonuses, and so count for laser bots, turned rings and everything else that grows with them. With a Power core every fourth shot of its owner does three times its damage, all its bullets if it has several, and looks different.
+
+#### Scenario: Master rounds
+- **WHEN** a player with 4 damage power-ups and Master rounds hits a boss
+- **THEN** it loses 11 health
+
+#### Scenario: Power core
+- **WHEN** they also have a Power core and hit with 4 shots in a row
+- **THEN** it loses 11, 11, 11 and 33 health, in the order of the count
+
+#### Scenario: Against a shield
+- **WHEN** the fourth shot hits an ice guard's shield
+- **THEN** it is stopped as any other
+
+### Requirement: Crafted speed
+Winged boots SHALL make their owner walk faster by 25% of the usual speed, on top of all movement speed buffs and beyond the most that those can give. Snowshoes give 10% in the same way, and deep snow doesn't slow their owner. Ice is as slippery as before. Shop and arena buffs add up with them.
+
+#### Scenario: On top of buffs
+- **WHEN** a player with 5 movement speed buffs makes the Winged boots
+- **THEN** they walk at 175% of the usual speed
+
+#### Scenario: In snow
+- **WHEN** a player with Snowshoes walks from usual floor into deep snow
+- **THEN** their speed doesn't change
+
+#### Scenario: Through walls
+- **WHEN** a player with every speed bonus runs against walls, blocks and closed gates for a minute
+- **THEN** they are never inside one
+
+### Requirement: Crafted defence
+Plate armour SHALL give its owner 2 more lives at once, and raise the number they can have by 2. A Guardian core gives the shield power, and the shield of its owner is back after 15 instead of 30 seconds, whether or not they had that power already.
+
+#### Scenario: Plate armour
+- **WHEN** a player with 3 of 5 lives makes the Plate armour
+- **THEN** they have 5 of 7 lives
+
+#### Scenario: Guardian core
+- **WHEN** a player with a Guardian core is hit
+- **THEN** they lose no life, and the shield is back 15 seconds later
+
+### Requirement: Crafted items stay
+Crafted items SHALL stay with who made them until the adventure ends: also when they die, are brought back or continue. They can't be dropped or passed on, lie in the bag with a description, and are gone when the adventure starts over.
+
+#### Scenario: Dying
+- **WHEN** a player with Winged boots dies and is brought back
+- **THEN** they still have them, and nothing of it lay on the ground
+
+#### Scenario: In the bag
+- **WHEN** they open the bag
+- **THEN** Winged boots are there with what they do
