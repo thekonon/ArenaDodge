@@ -133,11 +133,11 @@ While `npm run dev` runs, saving a room in Tiled SHALL reload the page with the 
 - **THEN** the page reloads, and a new solo adventure has the wall in its new place
 
 ### Requirement: Sample world and guide
-The game SHALL come with the world described in `adventure-kingdoms`: 24 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 8 fight rooms, 5 shops, a door with a key, one for a cleared room, and a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss 20000. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
+The game SHALL come with the world described in `adventure-kingdoms`: 25 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 8 fight rooms, 5 shops, a door with a key, one for a cleared room, and a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss and the Frost King 20000. A guide in the `world` folder explains step by step how to make and check such rooms in Tiled.
 
 #### Scenario: Following the guide
 - **WHEN** the user follows the guide to add one more room connected to the sample world
-- **THEN** the check says the world is fine and has 25 rooms, and the new room can be visited in the game
+- **THEN** the check says the world is fine and has 26 rooms, and the new room can be visited in the game
 
 #### Scenario: Writing a letter
 - **WHEN** the user follows the guide to add a letter with their own text
@@ -222,7 +222,7 @@ Objects of class `door` and `cracked-wall` SHALL be rectangles under the same ru
 - **THEN** the mistake is reported
 
 ### Requirement: Enemies in a room
-An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `sentry`, `bomber`, `runner`, `snowball`, `guard`, `mage`, `boss`, `laser-boss`, `wave-boss`, `charge-boss` or `main-boss`. The whole number `hits` is how many hits it takes (see the guide). A room has at most one boss of any kind, and one with a wave or main boss needs a wall. Anything else is a mistake, reported with its place. A world has at most 400 enemies, of which 150 are there from the start.
+An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `sentry`, `bomber`, `runner`, `snowball`, `guard`, `mage`, `boss`, `laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-king`. The whole number `hits` is how many hits it takes (see the guide). A room has at most one boss, and one with a wave or main boss needs a wall. Anything else is a mistake, reported with its place. A world has at most 400 enemies, of which 150 are there from the start.
 
 #### Scenario: A white chaser
 - **WHEN** an `enemy` has the kind `chaser` and `hits` = 4
@@ -250,7 +250,7 @@ An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, 
 
 #### Scenario: Numbers of hits
 - **WHEN** enemies have the lowest, the highest and no `hits`
-- **THEN** allowed are 1 to 4 for enemies that aren't bosses (1 without it), 1 to 500 for a `boss` (50), 1 to 5000 for a laser, wave or charge boss (1000), and 1 to 50000 for a main boss (20000)
+- **THEN** allowed are 1 to 4 for enemies that aren't bosses (1 without it), 1 to 500 for a `boss` (50), 1 to 5000 for a laser, wave or charge boss (1000), and 1 to 50000 for a main boss (20000) or the Frost King (20000)
 
 #### Scenario: Too many at once
 - **WHEN** a world has 160 enemies that neither come in waves nor are called by a boss
@@ -268,7 +268,7 @@ An enemy SHALL be placed at least 20 units, and a boss at least 50, from every w
 - **THEN** the mistake is reported
 
 ### Requirement: Things that appear during a boss fight
-An enemy that isn't a boss, with the property `appears` = `boss-half` SHALL be called by its room's boss, and an item with `appears` = `boss-defeated` lies there once that boss is defeated, as described in `adventure-bosses`. Without the property they are there from the start. Any other value, a boss with this property, or a room without a boss is a mistake, reported with its room and position.
+An enemy that isn't a boss, with the property `appears` = `boss-half` SHALL be called by its room's boss, ground with it appears then (see `adventure-ground`) and may cover other ground, and an item with `appears` = `boss-defeated` lies there once that boss is defeated, as described in `adventure-bosses`. Without the property they are there from the start. Any other value, a boss with this property, or a room without a boss is a mistake, reported with its room and position.
 
 #### Scenario: Called chaser
 - **WHEN** a room has a boss and a chaser with `appears` = `boss-half`
@@ -282,8 +282,12 @@ An enemy that isn't a boss, with the property `appears` = `boss-half` SHALL be c
 - **WHEN** a key has `appears` = `boss-defeated` in a room without a boss
 - **THEN** the mistake is reported
 
+#### Scenario: Ground
+- **WHEN** `thin-ice` with `appears` = `boss-half` lies over snow in a room with a boss
+- **THEN** the check says the world is fine
+
 ### Requirement: Arenas in a room file
-A room with an arena's boss (`laser-boss`, `wave-boss`, `charge-boss` or `main-boss`) SHALL have at least one teleport that leads to another room, and not the start. It may have the exit, which then appears when the boss is defeated. For the check, players can leave it only if they can reach its boss. Anything else is a mistake, reported with its room.
+A room with an arena's boss (`laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-king`) SHALL have at least one teleport that leads to another room, and not the start. It may have the exit, which then appears when the boss is defeated. For the check, players can leave it only if they can reach its boss. Anything else is a mistake, reported with its room.
 
 #### Scenario: No way out
 - **WHEN** the teleports in a laser boss's room only receive players
@@ -404,7 +408,7 @@ A teleport in an arena that leads to another room SHALL be able to have the prop
 - **THEN** the mistake is reported
 
 ### Requirement: Ground in a room file
-An object of class `ground` SHALL have the property `kind`: `snow`, `ice` or `thin-ice`. It lies inside the room, and no two overlap; they may touch. Width and height of `thin-ice` are multiples of 80, and it is at least 20 units from every teleport and 80 from the start, the exit and a shop. Walls, signs, items and enemies may be on it. For the check, all ground can be walked on. Anything else is a mistake, reported with its room and position.
+An object of class `ground` SHALL have the property `kind`: `snow`, `ice` or `thin-ice`. It lies inside the room, and no two that are there from the start overlap; they may touch. Width and height of `thin-ice` are multiples of 80, and it is at least 20 units from every teleport and 80 from the start, the exit and a shop. Walls, signs, items and enemies may be on it. For the check, all ground can be walked on. Anything else is a mistake, reported with its room and position.
 
 #### Scenario: Snow
 - **WHEN** a `ground` rectangle with `kind` = `snow` is drawn at (400, 200), 300 wide and 200 high

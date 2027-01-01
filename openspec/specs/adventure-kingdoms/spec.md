@@ -55,15 +55,19 @@ Each kingdom SHALL have 4 levels one after another and then the arena of its bos
 - **THEN** a teleport in its arena leads straight to the crossroads
 
 ### Requirement: The end of the adventure
-The main boss SHALL wait in an arena of its own that also has the exit. The exit appears when the main boss is defeated (see `adventure-mode`). A teleport there leads back to the crossroads after the fight, so that dead teammates elsewhere can still be brought back.
+The Frost King SHALL wait in the Ice Throne, an arena behind the Frost Keep that also has the exit. The exit appears when he is defeated (see `adventure-mode`). Defeating the main boss doesn't end the adventure: it opens the way into the frozen kingdom. Teleports lead back from both arenas after the fight, so that dead teammates elsewhere can still be brought back.
 
 #### Scenario: Finishing
-- **WHEN** the main boss is defeated and everyone alive walks onto the exit
+- **WHEN** the Frost King is defeated and everyone alive walks onto the exit
 - **THEN** the adventure is complete
 
 #### Scenario: A teammate died earlier
-- **WHEN** Ben is dead in the Grasslands when Ana defeats the main boss
+- **WHEN** Ben is dead in the Grasslands when Ana defeats the Frost King
 - **THEN** she can go there with a heart, bring him back, and finish with him
+
+#### Scenario: After the main boss
+- **WHEN** the main boss is defeated
+- **THEN** there is no exit in the Throne Room, and a sign there says that the way goes on through the ice
 
 ### Requirement: A fair way for one player
 A player alone SHALL be able to complete the adventure in any order of the kingdoms with what they find, earn and buy in it. Before the shop in level 3 of any kingdom, the enemies on the way there leave at least 300 coins on Easy, and 150 on Medium and Hard. A dead player's teammates find at least one heart in each kingdom.
@@ -100,7 +104,7 @@ The portal to the main boss SHALL work from the start of the adventure, without 
 
 #### Scenario: Two weapons
 - **WHEN** a player has defeated two kingdom bosses and defeats the main boss
-- **THEN** the exit appears, and the adventure can be completed without the third kingdom
+- **THEN** the way into the frozen kingdom opens, and the adventure can be completed without the third kingdom
 
 ### Requirement: Ice Trial
 A second teleport at the end of the combat guide SHALL lead to the Ice Trial and back, a practice room in the colours of frost. It shows deep snow, sliding ice and breaking ice one after another, each with a sign that says what it does, and then a few chasers on ground of all three kinds. A sign in the combat guide names it. Nobody has to go there.
@@ -140,8 +144,8 @@ The frozen kingdom SHALL have 4 rooms in the colours of frost, one after another
 - **THEN** they win the fight in the Frozen Lake and pass the shop
 
 #### Scenario: Not necessary yet
-- **WHEN** a player defeats the main boss and walks onto the exit in the Throne Room
-- **THEN** the adventure is complete
+- **WHEN** a player has defeated the main boss but not the Frost King
+- **THEN** they can't complete the adventure yet
 
 ### Requirement: A fair frozen kingdom
 A player alone who has defeated the four bosses SHALL be able to get through the frozen kingdom with what they have by then. In every fight there they can reach ground without ice or snow, and no enemy's attack hits someone who leaves its mark at once, whatever ground they are on.
@@ -157,3 +161,22 @@ A player alone who has defeated the four bosses SHALL be able to get through the
 #### Scenario: Solo
 - **WHEN** a test player that hits with half its shots plays the 4 rooms 10 times on Easy, after the main boss
 - **THEN** it gets to the end at least 5 times without continuing
+
+### Requirement: Ice Throne
+The Ice Throne SHALL have some walls to hide behind, fields of deep snow with usual floor between them, and a heart near the way in. At half the king's health the ground around the middle turns into breaking ice, and 2 ice guards and 2 frost mages come. The king has 20000 health, and his attacks can be avoided everywhere in the arena.
+
+#### Scenario: Half his health
+- **WHEN** the king falls to half his health while players stand in the middle
+- **THEN** the ground there is breaking ice, and all plates are whole
+
+#### Scenario: Solo
+- **WHEN** a test player that hits with half its shots fights him 10 times on each difficulty, with what it has by then
+- **THEN** on Easy it takes 60 to 300 seconds in most tries, and it wins at least 5 without continuing
+- **AND** on Medium and Hard a fight takes about as long as the one with the main boss there, at most a quarter longer
+
+### Requirement: A goal that is told
+Signs SHALL tell players where the adventure ends: in the starting area that the main boss guards the way into the ice and the Frost King the exit, and in the Throne Room that the way goes on.
+
+#### Scenario: New player
+- **WHEN** a player reads the sign about the goal in the starting area
+- **THEN** they know that there are two great bosses, and where the exit is
