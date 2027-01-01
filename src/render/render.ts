@@ -41,13 +41,14 @@ import { isSpecialKind, type Gate, type ItemKind, type Theme } from '../adventur
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
 import { BOT_SHOT_SHOW_TICKS, botAt } from '../adventure/weapons';
-import { WAVE_WARNING_TICKS, waveReach } from '../adventure/waveBoss';
+import { inParts, RING_DIRECTIONS, ringPoint, WAVE_WARNING_TICKS, waveReach } from '../adventure/waveBoss';
 import { EXIT_RADIUS, roomAt, roomWallsWith } from '../adventure/world';
 import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
+import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, PlayerWave, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
+import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -420,24 +421,60 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const key = `${wave.x},${wave.y},${state.opened.length}`;
       const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
       used.set(key, reach);
-      for (const { width, color, alpha, back } of 'owner' in wave ? PLAYER_RING : ENEMY_RING) {
-        const r = Math.max(1, wave.radius - back);
-        let drawing = false;
-        for (let i = 0; i <= WAVE_DIRECTIONS; i++) {
-          const a = (i / WAVE_DIRECTIONS) * 2 * Math.PI;
-          const x = wave.x + r * Math.cos(a);
-          const y = wave.y + r * Math.sin(a);
-          const seen = reach[i % WAVE_DIRECTIONS]! >= wave.radius && x > camera.x - 40 && x < camera.x + SCREEN_WIDTH + 40 && y > camera.y - 40 && y < camera.y + SCREEN_HEIGHT + 40;
-          if (seen) {
-            if (drawing) glow.lineTo(x, y);
-            else glow.moveTo(x, y);
-          }
-          drawing = seen;
-        }
-        glow.stroke({ width, color, alpha });
-      }
+      const gone = 'owner' in wave ? undefined : wave.gone;
+      drawRing(wave, 'owner' in wave ? PLAYER_RING : ENEMY_RING, (i) => reach[i]! >= wave.radius && !inParts(gone, ringDirection(i)), camera);
     }
     reaches = used;
+  };
+
+  /** Which of a ring's parts one of the drawn directions belongs to. */
+  const ringDirection = (i: number) => Math.floor((i / WAVE_DIRECTIONS) * RING_DIRECTIONS);
+  /** A ring where `shows` says so of each drawn direction. */
+  const drawRing = (wave: Vec & { radius: number }, look: typeof PLAYER_RING | typeof ENEMY_RING, shows: (i: number) => boolean, camera: Vec) => {
+    for (const { width, color, alpha, back } of look) {
+      const r = Math.max(1, wave.radius - back);
+      let drawing = false;
+      for (let i = 0; i <= WAVE_DIRECTIONS; i++) {
+        const a = (i / WAVE_DIRECTIONS) * 2 * Math.PI;
+        const x = wave.x + r * Math.cos(a);
+        const y = wave.y + r * Math.sin(a);
+        const seen = shows(i % WAVE_DIRECTIONS) && x > camera.x - 40 && x < camera.x + SCREEN_WIDTH + 40 && y > camera.y - 40 && y < camera.y + SCREEN_HEIGHT + 40;
+        if (seen) {
+          if (drawing) glow.lineTo(x, y);
+          else glow.moveTo(x, y);
+        }
+        drawing = seen;
+      }
+      glow.stroke({ width, color, alpha });
+    }
+  };
+  /**
+   * What players have thrown back at a boss. Each tick of a deflection adds a few degrees at a slightly different
+   * distance: neighbours are joined to one line, so that it looks like a part of a ring.
+   */
+  const drawThrown = (rings: readonly ThrownRing[], camera: Vec) => {
+    type Point = { direction: number; ring: ThrownRing };
+    const points = rings.flatMap((ring) => ring.parts.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, i): Point => ({ direction: from + i, ring }))));
+    points.sort((a, b) => a.direction - b.direction);
+    const at = ({ direction, ring }: Point, back = 0): Vec => ringPoint({ x: ring.x, y: ring.y, radius: Math.max(1, ring.radius - back) }, direction);
+    const lines: Point[][] = [];
+    for (const point of points) {
+      const p = at(point);
+      if (p.x < camera.x - 80 || p.x > camera.x + SCREEN_WIDTH + 80 || p.y < camera.y - 80 || p.y > camera.y + SCREEN_HEIGHT + 80) continue;
+      const line = lines.find((l) => point.direction - l.at(-1)!.direction <= 2 && point.direction > l.at(-1)!.direction && distance(at(l.at(-1)!), p) < 40);
+      if (line) line.push(point);
+      else lines.push([point]);
+    }
+    for (const { width, color, alpha, back } of PLAYER_RING) {
+      for (const line of lines) {
+        line.forEach((point, i) => {
+          const { x, y } = at(point, back);
+          if (i === 0) glow.moveTo(x, y);
+          else glow.lineTo(x, y);
+        });
+      }
+      if (lines.length > 0) glow.stroke({ width, color, alpha });
+    }
   };
 
   /** Lasers along these strips: `left` of their time, from 1 to 0. */
@@ -586,6 +623,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       if (b) drawAttack(b, room, blocks, rulesOf(state).boss.lasers);
       for (const foe of state.shooters) if (inside(foe)) drawShooterAttack(foe, room, blocks);
       drawWaves(state, [...state.waves, ...state.playerWaves].filter(inside), room, blocks, camera);
+      drawThrown(state.thrown.filter(inside), camera);
       // Where called enemies are about to appear: a ring that closes in, and a cross.
       for (const c of state.coming) {
         const at = comingAt(adventure, c);

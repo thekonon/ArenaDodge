@@ -77,6 +77,7 @@ export function placeEnemies(state: GameState): void {
   state.bossShots = [];
   state.waves = [];
   state.playerWaves = [];
+  state.thrown = [];
   state.botShots = [];
   state.coming = [];
   state.nextFoe = FIRST_BROUGHT;
@@ -159,12 +160,13 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
     shooterShots: state.shooterShots.filter(here),
     bossShots: state.bossShots.filter(here),
     waves: state.waves.filter(here),
+    thrown: state.thrown.filter(here),
     bullets: state.bullets.filter(here),
   };
   // Copies: some of that code takes things out of the lists themselves.
   const before = {
     enemies: [...view.enemies], shooters: [...view.shooters], turrets: [...view.turrets], shooterShots: [...view.shooterShots],
-    bossShots: [...view.bossShots], bullets: [...view.bullets], waves: [...view.waves], boss: view.boss,
+    bossShots: [...view.bossShots], bullets: [...view.bullets], waves: [...view.waves], thrown: [...view.thrown], boss: view.boss,
   };
   run(view);
   state.rng = view.rng;
@@ -185,8 +187,10 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
     state.bosses = state.bosses.filter((b) => b !== before.boss);
     // Its waves are gone with it (its lasers belong to it).
     view.waves = [];
+    view.thrown = [];
   }
   state.waves = merged(state.waves, before.waves, view.waves);
+  state.thrown = merged(state.thrown, before.thrown, view.thrown);
 }
 
 /** The rooms with a living player, by number, and who is there. */
@@ -240,6 +244,7 @@ export function updateEnemies(state: GameState, starts: boolean): void {
   state.shooterShots = state.shooterShots.filter(inBusyRoom);
   state.bossShots = state.bossShots.filter(inBusyRoom);
   state.waves = state.waves.filter(inBusyRoom);
+  state.thrown = state.thrown.filter(inBusyRoom);
   for (const [index, players] of busy) {
     inRoom(state, world, index, players, (view) => {
       const turrets = [...view.turrets];

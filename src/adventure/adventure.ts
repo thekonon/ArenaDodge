@@ -140,7 +140,7 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
   updateEnemies(state, starts);
   const before = [...state.enemies, ...state.shooters, ...state.bosses];
   growPlayerWaves(state);
-  inBusyRooms(state, updateWeapons);
+  inBusyRooms(state, (view) => updateWeapons(view, starts));
   updateRoomBullets(state);
   if (starts) leaveCoins(state, before);
   explore(state);

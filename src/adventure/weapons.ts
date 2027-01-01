@@ -1,12 +1,13 @@
-/** The three weapons of an adventure that exist once: the laser bot, the blast wave, which pushes enemies away, and the ring cannon. */
-import { PLAYER_RADIUS, BOSS_RADIUS, SHOOTER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
+/** The three weapons of an adventure that exist once: the laser bot, the blast wave, which pushes enemies away and deflects their rings and shots, and the ring cannon. */
+import { BOSS_RADIUS, BULLET_SPEED, DT, PLAYER_RADIUS, SHOOTER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
 import { damageBoss } from '../game/boss';
 import { enemyRadius } from '../game/enemies';
 import { distance } from '../game/math';
 import { cannonDir, pushBullet } from '../game/shooting';
-import type { Enemy, GameState, InputState, Member, PlayerWave, Shooter, Vec, Wall } from '../game/types';
+import type { BlastWave, Boss, Enemy, GameState, InputState, Member, PlayerWave, Shooter, ThrownRing, Vec, Wall } from '../game/types';
 import { clearLine, distanceToRect } from '../game/walls';
 import { countOf, extraDamage } from './carried';
+import { inParts, rangesOf, RING_DIRECTIONS, ringPoint } from './waveBoss';
 
 export const BOT_EVERY_TICKS = 3 * TICKS_PER_SECOND;
 export const BOT_DAMAGE = 5;
@@ -22,6 +23,12 @@ export const PLAYER_WAVE_REACH = 250;
 export const PLAYER_WAVE_EVERY_TICKS = 5 * TICKS_PER_SECOND;
 const PLAYER_WAVE_STEP = (PLAYER_WAVE_REACH - PLAYER_RADIUS) / (TICKS_PER_SECOND / 2);
 const PLAYER_WAVE_DAMAGE = 1;
+
+/** What a boss loses to its own ring: so much, and more for each point of the player's extra damage. */
+const THROWN_DAMAGE = 20;
+const THROWN_DAMAGE_PER_EXTRA = 4;
+/** Units per tick: 400 a second. */
+const THROWN_STEP = 400 * DT;
 
 /** An enemy is pushed so many units in each of so many ticks: 120 in a quarter of a second. */
 const PUSH_STEP = 8;
@@ -45,7 +52,7 @@ export function useWeapons(state: GameState, input: InputState, m: Member): void
   }
   if (input.laser && m.blastTicks <= 0 && countOf(m, 'blast-wave') > 0) {
     m.blastTicks = PLAYER_WAVE_EVERY_TICKS;
-    state.playerWaves = [...state.playerWaves, { x: m.x, y: m.y, radius: PLAYER_RADIUS, owner: m.slot, hit: [] }];
+    state.playerWaves = [...state.playerWaves, { x: m.x, y: m.y, radius: PLAYER_RADIUS, owner: m.slot, hit: [], extra: extraDamage(m) }];
   }
 }
 
@@ -91,8 +98,52 @@ function push(foe: Enemy | Shooter, from: Vec): void {
   if (foe.kind === 'sentry' && 'attack' in foe) foe.attack = null;
 }
 
-/** One tick of the blast waves and bots of a room (`view`: that room's part of the state), and of whoever is hit by them. */
-export function updateWeapons(view: GameState): void {
+/** The part of a ring that the player's wave meets, with no wall between that and either start, is gone from it. A boss's is thrown back. */
+function deflectRing(view: GameState, w: PlayerWave, ring: BlastWave): void {
+  // Nothing of it is near enough.
+  if (Math.abs(distance(w, ring) - ring.radius) > w.radius) return;
+  const room = view.room!;
+  const all = Array.from({ length: RING_DIRECTIONS }, (_, d) => d);
+  const met = all.filter((d) => {
+    if (inParts(ring.gone, d)) return false;
+    const p = ringPoint(ring, d);
+    if (distance(w, p) > w.radius || p.x < room.x || p.y < room.y || p.x > room.x + room.w || p.y > room.y + room.h) return false;
+    return clearLine(view.walls, w, p) && clearLine(view.walls, ring, p);
+  });
+  if (met.length === 0) return;
+  const now = new Set(met);
+  ring.gone = rangesOf(all.filter((d) => now.has(d) || inParts(ring.gone, d)));
+  if (ring.reach !== undefined || !view.boss) return;
+  const first = !ring.by?.includes(w.owner);
+  if (first) ring.by = [...(ring.by ?? []), w.owner];
+  view.thrown.push({ x: ring.x, y: ring.y, radius: ring.radius, parts: rangesOf(met), damage: first ? THROWN_DAMAGE + THROWN_DAMAGE_PER_EXTRA * (w.extra ?? 0) : 0, owner: w.owner });
+}
+
+/** Shots that the player's wave reaches fly back the way they came, as bullets of the player. */
+function deflectShots<T extends Vec & { vx: number; vy: number }>(view: GameState, w: PlayerWave, shots: readonly T[]): T[] {
+  return shots.filter((shot) => {
+    if (distance(w, shot) > w.radius || !clearLine(view.walls, w, shot)) return true;
+    const speed = Math.hypot(shot.vx, shot.vy) || 1;
+    view.bullets.push({ x: shot.x, y: shot.y, vx: (-shot.vx / speed) * BULLET_SPEED, vy: (-shot.vy / speed) * BULLET_SPEED, damage: 1 + (w.extra ?? 0), owner: w.owner });
+    return false;
+  });
+}
+
+/** Dozens of parts can be on their way at once: two decimals keep updates of groups small. */
+const short = (n: number): number => Math.round(n * 100) / 100;
+
+/** One tick of a part that was thrown back: it closes in around the boss. Returns whether it is there. */
+function closeIn(part: ThrownRing, boss: Boss): boolean {
+  const away = distance(part, boss);
+  const step = Math.min(THROWN_STEP, away);
+  if (away > 0) Object.assign(part, { x: short(part.x + ((boss.x - part.x) / away) * step), y: short(part.y + ((boss.y - part.y) / away) * step) });
+  part.radius = Math.max(BOSS_RADIUS, short(part.radius - THROWN_STEP));
+  return step === away && part.radius === BOSS_RADIUS;
+}
+
+/** One tick of the blast waves and bots of a room (`view`: that room's part of the state), and of whoever is hit by them.
+ * Without `starts` (in a browser running ahead) a boss loses nothing to what was thrown back: that is the server's to tell. */
+export function updateWeapons(view: GameState, starts = true): void {
   const room = view.room!;
   for (const w of view.playerWaves) {
     if (w.x < room.x || w.x > room.x + room.w) continue;
@@ -112,8 +163,17 @@ export function updateWeapons(view: GameState): void {
       push(e, w);
       hurtShooter(view, e, PLAYER_WAVE_DAMAGE);
     }
+    for (const ring of view.waves) deflectRing(view, w, ring);
+    view.waves = view.waves.filter(({ gone }) => !(gone?.[0]?.[0] === 0 && gone[0][1] === RING_DIRECTIONS - 1));
+    view.shooterShots = deflectShots(view, w, view.shooterShots);
+    view.bossShots = deflectShots(view, w, view.bossShots);
     if (view.boss && first(view.boss, BOSS_RADIUS)) damageBoss(view, PLAYER_WAVE_DAMAGE, w.owner);
   }
+  view.thrown = view.thrown.filter((part) => {
+    if (!view.boss || !closeIn(part, view.boss)) return true;
+    if (starts && part.damage > 0) damageBoss(view, part.damage, part.owner);
+    return false;
+  });
   for (const m of view.players) if (m.botTicks <= 0 && countOf(m, 'laser-bot') > 0) fireBot(view, m);
 }
 

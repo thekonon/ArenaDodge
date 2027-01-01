@@ -279,6 +279,21 @@ export interface BlastWave extends Vec {
   radius: number;
   /** A bomber's: it is gone when it is this big. */
   reach?: number;
+  /** The directions in which players have deflected it, and the slots of those who have. */
+  gone?: DirectionRange[];
+  by?: number[];
+}
+
+/** From one direction of a ring up to and with another (see `RING_DIRECTIONS` in `src/adventure/waveBoss.ts`). */
+export type DirectionRange = [from: number, to: number];
+
+/** A part of a boss's ring that a player has thrown back: it closes in on the boss. */
+export interface ThrownRing extends Vec {
+  radius: number;
+  parts: DirectionRange[];
+  /** What the boss loses when it arrives. */
+  damage: number;
+  owner: number;
 }
 
 /** A player's blast wave: a ring that hurts enemies. */
@@ -288,6 +303,8 @@ export interface PlayerWave extends Vec {
   owner: number;
   /** The numbers of the enemies it has reached. */
   hit: number[];
+  /** Its owner's extra damage, for what it deflects. */
+  extra?: number;
 }
 
 /** A laser bot's shot, for drawing. */
@@ -434,6 +451,7 @@ export interface GameState {
   waves: BlastWave[];
   /** Adventure: the players' own blast waves, and recent shots of their laser bots. */
   playerWaves: PlayerWave[];
+  thrown: ThrownRing[];
   botShots: BotShot[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];

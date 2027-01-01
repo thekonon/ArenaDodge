@@ -823,7 +823,7 @@ describe('Fighting in a group reacts at once', () => {
     expect(average).toBeLessThan(5);
   });
 
-  it('stays small and quick with 200 enemies on Hard, among them the crowd of a main boss that makes two attacks at once', () => {
+  it('stays small and quick with 200 enemies on Hard, among them the crowd of a main boss that makes two attacks at once while four players deflect', () => {
     const places = Array.from({ length: 149 }, (_, i) => ({ x: 1000 + (i % 30) * 28, y: 60 + Math.floor(i / 30) * 28 }));
     const n = bossRooms([enemy('main-boss', 960, 640), ...[[660, 360], [660, 760], [1240, 360], [1240, 760]].map(([x, y]) => wall(x!, y!, 20, 160)), ...places.map(({ x, y }, i) => enemy(i % 5 ? 'chaser' : 'shooter', x, y, 4))], []);
     const s = n.session;
@@ -840,7 +840,14 @@ describe('Fighting in a group reacts at once', () => {
     let size = 0;
     let most = 0;
     let both = 0;
+    let thrown = 0;
     for (let t = 0; t < 900; t++) {
+      // Everyone sends out their blast wave as often as they can, each time at two rings.
+      if (t % 300 === 0) {
+        const { x, y } = state.bosses[0]!;
+        state.waves.push({ x, y, radius: 300 }, { x, y, radius: 420 });
+        for (const m of state.players) state.playerWaves.push({ x: m.x, y: m.y, radius: 14, owner: m.slot, hit: [], extra: 0 });
+      }
       state.players.forEach((m, i) => {
         if (t % 5 === 0) Object.assign(m, { x: room.x + 960 + 600 * Math.sin(t / 60 + (i * Math.PI) / 2), y: 640 + 500 * Math.cos(t / 60 + (i * Math.PI) / 2), arrivedOn: null });
         m.invulnerableTicks = 100;
@@ -852,11 +859,13 @@ describe('Fighting in a group reacts at once', () => {
       size = Math.max(size, JSON.stringify(toSnapshot(state)).length);
       most = Math.max(most, state.enemies.length + state.shooters.length + state.bosses.length + state.coming.length);
       if (state.bosses[0]!.lasers && state.bosses[0]!.attack) both++;
+      thrown = Math.max(thrown, state.thrown.length);
     }
     const average = times.reduce((a, b) => a + b) / times.length;
-    console.log(`[200 enemies] up to ${most}; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    console.log(`[200 enemies] up to ${most}; ${thrown} parts thrown back; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
     expect(most).toBe(200);
     expect(both).toBeGreaterThan(80);
+    expect(thrown).toBeGreaterThan(20);
     expect(size).toBeLessThan(45_000);
     // 1 ms in plain Node, as on the server; Vitest's vm pools take five times as long.
     expect(average).toBeLessThan(10);
@@ -1205,9 +1214,52 @@ describe('The kingdoms in groups, 200 ms from the server', () => {
     expect(n.server.bosses[0]?.hp ?? 0).toBeLessThan(500);
   });
 
+  it('a deflected ring has its gap at once and keeps it, 200 ms from the server, and only the server takes health from the boss', () => {
+    for (const press of [true, false]) {
+      const n = net([enemy('wave-boss', 900, 640, 1000)], 2);
+      n.server.players[0]!.items = [powerUpNumber('blast-wave')];
+      place(n, 0, at(1300, 640));
+      place(n, 1, at(1420, 640));
+      for (const m of n.server.players) m.invulnerableTicks = 0;
+      const boss = n.server.bosses[0]!;
+      const calm = () => Object.assign(boss, { shotTicks: 9999, attack: null });
+      calm();
+      const lives = n.server.players.map((m) => m.lives);
+      n.server.waves = [{ x: boss.x, y: boss.y, radius: 100 }];
+      for (let t = 0; t < 40; t++) {
+        calm();
+        n.tick();
+      }
+      const copy = () => n.players[0]!.prediction.state!;
+      const gone = (s: State) => s.waves.reduce((sum, w) => sum + (w.gone ?? []).reduce((k, [a, b]) => k + b - a + 1, 0), 0);
+      expect(copy().waves).toHaveLength(1);
+      let widest = 0;
+      let first = -1;
+      let firstOnServer = -1;
+      let thrown = 0;
+      for (let t = 0; t < 150; t++) {
+        calm();
+        n.tick((i) => ({ laser: press && i === 0 && t === 0 }));
+        const now = gone(copy());
+        if (copy().waves.length > 0) expect(now, `gap at ${t}`).toBeGreaterThanOrEqual(widest);
+        widest = Math.max(widest, now);
+        if (now > 0 && first < 0) first = t;
+        if (gone(n.server) > 0 && firstOnServer < 0) firstOnServer = t;
+        thrown = Math.max(thrown, copy().thrown.length);
+        // 1 is the blast wave's own hit.
+        expect(copy().bosses[0]!.hp).toBeGreaterThanOrEqual(boss.hp - 1);
+      }
+      n.run(12);
+      expect(n.server.players.map((m, i) => lives[i]! - m.lives)).toEqual(press ? [0, 0] : [1, 1]);
+      expect([widest > 10, thrown > 0, boss.hp]).toEqual(press ? [true, true, 980] : [false, false, 1000]);
+      if (press) expect(first).toBeLessThan(firstOnServer);
+      expect([copy().thrown, copy().bosses[0]!.hp]).toEqual([[], boss.hp]);
+    }
+  });
+
   it('an update of an older server that knows no weapons is fine too', () => {
     const n = net([enemy('chaser', 900, 640, 4)]);
-    const { playerWaves: _w, botShots: _b, ...old } = toSnapshot(n.server);
+    const { playerWaves: _w, botShots: _b, thrown: _t, ...old } = toSnapshot(n.server);
     for (const m of old.players as Partial<Member>[]) {
       delete m.botTicks;
       delete m.blastTicks;
@@ -1216,7 +1268,7 @@ describe('The kingdoms in groups, 200 ms from the server', () => {
     const p = n.players[0]!;
     p.prediction.receive({ t: 'snap', you: 1, ack: 0, at: 1e6, state: old as ReturnType<typeof toSnapshot> });
     for (let t = 0; t < 30; t++) p.prediction.tick({ ...NO_INPUT, fire: true, laser: true });
-    expect([p.prediction.state!.playerWaves, p.prediction.state!.botShots]).toEqual([[], []]);
+    expect([p.prediction.state!.playerWaves, p.prediction.state!.botShots, p.prediction.state!.thrown]).toEqual([[], [], []]);
   });
 
   it('a browser running ahead decides no attack, no practice hit and nobody who is back', () => {

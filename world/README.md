@@ -106,7 +106,7 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `shield` | A power: takes one hit, and is back 30 seconds later, until the adventure ends. | |
 | `heavy-rounds` | Ammunition: every shot does 3 more damage until the adventure ends, and flies on through what it defeats. A second box adds nothing. | the property `appears` = `boss-defeated`: only bosses leave them |
 | `laser-bot` | A weapon: flies around its owner, and every 3 seconds shoots the nearest enemy for 5 damage and the owner's extra damage. | |
-| `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. | |
+| `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. Where it meets the ring of a wave boss, that part flies back and costs the boss 20 health, and 4 more for each extra damage of the owner. It also ends the rings of bombers and turns shots round. | |
 | `ring-cannon` | A weapon: while its owner shoots, it fires 12 bullets in all directions every 2 seconds. | |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
@@ -194,7 +194,8 @@ What makes a good boss room:
   seconds after it sees a player, and then one comes every 5 seconds; on Medium and Hard two, and more often. From everywhere in the room the next wall
   should be at most 400 away. The check only looks whether there is a wall at all.
 - **Charging beast:** a few pillars of about 100 × 100 to stand behind, and free space between them to step aside.
-- **Main boss:** walls as for a wave boss, with gaps of at least 100 for its charges.
+- **Main boss:** walls as for a wave boss, with gaps of at least 100 for its charges. Players with the blast wave can
+  deflect its rings, but not everyone has it, and only every 5 seconds: don't leave out walls for that.
 - **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport. When an arena's
   boss is defeated, they disappear with it, even if it hasn't called them yet.
 - **Reward:** a power or a key next to the boss's place. A heart near the teleport helps groups to try again.

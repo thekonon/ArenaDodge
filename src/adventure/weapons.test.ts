@@ -207,17 +207,16 @@ describe('Blast wave', () => {
     expect(s.playerWaves).toHaveLength(1);
   });
 
-  it('does nothing without it, and leaves players, turrets and shots alone', () => {
+  it('does nothing without it, and leaves players and turrets alone', () => {
     const none = inDen([]);
     blast(none);
     expect([none.playerWaves, none.laserBeams]).toEqual([[], []]);
     const s = inDen(['blast-wave']);
     s.turrets = [{ ...at(700, 600), hp: TURRET_HP, owner: 1, cooldownTicks: 0, bossTouchTicks: 0 }];
-    s.shooterShots = [{ ...at(600, 800), vx: 1, vy: 0 }];
     const lives = member(s, 0).lives;
     blast(s);
     for (let t = 0; t < 40; t++) step(s, input());
-    expect([s.turrets[0]!.hp, s.shooterShots.length, member(s, 0).lives]).toEqual([TURRET_HP, 1, lives]);
+    expect([s.turrets[0]!.hp, member(s, 0).lives]).toEqual([TURRET_HP, lives]);
   });
 
   it('grows to 250 units within half a second', () => {

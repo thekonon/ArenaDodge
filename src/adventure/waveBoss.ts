@@ -2,7 +2,7 @@
 import { BOSS_RADIUS, DT, PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { nearestTarget } from '../game/members';
-import type { BlastWave, Boss, GameState, Vec, Wall } from '../game/types';
+import type { BlastWave, Boss, DirectionRange, GameState, Vec, Wall } from '../game/types';
 import { chaseStep, clearLine, wallHitT } from '../game/walls';
 import { rulesOf } from './difficulty';
 import { TURRET_ATTACK_DAMAGE } from './laserBoss';
@@ -14,10 +14,30 @@ export const RING_GAP_TICKS = 0.75 * TICKS_PER_SECOND;
 export const WAVE_SPEED = 160;
 const WAVE_STEP = WAVE_SPEED * DT;
 
+/** A ring is divided into so many directions, the first to the right, then clockwise. Players deflect it direction by direction. */
+export const RING_DIRECTIONS = 180;
+const directionOf = (from: Vec, p: Vec): number => Math.floor((Math.atan2(p.y - from.y, p.x - from.x) / (2 * Math.PI) + 1) * RING_DIRECTIONS) % RING_DIRECTIONS;
+export const inParts = (parts: readonly DirectionRange[] | undefined, direction: number): boolean => parts?.some(([from, to]) => direction >= from && direction <= to) ?? false;
+/** Where the ring is in the middle of a direction. */
+export function ringPoint({ x, y, radius }: BlastWave, direction: number): Vec {
+  const a = ((direction + 0.5) / RING_DIRECTIONS) * 2 * Math.PI;
+  return { x: x + radius * Math.cos(a), y: y + radius * Math.sin(a) };
+}
+/** These directions, in order, as ranges. */
+export function rangesOf(directions: readonly number[]): DirectionRange[] {
+  const ranges: DirectionRange[] = [];
+  for (const d of directions) {
+    const last = ranges.at(-1);
+    if (last && last[1] === d - 1) last[1] = d;
+    else ranges.push([d, d]);
+  }
+  return ranges;
+}
+
 /** Whether the ring touches a player at p in this tick, on its way out, with no wall between them and where it began. */
 export function waveHits(wave: BlastWave, p: Vec, walls: readonly Wall[]): boolean {
   const d = distance(wave, p);
-  return d - PLAYER_RADIUS < wave.radius && d + PLAYER_RADIUS > wave.radius - WAVE_STEP && clearLine(walls, wave, p);
+  return d - PLAYER_RADIUS < wave.radius && d + PLAYER_RADIUS > wave.radius - WAVE_STEP && clearLine(walls, wave, p) && !inParts(wave.gone, directionOf(wave, p));
 }
 
 const farthestCorner = (wave: Vec, room: Wall): number =>
@@ -46,7 +66,7 @@ export function moveWaves(view: GameState): void {
     wave.radius += WAVE_STEP;
     for (const t of view.turrets) {
       const d = distance(wave, t);
-      if (d >= before && d < wave.radius && clearLine(view.walls, wave, t)) t.hp -= TURRET_ATTACK_DAMAGE;
+      if (d >= before && d < wave.radius && clearLine(view.walls, wave, t) && !inParts(wave.gone, directionOf(wave, t))) t.hp -= TURRET_ATTACK_DAMAGE;
     }
   }
   view.waves = view.waves.filter((w) => (w.reach === undefined ? w.radius - WAVE_STEP - PLAYER_RADIUS < farthestCorner(w, view.room!) : w.radius <= w.reach));
