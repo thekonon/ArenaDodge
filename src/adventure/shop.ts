@@ -13,7 +13,7 @@ import { isSpecialKind, type EnemyKind, type EnemyPlan } from './room';
 import { theWorld } from './theWorld';
 import { inRoomArea, PICKUP_REACH, roomWallsWith, SHOP_REACH } from './world';
 
-const COINS_PER_HIT: Partial<Record<EnemyKind, number>> = { chaser: 5, runner: 5, shooter: 10, sentry: 10, bomber: 10 };
+const COINS_PER_HIT: Partial<Record<EnemyKind, number>> = { chaser: 5, runner: 5, snowball: 5, shooter: 10, sentry: 10, bomber: 10, guard: 10, mage: 10 };
 /** A boss leaves this many piles… */
 const BOSS_PILES = { plain: 5, special: 10 } as const;
 const BOSS_PILE_VALUE = 20;

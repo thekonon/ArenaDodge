@@ -32,6 +32,7 @@ const RESET_KEYS = new Set(['KeyR']);
 const PAUSE_KEYS = new Set(['KeyP']);
 const INVENTORY_KEYS = new Set(['KeyB']);
 const SHOP_KEYS = new Set(['KeyE']);
+const DASH_KEYS = new Set(['KeyQ']);
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
@@ -82,6 +83,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let closePressed = false;
   let resetPressed = false;
   let pausePressed = false;
+  let dashPressed = false;
   let inventoryPressed = false;
   let shopPressed = false;
 
@@ -110,6 +112,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       // R resets progress in the shop and turns a wall being placed.
       if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = true;
       if (PAUSE_KEYS.has(e.code)) pausePressed = true;
+      if (DASH_KEYS.has(e.code)) dashPressed = true;
       if (INVENTORY_KEYS.has(e.code)) inventoryPressed = true;
       if (SHOP_KEYS.has(e.code)) shopPressed = true;
     }
@@ -160,8 +163,10 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         grenade: grenadePressed,
         laser: laserPressed,
         pause: pausePressed,
+        dash: dashPressed,
       };
       actionPressed = false;
+      dashPressed = false;
       buy1Pressed = false;
       grenadePressed = false;
       laserPressed = false;

@@ -86,6 +86,8 @@ export interface InputState {
   grenade: boolean;
   /** Fire the laser (key 2 or the touch button); read only during a run. */
   laser: boolean;
+  /** Dash (key Q or the touch button); read only in an adventure. */
+  dash: boolean;
   /** Pause the run into the shop (key P or the touch button); in the pause shop it resumes (or marks ready). */
   pause: boolean;
 }
@@ -176,6 +178,11 @@ export interface Member extends Player {
   placing: 'turret' | 'wall' | null;
   /** Adventure: the teleport they arrived on and haven't left yet, which doesn't take them back; else null. */
   arrivedOn: string | null;
+  /** Adventure, in rooms with ice: how fast they move, in units per second, or null while they stand (see `src/adventure/ground.ts`). */
+  glide: Vec | null;
+  /** Adventure: the dash they are in, with its direction (length 1), or null; and ticks until the next one. */
+  dash: (Vec & { ticks: number }) | null;
+  dashWait: number;
   /** Adventure: what they carry, as numbers in the world's list of items. */
   items: number[];
   /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
@@ -217,15 +224,19 @@ export interface PlacedFoe {
   room?: number;
   /** It has noticed a player or was hit; until then it stands still. */
   awake?: boolean;
-  /** One of a kingdom's own enemies (`adventure/kingdomEnemies.ts`): a runner among the enemies, the others among the shooters. */
+  /** One of a kingdom's own enemies (`adventure/kingdomEnemies.ts`, `frostEnemies.ts`): runners and snowballs are among the enemies, the others among the shooters. */
   kind?: KingdomKind;
   /** A player's blast wave is pushing it: the direction (length 1), and for how long. */
   push?: Vec & { ticks: number };
+  /** Frost rounds have hit it: it walks slowly for so many ticks. */
+  slow?: number;
 }
-export type KingdomKind = 'runner' | 'sentry' | 'bomber';
+export type KingdomKind = 'runner' | 'sentry' | 'bomber' | 'snowball' | 'small-snowball' | 'guard' | 'mage';
 
 export interface Enemy extends Vec, PlacedFoe {
   tier: EnemyTier;
+  /** A small snowball that has just appeared: ticks until it can hurt players. */
+  harmless?: number;
 }
 
 export interface Bullet extends Vec {
@@ -236,6 +247,9 @@ export interface Bullet extends Vec {
   damage: number;
   /** Slot of the player whose gun, cannon or turret fired it: its kills count for them. */
   owner?: number;
+  /** Adventure: how many walls it still bounces off, and whether it slows down whoever it hits (`adventure/frostPowers.ts`). */
+  bounces?: number;
+  frost?: boolean;
 }
 
 /** The boss of a boss wave: a big, slow circle with health points instead of a tier. */
@@ -339,6 +353,9 @@ export interface Shooter extends Vec, PlacedFoe {
   shotTicks: number;
   /** A sentry aiming or firing its laser, or a bomber about to explode: the ticks left of it. */
   attack?: { ticks: number; angle: number } | null;
+  /** An ice guard: the direction it looks in, and for how many ticks its shield is down. */
+  facing?: number;
+  shieldDown?: number;
 }
 
 /** A shooter's shot: its position is the head of a short segment trailing back along its velocity. */
@@ -412,6 +429,20 @@ export interface CoinPile extends Vec {
   from?: number;
 }
 
+/** A plate of breaking ice that isn't whole: cracked at first, then a hole. */
+export interface Crack {
+  /** Its number in the world's list of plates. */
+  plate: number;
+  /** Since somebody stepped on it. */
+  ticks: number;
+}
+
+/** A frost mage's circle: marked at first, then snow. */
+export interface FrostCircle extends Vec {
+  /** Since it was marked. */
+  ticks: number;
+}
+
 /** A fight under way in a room whose enemies come in waves. */
 export interface Fight {
   /** The number of the room. */
@@ -456,6 +487,8 @@ export interface GameState {
   /** Adventure: the players' own blast waves, and recent shots of their laser bots. */
   playerWaves: PlayerWave[];
   thrown: ThrownRing[];
+  /** Adventure: the circles of frost mages (see `src/adventure/frostEnemies.ts`). */
+  frost: FrostCircle[];
   botShots: BotShot[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];
@@ -502,6 +535,8 @@ export interface GameState {
   opened: number[];
   /** Adventure: burning dynamite. */
   fuses: Fuse[];
+  /** Adventure: the plates of breaking ice that aren't whole. */
+  cracks: Crack[];
   /** Ticks since the last pickup spawn check. */
   pickupTimerTicks: number;
   bullets: Bullet[];
@@ -557,5 +592,6 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   aimDir: null,
   grenade: false,
   laser: false,
+  dash: false,
   pause: false,
 });

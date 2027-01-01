@@ -25,6 +25,7 @@ export function resetItems(state: GameState): void {
   state.dropped = [];
   state.opened = [];
   state.fuses = [];
+  state.cracks = [];
   state.blasts = [];
   state.turrets = [];
   state.coins = [];
@@ -76,6 +77,8 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
       if (!decides) continue;
       gainExtraLife(m);
     } else m.items = [...m.items, item];
+    // It stays there for everyone else.
+    if (kind === 'dash') continue;
     // Only this one: power-ups of a kind all have the same number.
     if (state.dropped.includes(lying)) state.dropped = state.dropped.filter((d) => d !== lying);
     else state.taken = [...state.taken, item];

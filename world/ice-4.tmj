@@ -1,0 +1,1143 @@
+{
+ "compressionlevel": -1,
+ "height": 32,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 200,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 860,
+     "y": 300
+    },
+    {
+     "height": 200,
+     "id": 11,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 860,
+     "y": 780
+    },
+    {
+     "height": 200,
+     "id": 12,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1040,
+     "y": 300
+    },
+    {
+     "height": 200,
+     "id": 13,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1040,
+     "y": 780
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "T1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "ice-3/T2"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 140,
+     "y": 640
+    },
+    {
+     "height": 60,
+     "id": 2,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#8fe3ff"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "FROST KEEP"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 40,
+     "y": 90
+    },
+    {
+     "height": 84,
+     "id": 3,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Three waves. The middle of the room is solid ground."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 40,
+     "y": 150
+    },
+    {
+     "height": 130,
+     "id": 4,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The way on is still frozen. The adventure ends at the exit in the Throne Room."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 40,
+     "y": 1060
+    },
+    {
+     "height": 320,
+     "id": 5,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snow"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 400,
+     "x": 380,
+     "y": 200
+    },
+    {
+     "height": 320,
+     "id": 6,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "thin-ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 400,
+     "x": 380,
+     "y": 760
+    },
+    {
+     "height": 320,
+     "id": 7,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 400,
+     "x": 1140,
+     "y": 200
+    },
+    {
+     "height": 320,
+     "id": 8,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snow"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 400,
+     "x": 1140,
+     "y": 760
+    },
+    {
+     "height": 480,
+     "id": 9,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 160,
+     "x": 1640,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "guard"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 560
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "guard"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 720
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 700,
+     "y": 160
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 700,
+     "y": 1120
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1600,
+     "y": 300
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1600,
+     "y": 980
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1200,
+     "y": 140
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1200,
+     "y": 1140
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "mage"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 300
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "mage"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 980
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1840,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1840,
+     "y": 880
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 360
+    },
+    {
+     "height": 0,
+     "id": 28,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 920
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 160
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 1120
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1600,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1720,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "guard"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 560
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "guard"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1560,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "mage"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "mage"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 1080
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 360,
+     "y": 160
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 360,
+     "y": 1120
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1800,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 40,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 160
+    },
+    {
+     "height": 0,
+     "id": 41,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 1120
+    },
+    {
+     "height": 0,
+     "id": 42,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1780,
+     "y": 300
+    },
+    {
+     "height": 0,
+     "id": 43,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snowball"
+      },
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 3
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1780,
+     "y": 980
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 44,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "frost"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Frost Keep"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 48
+}

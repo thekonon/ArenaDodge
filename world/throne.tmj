@@ -126,11 +126,6 @@
        "name": "to",
        "type": "string",
        "value": "crossroads/T5"
-      },
-      {
-       "name": "checkpoint",
-       "type": "bool",
-       "value": true
       }
      ]
     },
@@ -284,6 +279,100 @@
        "value": "heart"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "T2",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1780,
+     "y": 640,
+     "point": true,
+     "properties": [
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "ice-1/T1"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1680,
+     "y": 500,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "dash"
+      }
+     ]
+    },
+    {
+     "height": 60,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 1600,
+     "y": 700,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#8fe3ff"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "FROZEN KINGDOM"
+      }
+     ]
+    },
+    {
+     "height": 130,
+     "id": 20,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 300,
+     "x": 1600,
+     "y": 760,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "opens when the main boss is defeated. For now it is an extra: the exit ends the adventure. Dash: {dash}"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -294,7 +383,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 17,
+ "nextobjectid": 21,
  "orientation": "orthogonal",
  "properties": [
   {

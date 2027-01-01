@@ -1,4 +1,5 @@
 import { extraDamage, fireRateFactor } from '../adventure/carried';
+import { bulletPowers } from '../adventure/frostPowers';
 import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
@@ -10,14 +11,15 @@ import {
   PIERCE_EVERY_SHOTS,
   SHOOTER_RADIUS,
   CANNON_EVERY_SHOTS_BY_LEVEL,
+  TICKS_PER_SECOND,
 } from './constants';
 import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
 import { rankFactor } from './ranks';
-import type { GameState, InputState, Member, Vec } from './types';
+import type { Bullet, GameState, InputState, Member, Shooter, Vec } from './types';
 import { areaAt, inView, type Rect, viewOf } from './maps';
-import { wallHitT } from './walls';
+import { type WallHit, wallHit, wallHitT } from './walls';
 
 /**
  * The nearest enemy, shooter or boss to the member inside the member's view (the whole arena on a
@@ -102,6 +104,7 @@ export function pushBullet(state: GameState, from: Member, dir: Vec, damage: num
     vy: dir.y * BULLET_SPEED,
     damage,
     owner: from.slot,
+    ...(state.game === 'adventure' ? bulletPowers(from) : {}),
   });
 }
 
@@ -160,56 +163,127 @@ function firstTargetOnPath(state: GameState, a: Vec, b: Vec, maxT = Infinity): T
   return best;
 }
 
+/** How long enemies stay slow after a bullet of someone with Frost rounds. */
+const SLOW_TICKS = 2 * TICKS_PER_SECOND;
+/** A bullet that hits a second wall this soon after the first has hit a corner: it turns back on both axes at once. */
+const CORNER = 4 * BULLET_RADIUS;
+/** Kept between a bullet and the wall it bounced off, so that rounding doesn't put it back into it. */
+const OFF_THE_WALL = 0.01;
+
+/** Where a bullet on its way from a to b first meets a wall or the edge of its room, or null. */
+function bounceAt(state: GameState, area: Rect, a: Vec, b: Vec): WallHit | null {
+  let hit = wallHit(state.walls, a, b, BULLET_RADIUS);
+  const edge = (axis: 'x' | 'y', low: number, size: number) => {
+    const way = b[axis] - a[axis];
+    const at = way > 0 ? low + size - BULLET_RADIUS : low + BULLET_RADIUS;
+    const t = way === 0 ? Infinity : Math.max(0, (at - a[axis]) / way);
+    if (t <= 1 && (!hit || t < hit.t)) hit = { t, axis };
+  };
+  edge('x', area.x, area.w);
+  edge('y', area.y, area.h);
+  return hit;
+}
+
+/**
+ * Cuts a bullet's numbers to two decimals. With Ricochet and ring cannons a group has well over 100 bullets in the air,
+ * which would make an update too big. Done here and not in the message, so that browsers compute exactly the same ones.
+ */
+function shorten(bullet: Bullet): void {
+  for (const k of ['x', 'y', 'vx', 'vy'] as const) bullet[k] = Math.round(bullet[k] * 100) / 100;
+}
+
+/** The bullet flies on from where it met a wall, mirrored. */
+function bounce(state: GameState, area: Rect, bullet: Bullet, from: Vec, hit: WallHit): void {
+  if (bullet.bounces === 1) delete bullet.bounces;
+  else bullet.bounces!--;
+  bullet.x = from.x + (bullet.x - from.x) * hit.t;
+  bullet.y = from.y + (bullet.y - from.y) * hit.t;
+  const speedOn = { x: 'vx', y: 'vy' } as const;
+  const turn = (axis: 'x' | 'y') => {
+    bullet[axis] -= Math.sign(bullet[speedOn[axis]]) * OFF_THE_WALL;
+    bullet[speedOn[axis]] *= -1;
+  };
+  turn(hit.axis);
+  const other = hit.axis === 'x' ? 'y' : 'x';
+  const ahead = { x: bullet.x + (bullet.vx / BULLET_SPEED) * CORNER, y: bullet.y + (bullet.vy / BULLET_SPEED) * CORNER };
+  if (bounceAt(state, area, bullet, ahead)?.axis === other) turn(other);
+}
+
 /**
  * Moves bullets, then resolves hits with a swept test along each bullet's path this tick, so a
  * fast bullet can't skip past an enemy. A hit removes min(damage, tier) tiers from the nearest
  * enemy on the path (or min(damage, health) from the boss) and spends that much damage; a bullet
  * with damage left (a piercing bullet that popped a red) searches the same path again. A wall on
- * the path shields what is behind it and ends the bullet, piercing or not.
+ * the path shields what is behind it and ends the bullet, piercing or not; in an adventure some bounce off it first,
+ * and a shooter that `stops` a bullet flying like this loses nothing.
  */
-export function updateBullets(state: GameState): void {
+export function updateBullets(state: GameState, stops?: (target: Shooter, vx: number, vy: number) => boolean): void {
   const survivors = [];
   for (const bullet of state.bullets) {
-    const from = { x: bullet.x, y: bullet.y };
-    const area = areaAt(state, from);
-    bullet.x += bullet.vx * DT;
-    bullet.y += bullet.vy * DT;
-    const tWall = wallHitT(state.walls, from, bullet, BULLET_RADIUS);
-
-    while (bullet.damage > 0) {
-      const target = firstTargetOnPath(state, from, bullet, tWall);
-      if (!target) break;
-      if (target.kind === 'boss') {
-        bullet.damage -= damageBoss(state, bullet.damage, bullet.owner);
-        continue;
-      }
-      if (target.kind === 'shooter') {
-        const sh = state.shooters[target.index]!;
-        const applied = Math.min(bullet.damage, sh.hp);
-        bullet.damage -= applied;
-        state.hits += applied;
-        sh.hp -= applied;
-        if (sh.awake === false) sh.awake = true;
-        if (sh.hp <= 0) {
-          state.shooters.splice(target.index, 1);
-          creditKill(state, bullet.owner);
+    const area = areaAt(state, bullet);
+    let time = DT;
+    for (;;) {
+      const from = { x: bullet.x, y: bullet.y };
+      bullet.x += bullet.vx * time;
+      bullet.y += bullet.vy * time;
+      const turn = bullet.bounces ? bounceAt(state, area, from, bullet) : null;
+      const tWall = turn?.t ?? wallHitT(state.walls, from, bullet, BULLET_RADIUS);
+      hitTargets(state, bullet, from, tWall, stops);
+      if (bullet.damage <= 0) break;
+      if (!turn) {
+        if (tWall === Infinity && !isOutside(bullet, area, state.game === 'adventure')) {
+          if (state.game === 'adventure') shorten(bullet);
+          survivors.push(bullet);
         }
-        continue;
+        break;
       }
-      const hitIndex = target.index;
-      const enemy = state.enemies[hitIndex]!;
-      const applied = Math.min(bullet.damage, enemy.tier);
-      bullet.damage -= applied;
-      state.hits += applied;
-      if (applied >= enemy.tier) {
-        state.enemies.splice(hitIndex, 1);
-        creditKill(state, bullet.owner);
-      } else {
-        enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
-        if (enemy.awake === false) enemy.awake = true;
-      }
+      bounce(state, area, bullet, from, turn);
+      time *= 1 - turn.t;
     }
-    if (bullet.damage > 0 && tWall === Infinity && !isOutside(bullet, area, state.game === 'adventure')) survivors.push(bullet);
   }
   state.bullets = survivors;
+}
+
+/** The bullet deals its damage to whoever is on its way, before `tWall` of it. */
+function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, stops?: (target: Shooter, vx: number, vy: number) => boolean): void {
+  while (bullet.damage > 0) {
+    const target = firstTargetOnPath(state, from, bullet, tWall);
+    if (!target) return;
+    if (target.kind === 'boss') {
+      bullet.damage -= damageBoss(state, bullet.damage, bullet.owner);
+      if (bullet.frost && state.boss) state.boss.slow = SLOW_TICKS;
+      continue;
+    }
+    if (target.kind === 'shooter') {
+      const sh = state.shooters[target.index]!;
+      if (stops?.(sh, bullet.vx, bullet.vy)) {
+        bullet.damage = 0;
+        sh.awake = true;
+        return;
+      }
+      const applied = Math.min(bullet.damage, sh.hp);
+      bullet.damage -= applied;
+      state.hits += applied;
+      sh.hp -= applied;
+      if (sh.awake === false) sh.awake = true;
+      if (sh.hp <= 0) {
+        state.shooters.splice(target.index, 1);
+        creditKill(state, bullet.owner);
+      } else if (bullet.frost) sh.slow = SLOW_TICKS;
+      continue;
+    }
+    const hitIndex = target.index;
+    const enemy = state.enemies[hitIndex]!;
+    const applied = Math.min(bullet.damage, enemy.tier);
+    bullet.damage -= applied;
+    state.hits += applied;
+    if (applied >= enemy.tier) {
+      state.enemies.splice(hitIndex, 1);
+      creditKill(state, bullet.owner);
+    } else {
+      enemy.tier = (enemy.tier - applied) as typeof enemy.tier;
+      if (enemy.awake === false) enemy.awake = true;
+      if (bullet.frost) enemy.slow = SLOW_TICKS;
+    }
+  }
 }

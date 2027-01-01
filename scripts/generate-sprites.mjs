@@ -102,6 +102,19 @@ const PALETTE = {
   8: '#c2ab7d', // lit top-left edge
   9: '#8f7b56', // stone
   0: '#63543a', // shaded bottom-right edge
+  // ground: deep snow, sliding ice, and plates of breaking ice with the water under them
+  '(': '#566479', // snow
+  ')': '#6f7f96', // lit side of a lump
+  '[': '#445165', // its shade
+  ']': '#25486a', // ice
+  '{': '#2f5a80', // a streak of light in it
+  '}': '#7fb4d6', // its bright core
+  '<': '#3a6a80', // plate
+  '>': '#a9dcec', // its lit edge
+  '=': '#1d3d4e', // its shaded edge
+  '+': '#4b8199', // frost on it
+  '-': '#05090e', // open water
+  '~': '#12283a', // a glint in it
 };
 
 /** What a room's theme paints the floor, its edges and the walls with, instead of the colours above. */
@@ -109,6 +122,7 @@ const THEMES = {
   laser: { A: '#1c1117', a: '#23161d', D: '#2b1a22', Z: '#66343f', z: '#431f29', X: '#84475a', h: '#c07f8c', q: '#8f4f5b', x: '#673843', k: '#33181f' },
   blast: { A: '#1b150f', a: '#221a12', D: '#2c2116', Z: '#694824', z: '#442e18', X: '#8a6030', h: '#b8703a', q: '#865026', x: '#5f371a', k: '#301c0d' },
   grass: { A: '#0f1b14', a: '#132218', D: '#182b1f', Z: '#2f6143', z: '#1d402b', X: '#43815b', h: '#78b48a', q: '#4a8360', x: '#345f45', k: '#14291c' },
+  frost: { A: '#16212d', a: '#1c2938', D: '#223142', Z: '#55748c', z: '#34495c', X: '#7496b0', h: '#cfe8f6', q: '#8fb2cb', x: '#64859e', k: '#22323f' },
 };
 /** A tile in a theme's colours, each of which gets a character of its own that nobody types. */
 const themed = (grid, theme) => {
@@ -242,6 +256,62 @@ function bomber() {
   for (const [x, y] of [[3, 6], [4, 7], [4, 8], [5, 8], [10, 6], [9, 7], [9, 8], [8, 8], [5, 11], [6, 10], [7, 10], [8, 11]]) set(cells, x, y, 'K');
   return toStrings(cells);
 }
+
+/** A snowball: lumps of snow with an angry face, its rim in its tier's colour. */
+function snowball(size, rim) {
+  const cells = disc(size, 'E', rim, 'W');
+  const at = (x) => Math.round((x * size) / 12);
+  for (const [x, y] of [[8, 3], [9, 4], [3, 9], [4, 9], [9, 8], [8, 9]]) set(cells, at(x), at(y), 'L');
+  for (const [x, y] of [[9, 3], [3, 8], [8, 8]]) set(cells, at(x), at(y), '5');
+  for (const [x, y] of [[3, 4], [4, 5], [8, 4], [7, 5], [4, 6], [7, 6]]) set(cells, at(x), at(y), 'K');
+  for (let x = at(5); x <= at(6); x++) set(cells, x, at(8), 'K');
+  return toStrings(cells);
+}
+
+/** A small one that comes out of it: a splinter of ice with spikes to all sides. */
+const smallSnowball = [
+  '.....CC.....',
+  '.C...CC...C.',
+  '..CcLLLLcC..',
+  '..cLWWLLLc..',
+  '..LKWLLKLL..',
+  'CCLLKLKLLLCC',
+  'CCLLKLKLLLCC',
+  '..LLLLLLLL..',
+  '..cLLKKLLc..',
+  '..CcLLLLcC..',
+  '.C...CC...C.',
+  '.....CC.....',
+];
+
+/** An ice guard: a helmet of blue ice with a dark slit. Its shield is drawn by the game, since it turns. */
+function guard() {
+  const cells = disc(14, '{', 'c', 'L');
+  for (let y = 1; y <= 4; y++) for (const x of [6, 7]) set(cells, x, y, 'L');
+  for (let x = 3; x <= 10; x++) for (const y of [6, 7]) set(cells, x, y, 'K');
+  for (const x of [4, 9]) set(cells, x, 6, 'C');
+  for (const x of [4, 9]) set(cells, x, 7, 'L');
+  for (const [x, y] of [[4, 10], [6, 10], [7, 10], [9, 10], [5, 11], [8, 11]]) set(cells, x, y, 'c');
+  return toStrings(cells);
+}
+
+/** A frost mage: a pointed violet hood with bright eyes, and a staff with a crystal. */
+const mage = [
+  '......mm......',
+  '.....mMMm...L.',
+  '.....mMMm..LWL',
+  '....mMMPMm..L.',
+  '....mMMMPm..5.',
+  '...mMKKKKMm.5.',
+  '...mKLKKLKm.5.',
+  '..mMKLKKLKMm5.',
+  '..mMKKKKKKMm5.',
+  '.mMMMKKKKMMM5m',
+  '.mMPMMMMMMMM5m',
+  'mMMPMMMMMMMM5m',
+  'mMMMMmMMmMMM5m',
+  '.mmmm.mm.mmm5.',
+];
 
 /** The boss: a big violet blob with horns, glowing eyes and a toothy grin. */
 function boss() {
@@ -500,6 +570,79 @@ const wall = [
   'kkkkkkkkkk',
 ];
 
+/** A repeatable number from 0 to 1 for a pixel. */
+const speckle = (x, y, seed) => {
+  let n = Math.imul((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791), 0x85ebca6b);
+  n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35);
+  return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
+};
+
+// Ground tiles. Deep snow: soft lumps, lit from the top left.
+function groundSnow() {
+  const size = 32;
+  const cells = Array.from({ length: size }, () => Array(size).fill('('));
+  const put = (x, y, ch) => set(cells, (x + size) % size, (y + size) % size, ch);
+  for (let gy = 0; gy < 4; gy++) {
+    for (let gx = 0; gx < 4; gx++) {
+      const x = gx * 8 + Math.floor(speckle(gx, gy, 1) * 5);
+      const y = gy * 8 + Math.floor(speckle(gx, gy, 2) * 5);
+      const w = 3 + Math.floor(speckle(gx, gy, 3) * 3);
+      for (let i = 0; i < w; i++) put(x + i, y, ')');
+      put(x - 1, y + 1, ')');
+      for (let i = 0; i < w; i++) put(x + i + 1, y + 2, '[');
+      put(x + w + 1, y + 1, '[');
+    }
+  }
+  return toStrings(cells);
+}
+
+// Sliding ice: smooth, with long slanting streaks of light.
+function groundIce() {
+  const size = 32;
+  const cells = Array.from({ length: size }, () => Array(size).fill(']'));
+  const streak = (at, from, to, ch) => {
+    for (let i = from; i < to; i++) set(cells, (at + i) % size, (size - 1 - i + size) % size, ch);
+  };
+  for (const [at, from, to] of [[2, 3, 25], [3, 1, 27], [4, 4, 22], [17, 10, 30], [18, 8, 28]]) streak(at, from, to, '{');
+  streak(3, 8, 19, '}');
+  streak(18, 16, 22, '}');
+  return toStrings(cells);
+}
+
+// A plate of breaking ice: a slab with lit and shaded edges, so that each can be told from the next.
+function groundPlate() {
+  const size = 40;
+  const cells = Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => (speckle(x >> 1, y >> 1, 7) > 0.93 ? '+' : '<')));
+  for (let i = 0; i < size; i++) {
+    for (const [x, y] of [[i, 0], [0, i]]) set(cells, x, y, '>');
+    for (const [x, y] of [[i, size - 1], [size - 1, i]]) set(cells, x, y, '=');
+  }
+  for (let i = 1; i < size - 1; i++) {
+    for (const [x, y] of [[i, 1], [1, i]]) set(cells, x, y, '+');
+    for (const [x, y] of [[i, size - 2], [size - 2, i]]) set(cells, x, y, '=');
+  }
+  return toStrings(cells);
+}
+
+// The hole it leaves: open water with a jagged edge of ice.
+function groundHole() {
+  const size = 40;
+  const cells = Array.from({ length: size }, () => Array(size).fill('-'));
+  for (let i = 0; i < size; i++) {
+    const deep = (side) => 1 + Math.floor(speckle(i >> 1, side, 11) * 3);
+    for (let side = 0; side < 4; side++) {
+      const d = deep(side);
+      for (let k = 0; k <= d; k++) {
+        const ch = k === d ? '>' : '<';
+        const [x, y] = [[i, k], [k, i], [i, size - 1 - k], [size - 1 - k, i]][side];
+        set(cells, x, y, ch);
+      }
+    }
+  }
+  for (const [x, y, w] of [[10, 13, 7], [22, 20, 9], [13, 28, 6]]) for (let i = 0; i < w; i++) set(cells, x + i, y, '~');
+  return toStrings(cells);
+}
+
 /** A built wall's tile: the wall tile's bricks in the built-wall colours. */
 const BUILT = { h: '1', q: '2', x: '3', k: '4' };
 const wallBuilt = wall.map((row) => [...row].map((ch) => BUILT[ch] ?? ch).join(''));
@@ -719,6 +862,51 @@ const itemRingCannon = [
   '.ee..EE..ee.',
   '.....EE.....',
 ];
+/** Dash: arrows that fly to the right. */
+const itemDash = [
+  '............',
+  '..L....L....',
+  '..CL...CL...',
+  '...CL...CL..',
+  '....CL...CL.',
+  'cc.ccCL.ccCL',
+  'cc.ccCL.ccCL',
+  '....CL...CL.',
+  '...CL...CL..',
+  '..CL...CL...',
+  '..C....C....',
+  '............',
+];
+/** Ricochet: a shot that turns back at a wall. */
+const itemRicochet = [
+  '.........hqq',
+  'b........hqx',
+  'Bb.......kkk',
+  '.Bb......hqq',
+  '..BBb....hqx',
+  '....BBb..kkk',
+  '......BB.hqq',
+  '....BBb..hqx',
+  '..BBb....kkk',
+  'BBb......hqq',
+  'WBB......hqx',
+  'BB.......kkk',
+];
+/** Frost rounds: a flake of ice. */
+const itemFrostRounds = [
+  '.....LL.....',
+  '.C..CLLC..C.',
+  '.LL..LL..LL.',
+  '..LL.LL.LL..',
+  '.C.LLWWLL.C.',
+  'LLLLWWWWLLLL',
+  'LLLLWWWWLLLL',
+  '.C.LLWWLL.C.',
+  '..LL.LL.LL..',
+  '.LL..LL..LL.',
+  '.C..CLLC..C.',
+  '.....LL.....',
+];
 /** A turret to carry: smaller than a placed one, with its legs folded out. */
 function itemTurret() {
   const cells = disc(12, '6', '7', '5');
@@ -830,6 +1018,20 @@ const SPRITES = {
   'charge-boss': chargeBoss(),
   'main-boss': mainBoss(),
   ...Object.fromEntries(Object.keys(THEMES).flatMap((t) => [[`floor-${t}`, themed(floor, t)], [`border-${t}`, themed(border, t)], [`wall-${t}`, themed(wall, t)]])),
+  'ground-snow': groundSnow(),
+  'ground-ice': groundIce(),
+  'ground-plate': groundPlate(),
+  'ground-hole': groundHole(),
+  'snowball-1': snowball(12, 'r'),
+  'snowball-2': snowball(14, 'y'),
+  'snowball-3': snowball(16, 'g'),
+  'snowball-4': snowball(18, 'e'),
+  'small-snowball': smallSnowball,
+  guard: guard(),
+  mage,
+  'item-dash': itemDash,
+  'item-ricochet': itemRicochet,
+  'item-frost-rounds': itemFrostRounds,
 };
 
 // ---------------------------------------------------------------------------------------------

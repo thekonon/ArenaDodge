@@ -181,6 +181,7 @@ function startGame(renderer: Renderer): void {
   const bagButton = createTapButton(stage, gameCanvas, 'bag', () => 'Bag');
   const mapButton = createTapButton(stage, gameCanvas, 'map', () => 'Map');
   const shopButton = createTapButton(stage, gameCanvas, 'shop', () => 'Shop');
+  const dashButton = createTapButton(stage, gameCanvas, 'dash', () => 'Dash');
   const turretButton = createTurretButton(stage, gameCanvas);
   const wallButtons = createWallButtons(stage, gameCanvas);
 
@@ -409,6 +410,8 @@ function startGame(renderer: Renderer): void {
       if (grenadeButton.takeTap()) input.grenade = true;
       // And one on the Laser button fires it, like key 2.
       if (laserButton.takeTap()) input.laser = true;
+      // And one on the Dash button dashes, like Q.
+      if (dashButton.takeTap()) input.dash = true;
       // And one on the Pause button pauses into the shop, like P.
       if (pauseButton.takeTap()) input.pause = true;
       // The Turret button places one ahead along the aim; Rotate and Cancel work like R and Esc.
@@ -479,6 +482,7 @@ function startGame(renderer: Renderer): void {
       bagButton.show(inAdventure.bag);
       mapButton.show(inAdventure.map);
       shopButton.show(inAdventure.shop);
+      dashButton.show(inAdventure.dash);
       grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(inAdventure.blast ?? laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));

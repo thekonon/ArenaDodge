@@ -44,7 +44,7 @@ function resolvePlayer(state: GameState, p: Member): boolean {
   for (let i = 0; i < state.enemies.length; i++) {
     const enemy = state.enemies[i]!;
     if (!circlesOverlap(p, PLAYER_RADIUS, enemy, enemyRadius(enemy.tier))) continue;
-    if (p.invulnerableTicks > 0) continue;
+    if (p.invulnerableTicks > 0 || enemy.harmless) continue;
     if (absorb(p)) {
       state.enemies.splice(i, 1);
       i--;

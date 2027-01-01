@@ -41,6 +41,7 @@ export function roomFile(w: number, h: number, objects: TestObject[], map: Recor
 export const wall = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'wall', x, y, w, h });
 export const door = (x: number, y: number, w: number, h: number, key: string): TestObject => ({ cls: 'door', x, y, w, h, props: { key } });
 export const cracked = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'cracked-wall', x, y, w, h });
+export const ground = (kind: string, x: number, y: number, w: number, h: number): TestObject => ({ cls: 'ground', x, y, w, h, props: { kind } });
 export const item = (kind: string, x: number, y: number, name?: string, text?: string): TestObject => ({ cls: 'item', x, y, ...(name ? { name } : {}), props: { kind, ...(text === undefined ? {} : { text }) } });
 /** A door that opens when its room is cleared. */
 export const clearedDoor = (x: number, y: number, w: number, h: number): TestObject => ({ cls: 'door', x, y, w, h, props: { opens: 'cleared' } });

@@ -8,6 +8,7 @@ import type { BlastWave, Boss, Enemy, GameState, InputState, Member, PlayerWave,
 import { clearLine, distanceToRect } from '../game/walls';
 import { countOf, extraDamage } from './carried';
 import { rulesOf } from './difficulty';
+import { SHIELD_DOWN_TICKS, shieldStops } from './frostEnemies';
 import { inParts, rangesOf, RING_DIRECTIONS, ringPoint } from './waveBoss';
 
 export const BOT_DAMAGE = 5;
@@ -161,6 +162,8 @@ export function updateWeapons(view: GameState, starts = true): void {
     for (const e of view.shooters) {
       if (!first(e, SHOOTER_RADIUS)) continue;
       push(e, w);
+      // It reaches guards from every side, and knocks their shields down.
+      if (e.kind === 'guard') e.shieldDown = SHIELD_DOWN_TICKS;
       hurtShooter(view, e, PLAYER_WAVE_DAMAGE);
     }
     for (const ring of view.waves) deflectRing(view, w, ring);
@@ -190,7 +193,7 @@ function fireBot(view: GameState, m: Member): void {
   const damage = BOT_DAMAGE + extraDamage(m);
   if (target === view.boss) damageBoss(view, damage, m.slot);
   else if ('tier' in target) hurtEnemy(view, target, damage);
-  else hurtShooter(view, target as Shooter, damage);
+  else if (!shieldStops(target as Shooter, target.x - m.x, target.y - m.y)) hurtShooter(view, target as Shooter, damage);
 }
 
 /** One tick of an enemy's way after it was pushed. It stops where a wall, a closed door or the room's edge is. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, shop, sign, start, teleport, testRooms, mapProps, wall } from './testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, ground, inWave, item, roomFile, shop, sign, start, teleport, testRooms, mapProps, wall } from './testRooms';
 import { buildWorld, MAX_ALIVE, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
@@ -352,5 +352,29 @@ describe('Fight rooms and shops in the world', () => {
     expect(mistakesOf(one(shop(900, 640), enemy('chaser', 1090, 640)))).toEqual(['hall: the chaser at (1090, 640) must be at least 200 away from the shop.']);
     expect(mistakesOf(withPit([enemy('laser-boss', 1300, 320), shop(700, 320)]))).toEqual(["pit: the shop can't be in the room of the laser-boss, which nobody can leave during the fight."]);
     expect(mistakesOf(one(shop(900, 1000), wall(700, 800, 400, 20), wall(700, 1200, 400, 20), wall(700, 800, 20, 420), wall(1080, 800, 20, 420)))).toEqual(['hall: nobody can reach the shop at (900, 1000) from the start.']);
+  });
+});
+
+describe('Ground', () => {
+  it('cuts breaking ice into plates, and moves everything along with its room', () => {
+    const { world, mistakes } = buildWorld({ ...testRooms(), cellar: roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1'), teleport('T2', 200, 500, 'hall/T2'), exit(700, 400), ground('ice', 300, 0, 100, 100)]),
+      hall: roomFile(1920, 1280, [start(300, 640), teleport('T1', 1600, 640, 'cellar/T1'), teleport('T2', 1600, 1100), ground('thin-ice', 600, 200, 240, 160), ground('snow', 840, 200, 100, 160)]) });
+    expect(mistakes).toEqual([]);
+    const hall = world!.rooms[1]!;
+    expect(world!.rooms.map((r) => r.icy)).toEqual([true, false]);
+    expect(world!.ground.map((g) => [g.kind, g.x - (g.kind === 'ice' ? 0 : hall.x)])).toEqual([['ice', 300], ['thin-ice', 600], ['snow', 840]]);
+    expect(world!.plates).toHaveLength(6);
+    expect(world!.plates[4]).toEqual({ x: hall.x + 680, y: 280, w: 80, h: 80 });
+  });
+
+  it('reports two that overlap with both places, and breaking ice near a teleport, the start, the exit or a shop', () => {
+    expect(mistakesOf(one(ground('snow', 400, 200, 100, 100), ground('ice', 490, 250, 100, 100)))).toEqual(['hall: the snow at (400, 200) and the ice at (490, 250) overlap.']);
+    expect(mistakesOf(one(ground('thin-ice', 800, 200, 80, 80), teleport('A', 840, 240)))).toEqual(['hall: the teleport "A" at (840, 240) must be at least 20 away from the thin-ice at (800, 200).']);
+    expect(mistakesOf(one(ground('thin-ice', 800, 200, 80, 80), teleport('A', 900, 240)))).toEqual([]);
+    expect(mistakesOf(one(ground('thin-ice', 250, 600, 80, 80)))).toEqual(['hall: the start at (200, 640) must be at least 80 away from the thin-ice at (250, 600).']);
+    expect(mistakesOf(one(ground('thin-ice', 1560, 600, 80, 80)))).toHaveLength(1);
+    expect(mistakesOf(one(ground('thin-ice', 800, 200, 80, 80), shop(950, 240)))).toHaveLength(1);
+    // Snow and ice may be anywhere, also under walls, signs, items and enemies.
+    expect(mistakesOf(one(ground('ice', 0, 0, 1920, 1280), wall(600, 0, 20, 400), enemy('chaser', 900, 640), item('speed', 300, 300)))).toEqual([]);
   });
 });

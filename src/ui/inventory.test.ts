@@ -56,16 +56,20 @@ describe('Touch buttons in an adventure', () => {
   it('are shown only on touch, in an adventure being played, when there is something to use or take', () => {
     const s = solo([]);
     const me = member(s, 0);
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: null, turret: null, blast: null });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: null, turret: null, blast: null, dash: null });
     me.items = [index('dynamite'), index('turret')];
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1', blast: null });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1', blast: null, dash: null });
     me.items = [...me.items, powerUpNumber('blast-wave')];
     expect(adventureButtons(true, s, me).blast).toBe('Blast');
     me.blastTicks = 121;
     expect(adventureButtons(true, s, me).blast).toBe('Blast 3');
+    me.items = [...me.items, powerUpNumber('dash')];
+    expect(adventureButtons(true, s, me).dash).toBe('Dash');
+    me.dashWait = 181;
+    expect(adventureButtons(true, s, me).dash).toBe('Dash 4');
     s.turrets = [{ x: me.x, y: me.y, hp: 20, owner: 1, cooldownTicks: 0, bossTouchTicks: 0 }];
     expect(adventureButtons(true, s, me).turret).toBe('Take turret');
-    const none = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null };
+    const none = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null };
     Object.assign(me, { x: 800, y: 950 });
     expect(adventureButtons(true, s, me).shop).toBe('Shop');
     expect(adventureButtons(false, s, me)).toEqual(none);

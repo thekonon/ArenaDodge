@@ -17,6 +17,9 @@ const NAMES: Record<ItemKind, string> = {
   'laser-bot': 'Laser bot',
   'blast-wave': 'Blast wave',
   'ring-cannon': 'Ring cannon',
+  dash: 'Dash',
+  ricochet: 'Ricochet',
+  'frost-rounds': 'Frost rounds',
 };
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
@@ -35,6 +38,9 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   'laser-bot': 'Flies around you. Every 3 seconds, or every second on Easy, it shoots the nearest enemy you can see, for 5 damage and your extra damage on top.',
   'blast-wave': 'Sends a ring out from you that deals 1 damage to every enemy near you and pushes it away. It also throws rings back at bosses, and shots at whoever fired them. Key 2 or the Blast button sends it, once every 5 seconds.',
   'ring-cannon': 'While you shoot, it fires 12 bullets in all directions every 2 seconds. They hit as hard as those of your gun.',
+  dash: 'Key Q or the Dash button: you dash 200 units in the direction you walk, or aim if you stand. Nothing can hurt you meanwhile, and you pass through enemies. You can do it every 4 seconds, until the adventure ends.',
+  ricochet: 'Your bullets, also those of cannons, bounce off the first wall they hit. So they can reach enemies from behind. It works until the adventure ends.',
+  'frost-rounds': 'Whoever your bullets hit walks at 60% of their speed for 2 seconds, and the bosses of arenas at 80%. They work until the adventure ends.',
 };
 
 export const itemName = (item: Item): string => item.name || NAMES[item.kind];
@@ -73,5 +79,11 @@ export function itemPhrase(item: Item): string {
       return 'the blast wave';
     case 'ring-cannon':
       return 'the ring cannon';
+    case 'dash':
+      return 'Dash';
+    case 'ricochet':
+      return 'Ricochet';
+    case 'frost-rounds':
+      return 'frost rounds';
   }
 }

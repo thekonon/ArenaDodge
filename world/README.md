@@ -18,7 +18,7 @@ The quickest start: open `crossroads.tmj` in Tiled and look around, or copy a ro
    `attic.tmj`. Use only lowercase letters, digits and dashes.
 3. To give the room a name players see, choose **Map > Map Properties**, and under Custom Properties add
    a string called `title`, such as `Dusty Attic` (at most 20 characters). There you can also add:
-   - `theme`, a string: `laser` (red), `blast` (orange) or `grass` (green). It colours the floor and the walls.
+   - `theme`, a string: `laser` (red), `blast` (orange), `grass` (green) or `frost` (pale blue). It colours the floor and the walls.
    - `practice`, of the type **bool**: see [Practice rooms](#practice-rooms).
 4. Add a layer with **Layer > New > Object Layer**. Everything in a room is an object on such a layer.
    Tile and image layers are allowed, but the game doesn't show them.
@@ -37,6 +37,7 @@ class in the Properties panel:
 | `item` | Insert Point (I) | Something to pick up. See [Items](#items). |
 | `door` | Insert Rectangle (R) | A locked door. See [Doors and cracked walls](#doors-and-cracked-walls). |
 | `cracked-wall` | Insert Rectangle (R) | A wall that dynamite blows up. |
+| `ground` | Insert Rectangle (R) | Snow or ice. See [Snow and ice](#snow-and-ice). |
 | `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
 | `shop` | Insert Point (I) | A shop. See [Coins and shops](#coins-and-shops). |
 | `sign` | Insert Rectangle (R) | Text on the floor. See [Signs](#signs). |
@@ -77,6 +78,7 @@ whoever reads it:
 | `{dynamite}` | 1 | Dynamite button |
 | `{turret}` | 3 | Turret button |
 | `{blast}` | 2 | Blast button |
+| `{dash}` | Q | Dash button |
 
 For example, `Move: {move}`.
 
@@ -108,11 +110,14 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `laser-bot` | A weapon: flies around its owner, and every 3 seconds, or every second on Easy, shoots the nearest enemy for 5 damage and the owner's extra damage. | |
 | `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. Where it meets the ring of a wave boss, that part flies back and costs the boss 20 health, and 4 more for each extra damage of the owner. It also ends the rings of bombers and turns shots round. | |
 | `ring-cannon` | A weapon: while its owner shoots, it fires 12 bullets in all directions every 2 seconds. | |
+| `dash` | A power: key Q dashes 200 far in the direction the player walks, or aims, every 4 seconds. Nothing can hurt them meanwhile. It stays there for the others, so everyone in a group can take it once. | |
+| `ricochet` | A power: its owner's shots bounce off the first wall they hit, so they can hit an ice guard from behind. | |
+| `frost-rounds` | A power: whoever its owner's shots hit walks at 60% of their speed for 2 seconds, and bosses in arenas at 80%. | |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
-group, everything but their buffs and powers stays where they stood, their coins too. A second weapon of the same kind adds nothing,
+group, everything but their buffs and powers stays where they stood, their coins too. A second weapon or power-up like `dash` of the same kind adds nothing,
 so put at most one of each into the world: in a small room locked with a boss's key, for example, as at the crossroads.
 
 ### Write a letter
@@ -138,6 +143,9 @@ how many hits it takes:
 | `sentry` | Never moves. Marks a strip up to 500 long towards a player for 1 second, then fires a laser along it. | 1 to 4, or 1 without it |
 | `bomber` | Walks up to players, swells for 1 second and explodes into a ring that reaches 160 far. Walls protect. | 1 to 4, or 1 without it |
 | `runner` | Like a chaser, but almost as fast as a player. One that wakes takes along the others within 300. | 1 to 4, or 1 without it |
+| `snowball` | Rolls at players, and breaks into two small ones when it is shot. Those take 1 hit and are harmless for half a second. | 1 to 4, or 1 without it |
+| `guard` | Walks at players behind a shield that stops every shot from the front, and turns slowly. A blast wave puts the shield down for 1.5 seconds. | 1 to 4, or 1 without it |
+| `mage` | Keeps away from players and marks a circle where one stands. 1 second later it hurts whoever is still in it, and leaves deep snow for 6 seconds. | 1 to 4, or 1 without it |
 | `boss` | Big and slow, shoots three shots at once. | 1 to 500, or 50 without it |
 | `laser-boss` | Marks three strips (five on Medium and Hard) for 1 second, then fires lasers along them. Walls stop them. | 1 to 5000, or 1000 without it |
 | `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 5000, or 1000 without it |
@@ -168,6 +176,8 @@ power-ups in its arena are lives. So be careful with numbers:
   seconds as long as fewer than 150 are alive. Only the crowd on Medium and Hard goes up to 200.
 - Runners in groups of 3 to 5, near each other. Sentries where players can step aside. Bombers with some space
   around them.
+- Guards with at least 2 hits, so that one blast wave only opens them, and with room to run around them. Snowballs where
+  players can back off: each one is three enemies in the end. Mages behind other enemies, 2 or 3 in a room.
 
 ## Boss rooms
 
@@ -318,11 +328,39 @@ Every attack is marked for 1 second and rings are equally fast on all three, so 
 Hard. An arena stays closed on Hard too, until its boss is defeated, and doors with a key always need it. So put what nobody
 may skip behind a boss or a key, not behind a fight.
 
+## Snow and ice
+
+A `ground` is a part of the floor that changes how players walk. Enemies, shots and lasers cross it as if it weren't there.
+
+1. Insert a rectangle and give it the class `ground`.
+2. Add the string property `kind`:
+
+| `kind` | What it does |
+|---|---|
+| `snow` | Deep snow. Players walk at 60% of their speed. |
+| `ice` | Sliding ice. Players keep their speed: from full speed to standing takes 0.6 seconds. |
+| `thin-ice` | Breaking ice, in plates of 80 × 80. A plate cracks when a player steps on it, and is a hole once they have left it, but not before 1 second has passed. Players can't walk over holes. 5 seconds later it is whole again. |
+
+For example, a field of breaking ice with 3 × 2 plates: a rectangle of 240 × 160 with the `kind` `thin-ice`.
+
+- It must be inside the room. Two of them may touch, but not overlap.
+- Width and height of `thin-ice` must be multiples of 80. Turn on **View > Snapping > Snap to Grid** and make it a number of whole tiles:
+  one plate is 2 × 2 tiles of 40. It must be 20 away from every teleport, and 80 from the start, the exit and a shop.
+- Walls, signs, items and enemies may be on all three.
+
+Some advice:
+
+- **Show it first** where nobody is hurt, and say in a sign what it does. The Ice Trial, `ice-trial.tmj`, does that for all three.
+- **Leave usual floor** at least 100 wide beside every field, so that players can decide to go round or fight there.
+- **Snow** makes runners dangerous. Keep fields smaller than a screen.
+- **Ice** is best with some walls to stop at, and without enemies right behind them.
+- **Breaking ice** may shut players in for up to 5 seconds. Don't put it where a sentry or a boss could hit them there.
+
 ## Practice rooms
 
 In a room with the map property `practice` (type **bool**, switched on) hits cost no life. Players see "That would have
 cost a life" instead. Its enemies leave no coins, and all of them are back when nobody is left in the room. A
-practice room needs at least one enemy, none with `wave`, and no boss. See `training.tmj` for an example.
+practice room needs at least one enemy, none with `wave`, and no boss. See `training.tmj` and `ice-trial.tmj` for examples.
 
 ## Coins and shops
 
@@ -410,6 +448,9 @@ has an id. These are always the same:
 | `laser-bot` | Laser bot |
 | `blast-wave` | Blast wave |
 | `ring-cannon` | Ring cannon |
+| `dash` | Dash |
+| `ricochet` | Ricochet |
+| `frost-rounds` | Frost rounds |
 
 Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is
 `torn-note-2`.

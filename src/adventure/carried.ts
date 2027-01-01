@@ -14,7 +14,7 @@ export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 /** Power-ups, what shops sell and gifts aren't in the world's list: each kind has one number of its own beyond it, so several may be the same. */
 const FIRST_POWER_UP = 1000;
 /** Those, what shops sell, and what else can be given (`gifts.ts`). New kinds only at the end: the place gives the number. */
-const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon'] as const;
+const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'] as const;
 export type NumberedKind = (typeof NUMBERED)[number];
 const POWER_UPS: Item[] = NUMBERED.map((kind) => ({ kind, name: '', text: '', appears: false, x: 0, y: 0 }));
 export const powerUpNumber = (kind: NumberedKind): number => FIRST_POWER_UP + NUMBERED.indexOf(kind);
@@ -25,10 +25,11 @@ export const countNumber = (items: readonly number[], item: number): number => i
 export const itemOf = (index: number): Item | undefined => (isPowerUp(index) ? POWER_UPS[index - FIRST_POWER_UP] : theWorld()?.items[index]);
 
 /** A buff or power belongs to whoever found it; everything else can change hands. (An item that isn't in the world can't.) */
-export const isBuff = (index: number): boolean => ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds'].includes(itemOf(index)?.kind ?? 'speed');
+export const isBuff = (index: number): boolean => ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds', 'dash', 'ricochet', 'frost-rounds'].includes(itemOf(index)?.kind ?? 'speed');
 
-/** Weapons that exist once, and ammunition: a second one would do nothing, so it stays for a teammate. */
-export const isSingle = (kind: ItemKind | undefined): boolean => kind === 'heavy-rounds' || kind === 'laser-bot' || kind === 'blast-wave' || kind === 'ring-cannon';
+const SINGLES: readonly (ItemKind | undefined)[] = ['heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'];
+/** Weapons that exist once, ammunition, and the frozen kingdom's power-ups: a second one would do nothing, so it stays for a teammate. */
+export const isSingle = (kind: ItemKind | undefined): boolean => SINGLES.includes(kind);
 
 /** The first of these items that is of this kind, or undefined. */
 export const firstOf = (items: readonly number[], kind: ItemKind): number | undefined => items.find((i) => itemOf(i)?.kind === kind);

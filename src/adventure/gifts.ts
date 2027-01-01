@@ -16,9 +16,9 @@ export interface Gift {
 }
 
 /** The kinds that are all alike: their ids are what room files call them. */
-const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon'];
+const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'];
 /** More of these would do nothing. */
-const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1 };
+const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, dash: 1, ricochet: 1, 'frost-rounds': 1 };
 
 /** What to type instead of an id to give everything. No item has it as its id. */
 export const EVERYTHING = 'all';

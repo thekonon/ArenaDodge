@@ -11,6 +11,8 @@ import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, res
 import { canContinue, continueAdventure } from './checkpoints';
 import { explore } from './explored';
 import { updateFights } from './fights';
+import { splitSnowballs, updateFrost } from './frostEnemies';
+import { closeHolesUnder, updateCracks } from './ground';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
 import { buyFrom, leaveCoins, takeCoins } from './shop';
@@ -51,6 +53,9 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.sparedTick = null;
   m.savedTick = null;
   m.arrivedOn = null;
+  m.glide = null;
+  m.dash = null;
+  m.dashWait = 0;
   m.placing = null;
   m.aimDir = { x: 1, y: 0 };
   m.fireCooldownTicks = 0;
@@ -125,11 +130,13 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
 /**
  * Everything in a tick but what only the server decides for a group: who is hurt, brought back or gets a life, when
  * bosses call or bring enemies and leave power-ups, the waves of fights, who is back in a practice room, when an arena or fight room opens, the doors of
- * cleared rooms, and the end. In a browser running ahead bosses begin no attack and enemies leave no coins either (`starts`).
+ * cleared rooms, and the end. In a browser running ahead bosses and mages begin no attack, and enemies leave no coins or small snowballs either (`starts`).
  */
 export function adventureTick(state: GameState, inputFor: InputFor, starts = true): void {
   updateDynamite(state);
   updateShields(state);
+  // Before they move: a command may have put someone over a hole.
+  closeHolesUnder(state);
   state.players.forEach((m, i) => {
     if (!isActive(m)) return;
     const input = inputFor(i);
@@ -144,13 +151,19 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
     takeCoins(state, m);
     buyFrom(state, input, m);
   });
+  updateCracks(state);
   state.runTicks++;
+  updateFrost(state);
   updateEnemies(state, starts);
-  const before = [...state.enemies, ...state.shooters, ...state.bosses];
+  const enemies = [...state.enemies];
+  const before = [...enemies, ...state.shooters, ...state.bosses];
   growPlayerWaves(state);
   inBusyRooms(state, (view) => updateWeapons(view, starts));
   updateRoomBullets(state);
-  if (starts) leaveCoins(state, before);
+  if (starts) {
+    leaveCoins(state, before);
+    splitSnowballs(state, enemies);
+  }
   explore(state);
 }
 
@@ -170,6 +183,8 @@ export function arrive(m: Member, p: Vec, pad: Teleport | undefined): void {
   m.x = p.x;
   m.y = p.y;
   m.arrivedOn = pad?.key ?? null;
+  m.glide = null;
+  m.dash = null;
   m.invulnerableTicks = Math.max(m.invulnerableTicks, ARRIVAL_SAFETY_TICKS);
 }
 

@@ -1,0 +1,579 @@
+{
+ "compressionlevel": -1,
+ "height": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 20,
+     "id": 1,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 1640,
+     "x": 380,
+     "y": 220
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 2,
+     "name": "T1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "training/T3"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 320
+    },
+    {
+     "height": 0,
+     "id": 3,
+     "name": "T2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "training/T3"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 2780,
+     "y": 320
+    },
+    {
+     "height": 60,
+     "id": 4,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#8fe3ff"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "ICE TRIAL"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 320,
+     "x": 30,
+     "y": 80
+    },
+    {
+     "height": 84,
+     "id": 5,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Here you can try out the ground of cold places. A hit costs nothing."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 320,
+     "x": 30,
+     "y": 140
+    },
+    {
+     "height": 400,
+     "id": 6,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snow"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 440,
+     "x": 400,
+     "y": 240
+    },
+    {
+     "height": 50,
+     "id": 7,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#e8eef8"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "DEEP SNOW"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 440,
+     "y": 72
+    },
+    {
+     "height": 60,
+     "id": 8,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "slows you down, but not your enemies."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 440,
+     "y": 118
+    },
+    {
+     "height": 400,
+     "id": 9,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 540,
+     "x": 940,
+     "y": 240
+    },
+    {
+     "height": 50,
+     "id": 10,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#7fb4d6"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "SLIDING ICE"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 500,
+     "x": 960,
+     "y": 72
+    },
+    {
+     "height": 84,
+     "id": 11,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "You keep your speed: start early to turn or stop. Walls stop you, and so does any other floor."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 500,
+     "x": 960,
+     "y": 118
+    },
+    {
+     "height": 400,
+     "id": 12,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "thin-ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 400,
+     "x": 1580,
+     "y": 240
+    },
+    {
+     "height": 50,
+     "id": 13,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#a9dcec"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "BREAKING ICE"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 440,
+     "x": 1560,
+     "y": 72
+    },
+    {
+     "height": 84,
+     "id": 14,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "cracks under you and breaks behind you. Nobody falls in, but holes block your way for 5 seconds."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 440,
+     "x": 1560,
+     "y": 118
+    },
+    {
+     "height": 240,
+     "id": 15,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snow"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 200,
+     "x": 2120,
+     "y": 60
+    },
+    {
+     "height": 240,
+     "id": 16,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 200,
+     "x": 2120,
+     "y": 340
+    },
+    {
+     "height": 160,
+     "id": 17,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "thin-ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 160,
+     "x": 2360,
+     "y": 240
+    },
+    {
+     "height": 200,
+     "id": 18,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ice"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 200,
+     "x": 2360,
+     "y": 20
+    },
+    {
+     "height": 200,
+     "id": 19,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "snow"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 240,
+     "x": 2360,
+     "y": 420
+    },
+    {
+     "height": 60,
+     "id": 20,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff6b6b"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "ALL AT ONCE"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 270,
+     "x": 2590,
+     "y": 110
+    },
+    {
+     "height": 84,
+     "id": 21,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Your enemies and all shots cross it as if it was not there."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 270,
+     "x": 2590,
+     "y": 166
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2220,
+     "y": 140
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2220,
+     "y": 500
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2460,
+     "y": 120
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2480,
+     "y": 520
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2440,
+     "y": 320
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 27,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "practice",
+   "type": "bool",
+   "value": true
+  },
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "frost"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Ice Trial"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 72
+}

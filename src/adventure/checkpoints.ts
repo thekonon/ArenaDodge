@@ -42,9 +42,9 @@ export function continueAdventure(state: GameState): void {
     m.invulnerableTicks = 0;
     arrive(m, pad, pad);
     m.shielded = countOf(m, 'shield') > 0;
-    Object.assign(m, { shieldTicks: 0, sparedTick: null, savedTick: null, placing: null, fireCooldownTicks: 0, botTicks: 0, blastTicks: 0, ringTicks: 0 });
+    Object.assign(m, { shieldTicks: 0, sparedTick: null, savedTick: null, placing: null, fireCooldownTicks: 0, botTicks: 0, blastTicks: 0, ringTicks: 0, dashWait: 0 });
   }
-  Object.assign(state, { bullets: [], shooterShots: [], bossShots: [], waves: [], playerWaves: [], thrown: [], botShots: [] });
+  Object.assign(state, { bullets: [], shooterShots: [], bossShots: [], waves: [], playerWaves: [], thrown: [], frost: [], botShots: [] });
   state.phase = 'playing';
   state.shopTicks = 0;
   state.continues++;

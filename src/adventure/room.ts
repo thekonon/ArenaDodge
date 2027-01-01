@@ -3,13 +3,13 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
-export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'sign'] as const;
+export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'sign'] as const;
 /** The kinds an item may have. */
-export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon'] as const;
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'] as const;
 /** The last two are only found in arenas, never in a room file. */
 export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life';
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
-export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss'] as const;
+export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** The bosses of kingdoms: each has more health the more of them were defeated before it (`arena.ts`). */
 const KINGDOM_BOSSES = ['laser-boss', 'wave-boss', 'charge-boss'] as const;
@@ -28,6 +28,9 @@ const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
   sentry: USUAL_HITS,
   bomber: USUAL_HITS,
   runner: USUAL_HITS,
+  snowball: USUAL_HITS,
+  guard: USUAL_HITS,
+  mage: USUAL_HITS,
   boss: { most: 500, usual: 50 },
   'laser-boss': SPECIAL_HITS,
   'wave-boss': SPECIAL_HITS,
@@ -40,11 +43,16 @@ export const SIGN_TEXT_MAX = 200;
 /** As wide as the text of a sign that is drawn as a point. */
 const SIGN_WIDTH = 300;
 /** What a sign can name in braces: it shows that control of the player's device. */
-export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret', 'blast'] as const;
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret', 'blast', 'dash'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
-export const THEMES = ['laser', 'blast', 'grass'] as const;
+export const THEMES = ['laser', 'blast', 'grass', 'frost'] as const;
 export type Theme = (typeof THEMES)[number];
+/** What the floor can be made of besides the usual one (`ground.ts`). */
+export const GROUND_KINDS = ['snow', 'ice', 'thin-ice'] as const;
+export type GroundKind = (typeof GROUND_KINDS)[number];
+/** Breaking ice consists of square plates this wide. */
+export const PLATE_SIZE = 80;
 /** A room's enemies can come in this many waves. */
 export const MAX_WAVES = 5;
 /** A room is at most this many screens wide and high. */
@@ -88,6 +96,11 @@ export interface EnemyPlan extends Vec {
   wave: number | null;
 }
 
+/** A part of the floor that changes how players walk. */
+export interface Ground extends Wall {
+  kind: GroundKind;
+}
+
 /** Text on the floor: its centre, and how wide its lines may be. */
 export interface Sign extends Vec {
   text: string;
@@ -108,6 +121,7 @@ export interface RoomPlan {
   exits: Vec[];
   teleports: TeleportPlan[];
   gates: Gate[];
+  ground: Ground[];
   items: Item[];
   enemies: EnemyPlan[];
   shops: Vec[];
@@ -281,7 +295,7 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   if (themed !== null && !theme) wrong(`the theme "${themed}" doesn't exist. Themes are: ${THEMES.join(', ')}.`);
   const practice = switchedOn(map, 'practice', 'the map property', wrong);
 
-  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [], enemies: [], shops: [], signs: [], theme, practice };
+  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], ground: [], items: [], enemies: [], shops: [], signs: [], theme, practice };
   /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
   const rectangle = (o: Data, x: number, y: number, what: string): Wall | null => {
     const width = num(o.width);
@@ -327,6 +341,17 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
         else if (opens === null && key === null) {
           wrong(`the door at ${at({ x, y })} needs the property "key" with the name of its key, or "opens" with the value "cleared".`);
         } else if (rect) room.gates.push({ ...rect, opens: opens === null ? 'key' : 'cleared', key });
+        break;
+      }
+      case 'ground': {
+        const written = textProperty(o, 'kind');
+        const kind = GROUND_KINDS.find((k) => k === written);
+        const rect = rectangle(o, x, y, 'ground');
+        if (!kind) wrong(`the ground at ${at({ x, y })} has ${written ? `the kind "${written}"` : 'no property "kind"'}. Kinds are: ${GROUND_KINDS.join(', ')}.`);
+        else if (rect && (rect.w < num(o.width) || rect.h < num(o.height))) wrong(`the ${kind} at ${at({ x, y })} must be inside the room.`);
+        else if (rect && kind === 'thin-ice' && (rect.w % PLATE_SIZE || rect.h % PLATE_SIZE)) {
+          wrong(`the thin-ice at ${at({ x, y })} is ${rect.w} × ${rect.h}, but both must be multiples of ${PLATE_SIZE}, the size of a plate.`);
+        } else if (rect) room.ground.push({ ...rect, kind });
         break;
       }
       case 'item': {

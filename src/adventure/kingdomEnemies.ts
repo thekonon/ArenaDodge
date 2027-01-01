@@ -3,8 +3,9 @@ import { DT, PLAYER_RADIUS, SHOOTER_RADIUS, TICKS_PER_SECOND, TURRET_RADIUS } fr
 import { enemyRadius } from '../game/enemies';
 import { distance } from '../game/math';
 import { activePlayers, nearestTarget } from '../game/members';
-import type { GameState, Shooter, Vec, Wall } from '../game/types';
+import type { GameState, KingdomKind, Shooter, Vec, Wall } from '../game/types';
 import { chaseStep, clearLine } from '../game/walls';
+import { SMALL_SNOWBALL_SPEED, SNOWBALL_SPEED, updateGuard, updateMage } from './frostEnemies';
 import { inStrips, LASER_FIRE_TICKS, LASER_WARNING_TICKS, stripFrom, type Strip, TURRET_ATTACK_DAMAGE } from './laserBoss';
 
 /** Units per second: a player without buffs walks 240. */
@@ -38,9 +39,11 @@ export function wakePacks(foes: readonly (Vec & { kind?: string; awake?: boolean
   }
 }
 
-/** One tick of the runners, the only ones in `view.enemies`. */
+const speedOf = (kind: KingdomKind | undefined): number => (kind === 'snowball' ? SNOWBALL_SPEED : kind === 'small-snowball' ? SMALL_SNOWBALL_SPEED : RUNNER_SPEED);
+
+/** One tick of the runners and snowballs, the only ones in `view.enemies`. */
 export function moveRunners(view: GameState): void {
-  for (const e of view.enemies) chaseStep(view, e, enemyRadius(e.tier), 'small', nearestTarget(view, e), RUNNER_SPEED * DT);
+  for (const e of view.enemies) chaseStep(view, e, enemyRadius(e.tier), 'small', nearestTarget(view, e), speedOf(e.kind) * DT);
 }
 
 /** The nearest player or turret this close to p with nothing in between, or null. */
@@ -80,11 +83,13 @@ function updateBomber(view: GameState, bomber: Shooter, starts: boolean): boolea
   return false;
 }
 
-/** One tick of the sentries and bombers, the only ones in `view.shooters`. Returns the bombers that are gone. */
-export function updateSentriesAndBombers(view: GameState, starts: boolean): Shooter[] {
+/** One tick of the sentries, bombers, guards and mages, the only ones in `view.shooters`. Returns the bombers that are gone. */
+export function updateKingdomShooters(view: GameState, starts: boolean): Shooter[] {
   const gone = view.shooters.filter((e) => {
     if (e.kind === 'bomber') return updateBomber(view, e, starts);
-    updateSentry(view, e, starts);
+    if (e.kind === 'guard') updateGuard(view, e);
+    else if (e.kind === 'mage') updateMage(view, e, starts);
+    else updateSentry(view, e, starts);
     return false;
   });
   if (gone.length > 0) view.waves = [...view.waves, ...gone.map(({ x, y }) => ({ x, y, radius: PLAYER_RADIUS, reach: BOMB_REACH }))];

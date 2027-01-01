@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Boss, Shooter } from '../src/game/types';
 import { noteSeen, shouldSend, UpdateClock, type Received } from './updates';
 
-const run = { phase: 'playing', paused: false, bosses: [], shooters: [] } satisfies Parameters<UpdateClock['due']>[0];
+const run = { phase: 'playing', paused: false, bosses: [], shooters: [], frost: [] } satisfies Parameters<UpdateClock['due']>[0];
 const pause = { ...run, paused: true };
 const shop = { ...run, phase: 'shop' as const };
 
@@ -79,4 +79,10 @@ describe('Slow connections', () => {
     const r: Received = { sentAt: 500, seen: 400 };
     expect([noteSeen(r, 300), r.seen, noteSeen(r, 501), r.seen, noteSeen(r, 500), r.seen]).toEqual([true, 400, false, 400, true, 500]);
   });
+});
+
+it('sends an update at once when a mage marks a circle, and none more for it', () => {
+  const c = new UpdateClock();
+  const due = (...frost: { x: number; y: number; ticks: number }[]) => c.due({ ...run, frost }, 1);
+  expect([due(), due(), due({ x: 5, y: 5, ticks: 0 }), due({ x: 5, y: 5, ticks: 1 }), due({ x: 5, y: 5, ticks: 2 })]).toEqual([true, false, true, false, false]);
 });

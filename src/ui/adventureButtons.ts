@@ -1,4 +1,4 @@
-/** What the touch buttons for the bag, the map, a shop, dynamite, turrets and the blast wave say in an adventure, or null while they are hidden. */
+/** What the touch buttons for the bag, the map, a shop, dynamite, turrets, the blast wave and Dash say in an adventure, or null while they are hidden. */
 import { countOf } from '../adventure/carried';
 import { turretToTake } from '../adventure/items';
 import { atShop } from '../adventure/shop';
@@ -13,10 +13,11 @@ export interface AdventureButtons {
   dynamite: string | null;
   turret: string | null;
   blast: string | null;
+  dash: string | null;
 }
 
 export function adventureButtons(touchOn: boolean, state: GameState | undefined, me: Member | null | undefined): AdventureButtons {
-  const none: AdventureButtons = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null };
+  const none: AdventureButtons = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null };
   if (!touchOn || state?.game !== 'adventure' || state.phase !== 'playing' || !me) return none;
   // The dead can look at the map while they wait.
   if (!isActive(me)) return { ...none, map: 'Map' };
@@ -29,5 +30,6 @@ export function adventureButtons(touchOn: boolean, state: GameState | undefined,
     dynamite: dynamite > 0 ? `Dynamite ×${dynamite}` : null,
     turret: turretToTake(state, me) ? 'Take turret' : turrets > 0 ? `Turret ×${turrets}` : null,
     blast: countOf(me, 'blast-wave') === 0 ? null : me.blastTicks > 0 ? `Blast ${Math.ceil(me.blastTicks / TICKS_PER_SECOND)}` : 'Blast',
+    dash: countOf(me, 'dash') === 0 ? null : me.dashWait > 0 ? `Dash ${Math.ceil(me.dashWait / TICKS_PER_SECOND)}` : 'Dash',
   };
 }

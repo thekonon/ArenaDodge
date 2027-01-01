@@ -6,6 +6,7 @@ import { activePlayers, isActive } from '../game/members';
 import type { Boss, GameState, Member } from '../game/types';
 import { countOf, firstOf } from './carried';
 import { rulesOf } from './difficulty';
+import { frostStrikes, inFrost } from './frostEnemies';
 import { inBusyRooms, isSpecialBoss } from './enemies';
 import { dropAtBody, without } from './items';
 import { sentryFires, sentryStrip } from './kingdomEnemies';
@@ -46,6 +47,8 @@ export function hurtPlayers(state: GameState): void {
   for (const m of killed) {
     if (standUpAgain(state, m)) continue;
     m.lives = 0;
+    m.glide = null;
+    m.dash = null;
     m.placing = null;
     dropAtBody(state, m);
   }
@@ -55,6 +58,7 @@ export function hurtPlayers(state: GameState): void {
 export function revive(m: Member, lives: number): void {
   m.out = false;
   m.outTick = null;
+  m.glide = null;
   m.lives = lives;
   m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
 }
@@ -73,12 +77,13 @@ function standUpAgain(state: GameState, m: Member): boolean {
 function takeHits(view: GameState): Member[] {
   const killed = resolveHits(view);
   const { boss, waves, walls, room } = view;
+  const strikes = view.frost.filter(frostStrikes);
   const strips = [
     ...(boss && lasersOn(boss) ? laserStrips(boss, room!, walls, rulesOf(view).boss.lasers) : []),
     ...view.shooters.filter(sentryFires).map((e) => sentryStrip(e, room!, walls)!),
   ];
   for (const m of view.players) {
-    if (!isActive(m) || !(inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)))) continue;
+    if (!isActive(m) || !(inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)) || strikes.some((c) => inFrost(c, m)))) continue;
     if (takeHit(view, m)) killed.push(m);
   }
   return killed;

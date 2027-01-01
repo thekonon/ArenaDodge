@@ -5,7 +5,7 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { at, isBossKind, isSpecialKind, makesWaves, readRoom, type EnemyPlan, type Gate, type Item, type RoomPlan, type Sign, type Theme } from './room';
+import { at, isBossKind, isSpecialKind, makesWaves, readRoom, type EnemyPlan, type Gate, type Ground, type Item, PLATE_SIZE, type RoomPlan, type Sign, type Theme } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -46,6 +46,8 @@ export interface Room extends Wall {
   /** How many waves of enemies come in it; 0 when it is no fight room. */
   waves: number;
   theme: Theme | null;
+  /** It has ice to slide on. */
+  icy: boolean;
   /** Hits cost nothing in it, and its enemies come back when nobody is there. */
   practice: boolean;
   /** In an arena: the key of the teleport where players continue after its boss. */
@@ -84,6 +86,9 @@ export interface World {
   /** Every item, door, cracked wall and enemy; the game state refers to them by their place in these lists. */
   items: PlacedItem[];
   gates: PlacedGate[];
+  ground: Ground[];
+  /** The plates that breaking ice consists of; the game state refers to them by their place in this list. */
+  plates: Wall[];
   enemies: PlacedEnemy[];
   shops: Vec[];
   signs: Sign[];
@@ -128,6 +133,15 @@ function placementMistakes(room: RoomPlan): string[] {
       if (distance(p, other.p) < ENEMY_ARRIVAL_DISTANCE) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${ENEMY_ARRIVAL_DISTANCE} away from ${other.what}.`);
     }
   }
+  room.ground.forEach((g, i) => {
+    for (const o of room.ground.slice(i + 1)) {
+      if (g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h) mistakes.push(`${room.id}: the ${g.kind} at ${at(g)} and the ${o.kind} at ${at(o)} overlap.`);
+    }
+    if (g.kind !== 'thin-ice') return;
+    for (const { p, what, needs } of [...pads, ...marks, ...shops]) {
+      if (distanceToRect(p, g) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from the thin-ice at ${at(g)}.`);
+    }
+  });
   const bosses = room.enemies.filter((e) => isBossKind(e.kind));
   if (bosses.length > 1) mistakes.push(`${room.id}: a room may have one boss, but has ${bosses.length}: ${bosses.map((b) => `${b.kind} ${at(b)}`).join(', ')}.`);
   const wave = bosses.find((b) => makesWaves(b.kind));
@@ -357,21 +371,31 @@ function checkpointIn(room: RoomPlan): string | null {
   return (out.find((t) => t.checkpoint) ?? out[0])?.to ?? null;
 }
 
+/** The plates of a field of breaking ice, row by row. */
+const platesOf = (g: Ground): Wall[] =>
+  Array.from({ length: (g.w * g.h) / PLATE_SIZE ** 2 }, (_, i) => {
+    const cols = g.w / PLATE_SIZE;
+    return { x: g.x + (i % cols) * PLATE_SIZE, y: g.y + Math.floor(i / cols) * PLATE_SIZE, w: PLATE_SIZE, h: PLATE_SIZE };
+  });
+
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
-  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], enemies: [], shops: [], signs: [], exitGuard: null };
+  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], ground: [], plates: [], enemies: [], shops: [], signs: [], exitGuard: null };
   let left = 0;
   for (const [room, plan] of rooms.entries()) {
     const x = left;
     const moved = (p: Vec): Vec => ({ x: p.x + x, y: p.y });
     const walls = plan.walls.map((wall) => ({ ...wall, x: wall.x + x }));
-    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan), theme: plan.theme, practice: plan.practice, checkpoint: checkpointIn(plan) });
+    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan), theme: plan.theme, icy: plan.ground.some((g) => g.kind === 'ice'), practice: plan.practice, checkpoint: checkpointIn(plan) });
     world.walls.push(...walls);
     world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, closedBy: (specialBoss(plan) || wavesOf(plan) > 0) && leadsOut(plan, t.to) ? room : null })));
     const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));
     const guard = boss < 0 ? null : world.enemies.length + boss;
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));
     world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x, room })));
+    const ground = plan.ground.map((g) => ({ ...g, x: g.x + x }));
+    world.ground.push(...ground);
+    world.plates.push(...ground.filter((g) => g.kind === 'thin-ice').flatMap(platesOf));
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     world.shops.push(...plan.shops.map(moved));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);

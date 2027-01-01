@@ -29,7 +29,7 @@ import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
-import { checkpointLine, adventureHint, blastLine, createFightLine, heartsOf, shieldLine } from './adventureHud';
+import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, shieldLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -328,6 +328,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       // On a touch screen its button says it.
       const blast = touch ? null : blastLine(me);
       if (blast) text(blast, SCREEN_WIDTH - 20, 94, 14, me.blastTicks > 0 ? COLORS.dim : COLORS.player, 'right');
+      const dash = touch ? null : dashLine(me);
+      if (dash) text(dash, SCREEN_WIDTH - 20, blast ? 114 : 94, 14, me.dashWait > 0 ? COLORS.dim : COLORS.player, 'right');
     }
     text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);
     const waiting = state.mode === 'group' ? exitLine(state) : null;

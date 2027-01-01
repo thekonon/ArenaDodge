@@ -9,7 +9,7 @@ import { itemsOnGround } from '../adventure/items';
 import { itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
 import { mapLayout } from '../adventure/mapLayout';
-import type { ItemKind, Theme } from '../adventure/room';
+import type { GroundKind, ItemKind, Theme } from '../adventure/room';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea, type Room } from '../adventure/world';
 import type { GameState, Member, Vec, Wall } from '../game/types';
@@ -26,6 +26,7 @@ export interface ItemPlace extends Vec {
 
 export interface MapView {
   floors: (Wall & { theme: Theme | null })[];
+  ground: (Wall & { kind: GroundKind })[];
   walls: (Wall & { kind: MapWallKind; theme: Theme | null })[];
   lines: { from: Vec; to: Vec }[];
   teleports: (Vec & { kind: MapTeleportKind })[];
@@ -88,7 +89,7 @@ function itemPlaces(state: GameState): ItemPlace[] {
 }
 
 export function mapView(state: GameState, me: Member | undefined): MapView {
-  const view: MapView = { floors: [], walls: [], lines: [], teleports: [], shops: [], items: [], exit: null, names: [], players: [] };
+  const view: MapView = { floors: [], ground: [], walls: [], lines: [], teleports: [], shops: [], items: [], exit: null, names: [], players: [] };
   const world = theWorld();
   if (!world) return view;
   const layout = mapLayout(world);
@@ -111,6 +112,10 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     ];
     for (const part of parts) {
       view.floors.push({ ...part, ...placed(part, index), theme });
+      for (const g of world.ground) {
+        const piece = common(part, g);
+        if (piece) view.ground.push({ ...piece, ...placed(piece, index), kind: g.kind });
+      }
       for (const { rect, kind } of blocks) {
         const piece = common(part, rect);
         if (piece) view.walls.push({ ...piece, ...placed(piece, index), kind, theme });

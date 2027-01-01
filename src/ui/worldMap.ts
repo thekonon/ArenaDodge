@@ -1,5 +1,5 @@
 /** The adventure's map: what has been explored, to move and zoom. Like the inventory, it belongs to this browser. */
-import type { Theme } from '../adventure/room';
+import { PLATE_SIZE, type GroundKind, type Theme } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import atlas from '../render/assets/sprites.json';
@@ -24,8 +24,9 @@ const BUTTONS: Wall = { x: SIZE.w - 50, y: SIZE.h - 95, w: 50, h: 95 };
 /** A finger that moves less than this has tapped. */
 const TAP_MOVES = 8;
 
-const FLOORS: Record<Theme | 'none', string> = { none: '#232b3d', laser: '#43222a', blast: '#443019', grass: '#20402a' };
-const WALLS: Record<Theme | 'none', string> = { none: '#8d9ab8', laser: '#d07078', blast: '#d69a55', grass: '#6fbf7c' };
+const FLOORS: Record<Theme | 'none', string> = { none: '#232b3d', laser: '#43222a', blast: '#443019', grass: '#20402a', frost: '#2a3d50' };
+const WALLS: Record<Theme | 'none', string> = { none: '#8d9ab8', laser: '#d07078', blast: '#d69a55', grass: '#6fbf7c', frost: '#b9dcf0' };
+const GROUND: Record<GroundKind, string> = { snow: '#8494aa', ice: '#2f6ea3', 'thin-ice': '#4f93a8' };
 const COLORS = { door: '#ffd24a', cracked: '#b9a48a', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12', under: 'rgba(11, 13, 18, 0.7)', label: 'rgba(11, 13, 18, 0.94)' };
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -196,6 +197,18 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
       ctx.stroke();
     }
     for (const f of view.floors) fill(f, FLOORS[f.theme ?? 'none']);
+    for (const g of view.ground) {
+      fill(g, GROUND[g.kind]);
+      // Breaking ice with the lines of its plates, where they aren't too close together.
+      if (g.kind !== 'thin-ice' || scale * PLATE_SIZE < 5) continue;
+      ctx.strokeStyle = COLORS.back;
+      ctx.lineWidth = 0.75;
+      const [a, b] = [at(g), at({ x: g.x + g.w, y: g.y + g.h })];
+      ctx.beginPath();
+      for (let x = a.x; x <= b.x + 0.1; x += scale * PLATE_SIZE) ctx.moveTo(x, a.y), ctx.lineTo(x, b.y);
+      for (let y = a.y; y <= b.y + 0.1; y += scale * PLATE_SIZE) ctx.moveTo(a.x, y), ctx.lineTo(b.x, y);
+      ctx.stroke();
+    }
     for (const w of view.walls) fill(w, w.kind === 'wall' ? WALLS[w.theme ?? 'none'] : COLORS[w.kind], w.kind === 'wall' ? 1 : 2.5);
     // Marks keep their size, but don't cover a small room.
     const mark = Math.max(4, Math.min(9, scale * 45));

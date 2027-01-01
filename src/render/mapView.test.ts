@@ -3,7 +3,7 @@ import { createAdventure } from '../adventure/adventure';
 import { powerUpNumber } from '../adventure/carried';
 import { explore, placeExplored } from '../adventure/explored';
 import { mapLayout } from '../adventure/mapLayout';
-import { appears, cracked, door, enemy, exit, item, mapProps, roomFile, shop, start, teleport, testRooms, wall } from '../adventure/testRooms';
+import { ground, appears, cracked, door, enemy, exit, item, mapProps, roomFile, shop, start, teleport, testRooms, wall } from '../adventure/testRooms';
 import { theWorld, useRooms, worldMistakes } from '../adventure/theWorld';
 import { addMember, removeMember } from '../game/group';
 import { noise } from '../game/recordedRun';
@@ -45,6 +45,16 @@ describe('What the map shows', () => {
     ]);
     expect(v.shops).toEqual([onMap('a', 500, 500)]);
     expect(v.names).toEqual([{ text: 'First', ...onMap('a', 480, 0) }]);
+  });
+
+  it('the ground of explored parts only', () => {
+    useRooms({ a: roomFile(3840, 640, [start(200, 320), exit(3700, 320), ground('snow', 300, 0, 200, 200), ground('ice', 400, 300, 3000, 100), ground('thin-ice', 3520, 400, 80, 80)]) });
+    const s = createAdventure(1);
+    step(s, input());
+    const v = view(s);
+    const right = Math.max(...v.floors.map((f) => f.x + f.w)) - onMap('a', 0, 0).x;
+    expect(right).toBeLessThan(3400);
+    expect(v.ground).toEqual([{ ...onMap('a', 300, 0), w: 200, h: 200, kind: 'snow' }, { ...onMap('a', 400, 300), w: right - 400, h: 100, kind: 'ice' }]);
   });
 
   it('an opened door is gone from it', () => {

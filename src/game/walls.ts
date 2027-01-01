@@ -131,12 +131,23 @@ export function pushOutOfWalls(walls: readonly Wall[], p: Vec, r: number): void 
 /** Slack so a circle resting exactly against a wall (as pushOutOfWalls leaves it) is not "in" it. */
 const TOUCH_SLACK = 1e-6;
 
+/** Where a way first touches a wall, and the axis on which the wall is in the way. */
+export interface WallHit {
+  t: number;
+  axis: 'x' | 'y';
+}
+
 /**
  * The earliest fraction t of the way from a to b at which a circle of radius r touches a wall
- * (0 if it starts in one), or Infinity if it never does. Each wall is grown by r on every side
+ * (0 if it starts in one), or Infinity if it never does.
+ */
+export const wallHitT = (walls: readonly Wall[], a: Vec, b: Vec, r: number): number => wallHit(walls, a, b, r)?.t ?? Infinity;
+
+/**
+ * The same with the axis, or null. Each wall is grown by r on every side
  * (square corners: slightly generous there) and crossed with the slab method.
  */
-export function wallHitT(walls: readonly Wall[], a: Vec, b: Vec, r: number): number {
+export function wallHit(walls: readonly Wall[], a: Vec, b: Vec, r: number): WallHit | null {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const minX = Math.min(a.x, b.x);
@@ -144,6 +155,7 @@ export function wallHitT(walls: readonly Wall[], a: Vec, b: Vec, r: number): num
   const minY = Math.min(a.y, b.y);
   const maxY = Math.max(a.y, b.y);
   let best = Infinity;
+  let axis: WallHit['axis'] = 'x';
   for (const wall of walls) {
     const loX = wall.x - r + TOUCH_SLACK;
     const hiX = wall.x + wall.w + r - TOUCH_SLACK;
@@ -153,6 +165,7 @@ export function wallHitT(walls: readonly Wall[], a: Vec, b: Vec, r: number): num
     if (maxX <= loX || minX >= hiX || maxY <= loY || minY >= hiY) continue;
     let enter = -Infinity;
     let exit = Infinity;
+    let side: WallHit['axis'] = 'x';
     if (dx !== 0) {
       const t1 = (loX - a.x) / dx;
       const t2 = (hiX - a.x) / dx;
@@ -162,13 +175,21 @@ export function wallHitT(walls: readonly Wall[], a: Vec, b: Vec, r: number): num
     if (dy !== 0) {
       const t1 = (loY - a.y) / dy;
       const t2 = (hiY - a.y) / dy;
-      enter = Math.max(enter, Math.min(t1, t2));
+      const enterY = Math.min(t1, t2);
+      if (enterY > enter) {
+        enter = enterY;
+        side = 'y';
+      }
       exit = Math.min(exit, Math.max(t1, t2));
     }
     if (enter >= exit || exit <= 0 || enter > 1) continue;
-    best = Math.min(best, Math.max(0, enter));
+    const t = Math.max(0, enter);
+    if (t < best) {
+      best = t;
+      axis = side;
+    }
   }
-  return best;
+  return best === Infinity ? null : { t: best, axis };
 }
 
 /** Whether a circle of radius r can go straight from a to b without touching a wall. */
@@ -584,6 +605,10 @@ export function walkDistance(state: GameState, p: Vec, cls: SizeClass): number {
   return pathField(state, cls)[cellOf(g, p)]! * PATH_CELL;
 }
 
+/** The share of their speed that Frost rounds leave enemies, and the bosses of arenas. */
+const SLOW_FACTOR = 0.6;
+const SLOW_BOSS_FACTOR = 0.8;
+
 /** Moves p by `step` toward `to`, landing on it if it is that close. */
 function stepToward(p: Vec, to: Vec, step: number): void {
   const dx = to.x - p.x;
@@ -602,9 +627,10 @@ function stepToward(p: Vec, to: Vec, step: number): void {
  * One tick of chasing `target` for a mover of radius r: straight at it when nothing is in the way
  * (always so on a wave without walls), otherwise along the path field toward the nearest player
  * by the way around. Then out of any wall it is pressed against. In a room of an adventure it stands
- * still while there is no way within its `walkLimit`.
+ * still while there is no way within its `walkLimit`. Slowed by Frost rounds, it makes a shorter step.
  */
-export function chaseStep(state: GameState, mover: Vec, r: number, cls: SizeClass, target: Vec, step: number): void {
+export function chaseStep(state: GameState, mover: Vec & { slow?: number; dealt?: number }, r: number, cls: SizeClass, target: Vec, fullStep: number): void {
+  const step = mover.slow ? fullStep * (mover.dealt === undefined ? SLOW_FACTOR : SLOW_BOSS_FACTOR) : fullStep;
   const walls = blockers(state);
   if (walls.length === 0 || clearLine(walls, mover, target, r)) {
     if (Math.hypot(target.x - mover.x, target.y - mover.y) > walkLimit(state)) return;

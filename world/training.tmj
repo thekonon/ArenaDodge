@@ -409,8 +409,8 @@
      "type": "enemy",
      "visible": true,
      "width": 0,
-     "x": 2620,
-     "y": 120,
+     "x": 2540,
+     "y": 170,
      "properties": [
       {
        "name": "kind",
@@ -488,6 +488,43 @@
        "value": "Outside, a touch or a shot costs a life. At 0 you are out.\nShot enemies leave coins. Spend them in shops.\nFight rooms and arenas stay closed until you have won."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "T3",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 2760,
+     "y": 110,
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "ice-trial/T1"
+      }
+     ]
+    },
+    {
+     "height": 84,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 280,
+     "x": 2590,
+     "y": 158,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Up here: the Ice Trial. Try out snow and ice."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -498,7 +535,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 25,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "properties": [
   {

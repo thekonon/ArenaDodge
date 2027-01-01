@@ -2,7 +2,7 @@
 import type { InputState } from '../game/types';
 
 /** Keys that count for a single tick: a press is used once, and never lost when inputs are merged. */
-const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'teleport', 'close', 'reset', 'grenade', 'laser', 'pause', 'buy6', 'buy7', 'buy8', 'buy9', 'buy0', 'turret', 'turretTap', 'rotate', 'place'] as const;
+const ONE_TICK_FLAGS = ['action', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'layout', 'mapMenu', 'teleport', 'close', 'reset', 'grenade', 'laser', 'dash', 'pause', 'buy6', 'buy7', 'buy8', 'buy9', 'buy0', 'turret', 'turretTap', 'rotate', 'place'] as const;
 
 /** The input as the game uses it after `prev`: without a cursor position, the last one stays. */
 export function followInput(prev: InputState, input: InputState): InputState {

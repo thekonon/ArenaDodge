@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
-import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, mapProps, roomFile, shop, sign, start, teleport, wall } from './testRooms';
+import { appears, clearedDoor, cracked, door, enemy, exit, ground, inWave, item, mapProps, roomFile, shop, sign, start, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
 
@@ -67,8 +67,8 @@ describe('Objects in a room', () => {
 
   it('reports a misspelled class and a missing one, with the classes that exist', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'tleport', x: 400, y: 300 }, { x: 10, y: 20 }]))).toEqual([
-      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy, shop, sign.',
-      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, start, teleport, exit, item, enemy, shop, sign.',
+      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, ground, start, teleport, exit, item, enemy, shop, sign.',
+      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, ground, start, teleport, exit, item, enemy, shop, sign.',
     ]);
   });
 
@@ -119,8 +119,8 @@ describe('Items in a room', () => {
   });
 
   it('reads a weapon, in a room with or without a boss', () => {
-    const { room, mistakes } = inRoom(item('laser-bot', 100, 100), item('blast-wave', 200, 100), item('ring-cannon', 300, 100));
-    expect([mistakes, room!.items.map((i) => i.kind)]).toEqual([[], ['laser-bot', 'blast-wave', 'ring-cannon']]);
+    const { room, mistakes } = inRoom(item('laser-bot', 100, 100), item('blast-wave', 200, 100), item('ring-cannon', 300, 100), item('dash', 400, 100), item('ricochet', 500, 100), item('frost-rounds', 600, 100));
+    expect([mistakes, room!.items.map((i) => i.kind)]).toEqual([[], ['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds']]);
   });
 
   it("keeps a letter's text exactly as written, with its lines and special characters", () => {
@@ -131,8 +131,8 @@ describe('Items in a room', () => {
 
   it('reports an unknown or missing kind with the kinds that exist', () => {
     expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon.',
-      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon.',
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon, dash, ricochet, frost-rounds.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon, dash, ricochet, frost-rounds.',
     ]);
   });
 
@@ -185,8 +185,8 @@ describe('Enemies in a room', () => {
 
   it('reports an unknown or missing kind', () => {
     expect(inRoom(enemy('dragon', 100, 200), { cls: 'enemy', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, sentry, bomber, runner, boss, laser-boss, wave-boss, charge-boss, main-boss.',
-      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, sentry, bomber, runner, boss, laser-boss, wave-boss, charge-boss, main-boss.',
+      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss.',
+      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss.',
     ]);
   });
 
@@ -239,7 +239,7 @@ describe('Waves, shops and heavy rounds in a room file', () => {
 describe('The kingdoms\' enemies in a room file', () => {
   it('allows each kind its own numbers of hits, and gives the usual one without them', () => {
     const limits: [string, number, number][] = [
-      ...['chaser', 'shooter', 'sentry', 'bomber', 'runner'].map((k): [string, number, number] => [k, 4, 1]),
+      ...['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage'].map((k): [string, number, number] => [k, 4, 1]),
       ['boss', 500, 50], ['laser-boss', 5000, 1000], ['wave-boss', 5000, 1000], ['charge-boss', 5000, 1000], ['main-boss', 50000, 20000],
     ];
     for (const [kind, most, usual] of limits) {
@@ -250,7 +250,7 @@ describe('The kingdoms\' enemies in a room file', () => {
   });
 
   it('lets each come in waves or be called, but no boss', () => {
-    for (const kind of ['sentry', 'bomber', 'runner']) {
+    for (const kind of ['sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage']) {
       expect(readRoom('den', roomFile(960, 640, [inWave(enemy(kind, 300, 300), 2)])).room!.enemies[0]).toMatchObject({ kind, wave: 2 });
       expect(readRoom('den', roomFile(960, 640, [appears(enemy(kind, 300, 300), 'boss-half')])).room!.enemies[0]).toMatchObject({ kind, appears: true });
     }
@@ -277,10 +277,26 @@ describe('Signs in a room file', () => {
     expect(of()).toEqual(['cellar: the sign at (300, 200) needs the property "text" with what it says.']);
     expect(of('x'.repeat(200))).toEqual([]);
     expect(of('x'.repeat(201))[0]).toContain('longer than 200');
-    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {menu}, {dynamite}, {turret}, {blast}.']);
+    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {menu}, {dynamite}, {turret}, {blast}, {dash}.']);
     expect(of('x', { size: 'huge' })[0]).toContain('only "large" is possible');
     expect(of('x', { color: 'red' })[0]).toContain('must be like #ff8800');
     expect(mistakesOf(roomFile(960, 640, [sign(1200, 200, 'x')]))).toEqual(['cellar: the sign at (1200, 200) is outside the room.']);
+  });
+});
+
+describe('Ground in a room file', () => {
+  const read = (...objects: Parameters<typeof roomFile>[2]) => readRoom('den', roomFile(1920, 1280, objects));
+
+  it('is exactly where it was drawn', () => {
+    expect(read(ground('snow', 400, 200, 300, 200))).toMatchObject({ mistakes: [], room: { ground: [{ kind: 'snow', x: 400, y: 200, w: 300, h: 200 }] } });
+  });
+
+  it('reports a wrong size of breaking ice, an unknown or missing kind, a point, and one that sticks out', () => {
+    expect(read(ground('thin-ice', 400, 200, 250, 160)).mistakes).toEqual(['den: the thin-ice at (400, 200) is 250 × 160, but both must be multiples of 80, the size of a plate.']);
+    expect(read(ground('lava', 400, 200, 80, 80)).mistakes).toEqual(['den: the ground at (400, 200) has the kind "lava". Kinds are: snow, ice, thin-ice.']);
+    expect(read({ cls: 'ground', x: 400, y: 200, w: 80, h: 80 }).mistakes).toEqual(['den: the ground at (400, 200) has no property "kind". Kinds are: snow, ice, thin-ice.']);
+    expect(read({ cls: 'ground', x: 400, y: 200, props: { kind: 'ice' } }).mistakes).toEqual(["den: the ground at (400, 200) must be a rectangle that isn't rotated."]);
+    expect(read(ground('ice', 1800, 200, 300, 200)).mistakes).toEqual(['den: the ice at (1800, 200) must be inside the room.']);
   });
 });
 
@@ -295,7 +311,7 @@ describe('Theme and practice room', () => {
   });
 
   it('reports an unknown theme with those that exist, and another value than true or false', () => {
-    expect(props({ theme: 'ice' }).mistakes).toEqual(['den: the theme "ice" doesn\'t exist. Themes are: laser, blast, grass.']);
+    expect(props({ theme: 'ice' }).mistakes).toEqual(['den: the theme "ice" doesn\'t exist. Themes are: laser, blast, grass, frost.']);
     expect(props({ practice: 'yes' }).mistakes).toEqual(['den: the map property "practice" is "yes", but it must be true or false.']);
   });
 });

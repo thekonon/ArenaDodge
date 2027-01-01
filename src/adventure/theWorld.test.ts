@@ -4,12 +4,13 @@ import { addMember } from '../game/group';
 import { step } from '../game/step';
 import { input } from '../game/testUtils';
 import { type GameState, type Vec } from '../game/types';
-import { clearLine } from '../game/walls';
+import { clearLine, distanceToRect } from '../game/walls';
 import { createAdventure } from './adventure';
 import { isClosed } from './arena';
 import { countOf } from './carried';
-import { missingKey } from './items';
-import { ENEMY_KINDS, isBossKind, ITEM_KINDS } from './room';
+import { itemsOnGround, missingKey } from './items';
+import { groundAt } from './ground';
+import { ENEMY_KINDS, GROUND_KINDS, isBossKind, ITEM_KINDS } from './room';
 import { coinsOf } from './shop';
 import { theWorld, worldMistakes } from './theWorld';
 import { roomAt } from './world';
@@ -44,28 +45,29 @@ const KINGDOMS = [
   { name: 'grass', foe: 'runner', boss: 'charge-boss', key: 'Grass key', before: (p: Vec) => p.x < 460 },
 ] as const;
 const levels = (name: string) => [1, 2, 3, 4].map((n) => `${name}-${n}`);
-const OWN = ['start', 'training', 'crossroads', 'throne', ...KINGDOMS.flatMap(({ name }) => [...levels(name), `${name}-arena`])];
+const OWN = ['start', 'training', 'ice-trial', 'crossroads', 'throne', ...KINGDOMS.flatMap(({ name }) => [...levels(name), `${name}-arena`]), ...levels('ice')];
 
 // Only for the world that comes with the game: someone may well make their own.
 describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
   const enemiesIn = (id: string) => world.enemies.filter((e) => world.rooms[e.room]!.id === id);
   const coins = (list: typeof world.enemies) => list.reduce((n, e) => n + coinsOf(e), 0);
 
-  it('each of the four arenas is a checkpoint that leads to the crossroads', () => {
-    for (const [id, to] of [['laser-arena', 'crossroads/T2'], ['blast-arena', 'crossroads/T3'], ['grass-arena', 'crossroads/T4'], ['throne', 'crossroads/T5']] as const) {
+  it('each of the four arenas is a checkpoint: three lead to the crossroads, the last one to the frozen kingdom', () => {
+    for (const [id, to] of [['laser-arena', 'crossroads/T2'], ['blast-arena', 'crossroads/T3'], ['grass-arena', 'crossroads/T4'], ['throne', 'ice-1/T1']] as const) {
       const s = createAdventure(1);
       s.beaten = [room(id)];
       const m = s.players[0]!;
       Object.assign(m, { ...pad('laser-1/T1'), out: true, lives: 0, outTick: 0 });
       for (let t = 0; t < 40 && (s.phase as string) !== 'lost'; t++) step(s, input());
       for (let t = 0; t < 40; t++) step(s, input({ action: t === 35 }));
-      expect([id, s.phase, s.continues, idAt(m), Math.round(m.x - pad(to).x), m.lives]).toEqual([id, 'playing', 1, 'crossroads', 0, 2]);
+      expect([id, s.phase, s.continues, idAt(m), Math.round(m.x - pad(to).x), m.lives]).toEqual([id, 'playing', 1, to.split('/')[0], 0, 2]);
     }
   });
 
-  it('has 19 rooms, and every kind of item, enemy, door and cracked wall', () => {
+  it('has 24 rooms, and every kind of item, enemy, ground, door and cracked wall', () => {
     expect(world.rooms.map((r) => r.id).sort()).toEqual([...OWN].sort());
     expect(ITEM_KINDS.filter((k) => !world.items.some((i) => i.kind === k))).toEqual([]);
+    expect(GROUND_KINDS.filter((k) => !world.ground.some((g) => g.kind === k))).toEqual([]);
     expect(ENEMY_KINDS.filter((k) => !world.enemies.some((e) => e.kind === k))).toEqual([]);
     expect([world.gates.some((g) => g.key), world.gates.some((g) => g.opens === 'cleared'), world.gates.some((g) => !g.key && g.opens !== 'cleared')]).toEqual([true, true, true]);
   });
@@ -81,8 +83,8 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
   });
 
   it('has a combat guide that nobody needs, for practice, with chasers of all colours and shooters', () => {
-    expect(world.rooms.filter((r) => r.practice).map((r) => r.id)).toEqual(['training']);
-    expect(without('training').size).toBe(18);
+    expect(world.rooms.filter((r) => r.practice).map((r) => r.id).sort()).toEqual(['ice-trial', 'training']);
+    expect(without('training').size).toBe(22);
     const kinds = enemiesIn('training').map((e) => `${e.kind} ${e.hits}`);
     expect(kinds).toEqual(expect.arrayContaining(['chaser 1', 'chaser 2', 'chaser 3', 'chaser 4', 'shooter 1']));
     // One after another: red chasers first, shooters last.
@@ -91,9 +93,34 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(Math.max(...strong!)).toBeLessThan(Math.min(...shooters!));
   });
 
+  it('has an Ice Trial behind the combat guide, where hits cost nothing and every ground can be tried one after another', () => {
+    const trial = world.rooms[room('ice-trial')]!;
+    expect(trial).toMatchObject({ w: 3 * SCREEN_WIDTH, h: SCREEN_HEIGHT, theme: 'frost', practice: true });
+    expect(pad('training/T3').to).toBe('ice-trial/T1');
+    expect([pad('ice-trial/T1').to, pad('ice-trial/T2').to]).toEqual(['training/T3', 'training/T3']);
+    expect(world.signs.some((p) => idAt(p) === 'training' && p.text.includes('Ice Trial'))).toBe(true);
+    for (const word of ['DEEP SNOW', 'SLIDING ICE', 'BREAKING ICE']) expect(world.signs.some((p) => idAt(p) === 'ice-trial' && p.text === word)).toBe(true);
+    expect(new Set(enemiesIn('ice-trial').map((e) => e.kind))).toEqual(new Set(['chaser']));
+    expect(new Set(enemiesIn('ice-trial').map((e) => groundAt({ frost: [] }, e)))).toEqual(new Set(GROUND_KINDS));
+    // Walking to the right, past the chasers: over all three, and no life is lost.
+    const s = createAdventure(1);
+    const m = s.players[0]!;
+    Object.assign(m, pad('ice-trial/T1'), { arrivedOn: 'ice-trial/T1' });
+    const walked: string[] = [];
+    for (let t = 0; t < 1800 && idAt(m) === 'ice-trial'; t++) {
+      // Down at first, below the wall with the signs.
+      step(s, input({ right: true, down: t < 40, up: m.x - trial.x > 2600 && m.y > 322 }));
+      const g = groundAt(s, m);
+      if (g && walked.at(-1) !== g) walked.push(g);
+    }
+    expect(walked.slice(0, 3)).toEqual(['snow', 'ice', 'thin-ice']);
+    expect(m.sparedTick).not.toBeNull();
+    expect([m.lives, idAt(m)]).toEqual([2, 'training']);
+  });
+
   it('has a crossroads without enemies, with a shop, and all three kingdoms open from the start', () => {
     expect(enemiesIn('crossroads')).toEqual([]);
-    expect(world.shops.map(idAt).sort()).toEqual(['blast-3', 'crossroads', 'grass-3', 'laser-3']);
+    expect(world.shops.map(idAt).sort()).toEqual(['blast-3', 'crossroads', 'grass-3', 'ice-3', 'laser-3']);
     for (const { name } of KINGDOMS) {
       const others = KINGDOMS.filter((k) => k.name !== name).map((k) => `${k.name}-1`);
       expect(without(...others).has(`${name}-arena`)).toBe(true);
@@ -181,6 +208,81 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
       for (let t = 0; t < 90; t++) step(s, input({ up: true }));
       expect(idAt(m)).toBe('throne');
       expect(isClosed(s, pad('throne/T1'))).toBe(true);
+    });
+  });
+
+  describe('the frozen kingdom', () => {
+    const ice = levels('ice');
+    const lying = (s: GameState) => itemsOnGround(s).filter((i) => idAt(i) === 'throne').map((i) => world.items[i.item]!.kind);
+    const inThrone = (x: number, y: number) => ({ x: world.rooms[room('throne')]!.x + x, y, arrivedOn: null });
+
+    it('its teleport in the Throne Room is closed and there is no Dash until the main boss is defeated; then it leads there and back', () => {
+      const s = createAdventure(1);
+      const m = s.players[0]!;
+      Object.assign(m, pad('throne/T2'), { arrivedOn: null });
+      step(s, input());
+      expect([idAt(m), isClosed(s, pad('throne/T2')), lying(s).includes('dash')]).toEqual(['throne', true, false]);
+      expect(world.signs.some((p) => idAt(p) === 'throne' && p.text === 'FROZEN KINGDOM')).toBe(true);
+      Object.assign(m, inThrone(1400, 1000));
+      const boss = s.bosses.find((b) => world.enemies[b.id!]!.kind === 'main-boss')!;
+      boss.hp = 1;
+      s.bullets = [{ x: boss.x - 30, y: boss.y, vx: 600, vy: 0, damage: 1, owner: 1 }];
+      for (let t = 0; t < 5; t++) step(s, input());
+      expect(lying(s)).toContain('dash');
+      const dash = world.items.find((i) => i.kind === 'dash')!;
+      expect(Math.hypot(dash.x - pad('throne/T2').x, dash.y - pad('throne/T2').y)).toBeLessThan(200);
+      Object.assign(m, { x: dash.x, y: dash.y, invulnerableTicks: 100 });
+      step(s, input());
+      expect(countOf(m, 'dash')).toBe(1);
+      Object.assign(m, pad('throne/T2'));
+      step(s, input());
+      expect(idAt(m)).toBe('ice-1');
+      Object.assign(m, { arrivedOn: null });
+      step(s, input());
+      expect(idAt(m)).toBe('throne');
+      // And it isn't necessary: the exit still ends the adventure.
+      Object.assign(m, { x: world.exit.x, y: world.exit.y });
+      step(s, input());
+      expect(s.phase).toBe('complete');
+    });
+
+    it('is 4 rooms in a row, each reached only through the one before, with fights in the second and fourth, and a shop, a heart and Frost rounds in the third', () => {
+      for (const [i, id] of ice.entries()) {
+        const there = without(id);
+        for (const other of ice.slice(i)) expect([id, other, there.has(other)]).toEqual([id, other, false]);
+        expect(world.rooms[room(id)]!.theme).toBe('frost');
+      }
+      expect(ice.map((id) => world.rooms[room(id)]!.waves)).toEqual([0, 2, 0, 3]);
+      const things = (id: string) => world.items.filter((i) => idAt(i) === id).map((i) => i.kind).sort();
+      expect(ice.map(things)).toEqual([[], ['ricochet'], ['frost-rounds', 'heart'], []]);
+    });
+
+    it('each room has its ground and enemies, and a sign where an enemy first appears', () => {
+      const grounds = (id: string) => [...new Set(world.ground.filter((g) => idAt(g) === id).map((g) => g.kind))].sort();
+      expect(ice.map(grounds)).toEqual([['ice'], ['thin-ice'], ['snow'], ['ice', 'snow', 'thin-ice']]);
+      for (const [kind, first, word] of [['snowball', 'ice-1', 'SNOWBALLS'], ['guard', 'ice-2', 'ICE GUARDS'], ['mage', 'ice-3', 'FROST MAGES']] as const) {
+        const where = ice.filter((id) => enemiesIn(id).some((e) => e.kind === kind));
+        expect([where[0], where.at(-1)]).toEqual([first, 'ice-4']);
+        expect(world.enemies.filter((e) => e.kind === kind).every((e) => world.rooms[e.room]!.id.startsWith('ice'))).toBe(true);
+        expect(world.signs.some((p) => idAt(p) === first && p.text === word)).toBe(true);
+      }
+      expect(world.enemies.filter((e) => e.kind === 'guard').every((e) => e.hits >= 2)).toBe(true);
+    });
+
+    it('begins on the usual floor, with nobody on the ice nearest to it', () => {
+      const from = pad('ice-1/T1');
+      for (let a = 0; a < 360; a += 10) expect(groundAt({ frost: [] }, { x: from.x + 90 * Math.cos(a), y: from.y + 90 * Math.sin(a) })).toBeNull();
+      const [nearest] = world.ground.filter((g) => idAt(g) === 'ice-1').sort((a, b) => distanceToRect(from, a) - distanceToRect(from, b));
+      expect(enemiesIn('ice-1').filter((e) => distanceToRect(e, nearest!) === 0)).toEqual([]);
+    });
+
+    it('has usual floor beside every field of ground, and around every teleport', () => {
+      for (const g of world.ground.filter((f) => idAt(f).startsWith('ice-') && idAt(f) !== 'ice-trial')) {
+        const sides = [[g.x - 50, g.y + g.h / 2], [g.x + g.w + 50, g.y + g.h / 2], [g.x + g.w / 2, g.y - 50], [g.x + g.w / 2, g.y + g.h + 50]].map(([x, y]) => ({ x: x!, y: y! }));
+        const r = roomAt(world, g)!;
+        expect(sides.some((p) => roomAt(world, p) === r && groundAt({ frost: [] }, p) === null && r.walls.every((w) => distanceToRect(p, w) >= 50))).toBe(true);
+      }
+      for (const t of world.teleports.filter((p) => idAt(p).startsWith('ice-'))) expect(groundAt({ frost: [] }, t)).toBeNull();
     });
   });
 

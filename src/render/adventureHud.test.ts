@@ -6,7 +6,7 @@ import { clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, start,
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import type { GameState, Vec } from '../game/types';
-import { adventureHint, blastLine, createFightLine, heartsOf, shieldLine } from './adventureHud';
+import { adventureHint, blastLine, createFightLine, dashLine, heartsOf, shieldLine } from './adventureHud';
 import { BOSS_ARROW_COLOR, offscreenArrows } from './arrows';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, slotColor } from './players';
@@ -250,4 +250,11 @@ it('tells whether the blast wave is ready', () => {
   const items = [powerUpNumber('blast-wave')];
   expect(blastLine({ items, blastTicks: 0 })).toBe('Blast wave ready');
   expect(blastLine({ items, blastTicks: 121 })).toBe('Blast wave in 3 s');
+});
+
+it('says whether Dash is ready, or in how many seconds, and nothing without it', () => {
+  expect(dashLine({ items: [], dashWait: 0 })).toBeNull();
+  const items = [powerUpNumber('dash')];
+  expect(dashLine({ items, dashWait: 0 })).toBe('Dash ready');
+  expect(dashLine({ items, dashWait: 181 })).toBe('Dash in 4 s');
 });

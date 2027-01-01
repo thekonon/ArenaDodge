@@ -25,6 +25,10 @@ export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>
 export const blastLine = (m: Pick<Member, 'items' | 'blastTicks'>): string | null =>
   countOf(m, 'blast-wave') === 0 ? null : m.blastTicks > 0 ? `Blast wave in ${Math.ceil(m.blastTicks / TICKS_PER_SECOND)} s` : 'Blast wave ready';
 
+/** The same for Dash. */
+export const dashLine = (m: Pick<Member, 'items' | 'dashWait'>): string | null =>
+  countOf(m, 'dash') === 0 ? null : m.dashWait > 0 ? `Dash in ${Math.ceil(m.dashWait / TICKS_PER_SECOND)} s` : 'Dash ready';
+
 const isFightRoom = (p: Vec): boolean => theWorld()?.rooms.some((r) => r.waves > 0 && inRoomArea(r, p)) ?? false;
 
 /** How a fight is going, in the words at the top of the screen. */

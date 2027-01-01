@@ -23,6 +23,7 @@ import {
   PLAYER_RADIUS,
   SHOOTER_RADIUS,
   BUILT_WALL_HP,
+  TICKS_PER_SECOND,
   TURRET_HP,
   TURRET_RADIUS,
 } from '../game/constants';
@@ -31,13 +32,17 @@ import { turretFits } from '../game/turrets';
 import { exitLine, exitThere } from '../adventure/adventure';
 import { countOf, itemOf } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
+import { enemyRadius } from '../game/enemies';
 import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
+import { CRACK_TICKS, HOLE_TICKS, isHole } from '../adventure/ground';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
 import { CHARGE_WARNING_TICKS, STUNNED_TICKS } from '../adventure/chargeBoss';
+import { DASH_TICKS } from '../adventure/frostPowers';
+import { FROST_MARK_TICKS, FROST_RADIUS, FROST_SNOW_TICKS, GUARD_WAITS_FACING, SHIELD_ANGLE, SHIELD_DOWN_TICKS } from '../adventure/frostEnemies';
 import { BOMB_REACH, BOMBER_SWELL_TICKS, sentryFires, sentryStrip } from '../adventure/kingdomEnemies';
 import { rulesOf } from '../adventure/difficulty';
 import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, lasersOf, laserStrips, lasersOn, type Strip } from '../adventure/laserBoss';
-import { isSpecialKind, type Gate, type ItemKind, type Theme } from '../adventure/room';
+import { isSpecialKind, PLATE_SIZE, type Gate, type ItemKind, type Theme } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
 import { BOT_SHOT_SHOW_TICKS, botAt } from '../adventure/weapons';
@@ -48,14 +53,14 @@ import { shotTail } from '../game/shooters';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
+import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
 import { SLOT_HUES, viewer } from './players';
 import { signText } from './prompts';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
-import { enemyFrame, itemFrame, pickupFrame, runnerFrame, tileFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
+import { enemyFrame, itemFrame, pickupFrame, runnerFrame, snowballFrame, tileFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
 import { createUi } from './ui';
 
 /** World colours; the UI's own colours live in ui.ts. */
@@ -109,6 +114,9 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   'laser-bot': '#5ad1ff',
   'blast-wave': '#5ad1ff',
   'ring-cannon': '#ffc93c',
+  dash: '#5ad1ff',
+  ricochet: '#ffe66d',
+  'frost-rounds': '#c9f3ff',
 };
 /** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
 const ENEMY_RING = [
@@ -127,8 +135,8 @@ const SIGN_PX = 10;
 const LARGE_SIGN_PX = 15;
 /** Directions a blast wave is drawn in. */
 const WAVE_DIRECTIONS = 720;
-/** An adventure's enemy that waits is drawn darker. */
-const tintOf = (foe: PlacedFoe): number => (foe.awake === false ? 0x808080 : 0xffffff);
+/** An adventure's enemy that waits is drawn darker, and one that Frost rounds have slowed down bluish. */
+const tintOf = (foe: PlacedFoe): number => (foe.awake === false ? 0x808080 : foe.slow ? 0x86c8ff : 0xffffff);
 /** How high a thrown grenade is drawn above its path at mid-flight, in arena units. */
 const GRENADE_ARC_HEIGHT = 24;
 /** A blast ring starts this big and grows to the blast radius. */
@@ -302,11 +310,132 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
   };
 
+  // What the floor of a room is made of besides the usual one, in tiles. Rebuilt only when it changes.
+  const ground = new Container();
+  let groundKey = '';
+  const drawGround = (area: Rect | null) => {
+    const key = area ? `${area.x}` : '';
+    if (key === groundKey) return;
+    groundKey = key;
+    for (const child of ground.removeChildren()) child.destroy();
+    if (!area) return;
+    for (const { kind, x, y, w, h } of theWorld()?.ground ?? []) {
+      if (x < area.x || x > area.x + area.w) continue;
+      const texture = frames[kind === 'snow' ? 'ground-snow' : kind === 'ice' ? 'ground-ice' : 'ground-plate'];
+      ground.addChild(new TilingSprite({ texture, x: Math.round(x / UNITS_PER_PIXEL), y: Math.round(y / UNITS_PER_PIXEL), width: Math.round(w / UNITS_PER_PIXEL), height: Math.round(h / UNITS_PER_PIXEL) }));
+    }
+  };
+  // Cracks in its plates, which grow until they break, and the holes they leave, which freeze over in the end.
+  const cracks = new Layer(frames);
+  const drawCracks = (state: GameState, camera: Vec) => {
+    const { g } = cracks;
+    for (const c of state.cracks) {
+      const plate = theWorld()?.plates[c.plate];
+      if (!plate || plate.x > camera.x + SCREEN_WIDTH || plate.x + plate.w < camera.x || plate.y > camera.y + SCREEN_HEIGHT || plate.y + plate.h < camera.y) continue;
+      const middle = { x: plate.x + plate.w / 2, y: plate.y + plate.h / 2 };
+      if (isHole(c)) {
+        cracks.sprite('ground-hole', middle.x, middle.y);
+        const over = Math.min(1, (CRACK_TICKS + HOLE_TICKS - c.ticks) / TICKS_PER_SECOND);
+        if (over < 1) cracks.sprite('ground-plate', middle.x, middle.y, 0.7 * (1 - over));
+        continue;
+      }
+      const done = Math.min(1, c.ticks / CRACK_TICKS);
+      g.rect(plate.x, plate.y, plate.w, plate.h).fill({ color: 0x02060a, alpha: 0.1 + 0.3 * done });
+      // From the middle outwards, each with a kink, other ones on every plate.
+      for (let i = 0; i < 7; i++) {
+        const a = ((i + 0.6 * Math.sin(c.plate * 2.3 + i * 4.7)) / 7) * 2 * Math.PI;
+        const far = PLATE_SIZE * 0.68 * done;
+        const inside = (r: number, turn: number): Vec => ({
+          x: Math.max(plate.x + 2, Math.min(plate.x + plate.w - 2, middle.x + r * Math.cos(a + turn))),
+          y: Math.max(plate.y + 2, Math.min(plate.y + plate.h - 2, middle.y + r * Math.sin(a + turn))),
+        });
+        const [kink, end] = [inside(far * 0.5, 0.35 * Math.sin(c.plate + i * 1.9)), inside(far, 0)];
+        g.moveTo(middle.x, middle.y).lineTo(kink.x, kink.y).lineTo(end.x, end.y);
+      }
+      g.stroke({ width: 4, color: 0xe6f8ff, alpha: 0.9 });
+    }
+  };
+
   // Bottom to top: world (pickup, bullets, enemies, boss, shots, aim lines, aura), then the player and
   // its shield ring. Everything else is on the UI canvas.
   const world = new Layer(frames);
   const playerLayer = new Layer(frames);
-  const layers = [world, playerLayer];
+  /** Flakes of ice around someone who is slowed down. */
+  const drawFrosty = (foe: Vec & PlacedFoe, r: number) => {
+    if (!foe.slow) return;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 2 * Math.PI + foe.slow / 60;
+      const p = { x: foe.x + Math.cos(a) * (r + 5), y: foe.y + Math.sin(a) * (r + 5) };
+      for (const turn of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+        const [x, y] = [Math.cos(a + turn) * 4, Math.sin(a + turn) * 4];
+        world.g.moveTo(p.x - x, p.y - y).lineTo(p.x + x, p.y + y);
+      }
+    }
+    world.g.stroke({ width: 2, color: 0xe0f8ff, alpha: 0.9 });
+  };
+  /** A guard's shield: a broad bow of ice in front of it, or its two halves hanging down at its sides while it is down. */
+  const drawShield = (foe: Shooter) => {
+    const facing = foe.facing ?? GUARD_WAITS_FACING;
+    const r = SHOOTER_RADIUS + 7;
+    const bow = (from: number, to: number, look: { width: number; color: number; alpha: number }) =>
+      world.g.moveTo(foe.x + r * Math.cos(from), foe.y + r * Math.sin(from)).arc(foe.x, foe.y, r, from, to).stroke(look);
+    const waits = foe.awake === false;
+    if (foe.shieldDown) {
+      // They swing back as it comes up again.
+      const aside = 1.5 * Math.min(1, foe.shieldDown / (SHIELD_DOWN_TICKS / 4));
+      for (const side of [-1, 1]) {
+        const [a, b] = [facing + side * aside, facing + side * (aside + SHIELD_ANGLE * 0.6)];
+        bow(Math.min(a, b), Math.max(a, b), { width: 4, color: 0x4b8199, alpha: 0.8 });
+      }
+      return;
+    }
+    bow(facing - SHIELD_ANGLE, facing + SHIELD_ANGLE, { width: 8, color: waits ? 0x2b5a70 : 0x2f9fd0, alpha: 1 });
+    bow(facing - SHIELD_ANGLE, facing + SHIELD_ANGLE, { width: 3, color: waits ? 0x6f8794 : 0xe0f8ff, alpha: 1 });
+  };
+  /** Frost mages' circles: marked with a ring that closes in, a flash when they strike, and the snow they leave. */
+  const drawFrost = (state: GameState) => {
+    const { g } = cracks;
+    for (const c of state.frost) {
+      const lies = c.ticks - FROST_MARK_TICKS;
+      if (lies >= 0) {
+        const alpha = Math.min(1, (FROST_SNOW_TICKS - lies) / TICKS_PER_SECOND);
+        g.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0x566479, alpha }).stroke({ width: 4, color: 0x8fa1b8, alpha });
+        for (let i = 0; i < 26; i++) {
+          const a = i * 2.4;
+          const r = FROST_RADIUS * 0.94 * Math.sqrt((i + 0.5) / 26);
+          g.rect(Math.round((c.x + r * Math.cos(a)) / 2) * 2, Math.round((c.y + r * Math.sin(a)) / 2) * 2, i % 3 === 0 ? 8 : 4, 4).fill({ color: i % 2 === 0 ? 0x6f7f96 : 0x445165, alpha });
+        }
+        if (lies < 15) {
+          glow.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0xc9f3ff, alpha: 0.7 * (1 - lies / 15) });
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * 2 * Math.PI;
+            const [from, to] = [FROST_RADIUS * 0.3, FROST_RADIUS * (0.7 + 0.3 * (lies / 15))];
+            glow.moveTo(c.x + from * Math.cos(a), c.y + from * Math.sin(a)).lineTo(c.x + to * Math.cos(a), c.y + to * Math.sin(a)).stroke({ width: 5, color: 0xffffff, alpha: 1 - lies / 15 });
+          }
+        }
+        continue;
+      }
+      const done = c.ticks / FROST_MARK_TICKS;
+      glow.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0xb18cff, alpha: 0.14 + 0.22 * done }).stroke({ width: 4, color: 0xd9c2ff, alpha: 1 });
+      glow.circle(c.x, c.y, FROST_RADIUS * (1 - done)).stroke({ width: 3, color: 0xffffff, alpha: 0.9 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * 2 * Math.PI + done;
+        glow.moveTo(c.x + FROST_RADIUS * Math.cos(a), c.y + FROST_RADIUS * Math.sin(a)).lineTo(c.x + FROST_RADIUS * 0.72 * Math.cos(a), c.y + FROST_RADIUS * 0.72 * Math.sin(a)).stroke({ width: 4, color: 0xd9c2ff, alpha: 0.9 });
+      }
+    }
+  };
+  /** Behind someone who dashes: where they have just been. */
+  const drawDash = (p: Member) => {
+    if (!p.dash) return;
+    const way = (1 - p.dash.ticks / DASH_TICKS) * 150;
+    for (const side of [-9, 0, 9]) {
+      const [x, y] = [p.x - p.dash.y * side, p.y + p.dash.x * side];
+      const far = way * (side === 0 ? 1 : 0.7);
+      glow.moveTo(x, y).lineTo(x - p.dash.x * far, y - p.dash.y * far).stroke({ width: side === 0 ? 12 : 5, color: 0x5ad1ff, alpha: side === 0 ? 0.35 : 0.6, cap: 'round' });
+    }
+  };
+
+  const layers = [cracks, world, playerLayer];
   // Shooter shots are light: drawn additively over the world, below the players.
   const glow = new Graphics();
   glow.scale.set(1 / UNITS_PER_PIXEL);
@@ -407,7 +536,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
   // Everything on the map scrolls together: the scene is moved by the camera, in whole game pixels.
   const scene = new Container();
-  scene.addChild(floor, signs, pads, walls, world.root, glow, playerLayer.root);
+  scene.addChild(floor, ground, cracks.root, signs, pads, walls, world.root, glow, playerLayer.root);
   app.stage.addChild(scene);
 
   /**
@@ -562,8 +691,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       for (const { item, x, y } of itemsOnGround(state)) {
         const kind = itemOf(item)?.kind;
         if (!kind || !inView({ x, y })) continue;
-        world.sprite(itemFrame(kind), x, y);
-        g.circle(x, y, 21 * pulse).stroke({ width: 2, color: ITEM_COLORS[kind], alpha: 0.55 });
+        // It stays there for the others.
+        const taken = kind === 'dash' && me !== undefined && countOf(me, 'dash') > 0;
+        world.sprite(itemFrame(kind), x, y, taken ? 0.35 : 1);
+        if (!taken) g.circle(x, y, 21 * pulse).stroke({ width: 2, color: ITEM_COLORS[kind], alpha: 0.55 });
       }
       for (const p of theWorld()?.shops ?? []) {
         if (!inView(p)) continue;
@@ -603,11 +734,19 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     // Highest tier first, so a small enemy overlapping a big one stays visible.
     const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
-    for (const e of byTier) world.sprite(e.kind === 'runner' ? runnerFrame(e.tier) : enemyFrame(e.tier), e.x, e.y, 1, tintOf(e));
+    for (const e of byTier) {
+      const frame = e.kind === 'runner' ? runnerFrame(e.tier) : e.kind === 'snowball' ? snowballFrame(e.tier) : e.kind === 'small-snowball' ? e.kind : enemyFrame(e.tier);
+      // Small snowballs that can't hurt yet are see-through.
+      world.sprite(frame, e.x, e.y, e.harmless ? 0.5 : 1, tintOf(e));
+      drawFrosty(e, enemyRadius(e.tier));
+    }
 
     // Shooters, with one dot under each for every hit it can still take, when that is 2 or more.
     for (const sh of state.shooters) {
-      world.sprite(sh.kind === 'sentry' || sh.kind === 'bomber' ? sh.kind : 'shooter', sh.x, sh.y, 1, tintOf(sh));
+      const own = sh.kind === 'sentry' || sh.kind === 'bomber' || sh.kind === 'guard' || sh.kind === 'mage';
+      world.sprite(own ? (sh.kind as 'sentry' | 'bomber' | 'guard' | 'mage') : 'shooter', sh.x, sh.y, 1, tintOf(sh));
+      if (sh.kind === 'guard') drawShield(sh);
+      drawFrosty(sh, SHOOTER_RADIUS);
       if (sh.hp < 2) continue;
       const left = sh.x - ((sh.hp - 1) * PIP_SPACING) / 2;
       for (let i = 0; i < sh.hp; i++) world.sprite('pip', left + i * PIP_SPACING, sh.y + SHOOTER_RADIUS + 5);
@@ -635,6 +774,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (b) {
       const kind = adventure?.enemies[b.id ?? -1]?.kind;
       world.sprite(isSpecialKind(kind) ? kind : 'boss', b.x, b.y, 1, tintOf(b));
+      drawFrosty(b, BOSS_RADIUS);
       if (b.attack?.stage === 'stunned') {
         // Stars going round its head.
         const turn = (b.attack.ticks / STUNNED_TICKS) * 4 * Math.PI;
@@ -726,7 +866,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       if (p.speedBoostTicks > 0) {
         g.circle(p.x, p.y, PLAYER_RADIUS + 11).stroke({ width: 2, color: COLORS.speed, alpha: 0.45 });
       }
-      const flicker = p.invulnerableTicks > 0 && Math.floor(p.invulnerableTicks / 4) % 2 === 0;
+      drawDash(p);
+      const flicker = !p.dash && p.invulnerableTicks > 0 && Math.floor(p.invulnerableTicks / 4) % 2 === 0;
       playerLayer.sprite(playerFrames.get(p.slot) ?? frames.player, p.x, p.y, flicker ? 0.35 : 1);
       if (p.shielded) {
         playerLayer.g.circle(p.x, p.y, PLAYER_RADIUS + 6).stroke({ width: 4, color: COLORS.shield });
@@ -760,10 +901,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const room = world && roomAt(world, focus);
       const theme = room?.theme ?? null;
       drawFloor(area, theme);
+      drawGround(room && state.phase !== 'start' ? room : null);
       drawSigns(room && state.phase !== 'start' ? room : null, touch ?? false);
       pads.visible = world !== null;
       if (world) drawPads(state, area);
       const camera = screenCamera(state, you);
+      if (world && state.phase !== 'start') {
+        drawCracks(state, camera);
+        drawFrost(state);
+      }
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
       const gates = (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && !state.opened.includes(i));
