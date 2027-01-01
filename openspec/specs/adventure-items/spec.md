@@ -108,7 +108,7 @@ A letter SHALL have the title and text its designer wrote. Its owner reads it fr
 - **THEN** it shows exactly these characters
 
 ### Requirement: Inventory
-B or the touch Bag button SHALL open the inventory during an adventure, and B or Esc close it. It shows the items this player carries, equal ones together with their number, or says that it is empty. While it is open, a solo adventure stands still. In a group only the player's own character stands still, and the others play on. P closes it and opens the menu.
+B or the touch Bag button SHALL open the inventory during an adventure, and B or Esc close it. It shows the slots of this player (see `adventure-gear`) and the items they carry, equal ones together with their number, or says that there are none. While it is open, a solo adventure stands still. In a group only the player's own character stands still, and the others play on. P closes it and opens the menu.
 
 #### Scenario: Group plays on
 - **WHEN** Ana opens her inventory
@@ -127,7 +127,7 @@ B or the touch Bag button SHALL open the inventory during an adventure, and B or
 - **THEN** nothing happens
 
 ### Requirement: Item descriptions
-With the mouse over an item in the inventory, or over one on the ground in their view, the player SHALL see its name and what it does. Clicking or tapping an item in the inventory keeps its description shown, with a button to use it if it can be used (Read, Light or Place), and in a group one to drop it if it can be dropped. Using dynamite or a turret closes the inventory.
+With the mouse over an item in the inventory, or over one on the ground in their view, the player SHALL see its name and what it does. Clicking or tapping an item in the inventory keeps its description shown, with a button to use it if it can be used (Read, Light, Place, Put on, Take in hand or Upgrade), and in a group one to drop it if it can be dropped. Using dynamite or a turret closes the inventory.
 
 #### Scenario: Hovering in the inventory
 - **WHEN** the mouse is over a movement speed buff
@@ -180,7 +180,7 @@ When a player goes while others play on, their keys, dynamite and letters SHALL 
 - **THEN** she still has the key
 
 ### Requirement: Items start fresh
-When an adventure starts, or starts again, every item SHALL lie at its first place, every door is locked, every cracked wall stands and every inventory and purse is empty. Apart from the saved adventure itself (see `adventure-save`), nothing from an adventure is kept: it never changes the saved progress, a wallet or an account's total score.
+When an adventure starts, or starts again, every item SHALL lie at its first place, every door is locked, every cracked wall stands every inventory and purse is empty, and everyone has only the first weapon of their class. Apart from the saved adventure itself (see `adventure-save`), nothing from an adventure is kept: it never changes the saved progress, a wallet or an account's total score.
 
 #### Scenario: Playing again
 - **WHEN** a group completes the adventure and plays it again
@@ -202,18 +202,18 @@ In a group, picking up an item, opening a door, and using dynamite or a turret S
 - **THEN** Ana may see it in her inventory for a moment, and then only Ben has it
 
 ### Requirement: Piercing power
-A player who has the piercing power SHALL deal 1 more damage with every bullet of their gun and cannons until the adventure ends. A bullet with damage left after defeating an enemy flies on, as in Survival. Having it twice changes nothing.
+The piercing power SHALL be an upgrade that raises the level of the weapon it is put into by 1, until the adventure ends (see `adventure-classes`). A bullet or ball with damage left after defeating an enemy flies on, as in Survival. Having it twice changes nothing.
 
 #### Scenario: Group member
-- **WHEN** a group member with the piercing power hits a chaser that takes 2 hits with one bullet
+- **WHEN** a Hunter in a group with the piercing power in their Pistol hits a chaser that takes 2 hits with one bullet
 - **THEN** the chaser is defeated
 
 #### Scenario: With Survival's Piercing
-- **WHEN** a solo player with Piercing level 3 has the power and hits a boss once
+- **WHEN** a solo player with Piercing level 3 has the power in their Pistol and hits a boss once
 - **THEN** the boss loses 3 health
 
 #### Scenario: Teammate and turrets
-- **WHEN** Ana has the power
+- **WHEN** Ana has the power in her weapon
 - **THEN** the bullets of Ben and of turrets deal as much damage as before
 
 ### Requirement: Shield power
@@ -232,14 +232,14 @@ A player who has the shield power SHALL have a shield, shown around their charac
 - **THEN** they lose a life
 
 ### Requirement: Arena power-ups
-The power-ups of an arena (see `adventure-bosses`) SHALL be picked up like items, look different from each other, and work until the adventure ends. Damage makes each bullet of its owner's gun and cannons deal 1 more, adding up without limit, also with the piercing power. Attack speed and movement speed are the same buffs as elsewhere, and the shield is the shield power. A life is used at once: its owner has 1 more. The others are kept and lost like buffs.
+The power-ups of an arena (see `adventure-bosses`) SHALL be picked up like items, look different from each other, and work until the adventure ends. Damage is an upgrade: it raises the level of the weapon it is put into by 1, without limit. Attack speed and movement speed are the same buffs as elsewhere, and the shield is the shield power. A life is used at once: its owner has 1 more. The others are kept and lost like buffs.
 
 #### Scenario: Three damage power-ups
-- **WHEN** a group member with 3 damage power-ups and the piercing power hits a boss once
+- **WHEN** a Hunter with 3 damage power-ups and the piercing power in their Pistol hits a boss once
 - **THEN** it loses 5 health
 
 #### Scenario: Teammate
-- **WHEN** Ana takes a damage power-up
+- **WHEN** Ana takes a damage power-up and puts it in
 - **THEN** Ben's bullets and those of turrets deal as much damage as before
 
 #### Scenario: A life
@@ -248,10 +248,10 @@ The power-ups of an arena (see `adventure-bosses`) SHALL be picked up like items
 
 #### Scenario: Dying and leaving
 - **WHEN** a player with 2 damage power-ups dies and is brought back
-- **THEN** they still have them; after leaving the group and joining again they don't
+- **THEN** they still have them; also after leaving the group and joining again
 
 #### Scenario: In the inventory
-- **WHEN** a player with 3 damage power-ups opens the inventory
+- **WHEN** a player who carries 3 damage power-ups opens the inventory
 - **THEN** it shows damage once with "×3", and what it does
 
 #### Scenario: Two of the same kind
@@ -259,10 +259,10 @@ The power-ups of an arena (see `adventure-bosses`) SHALL be picked up like items
 - **THEN** the other one is still there
 
 ### Requirement: Heavy rounds
-Heavy rounds are ammunition that only bosses leave behind. A player who has them SHALL deal 3 more damage with every bullet of their gun and cannons until the adventure ends, on top of the piercing power and all damage levels. A bullet with damage left after defeating an enemy flies on. They are kept and lost like powers. A player who already has them doesn't pick up more, so that a teammate can.
+Heavy rounds are an upgrade that only bosses leave behind. They SHALL raise the level of the weapon they are put into by 3, until the adventure ends, on top of the piercing power and all damage levels. A bullet or ball with damage left after defeating an enemy flies on. They are kept and lost like powers. A player who already has them, also in a weapon, doesn't pick up more, so that a teammate can.
 
 #### Scenario: On a boss
-- **WHEN** a group member with heavy rounds and nothing else hits a boss once
+- **WHEN** a Hunter with heavy rounds and nothing else in their Pistol hits a boss once
 - **THEN** it loses 4 health
 
 #### Scenario: Through several enemies
@@ -270,11 +270,11 @@ Heavy rounds are ammunition that only bosses leave behind. A player who has them
 - **THEN** the first four are defeated, and the fifth isn't hit
 
 #### Scenario: Together with others
-- **WHEN** a group member with heavy rounds, the piercing power and 2 damage levels hits a boss once
+- **WHEN** a Hunter with heavy rounds, the piercing power and 2 damage levels in their Pistol hits a boss once
 - **THEN** it loses 7 health
 
 #### Scenario: Teammate
-- **WHEN** Ana has heavy rounds
+- **WHEN** Ana has heavy rounds in her weapon
 - **THEN** the bullets of Ben and of turrets deal as much damage as before
 
 #### Scenario: The second ones
@@ -395,7 +395,7 @@ Ricochet and Frost rounds SHALL go to the first player who walks over them, and 
 - **THEN** Ben's bullets bounce
 
 ### Requirement: Dropping items
-In a group's adventure a living player SHALL drop an item with the Drop button in the inventory. One piece of it then lies where they stand, like any item on the ground, and is theirs no more. Keys, dynamite, turrets, letters, hearts, boss weapons, buffs and powers can be dropped; Dash, crafted items and materials can't. The inventory stays open.
+In a group's adventure a living player SHALL drop an item with the Drop button in the inventory. One piece of it then lies where they stand, like any item on the ground, and is theirs no more. Keys, dynamite, turrets, letters, hearts, boss weapons, buffs and powers can be dropped; Dash, weapons and gear of the slots, crafted items, materials and upgrades inside a weapon can't. The inventory stays open.
 
 #### Scenario: A key for Ben
 - **WHEN** Ana drops the Cellar key and Ben walks over it

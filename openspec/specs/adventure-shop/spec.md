@@ -99,7 +99,7 @@ A shop SHALL be a place in a room that looks different from everything else. A l
 - **THEN** nothing happens
 
 ### Requirement: What a shop sells
-Every shop SHALL sell the same goods, with a click, a tap or the number keys, numbered in this order:
+Every shop SHALL sell the same goods, with a click, a tap or the number keys, in this order:
 
 - attack speed: 2 levels, 60 and 120 coins
 - movement speed: 2 levels, 40 and 80 coins
@@ -114,7 +114,7 @@ A level is the same buff or power-up that bosses or rooms have, only for its buy
 - **THEN** they have 40 coins, fire 20% more often from then on, and its next level costs 120
 
 #### Scenario: Teammate
-- **WHEN** Ana has bought both levels of damage and Ben none
+- **WHEN** Ana, a Hunter with a Pistol, has bought both levels of damage and put them in, and Ben has bought none
 - **THEN** each of Ana's bullets deals 2 more damage, Ben's deal as much as before, and Ben can buy both levels
 
 #### Scenario: The other shop

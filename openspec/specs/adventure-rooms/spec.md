@@ -184,14 +184,14 @@ The game SHALL come with the world described in `adventure-kingdoms`: 37 connect
 - **THEN** all of them work that way in the game
 
 ### Requirement: Items in a room
-An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave`, `ring-cannon`, `dash`, `ricochet`, `frost-rounds`, `steel`, `crystal` or `feather`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. Without a name it is called "Letter". Names have at most 24 characters. Anything else is a reported mistake. A world has at most 200 items.
+An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave`, `ring-cannon`, `dash`, `ricochet`, `frost-rounds`, `steel`, `crystal`, `feather`, or one of the next requirement. A key needs a name, and a letter the property `text` with 1 to 1000 characters. Names have at most 24 characters. Anything else is a reported mistake. At most 200 items.
 
 #### Scenario: A letter
 - **WHEN** an `item` has the kind `letter`, the name "Torn note" and a `text` of three lines
 - **THEN** the letter in the game has that title and those three lines
 
 #### Scenario: Unknown kind
-- **WHEN** an `item` has the kind "sword"
+- **WHEN** an `item` has the kind "axe"
 - **THEN** it is reported with its room, its position and the kinds that exist
 
 #### Scenario: Letter without text
@@ -205,6 +205,10 @@ An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed
 #### Scenario: A weapon
 - **WHEN** an `item` has the kind `laser-bot`
 - **THEN** a laser bot lies there in the game, with or without a boss in the room
+
+#### Scenario: Letter without a name
+- **WHEN** a letter has no name
+- **THEN** it is called "Letter" in the game
 
 ### Requirement: Doors and cracked walls in a room
 Objects of class `door` and `cracked-wall` SHALL be rectangles under the same rules as walls. A door's property `key` is the name of the key that opens it, which may lie in any room. Instead of `key` a door can have the property `opens` with the value `cleared`: it opens when the enemies in its room are defeated, or the property `puzzle`, the name of one in its room. A door with none or several of these is a mistake. Several doors may need the same key, and several keys may have the same name.
@@ -532,3 +536,14 @@ The check SHALL report a hot room without any water, and a teleport, shop, craft
 #### Scenario: Arriving on lava
 - **WHEN** a teleport lies on lava
 - **THEN** the mistake is reported
+
+### Requirement: Weapons and gear in a room file
+An `item` SHALL also have the kinds `shotgun`, `sniper-rifle`, `storm-staff`, `fire-staff`, `sword`, `spear`, `google-blaster`, `leather-boots`, `leather-cap`, `shoulder-pads` and `leather-vest`. The sample world has each of them at least once, and the guide explains them. The first weapon of a class and what the craftsman makes can't lie in a room.
+
+#### Scenario: A spear
+- **WHEN** an `item` has the kind `spear`
+- **THEN** a Spear lies there in the game, which Warriors can take
+
+#### Scenario: A first weapon
+- **WHEN** an `item` has the kind `pistol`
+- **THEN** it is reported as an unknown kind

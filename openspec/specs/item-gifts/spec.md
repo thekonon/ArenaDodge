@@ -112,11 +112,11 @@ A player in a group SHALL NOT be able to give items, neither from the game nor f
 - **THEN** the console says that only the host can do that in the server window, and nobody gets anything
 
 ### Requirement: Giving everything at once
-`give all <player>` in the server's window, and `adventure.give("all")` in a solo adventure's console, SHALL top the player up to: 5 `speed` and `attack-speed`, 2 `damage`, one of every other item, crafted item, key and letter, but no materials, 2 lives plus one per arena boss and 2 for the Plate armour as the most they can have, and 1000 coins. What they have beyond that stays. Everything works at once, as if found. Nothing on the ground, no door and no boss changes. No item has the id `all`.
+`give all <player>`, and `adventure.give("all")` in solo, SHALL top the player up to: 5 `speed` and `attack-speed`, 2 `damage`, one of every other item, crafted item, piece of gear, weapon of their class, key and letter, but no materials, the lives of their class plus one per arena boss and 2 for the Plate armour, which they then wear, and 1000 coins. What they have beyond that stays. Nothing else changes, and no item has the id `all`.
 
 #### Scenario: New player
 - **WHEN** a solo player has just started the adventure and types `adventure.give("all")`
-- **THEN** they carry all buffs, powers, weapons, keys and letters, a heart, dynamite and a turret, have 10 lives and 1000 coins, and the console names what they got
+- **THEN** they carry all buffs, powers, weapons, keys and letters, a heart, dynamite and a turret, have the lives for that and 1000 coins, and the console names what they got
 
 #### Scenario: In a group
 - **WHEN** the host types `give all big ben`
@@ -147,7 +147,7 @@ A player in a group SHALL NOT be able to give items, neither from the game nor f
 - **THEN** `give all <player>` is named
 
 ### Requirement: Giving crafted items and materials
-The six crafted items SHALL have the ids `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour` and `guardian-core`, and can be given like any other item; a second one does nothing. `steel`, `crystal` and `feather` each give one piece to everyone in that adventure. They are in the list of items.
+The eight crafted items SHALL have the ids `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-helmet`, `heat-cloak` and `obsidian-boots`, and can be given like any other item; a second one does nothing. `steel`, `crystal` and `feather` each give one piece to everyone in that adventure. They are in the list of items.
 
 #### Scenario: A crafted item
 - **WHEN** the host types `give winged-boots Ana`
@@ -160,3 +160,14 @@ The six crafted items SHALL have the ids `master-rounds`, `power-core`, `winged-
 #### Scenario: A second one
 - **WHEN** Ana has Winged boots and is given another pair
 - **THEN** the answer says that she already has them, and nothing changes
+
+### Requirement: Giving weapons and gear
+Weapons SHALL have the ids `shotgun`, `sniper-rifle`, `storm-staff`, `fire-staff`, `sword`, `spear` and `google-blaster`, and the leather set `leather-boots`, `leather-cap`, `shoulder-pads` and `leather-vest`. They are in the list of items and can be given like any other item. A weapon of another class and a second one of a kind are refused with the reason.
+
+#### Scenario: The blaster
+- **WHEN** a solo player types `adventure.give("google-blaster")`
+- **THEN** they have it in their inventory
+
+#### Scenario: Other class
+- **WHEN** Ana is a Mage and the host types `give sword Ana`
+- **THEN** the window says that only Warriors can use it, and nothing changes

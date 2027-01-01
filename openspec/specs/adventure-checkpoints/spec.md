@@ -22,7 +22,7 @@ Defeating the boss of an arena SHALL be a checkpoint for everyone in the adventu
 - **THEN** there is no checkpoint
 
 ### Requirement: Continuing
-While the adventure is lost, there is a checkpoint and the group may still continue, one press SHALL bring everyone in it back to life at the checkpoint with 2 lives, safe as after a teleport. The adventure's time goes on from when it was lost. Whoever had more lives at most can get them back in a shop.
+While the adventure is lost, there is a checkpoint and the group may still continue, one press SHALL bring everyone in it back to life at the checkpoint with 2 lives (a Warrior with 4), safe as after a teleport. The adventure's time goes on from when it was lost. Whoever had more lives at most can get them back in a shop.
 
 #### Scenario: Solo
 - **WHEN** a solo player who has defeated the laser boss dies in the Blast kingdom and continues

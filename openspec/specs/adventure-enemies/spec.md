@@ -115,7 +115,7 @@ A player who loses their last life SHALL be dead. Their body stays where they di
 - **THEN** they are still dead, and a teammate can bring them back at their body
 
 ### Requirement: Bringing back a dead teammate
-A living player who carries a heart and whose centre comes within 30 units of a dead teammate's body SHALL bring them back there with 2 lives, and safe for 2 seconds. That uses up one heart, which stays gone until the adventure starts again. The number of times a player can be brought back is not limited.
+A living player who carries a heart and whose centre comes within 30 units of a dead teammate's body SHALL bring them back there with 2 lives (a Warrior with 4), and safe for 2 seconds. That uses up one heart, which stays gone until the adventure starts again. The number of times a player can be brought back is not limited.
 
 #### Scenario: With a heart
 - **WHEN** Ana carries 2 hearts and walks onto Ben's body
