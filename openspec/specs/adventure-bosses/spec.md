@@ -48,7 +48,7 @@ A wave boss SHALL move, touch and take hits like the boss, but attack only with 
 - **THEN** it doesn't take them out of the arena, and the ring costs them a life unless a wall covers them
 
 ### Requirement: Cover from a blast wave
-A blast wave SHALL NOT hurt a player when a wall or a closed door crosses the straight line from the place where the ring began to the centre of their character. The ring is drawn only where it would hurt, so the safe areas behind walls can be seen.
+A blast wave SHALL NOT hurt a player when a wall or a closed door crosses the straight line from the place where the ring began to the centre of their character, or when that part of the ring has been deflected (see `adventure-weapons`). The ring is drawn only where it would hurt, so the safe areas behind walls and deflecting players can be seen.
 
 #### Scenario: Behind a wall
 - **WHEN** a player stands behind a wall, seen from where the ring began, until it has passed
@@ -61,6 +61,10 @@ A blast wave SHALL NOT hurt a player when a wall or a closed door crosses the st
 #### Scenario: Leaving cover too early
 - **WHEN** the player steps out from behind the wall while the ring is just passing
 - **THEN** they lose a life
+
+#### Scenario: Deflected
+- **WHEN** a player stands in the gap of a ring that a teammate has deflected, with no wall near them
+- **THEN** they lose no life, and the ring isn't drawn over them
 
 ### Requirement: End of an attack
 When an arena's boss is defeated, or no living player is left in its room, its strips, lasers, rings and charges SHALL be gone at once and hurt nobody. When it wakes again, its first attack comes 2 seconds later.
