@@ -107,7 +107,7 @@ An enemy that survives the blast wave SHALL be pushed 120 units straight away fr
 - **THEN** the mark is gone, and nobody is hurt by it
 
 #### Scenario: Any enemy, anywhere
-- **WHEN** enemies are pushed 1000 times from random places in all 19 rooms
+- **WHEN** enemies are pushed 1000 times from random places in all rooms of the sample world
 - **THEN** none of them is ever inside a wall or outside of its room
 
 ### Requirement: Ring cannon

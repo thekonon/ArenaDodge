@@ -101,3 +101,14 @@ The portal to the main boss SHALL work from the start of the adventure, without 
 #### Scenario: Two weapons
 - **WHEN** a player has defeated two kingdom bosses and defeats the main boss
 - **THEN** the exit appears, and the adventure can be completed without the third kingdom
+
+### Requirement: Ice Trial
+A second teleport at the end of the combat guide SHALL lead to the Ice Trial and back, a practice room in the colours of frost. It shows deep snow, sliding ice and breaking ice one after another, each with a sign that says what it does, and then a few chasers on ground of all three kinds. A sign in the combat guide names it. Nobody has to go there.
+
+#### Scenario: Trying it
+- **WHEN** a player walks through the Ice Trial and is touched twice
+- **THEN** they have lost no life, and have been on all three kinds of ground
+
+#### Scenario: Skipping it
+- **WHEN** a player goes from the starting area to the crossroads
+- **THEN** they have seen neither the combat guide nor the Ice Trial

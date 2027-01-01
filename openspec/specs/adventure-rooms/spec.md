@@ -29,7 +29,7 @@ A room SHALL be called by its map property `title` (1 to 20 characters) on the s
 - **THEN** players in it see "cellar"
 
 ### Requirement: Objects in a room
-Rooms SHALL be made of objects on object layers, told apart by their class: `wall`, `door` and `cracked-wall` (rectangles), `start`, `teleport`, `exit`, `item`, `enemy`, `shop` and `sign` (points, or shapes whose centre counts). Objects of another class or none, or a rotated or non-rectangular wall, are mistakes. Tile and image layers are allowed but not shown in the game. Objects on hidden layers count too.
+Rooms SHALL be made of objects on object layers, told apart by their class: `wall`, `door`, `cracked-wall` and `ground` (rectangles), `start`, `teleport`, `exit`, `item`, `enemy`, `shop` and `sign` (points, or shapes whose centre counts). Objects of another class or none, or a rotated or non-rectangular one of these, are mistakes. Tile and image layers are allowed but not shown in the game. Objects on hidden layers count too.
 
 #### Scenario: A wall
 - **WHEN** a `wall` rectangle is drawn at (400, 200), 300 wide and 20 high
@@ -133,11 +133,11 @@ While `npm run dev` runs, saving a room in Tiled SHALL reload the page with the 
 - **THEN** the page reloads, and a new solo adventure has the wall in its new place
 
 ### Requirement: Sample world and guide
-The game SHALL come with the world described in `adventure-kingdoms`: 19 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 6 fight rooms, 4 shops, a door with a key, one for a cleared room, and a cracked wall. The three kingdom bosses have 1000 health each, the main boss 20000. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
+The game SHALL come with the world described in `adventure-kingdoms`: 20 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 6 fight rooms, 4 shops, a door with a key, one for a cleared room, and a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss 20000. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
 
 #### Scenario: Following the guide
-- **WHEN** the user follows the guide to add a twentieth room connected to the sample world
-- **THEN** the check says the world is fine and has 20 rooms, and the new room can be visited in the game
+- **WHEN** the user follows the guide to add one more room connected to the sample world
+- **THEN** the check says the world is fine and has 21 rooms, and the new room can be visited in the game
 
 #### Scenario: Writing a letter
 - **WHEN** the user follows the guide to add a letter with their own text
@@ -170,6 +170,10 @@ The game SHALL come with the world described in `adventure-kingdoms`: 19 connect
 #### Scenario: Making a sign and a theme
 - **WHEN** the user follows the guide to give a room the theme `grass` and a sign with their own text
 - **THEN** the room is greenish in the game, and the sign shows that text
+
+#### Scenario: Laying ground
+- **WHEN** the user follows the guide to add deep snow, sliding ice and breaking ice to a room
+- **THEN** all three work there in the game
 
 ### Requirement: Items in a room
 An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave` or `ring-cannon`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
@@ -366,7 +370,7 @@ An object of class `sign` SHALL have the property `text`, 1 to 200 characters. D
 - **THEN** a player with a keyboard reads "Blast wave: 2", and one on a phone "Blast wave: Blast button"
 
 ### Requirement: Theme and practice room
-A room SHALL be able to have the map property `theme`: `laser`, `blast` or `grass`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
+A room SHALL be able to have the map property `theme`: `laser`, `blast`, `grass` or `frost`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
 
 #### Scenario: Unknown theme
 - **WHEN** a room has `theme` = "ice"
@@ -393,4 +397,31 @@ A teleport in an arena that leads to another room SHALL be able to have the prop
 
 #### Scenario: No arena
 - **WHEN** a teleport in a room without an arena's boss has `checkpoint` = true
+- **THEN** the mistake is reported
+
+### Requirement: Ground in a room file
+An object of class `ground` SHALL have the property `kind`: `snow`, `ice` or `thin-ice`. It lies inside the room, and no two overlap; they may touch. Width and height of `thin-ice` are multiples of 80, and it is at least 20 units from every teleport and 80 from the start, the exit and a shop. Walls, signs, items and enemies may be on it. For the check, all ground can be walked on. Anything else is a mistake, reported with its room and position.
+
+#### Scenario: Snow
+- **WHEN** a `ground` rectangle with `kind` = `snow` is drawn at (400, 200), 300 wide and 200 high
+- **THEN** there is deep snow exactly there
+
+#### Scenario: Plates
+- **WHEN** `thin-ice` is 240 wide and 160 high
+- **THEN** it has 6 plates
+
+#### Scenario: Wrong size
+- **WHEN** `thin-ice` is 250 wide
+- **THEN** it is reported with its room, its position and that 80 is the size of a plate
+
+#### Scenario: Overlap
+- **WHEN** snow and ice overlap by 10 units
+- **THEN** it is reported with both positions
+
+#### Scenario: Unknown kind
+- **WHEN** a `ground` has the kind "lava"
+- **THEN** it is reported with the kinds that exist
+
+#### Scenario: Teleport on breaking ice
+- **WHEN** a teleport lies on `thin-ice`
 - **THEN** the mistake is reported
