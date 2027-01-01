@@ -26,7 +26,7 @@ While Adventure is selected, the lobby SHALL offer Easy, Medium and Hard, with o
 - **THEN** the three buttons, the line and everything else in the lobby can be seen and tapped
 
 ### Requirement: The three difficulties
-The difficulties SHALL differ only in these points. Easy: an arena's boss regains no health, and laser bots fire more often (see `adventure-weapons`). Medium: it does, it is faster, attacks more, brings a crowd and leaves fewer power-ups, the main boss has more health, and coins are halved (see `adventure-bosses`, `adventure-shop`). Hard: as Medium with still stronger bosses, but rooms needn't be cleared. Everything else is the same on all three.
+The difficulties SHALL differ only in this. Easy: an arena's boss regains no health, and laser bots fire more often (see `adventure-weapons`). Medium: it does, it is faster, attacks more, brings a crowd and leaves fewer power-ups, the main boss has more health, and coins are halved (see `adventure-bosses`, `adventure-shop`). Hard: as Medium with still stronger bosses, but rooms needn't be cleared. They also differ in how often a group can continue (see `adventure-checkpoints`).
 
 #### Scenario: Easy
 - **WHEN** a player on Easy defeats a chaser that takes 2 hits, and then leaves an arena's boss alone for 10 seconds
