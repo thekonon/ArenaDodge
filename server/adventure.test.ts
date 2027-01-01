@@ -13,6 +13,7 @@ import { sentryFires } from '../src/adventure/kingdomEnemies';
 import { laserStrips, lasersOn } from '../src/adventure/laserBoss';
 import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, mapProps, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
+import { respawn } from '../src/adventure/respawn';
 import { noise } from '../src/game/recordedRun';
 import { spawnWave } from '../src/game/enemies';
 import { DEFAULT_PROGRESS, startRun } from '../src/game/state';
@@ -1254,6 +1255,39 @@ describe('The kingdoms in groups, 200 ms from the server', () => {
       expect([widest > 10, thrown > 0, boss.hp]).toEqual(press ? [true, true, 980] : [false, false, 1000]);
       if (press) expect(first).toBeLessThan(firstOnServer);
       expect([copy().thrown, copy().bosses[0]!.hp]).toEqual([[], boss.hp]);
+    }
+  });
+
+  it('a respawned player can walk as soon as they see it, and no screen goes back, 200 ms from the server', () => {
+    for (const everyone of [false, true]) {
+      const n = net([enemy('chaser', 1800, 1200, 4)], 2);
+      place(n, 0, at(600, 300));
+      place(n, 1, at(600, 800));
+      const [ana, ben] = n.server.players;
+      for (const m of everyone ? [ana!, ben!] : [ana!]) Object.assign(m, { out: true, outTick: n.server.runTicks, lives: 0 });
+      n.run(40);
+      const shows = () => n.players.map((p) => `${p.shown!.phase} ${p.shown!.players[0]!.out}`);
+      const before = everyone ? 'lost true' : 'playing true';
+      expect(shows()).toEqual([before, before]);
+      expect(respawn(n.server, ana!, 'Ana')).toContain('Ana is back');
+      const seen: string[][] = [[], []];
+      let from: number | null = null;
+      for (let t = 0; t < 120; t++) {
+        // Right all the time, but only from when they see it.
+        const back = !n.players[0]!.shown!.players[0]!.out;
+        if (back && from === null) {
+          from = n.players[0]!.me().x;
+          n.players[0]!.worst = 0;
+        }
+        n.tick((i) => ({ right: i === 0 && back }));
+        if (from !== null && t % 10 === 9) expect(n.players[0]!.me().x).toBeGreaterThan(from);
+        shows().forEach((now, i) => seen[i]!.at(-1) !== now && seen[i]!.push(now));
+      }
+      for (const list of seen) expect(list).toEqual([before, 'playing false']);
+      expect(n.players[0]!.worst).toBeLessThan(1);
+      n.run(20);
+      expect(n.players[0]!.me().x).toBeCloseTo(ana!.x, 3);
+      expect(ben!.out).toBe(everyone);
     }
   });
 

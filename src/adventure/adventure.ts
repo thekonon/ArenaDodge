@@ -103,11 +103,11 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   rewardLives(state, defeated);
   hurtPlayers(state);
   bringBack(state);
+  // Before the rest: with nobody alive, fights would start over, and "everyone alive" would be at the exit. A lost adventure stays as it is, for a respawn.
+  if (loseIfNobodyAlive(state)) return;
   updateFights(state);
   resetPractice(state);
   openClearedDoors(state);
-  // First: with nobody alive, "everyone alive" would be at the exit.
-  if (loseIfNobodyAlive(state)) return;
   if (playersAtExit(state) === activePlayers(state).length) {
     state.phase = 'complete';
     state.shopTicks = 0;

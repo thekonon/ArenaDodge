@@ -1,12 +1,15 @@
 /** Commands the host types into the running server's window. */
 import { findGift, give, giftList } from '../src/adventure/gifts';
+import { isDead } from '../src/adventure/lives';
+import { respawn } from '../src/adventure/respawn';
 import { findRoom, roomList, sendTo, type Target } from '../src/adventure/sendTo';
 import type { GameState, Member } from '../src/game/types';
 import type { AccountStore } from './accounts';
 
-export const COMMAND_HELP = 'Commands: items, give <item> <player>, rooms, teleport <player> <room or player>, reset-password <nickname>';
+export const COMMAND_HELP = 'Commands: items, give <item> <player>, rooms, teleport <player> <room or player>, respawn <player>, reset-password <nickname>';
 const GIVE_HELP = 'Type: give <item> <player>, for example: give speed Ana. "items" lists all items.';
 const TELEPORT_HELP = 'Type: teleport <player> <room or player>, for example: teleport Ana crossroads, or: teleport Ana Ben. "rooms" lists all rooms.';
+const RESPAWN_HELP = 'Type: respawn <player>, for example: respawn Ana.';
 
 /** What the commands need to know about a group. */
 export interface CommandGroup {
@@ -28,6 +31,8 @@ export async function runCommand(line: string, accounts: Pick<AccountStore, 'res
       return roomList();
     case 'teleport':
       return teleportCommand(rest.replace(/\s+/g, ' ').trim(), groups);
+    case 'respawn':
+      return respawnCommand(rest, groups);
     case 'reset-password':
       return rest ? resetPassword(rest, accounts) : COMMAND_HELP;
     default:
@@ -72,6 +77,19 @@ function giveCommand(rest: string, groups: readonly CommandGroup[]): string {
     return `There are several players named ${name}. Nobody got anything. Choose one:\n${places.join('\n')}`;
   }
   return give(first.group.state, first.members[0]!, gift, name) + firstOf(first);
+}
+
+function respawnCommand(player: string, groups: readonly CommandGroup[]): string {
+  if (!player) return RESPAWN_HELP;
+  const found = find(player, groups);
+  const [first, ...others] = found;
+  if (!first) return nobody(player, groups);
+  const name = first.members[0]!.name;
+  if (others.length > 0) return `There are several players named ${name}. Nobody was respawned. Choose one:\n${found.map((f) => `  respawn ${f.members[0]!.name} in ${f.group.name}`).join('\n')}`;
+  // Of several with one name, only a dead one can be meant.
+  const member = first.members.find(isDead) ?? first.members[0]!;
+  const count = first.members.length;
+  return respawn(first.group.state, member, member.name) + (count > 1 ? ` (${count} players in ${first.group.name} are named ${name}: this is the first dead one in its player list, if any is dead.)` : '');
 }
 
 /** That nobody of this name is there, and who is. */

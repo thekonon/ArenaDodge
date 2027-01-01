@@ -2,6 +2,7 @@ import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { createAdventure } from './adventure/adventure';
 import { findGift, give, giftList } from './adventure/gifts';
+import { respawn } from './adventure/respawn';
 import { findRoom, roomList, sendTo } from './adventure/sendTo';
 import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
@@ -265,6 +266,14 @@ function startGame(renderer: Renderer): void {
           if (mode.kind !== 'adventure') return SOLO_ONLY;
           const room = findRoom(String(id));
           return room === null ? `There is no room "${String(id)}". adventure.rooms() lists them all.` : sendTo(mode.state, mode.state.players[0]!, { room });
+        };
+        console.log(answer());
+      },
+      respawn: () => {
+        const answer = () => {
+          if (mode.kind === 'group') return 'In a group only the host can respawn players, in the window of the game server.';
+          if (mode.kind !== 'adventure') return SOLO_ONLY;
+          return respawn(mode.state, mode.state.players[0]!);
         };
         console.log(answer());
       },

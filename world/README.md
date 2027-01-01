@@ -429,4 +429,21 @@ Players arrive at the teleport where they would first come in on foot, and are s
 into and out of arenas and fight rooms during a fight. When the last living player is taken out, the fight starts over.
 
 Doors on the way stay locked. Someone who was sent past one may not be able to walk back, so send them again. Dead
-players can't be moved.
+players can't be moved, but you can bring them back.
+
+## Bring a dead player back
+
+A dead player can go on without a heart, also when everyone is dead and the screen says "Adventure lost".
+
+**In a group**, type into the window where the game server runs:
+
+- `respawn Ana` brings Ana back.
+- `respawn Ana in Friends` means the Ana in the group Friends.
+
+**In a solo adventure**, in the browser's console:
+
+- `adventure.respawn()`
+
+Players stand up where they died, with all the lives they had at most, and are safe for 2 seconds. What they dropped
+still lies there, unless someone took it. A lost adventure goes on where it stopped. That only works until someone
+starts it again, so tell the others not to press Space, Enter or the screen. In a group, bring back one player after the other.

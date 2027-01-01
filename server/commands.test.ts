@@ -193,3 +193,56 @@ describe('moving players from the server window', () => {
     expect(where(friends)).toEqual(['cellar', 'hall', 'cellar']);
   });
 });
+
+describe('respawning from the server window', () => {
+  beforeEach(() => useRooms({ a: roomFile(1920, 640, [start(200, 320), exit(1800, 320)]) }));
+  afterEach(() => useRooms(null));
+
+  const die = (g: GroupSession, ...slots: number[]) => {
+    for (const i of slots) Object.assign(g.state.players[i]!, { out: true, outTick: 0, lives: 0 });
+    g.tick();
+  };
+  const dead = (g: GroupSession) => g.state.players.map((m) => m.out);
+
+  it('is named in the help, and says how to type it', async () => {
+    expect(await type('help')).toContain('respawn <player>');
+    for (const line of ['respawn', 'respawn  ']) expect(await type(line)).toContain('respawn <player>');
+  });
+
+  it('brings back a dead teammate, or the first of a group that has lost', async () => {
+    const g = group('Team', ['Ana', 'Big Ben']);
+    die(g, 1);
+    expect(await type('respawn big ben', g)).toMatch(/^Big Ben is back in a .* with 2 lives\.$/);
+    expect(dead(g)).toEqual([false, false]);
+    die(g, 0, 1);
+    expect(g.state.phase).toBe('lost');
+    expect(await type('RESPAWN ana', g)).toContain('The adventure goes on.');
+    g.tick();
+    expect([g.state.phase, dead(g)]).toEqual(['playing', [false, true]]);
+  });
+
+  it('says why it brings back nobody', async () => {
+    const g = group('Team', ['Ana']);
+    expect(await type('respawn Ana', g)).toContain('Ana is alive');
+    expect(await type('respawn Zoe', g)).toBe('No player named Zoe is in a group. In adventures: Ana in Team.');
+    expect(await type('respawn Cy', group('Arena', ['Cy'], 'survival'))).toContain('only players in an adventure');
+  });
+
+  it('asks which one when several groups have the name', async () => {
+    const [team, friends] = [group('Team', ['Ana']), group('Friends', ['Ana'])];
+    die(team, 0);
+    die(friends, 0);
+    expect(await type('respawn Ana', team, friends)).toBe('There are several players named Ana. Nobody was respawned. Choose one:\n  respawn Ana in Team\n  respawn Ana in Friends');
+    expect([dead(team), dead(friends)]).toEqual([[true], [true]]);
+    expect(await type('respawn Ana in Friends', team, friends)).toContain('Ana is back');
+    expect([dead(team), dead(friends)]).toEqual([[true], [false]]);
+  });
+
+  it('means the dead one of two with the same name in a group', async () => {
+    const g = group('Team', ['Ben', 'Ben']);
+    die(g, 1);
+    expect(await type('respawn Ben', g)).toMatch(/Ben is back.*2 players in Team are named Ben/);
+    expect(dead(g)).toEqual([false, false]);
+    expect(await type('respawn Ben', g)).toContain('Ben is alive');
+  });
+});

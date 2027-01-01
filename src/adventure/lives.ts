@@ -51,15 +51,20 @@ export function hurtPlayers(state: GameState): void {
   }
 }
 
+/** A dead member lives again, where their body is, and can't be hurt for a moment. */
+export function revive(m: Member, lives: number): void {
+  m.out = false;
+  m.outTick = null;
+  m.lives = lives;
+  m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
+}
+
 /** Someone who plays alone and has a heart uses it up instead of dying, and goes on where they are. Returns whether they did. */
 function standUpAgain(state: GameState, m: Member): boolean {
   const heart = state.mode === 'solo' ? firstOf(m.items, 'heart') : undefined;
   if (heart === undefined) return false;
   without(m, heart);
-  m.out = false;
-  m.outTick = null;
-  m.lives = 1;
-  m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
+  revive(m, 1);
   m.savedTick = state.runTicks;
   return true;
 }
@@ -113,10 +118,7 @@ export function bringBack(state: GameState): void {
       if (heart === undefined) break;
       if (distance(m, dead) > REVIVE_REACH) continue;
       without(m, heart);
-      dead.out = false;
-      dead.outTick = null;
-      dead.lives = ADVENTURE_LIVES;
-      dead.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
+      revive(dead, ADVENTURE_LIVES);
     }
   }
 }
