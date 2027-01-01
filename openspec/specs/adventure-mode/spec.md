@@ -183,7 +183,7 @@ P, Esc or the touch Pause button SHALL open a menu during an adventure with Cont
 - **THEN** her character stands still, and Ben can still move and teleport
 
 ### Requirement: Leaving an adventure
-Leave SHALL take the player to the start screen, and out of the group in a group. Closing the page or losing the connection also takes a member out. A solo adventure starts from the beginning the next time. A group's adventure goes on for the others while one of them is alive, and starts from the beginning for whoever joins after everyone had left.
+Leave SHALL take the player to the start screen, and out of the group in a group. Closing the page or losing the connection also takes a member out. A group's adventure goes on for the others, and waits while nobody is connected. What is saved, and how players come back, is in `adventure-save`; a guest's solo adventure starts from the beginning the next time.
 
 #### Scenario: One of two leaves
 - **WHEN** Ana leaves while Ben is playing
@@ -191,10 +191,14 @@ Leave SHALL take the player to the start screen, and out of the group in a group
 
 #### Scenario: Everyone left
 - **WHEN** the last player leaves the group and Ben joins it 2 minutes later
-- **THEN** the adventure starts from the beginning
+- **THEN** the adventure goes on from where it stood
+
+#### Scenario: Solo
+- **WHEN** a signed-in solo player chooses Leave
+- **THEN** the start screen offers to continue the adventure
 
 ### Requirement: Joining an adventure in progress
-A player who joins an Adventure group while others are playing SHALL play at once, starting at the start point with 2 lives, without changing the time. A player who joins while the complete screen is shown sees that screen.
+A player who joins an Adventure group whose adventure is under way SHALL play at once, starting at the start point with 2 lives, without changing the time. One who comes back is where they were instead (see `adventure-save`). A player who joins while the complete screen is shown sees that screen.
 
 #### Scenario: Late friend
 - **WHEN** Ben joins while Ana is in room 3 and the time is 4:00

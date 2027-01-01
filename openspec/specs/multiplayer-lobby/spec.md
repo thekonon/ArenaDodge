@@ -82,7 +82,7 @@ If the game server can't be reached, or the connection drops, the lobby SHALL sa
 - **THEN** the group list appears within a few seconds without reloading
 
 ### Requirement: Groups are saved on the server
-Each group's name, mode, difficulty, map, teleport mode, wallet and upgrades, including cannons and their layout, SHALL be saved to a file on the server whenever they change, and loaded when the server starts. Older saves load as Survival, on Divide, with teleport mode off and on Easy. An empty group is kept for a short time (see "Empty groups are removed"). An unreadable save file is set aside, never overwritten, and the server starts with no groups.
+Each group's name, mode, difficulty, map, teleport mode, wallet and upgrades, including cannons and their layout, SHALL be saved to a file on the server whenever they change, and loaded when the server starts. Older saves load as Survival, on Divide, with teleport mode off and on Easy. An Adventure group goes on with its leader's saved adventure (see `adventure-save`); without one it starts over. An unreadable save file is set aside, never overwritten, and the server starts with no groups.
 
 #### Scenario: Next evening
 - **WHEN** group "Friday" has 900 coins, Attack Speed level 2 and plays on Fortress, and the server is stopped and started again while its players are still on the page
@@ -105,8 +105,12 @@ Each group's name, mode, difficulty, map, teleport mode, wallet and upgrades, in
 - **THEN** its groups have teleport mode off and keep their map and progress
 
 #### Scenario: Adventure group after a restart
-- **WHEN** an Adventure group is loaded after a server restart and Ana joins it
+- **WHEN** an Adventure group whose leader is a guest is loaded after a server restart and Ana joins it
 - **THEN** it is still an Adventure group, and its adventure starts from the beginning
+
+#### Scenario: Saved adventure after a restart
+- **WHEN** an Adventure group whose leader is signed in is loaded after a server restart and a member joins it
+- **THEN** its adventure goes on from the last save, and the member is where they were
 
 #### Scenario: Save from before the modes
 - **WHEN** a save file without a mode is loaded
@@ -140,7 +144,7 @@ The lobby SHALL show the map cards (see `game-maps`) above Play solo while Survi
 - **THEN** its entry in the group list says "Adventure · Hard" instead of a map
 
 ### Requirement: Empty groups are removed
-A group SHALL be removed, together with its saved progress, once no one has been connected to it for 5 minutes. The 5 minutes start when the last player leaves or disconnects; anyone joining before they are over keeps the group, and they start again the next time it becomes empty. Until then an empty group is listed and can be joined. Removing a group updates everyone's group list and the save file.
+A group SHALL be removed, together with its saved progress, once no one has been connected to it for 5 minutes. The 5 minutes start when the last player leaves or disconnects; anyone joining before they are over keeps the group, and they start again the next time it becomes empty. Until then an empty group is listed and can be joined. Removing a group updates everyone's group list and the save file. Its leader's saved adventure stays (see `adventure-save`).
 
 #### Scenario: Left for good
 - **WHEN** Ana, the last player in "Friday", leaves and nobody joins for 5 minutes
@@ -157,6 +161,10 @@ A group SHALL be removed, together with its saved progress, once no one has been
 #### Scenario: Joining a removed group
 - **WHEN** a player taps Join on "Friday" just after it was removed
 - **THEN** they get "That group no longer exists." and stay in the lobby
+
+#### Scenario: Adventure of a signed-in leader
+- **WHEN** nobody has been in Ana's Adventure group "Quest" for 5 minutes
+- **THEN** "Quest" disappears from the list, and Ana can still restore its adventure
 
 ### Requirement: Empty time survives a restart
 The time a group became empty SHALL be saved, so its 5 minutes go on counting across a server restart. A group saved with players in it, or saved before this rule, starts its 5 minutes when the server starts. A group whose 5 minutes ran out while the server was stopped is not loaded and is removed from the save file.

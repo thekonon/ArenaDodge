@@ -57,7 +57,7 @@ The first living player whose character's centre comes within 30 units of coins 
 - **THEN** they are Ben's
 
 ### Requirement: Coins belong to the adventure
-Everyone SHALL begin an adventure with 0 coins, also when it starts again. Coins never change the coins, wallet or total score of Survival, nor the other way round. When a player dies, leaves the group or loses the connection, their coins lie in one pile where they were, for anyone to take.
+Everyone SHALL begin an adventure with 0 coins, also when it starts again. Coins never change the coins, wallet or total score of Survival, nor the other way round. When a player dies, their coins lie in one pile where they were, for anyone to take. A player who leaves the group or loses the connection has their coins again when they join again.
 
 #### Scenario: Survival wallet
 - **WHEN** a player with 900 coins in Survival starts a solo adventure, earns 200 and leaves
@@ -70,6 +70,10 @@ Everyone SHALL begin an adventure with 0 coins, also when it starts again. Coins
 #### Scenario: Playing again
 - **WHEN** a group that has lost starts the adventure again
 - **THEN** everyone has 0 coins, and none lie on the ground
+
+#### Scenario: Leaving with coins
+- **WHEN** Ana leaves with 120 coins and joins again
+- **THEN** she has 120 coins, and nobody could pick them up meanwhile
 
 ### Requirement: Visiting a shop
 A shop SHALL be a place in a room that looks different from everything else. A living player within 60 units of it sees how to open it, and does so with E or the touch Shop button. E, Esc or Close close it; P closes it and opens the menu. While it is open, a solo adventure stands still. In a group only the player's own character stands still, the others play on, and several players can be in the same shop at once. When a player dies with it open, it closes.
@@ -145,7 +149,7 @@ A shop SHALL sell nothing that the player can't pay for, has bought twice, or ha
 - **THEN** they still have 500 coins, and it says that they have all their lives
 
 ### Requirement: Keeping what was bought
-What a player bought SHALL be kept and lost like the same things found on the ground: buffs and damage stay with the dead and are gone with those who leave the group, and hearts lie on the ground in both cases. After joining again, a player can buy both levels again.
+What a player bought SHALL be kept and lost like the same things found on the ground: buffs and damage stay with the dead, whose hearts lie on the ground, and all of it stays with a player who leaves the group and joins again. Leaving never lets a player buy a level again.
 
 #### Scenario: Brought back
 - **WHEN** a player who bought 2 levels of damage dies and is brought back
@@ -154,6 +158,10 @@ What a player bought SHALL be kept and lost like the same things found on the gr
 #### Scenario: Two bought hearts
 - **WHEN** a player who bought 2 hearts brings back a teammate
 - **THEN** they have 1 heart left
+
+#### Scenario: Joining again
+- **WHEN** a player who bought 2 levels of damage leaves the group and joins again
+- **THEN** they still have both, and damage is still sold out for them
 
 ### Requirement: Buying reacts at once in groups
 In a group, taking coins and buying SHALL show on your own screen as quickly as in solo. The server alone decides where enemies leave coins, who gets them and what is bought, and corrects your screen when it differs.
