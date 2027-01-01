@@ -6,6 +6,11 @@ import { readyPrompt } from './players';
 import { prompts, signText } from './prompts';
 
 describe('prompts', () => {
+  it('say on the map how to move, zoom and see the name of an item', () => {
+    expect(prompts(false).mapHint).toBe('Drag to move  ·  Wheel to zoom  ·  Point at an item: its name  ·  M / Esc: close');
+    for (const autoFire of [false, true]) expect(prompts(true, autoFire).mapHint).toBe('Drag to move  ·  + and − to zoom  ·  Tap an item: its name');
+  });
+
   it('name keys normally and say tap in touch mode', () => {
     expect(prompts(false).start).toBe('Press Space to start');
     expect(prompts(false).help).toBe(

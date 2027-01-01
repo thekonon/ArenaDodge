@@ -1,13 +1,15 @@
 /** The adventure's map: what has been explored, to move and zoom. Like the inventory, it belongs to this browser. */
 import type { Theme } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
-import type { Vec } from '../game/types';
+import type { Vec, Wall } from '../game/types';
 import atlas from '../render/assets/sprites.json';
 import sheetUrl from '../render/assets/sprites.png';
 import { moved, opened, zoomed, type MapCamera, type Size } from '../render/mapCamera';
-import type { MapView } from '../render/mapView';
+import { FINGER_REACH, inWindow, itemAt, MOUSE_REACH, nameBox } from '../render/mapItems';
+import type { ItemPlace, MapView } from '../render/mapView';
 import { slotColor } from '../render/players';
 import { prompts } from '../render/prompts';
+import { itemFrame } from '../render/sprites';
 import { el } from './inventory';
 
 /** The canvas in arena units: everything is drawn in these, whatever the size of the window. */
@@ -15,10 +17,16 @@ const SIZE: Size = { w: 880, h: 470 };
 const ZOOM_STEP = 1.4;
 /** Names are never smaller than this many pixels on the device. */
 const SMALLEST_TEXT = 11;
+/** An item's picture is never smaller than this, or it couldn't be recognised with everything in view. */
+const SMALLEST_ITEM = 12;
+/** Where the + and − buttons cover the canvas. */
+const BUTTONS: Wall = { x: SIZE.w - 50, y: SIZE.h - 95, w: 50, h: 95 };
+/** A finger that moves less than this has tapped. */
+const TAP_MOVES = 8;
 
 const FLOORS: Record<Theme | 'none', string> = { none: '#232b3d', laser: '#43222a', blast: '#443019', grass: '#20402a' };
 const WALLS: Record<Theme | 'none', string> = { none: '#8d9ab8', laser: '#d07078', blast: '#d69a55', grass: '#6fbf7c' };
-const COLORS = { door: '#ffd24a', cracked: '#b9a48a', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12' };
+const COLORS = { door: '#ffd24a', cracked: '#b9a48a', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12', under: 'rgba(11, 13, 18, 0.7)', label: 'rgba(11, 13, 18, 0.94)' };
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export interface WorldMap {
@@ -80,16 +88,34 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
     // Mice send steps of about 100, touchpads many small ones.
     zoom(Math.exp(-Math.max(-150, Math.min(150, e.deltaY * (e.deltaMode ? 30 : 1))) / 350), place(e));
   }, { passive: false });
-  let drag: { id: number; at: Vec } | null = null;
+  let drag: { id: number; at: Vec; from: Vec; far: boolean } | null = null;
+  /** Where the mouse points without a button held, and the place on the map of the item that was tapped. */
+  let mouse: Vec | null = null;
+  let tapped: Vec | null = null;
+  const named = (): ItemPlace | undefined => {
+    if (!view || !camera) return undefined;
+    if (mouse) return itemAt(view.items, mouse, camera, SIZE, MOUSE_REACH);
+    return view.items.find((i) => i.x === tapped?.x && i.y === tapped.y);
+  };
+  const point = (at: Vec | null) => {
+    const before = named();
+    mouse = at;
+    if (named() !== before) draw();
+  };
   canvas.addEventListener('pointerdown', (e) => {
     if (drag || e.button !== 0) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, at: place(e) };
+    const at = place(e);
+    drag = { id: e.pointerId, at, from: at, far: false };
+    if (e.pointerType === 'mouse') tapped = null;
+    point(null);
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (!drag && e.pointerType === 'mouse') point(place(e));
     if (drag?.id !== e.pointerId || !view || !camera) return;
     const at = place(e);
+    drag.far ||= Math.hypot(at.x - drag.from.x, at.y - drag.from.y) >= TAP_MOVES;
     const by = { x: at.x - drag.at.x, y: at.y - drag.at.y };
     drag.at = at;
     change(moved(camera, by, view.floors, SIZE));
@@ -97,8 +123,21 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
   const endDrag = (e: PointerEvent) => {
     if (drag?.id === e.pointerId) drag = null;
   };
-  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointerup', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const tap = !drag.far;
+    endDrag(e);
+    if (e.pointerType === 'mouse') point(place(e));
+    else if (tap && view && camera) {
+      const item = itemAt(view.items, place(e), camera, SIZE, FINGER_REACH);
+      tapped = item ? { x: item.x, y: item.y } : null;
+      draw();
+    }
+  });
   canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') point(null);
+  });
 
   const fit = () => {
     pixels = gameCanvas.clientWidth / SCREEN_WIDTH;
@@ -113,12 +152,13 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
   function draw(): void {
     const ctx = canvas.getContext('2d');
     if (!ctx || !view || !camera || root.hidden) return;
-    const { x, y, scale } = camera;
+    const { scale } = camera;
+    const shown = camera;
     const k = canvas.width / SIZE.w;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.fillStyle = COLORS.back;
     ctx.fillRect(0, 0, SIZE.w, SIZE.h);
-    const at = (p: Vec): Vec => ({ x: (p.x - x) * scale + SIZE.w / 2, y: (p.y - y) * scale + SIZE.h / 2 });
+    const at = (p: Vec): Vec => inWindow(p, shown, SIZE);
     // On whole pixels, so that no gap shows between parts of the same floor.
     const whole = (n: number) => Math.round(n * k) / k;
     const fill = (r: Vec & Size, color: string, least = 0) => {
@@ -169,13 +209,24 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
       ctx.stroke();
       if (t.kind === 'unknown') write('?', { x: p.x, y: p.y + 0.5 }, COLORS.door, Math.max(textSize, mark * 1.7));
     }
+    const ready = sheet.complete && sheet.naturalWidth > 0;
     const shop = atlas.frames.shop.frame;
     ctx.imageSmoothingEnabled = false;
     for (const s of view.shops) {
       const p = at(s);
       const w = mark * 3.2;
       const h = (w * shop.h) / shop.w;
-      if (sheet.complete && sheet.naturalWidth > 0) ctx.drawImage(sheet, shop.x, shop.y, shop.w, shop.h, p.x - w / 2, p.y - h / 2, w, h);
+      if (ready) ctx.drawImage(sheet, shop.x, shop.y, shop.w, shop.h, p.x - w / 2, p.y - h / 2, w, h);
+    }
+    const picture = Math.max(SMALLEST_ITEM, mark * 2.4);
+    for (const i of view.items) {
+      const p = at(i);
+      // On a dark disc, so that it stands out on every floor.
+      circle(p, picture * 0.68);
+      ctx.fillStyle = COLORS.under;
+      ctx.fill();
+      const f = atlas.frames[itemFrame(i.kind)].frame;
+      if (ready) ctx.drawImage(sheet, f.x, f.y, f.w, f.h, whole(p.x - picture / 2), whole(p.y - picture / 2), picture, picture);
     }
     if (view.exit) {
       const p = at(view.exit);
@@ -221,6 +272,19 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
       if (!m.you) write(m.dead ? `${m.name} (dead)` : m.name, { x: p.x, y: p.y + r + textSize * 0.8 }, color);
       else if (m.dead) write('You (dead)', { x: p.x, y: p.y + r + textSize * 0.8 }, color);
     }
+    const item = named();
+    if (item) {
+      ctx.font = `600 ${textSize}px ${FONT}`;
+      const line = textSize * 1.3;
+      const size = { w: Math.max(...item.names.map((n) => ctx.measureText(n).width)) + 14, h: item.names.length * line + 6 };
+      const box = nameBox(at(item), picture, size, SIZE, BUTTONS);
+      ctx.fillStyle = COLORS.label;
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.strokeStyle = COLORS.door;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+      item.names.forEach((n, i) => write(n, { x: box.x + box.w / 2, y: box.y + 3 + line * (i + 0.5) }, COLORS.text));
+    }
   }
   fit();
 
@@ -228,7 +292,7 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
     show(next, group, touch) {
       if (next === null) {
         root.hidden = true;
-        view = camera = drag = null;
+        view = camera = drag = mouse = tapped = null;
         drawn = '';
         return;
       }

@@ -4,9 +4,12 @@
  */
 import { exitThere } from '../adventure/adventure';
 import { cellExplored, cellsAcross, cellsDown, EXPLORE_CELL, placeExplored, roomExplored } from '../adventure/explored';
+import { itemOf } from '../adventure/carried';
+import { itemsOnGround } from '../adventure/items';
+import { itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
 import { mapLayout } from '../adventure/mapLayout';
-import type { Theme } from '../adventure/room';
+import type { ItemKind, Theme } from '../adventure/room';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea, type Room } from '../adventure/world';
 import type { GameState, Member, Vec, Wall } from '../game/types';
@@ -15,12 +18,20 @@ export type MapWallKind = 'wall' | 'door' | 'cracked';
 /** `unknown`: leads to a room nobody has been in. `arrival`: leads nowhere. */
 export type MapTeleportKind = 'known' | 'unknown' | 'arrival';
 
+/** What lies in one place: a dead player leaves everything in the same one. `kind`: the picture on top. */
+export interface ItemPlace extends Vec {
+  kind: ItemKind;
+  names: string[];
+}
+
 export interface MapView {
   floors: (Wall & { theme: Theme | null })[];
   walls: (Wall & { kind: MapWallKind; theme: Theme | null })[];
   lines: { from: Vec; to: Vec }[];
   teleports: (Vec & { kind: MapTeleportKind })[];
   shops: Vec[];
+  /** Each place where items lie. */
+  items: ItemPlace[];
   exit: Vec | null;
   /** The middle of the upper side of what is explored of a room, and its name. */
   names: (Vec & { text: string })[];
@@ -57,8 +68,27 @@ function common(a: Wall, b: Wall): Wall | null {
   return w > 0 && h > 0 ? { x, y, w, h } : null;
 }
 
+/** What lies on the ground anywhere, by place, with a key on top if there is one. The same name is there once, with its number. */
+function itemPlaces(state: GameState): ItemPlace[] {
+  const places = new Map<string, { at: Vec; kinds: ItemKind[]; counts: Map<string, number> }>();
+  for (const { item: index, x, y } of itemsOnGround(state)) {
+    const item = itemOf(index);
+    if (!item) continue;
+    const key = `${x} ${y}`;
+    const place = places.get(key) ?? { at: { x, y }, kinds: [], counts: new Map<string, number>() };
+    places.set(key, place);
+    place.kinds.push(item.kind);
+    place.counts.set(itemName(item), (place.counts.get(itemName(item)) ?? 0) + 1);
+  }
+  return [...places.values()].map(({ at, kinds, counts }) => ({
+    ...at,
+    kind: kinds.includes('key') ? 'key' : kinds.at(-1)!,
+    names: [...counts].map(([name, n]) => (n > 1 ? `${name} × ${n}` : name)),
+  }));
+}
+
 export function mapView(state: GameState, me: Member | undefined): MapView {
-  const view: MapView = { floors: [], walls: [], lines: [], teleports: [], shops: [], exit: null, names: [], players: [] };
+  const view: MapView = { floors: [], walls: [], lines: [], teleports: [], shops: [], items: [], exit: null, names: [], players: [] };
   const world = theWorld();
   if (!world) return view;
   const layout = mapLayout(world);
@@ -104,6 +134,10 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     view.lines.push({ from: at, to: other });
   }
   view.shops = world.shops.flatMap((p) => seen(p) ?? []);
+  view.items = itemPlaces(state).flatMap((i) => {
+    const at = seen(i);
+    return at ? [{ ...i, ...at }] : [];
+  });
   view.exit = exitThere(state) ? seen(world.exit) : null;
   view.players = state.players.flatMap((m) => {
     const index = roomOf(m);

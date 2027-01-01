@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
+import { powerUpNumber } from '../adventure/carried';
 import { explore, placeExplored } from '../adventure/explored';
 import { mapLayout } from '../adventure/mapLayout';
-import { cracked, door, enemy, exit, item, mapProps, roomFile, shop, start, teleport, testRooms, wall } from '../adventure/testRooms';
-import { theWorld, useRooms } from '../adventure/theWorld';
-import { addMember } from '../game/group';
+import { appears, cracked, door, enemy, exit, item, mapProps, roomFile, shop, start, teleport, testRooms, wall } from '../adventure/testRooms';
+import { theWorld, useRooms, worldMistakes } from '../adventure/theWorld';
+import { addMember, removeMember } from '../game/group';
 import { noise } from '../game/recordedRun';
 import { step } from '../game/step';
 import { input, member } from '../game/testUtils';
@@ -104,13 +105,88 @@ describe('The unexplored is missing', () => {
       });
       const wrong: unknown[] = [];
       for (const r of [...v.floors, ...v.walls]) for (const [x, y] of [[1, 1], [r.w - 1, 1], [1, r.h - 1], [r.w - 1, r.h - 1]] as const) if (!explored({ x: r.x + x, y: r.y + y })) wrong.push(r);
-      for (const p of [...v.teleports, ...v.shops, ...v.lines.flatMap((l) => [l.from, l.to]), ...(v.exit ? [v.exit] : [])]) if (!explored(p)) wrong.push(p);
+      for (const p of [...v.teleports, ...v.shops, ...v.items, ...v.lines.flatMap((l) => [l.from, l.to]), ...(v.exit ? [v.exit] : [])]) if (!explored(p)) wrong.push(p);
       // And all that is explored has its floor.
       world.rooms.forEach((r, i) => {
         for (let x = 40; x < r.w; x += 80) for (let y = 40; y < r.h; y += 80) if (holds(v.floors, { x: layout[i]!.x + x, y: layout[i]!.y + y }) !== placeExplored(s, i, r, { x: r.x + x, y: r.y + y })) wrong.push([r.id, x, y]);
       });
       expect(wrong, `walk ${walk}`).toEqual([]);
     }
+  });
+});
+
+describe('Items on the map', () => {
+  /** hall (2 × 2 screens, start at its top left), cellar with a boss that guards a key, and attic that nobody enters. */
+  beforeEach(() =>
+    useRooms({
+      attic: roomFile(960, 640, [teleport('T', 200, 200, 'hall/A'), item('shield', 500, 300)]),
+      cellar: roomFile(960, 640, [teleport('T', 150, 150, 'hall/C'), enemy('laser-boss', 700, 400), appears(item('key', 500, 150, 'Gold key'), 'boss-defeated'), item('piercing', 300, 500)]),
+      hall: roomFile(1920, 1280, [start(200, 200), exit(1700, 200), teleport('A', 1700, 1100, 'attic/T'), teleport('C', 1500, 1100, 'cellar/T'), item('heart', 600, 300), item('dynamite', 400, 500), item('key', 700, 500, 'Copper key'), item('letter', 300, 500, 'Old note', 'Hello'), item('turret', 1500, 300), enemy('chaser', 1700, 600)]),
+    }),
+  );
+  it('is a world without mistakes', () => expect(worldMistakes()).toEqual([]));
+
+  const group = (...names: string[]) => {
+    const s = createAdventure(1, undefined, 'group');
+    for (const n of names) addMember(s, n);
+    s.players.forEach((m) => (m.invulnerableTicks = 1e6));
+    return s;
+  };
+  const names = (s: GameState, i = 0) => view(s, i).items.flatMap((p) => p.names).sort();
+
+  it('what lies in the explored part of a room, with its kind, name and place', () => {
+    const s = createAdventure(1);
+    step(s, input());
+    expect(view(s).items).toEqual([
+      { ...onMap('hall', 600, 300), kind: 'heart', names: ['Heart'] },
+      { ...onMap('hall', 400, 500), kind: 'dynamite', names: ['Dynamite'] },
+      { ...onMap('hall', 700, 500), kind: 'key', names: ['Copper key'] },
+      { ...onMap('hall', 300, 500), kind: 'letter', names: ['Old note'] },
+    ]);
+    put(s, 0, 'hall', 1400, 400);
+    expect(names(s)).toContain('Turret');
+    // Still there from another room; what is in the attic nobody knows.
+    put(s, 0, 'cellar', 200, 500);
+    expect(names(s)).toEqual(['Copper key', 'Dynamite', 'Heart', 'Old note', 'Piercing power', 'Turret']);
+  });
+
+  it('coins and enemies are not on it', () => {
+    const s = createAdventure(1);
+    step(s, input());
+    const before = view(s).items;
+    s.coins = [{ x: member(s, 0).x + 200, y: member(s, 0).y, value: 50 }];
+    expect(view(s).items).toEqual(before);
+  });
+
+  it('what someone takes is gone for everyone, and what they leave is there, all in one place', () => {
+    const s = group('Ana', 'Ben');
+    put(s, 1, 'hall', 600, 300);
+    for (const i of [0, 1]) expect(names(s, i)).toEqual(['Copper key', 'Dynamite', 'Old note']);
+    put(s, 1, 'hall', 700, 500);
+    member(s, 1).items = [...member(s, 1).items, powerUpNumber('dynamite'), powerUpNumber('dynamite')];
+    put(s, 1, 'hall', 800, 400);
+    expect(names(s)).toEqual(['Dynamite', 'Old note']);
+    removeMember(s, member(s, 1).slot);
+    expect(view(s).items.at(-1)).toEqual({ ...onMap('hall', 800, 400), kind: 'key', names: ['Heart', 'Copper key', 'Dynamite × 2'] });
+  });
+
+  it('dynamite is back at its first place after it went off', () => {
+    const s = createAdventure(1);
+    put(s, 0, 'hall', 400, 500);
+    expect(names(s)).not.toContain('Dynamite');
+    step(s, input({ grenade: true }));
+    for (let t = 0; t < 240; t++) step(s, input({ left: true }));
+    expect(view(s).items).toContainEqual({ ...onMap('hall', 400, 500), kind: 'dynamite', names: ['Dynamite'] });
+  });
+
+  it('what a boss guards only once it is defeated, and what it leaves for damage', () => {
+    const s = group('Ana');
+    put(s, 0, 'cellar', 200, 500);
+    expect(names(s)).not.toContain('Gold key');
+    s.dropped = [{ item: powerUpNumber('damage'), x: member(s, 0).x + 200, y: member(s, 0).y }];
+    expect(view(s).items).toContainEqual({ ...onMap('cellar', 400, 500), kind: 'damage', names: ['Damage'] });
+    s.bosses = [];
+    expect(names(s)).toContain('Gold key');
   });
 });
 
