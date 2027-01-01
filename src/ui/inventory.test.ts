@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
 import { itemOf, powerUpNumber } from '../adventure/carried';
+import { CRAFTED_KINDS } from '../adventure/room';
 import { door, exit, item, roomFile, shop, start } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
@@ -9,7 +10,7 @@ import type { GameState } from '../game/types';
 import { createPickupNotices } from '../render/pickupNotices';
 import { adventureButtons } from './adventureButtons';
 import { shopRows } from './adventureShop';
-import { inventoryLines } from './inventory';
+import { inventoryLines, purseLine } from './inventory';
 
 useRooms({
   hall: roomFile(1920, 1280, [
@@ -49,6 +50,39 @@ describe('Inventory', () => {
     const s = solo([index('turret')]);
     s.turrets = [{ x: member(s, 0).x + 30, y: member(s, 0).y, hp: 20, owner: 1, cooldownTicks: 0, bossTouchTicks: 0, item: index('turret') }];
     expect(inventoryLines(s, member(s, 0))[0]!.use!.label).toBe('Take back the one here');
+  });
+});
+
+describe('Dropping from the inventory', () => {
+  const group = (items: number[], purse = 0): GameState => {
+    const s = createAdventure(1, undefined, 'group');
+    addMember(s, 'Ana');
+    Object.assign(member(s, 0), { items, purse });
+    return s;
+  };
+  const drops = (s: GameState) => inventoryLines(s, member(s, 0)).map((l) => l.drop);
+
+  it('offers it in a group for each thing that can be dropped, with the number of the first of its kind', () => {
+    const s = group(all());
+    const lines = inventoryLines(s, member(s, 0));
+    for (const l of lines) expect([l.name, itemOf(l.drop!)!.kind, l.drop]).toEqual([l.name, l.kind, member(s, 0).items.find((i) => itemOf(i)!.kind === l.kind && (l.kind !== 'letter' || l.drop === i) && (l.kind !== 'key' || itemOf(i)!.name === l.name))]);
+    expect(new Set(lines.map((l) => l.drop)).size).toBe(lines.length);
+  });
+
+  it('never for Dash, crafted things and materials, and never alone', () => {
+    const s = group([powerUpNumber('dash'), ...CRAFTED_KINDS.map(powerUpNumber)]);
+    s.stock = { steel: 2, crystal: 1, feather: 1 };
+    expect(drops(s)).toEqual(Array(10).fill(null));
+    const alone = solo(all());
+    member(alone, 0).purse = 130;
+    expect([new Set(drops(alone)), purseLine(alone, member(alone, 0))]).toEqual([new Set([null]), null]);
+  });
+
+  it('shows the coins with a button for 50, or for the rest, and none without coins', () => {
+    const line = (purse: number) => { const s = group([], purse); return purseLine(s, member(s, 0)); };
+    expect([130, 50, 30, 0].map(line)).toEqual([
+      { coins: '130 coins', drop: 'Drop 50' }, { coins: '50 coins', drop: 'Drop 50' }, { coins: '30 coins', drop: 'Drop 30' }, { coins: '0 coins', drop: null },
+    ]);
   });
 });
 

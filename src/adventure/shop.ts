@@ -81,7 +81,7 @@ export function leaveCoins(state: GameState, before: readonly (Vec & PlacedFoe)[
 
 /** The member takes the coins they walk over. */
 export function takeCoins(state: GameState, m: Member): void {
-  const here = state.coins.filter((c) => distance(m, c) <= PICKUP_REACH);
+  const here = state.coins.filter((c) => c.by !== m.slot && distance(m, c) <= PICKUP_REACH);
   if (here.length === 0) return;
   for (const c of here) m.purse += c.value;
   state.coins = state.coins.filter((c) => !here.includes(c));

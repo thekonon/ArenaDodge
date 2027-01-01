@@ -5,6 +5,7 @@ import { createInitialState } from '../game/state';
 import { spawnWave } from '../game/enemies';
 import { groupPlayingState } from '../game/testUtils';
 import { NO_INPUT } from '../game/types';
+import { heldInput, mergeInputs } from './inputs';
 import { cleanName, GROUP_NAME_MAX, parseClientMessage, parseServerMessage, PLAYER_NAME_MAX, sanitizeInput, toSnapshot } from './messages';
 
 describe('cleanName', () => {
@@ -70,6 +71,22 @@ describe('parseClientMessage', () => {
 });
 
 describe('sanitizeInput', () => {
+  it('takes item numbers and coins to drop, at most 8, and nothing else', () => {
+    expect(sanitizeInput({ drop: [3, 'coins', 1005, 0, 3] }).drop).toEqual([3, 'coins', 1005, 0, 3]);
+    expect(sanitizeInput({ drop: [-1, 1.5, '3', null, NaN, 'Coins', [3], {}] })).not.toHaveProperty('drop');
+    for (const drop of [3, 'coins', { 0: 3 }, null, []]) expect(sanitizeInput({ drop })).not.toHaveProperty('drop');
+    expect(sanitizeInput({ drop: Array(5000).fill(1) }).drop).toHaveLength(8);
+  });
+
+  it('merged inputs keep every drop in order, and a held one none', () => {
+    const one = sanitizeInput({ drop: [1] });
+    const two = sanitizeInput({ drop: [1, 'coins'], right: true });
+    const none = sanitizeInput({});
+    expect(mergeInputs(one, two).drop).toEqual([1, 1, 'coins']);
+    expect([mergeInputs(one, none).drop, mergeInputs(none, one).drop, mergeInputs(none, none).drop]).toEqual([[1], [1], undefined]);
+    expect(heldInput(two)).toEqual({ ...none, right: true });
+  });
+
   it.each(['teleport', 'buy6', 'buy7', 'buy9', 'buy0', 'turret', 'turretTap', 'rotate', 'place'] as const)('keeps the %s press only when exactly true', (flag) => {
     expect(sanitizeInput({ [flag]: true })[flag]).toBe(true);
     expect(sanitizeInput({ [flag]: 1 })[flag]).toBe(false);

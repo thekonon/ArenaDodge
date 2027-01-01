@@ -5,7 +5,7 @@
 import { parseDifficulty } from '../adventure/difficulty';
 import { packWaiting, type Waiting } from '../adventure/waiting';
 import { DEFAULT_MAP_ID, isMapId, maxMapSize } from '../game/maps';
-import type { Difficulty, GameKind, GameState, InputState, MapId } from '../game/types';
+import type { Difficulty, Drop, GameKind, GameState, InputState, MapId } from '../game/types';
 import { NO_INPUT } from '../game/types';
 import type { AccountView } from './accountMessages';
 
@@ -117,6 +117,10 @@ const INPUT_FLAGS = [
   'reset',
 ] as const satisfies readonly (keyof InputState)[];
 
+/** More drops than this in one input are ignored. */
+const MAX_DROPS = 8;
+const isDrop = (raw: unknown): raw is Drop => raw === 'coins' || (Number.isSafeInteger(raw) && (raw as number) >= 0);
+
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Two finite numbers as a vector, or null. */
@@ -150,6 +154,9 @@ export function sanitizeInput(raw: unknown): InputState {
   // The aim stick: any direction but none.
   const aimDir = finiteVec(r.aimDir);
   if (aimDir && (aimDir.x !== 0 || aimDir.y !== 0)) input.aimDir = aimDir;
+  // Whether the player has it and may drop it, the game decides.
+  const drop = Array.isArray(r.drop) ? r.drop.slice(0, MAX_DROPS).filter(isDrop) : [];
+  if (drop.length > 0) input.drop = drop;
   return input;
 }
 

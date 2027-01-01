@@ -28,6 +28,13 @@ export const itemOf = (index: number): Item | undefined => (isPowerUp(index) ? P
 export const isBuff = (index: number): boolean => BUFFS.includes(itemOf(index)?.kind ?? 'speed');
 const BUFFS: readonly ItemKind[] = ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS];
 
+/** Whether its owner can drop it for a teammate: all but what every player can get for themselves. */
+export const isDroppable = (index: number): boolean => {
+  const kind = itemOf(index)?.kind;
+  return kind !== undefined && !NOT_DROPPED.includes(kind);
+};
+const NOT_DROPPED: readonly ItemKind[] = ['dash', ...CRAFTED_KINDS];
+
 const SINGLES: readonly (ItemKind | undefined)[] = ['heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'];
 /** Weapons that exist once, ammunition, and the frozen kingdom's power-ups: a second one would do nothing, so it stays for a teammate. */
 export const isSingle = (kind: ItemKind | undefined): boolean => SINGLES.includes(kind);

@@ -4,9 +4,9 @@ import { areaAt } from '../game/maps';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { turretFits, turretTapPoint } from '../game/turrets';
-import type { DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
+import type { CoinPile, Drop, DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { countOf, firstOf, hasKey, isBuff, isSingle, itemOf } from './carried';
+import { countOf, firstOf, hasKey, hasShieldPower, isBuff, isDroppable, isSingle, itemOf } from './carried';
 import { gainExtraLife } from './lives';
 import { noStock } from './recipes';
 import { isMaterial } from './room';
@@ -23,6 +23,8 @@ const DOOR_REACH = 5;
 export const DOOR_HINT_REACH = 20;
 /** A turret is taken back by a player whose centre is this close to its own. */
 export const TURRET_TAKE_REACH = 40;
+/** As many coins are dropped at once. */
+export const COINS_DROPPED = 50;
 
 /** Everything back at its first place, and nobody has anything. */
 export function resetItems(state: GameState): void {
@@ -61,7 +63,7 @@ export function closedGates(state: GameState, test: (gate: PlacedGate) => boolea
 }
 
 /** The items lying on the ground: those at their first place (some only once a boss is defeated), then those players left behind. */
-export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'bosses'>): { item: number; x: number; y: number }[] {
+export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'bosses'>): DroppedItem[] {
   const taken = new Set(state.taken);
   const first = (theWorld()?.items ?? []).flatMap((p, item) => (taken.has(item) || (p.guard !== null && state.bosses.some((b) => b.id === p.guard)) ? [] : [{ item, x: p.x, y: p.y }]));
   return [...first, ...state.dropped];
@@ -69,16 +71,52 @@ export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'boss
 
 /** What one player does with items in a tick, after they have moved. `decides`: not in a browser running ahead, which gives no lives. */
 export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
+  forgetDropped(state, m);
+  for (const what of input.drop ?? []) drop(state, m, what);
   pickUp(state, m, decides);
   open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && hasKey(m, g.key)));
   if (input.grenade) lightDynamite(state, m);
   updateTurret(state, input, m);
 }
 
+/** Without the mark of who it belonged to. */
+const unmarked = <T extends { from?: number; by?: number }>(thing: T, mark: 'from' | 'by', slot: number): T => {
+  if (thing[mark] !== slot) return thing;
+  const rest = { ...thing };
+  delete rest[mark];
+  return rest;
+};
+
+/** Once the member has gone away from what they dropped, they pick it up like anyone else. */
+function forgetDropped(state: GameState, m: Member): void {
+  const away = (d: DroppedItem | CoinPile) => d.by === m.slot && distance(m, d) > PICKUP_REACH;
+  if (state.dropped.some(away)) state.dropped = state.dropped.map((d) => (away(d) ? unmarked(d, 'by', m.slot) : d));
+  if (state.coins.some(away)) state.coins = state.coins.map((c) => (away(c) ? unmarked(c, 'by', m.slot) : c));
+}
+
+/** In a group: puts an item or some coins on the ground where the member stands, for a teammate. */
+function drop(state: GameState, m: Member, what: Drop): void {
+  if (state.mode !== 'group') return;
+  if (what === 'coins') return dropCoins(state, m);
+  if (!m.items.includes(what) || !isDroppable(what)) return;
+  without(m, what);
+  state.dropped = [...state.dropped, { item: what, x: m.x, y: m.y, by: m.slot }];
+  // How long it takes until it is back stays theirs, for when they have the power again.
+  if (itemOf(what)?.kind === 'shield' && !hasShieldPower(m)) m.shielded = false;
+}
+
+function dropCoins(state: GameState, m: Member): void {
+  const value = Math.min(COINS_DROPPED, m.purse);
+  if (value <= 0) return;
+  m.purse -= value;
+  const pile = state.coins.find((c) => c.by === m.slot);
+  state.coins = pile ? state.coins.map((c) => (c === pile ? { ...c, value: c.value + value } : c)) : [...state.coins, { x: m.x, y: m.y, value, by: m.slot }];
+}
+
 function pickUp(state: GameState, m: Member, decides: boolean): void {
   for (const lying of itemsOnGround(state)) {
     const { item } = lying;
-    if (distance(m, lying) > PICKUP_REACH) continue;
+    if (lying.by === m.slot || distance(m, lying) > PICKUP_REACH) continue;
     const kind = itemOf(item)?.kind;
     if (kind && isSingle(kind) && countOf(m, kind) > 0) continue;
     // Every piece is there once for each player, now and later.
@@ -176,11 +214,7 @@ export const dropAtBody = (state: GameState, m: Member): void => putDown(state, 
 /** Someone leaves the group: nothing on the ground is theirs any more, since the next one to join gets their slot. */
 export function leaveItems(state: GameState, m: Member): void {
   putDown(state, m, {});
-  const nobodys = <T extends { from?: number }>(thing: T): T => {
-    if (thing.from !== m.slot) return thing;
-    const { from: _from, ...rest } = thing;
-    return rest as T;
-  };
+  const nobodys = <T extends DroppedItem | CoinPile>(thing: T): T => unmarked(unmarked(thing, 'from', m.slot), 'by', m.slot);
   state.dropped = state.dropped.map(nobodys);
   state.coins = state.coins.map(nobodys);
 }

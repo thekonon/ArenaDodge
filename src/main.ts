@@ -12,7 +12,7 @@ import { inputAim } from './game/maps';
 import { setMap } from './game/mapChoice';
 import { createInitialState } from './game/state';
 import { step } from './game/step';
-import type { GameState, InputState, Vec } from './game/types';
+import type { Drop, GameState, InputState, Vec } from './game/types';
 import { NO_INPUT } from './game/types';
 import { createKeyboard } from './input/keyboard';
 import { enterFullscreen } from './input/fullscreen';
@@ -41,7 +41,7 @@ import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adve
 import { createAutoFireButton } from './ui/autoFireButton';
 import { craftView, type CraftKey, createCraftWindow } from './ui/craftWindow';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
-import { createInventory, inventoryLines } from './ui/inventory';
+import { createInventory, inventoryLines, purseLine } from './ui/inventory';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
 import { createPauseButton, pauseButtonShown } from './ui/pauseButton';
 import { createTapButton } from './ui/tapButton';
@@ -127,12 +127,15 @@ function startGame(renderer: Renderer): void {
   let panel: Panel = null;
   /** What was chosen in the inventory, for the next tick's input. */
   let itemUse: 'light' | 'place' | null = null;
+  /** What was dropped in it since the last tick. */
+  let drops: Drop[] = [];
   const inventory = createInventory(stage, gameCanvas, {
     onClose: () => (panel = null),
     onUse: (use) => {
       itemUse = use;
       panel = null;
     },
+    onDrop: (what) => drops.push(what),
   });
   const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
   /** What was clicked in the shop's or the craftsman's window, for the next tick. */
@@ -440,8 +443,11 @@ function startGame(renderer: Renderer): void {
       const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, buy6: input.buy6, ...purchases };
       purchases = {};
       if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false, buy6: false });
+      // Dropping goes on under the open inventory.
+      const drop = drops;
+      drops = [];
       if (mode.kind === 'group') {
-        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : panel ? NO_INPUT : input);
+        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : { ...(panel ? NO_INPUT : input), drop });
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
@@ -471,7 +477,7 @@ function startGame(renderer: Renderer): void {
       const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', game, !!game && canContinue(game));
       adventureMenu.show(menu, inGroup, current()?.state.difficulty);
       const carrier = panel === 'inventory' ? current() : null;
-      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
+      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), carrier && purseLine(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
       const explorer = panel === 'map' ? current() : null;
       worldMap.show(explorer && mapView(explorer.state, viewer(explorer.state, explorer.you)), inGroup, touchMode.on);
       const buyer = panel === 'shop' ? current() : null;

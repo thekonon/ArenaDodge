@@ -1,0 +1,266 @@
+/** Dropping items and coins for a teammate. */
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { nextRandom } from '../game/rng';
+import { addMember, removeMember } from '../game/group';
+import { currentPlayerSpeed } from '../game/player';
+import { step } from '../game/step';
+import { input, member } from '../game/testUtils';
+import type { Drop, GameState, InputState, Member } from '../game/types';
+import { createAdventure } from './adventure';
+import { countOf, isBuff, isDroppable, itemOf, type NumberedKind, powerUpNumber } from './carried';
+import { dropAtBody, itemsOnGround } from './items';
+import { revive, SHIELD_BACK_TICKS } from './lives';
+import { CRAFTED_KINDS, type ItemKind, MATERIALS } from './room';
+import { boughtOf, GOODS, refusal } from './shop';
+import { door, exit, item, roomFile, shop, start, teleport } from './testRooms';
+import { theWorld, useRooms } from './theWorld';
+
+useRooms({
+  hall: roomFile(1920, 1280, [start(300, 640), exit(1700, 1200), teleport('T1', 1000, 1000, 'tower/T1'), door(1800, 0, 20, 200, 'Cellar key'), item('key', 100, 100, 'Cellar key'), item('dynamite', 200, 100), item('letter', 300, 100, 'Note', 'x'), shop(1400, 200)]),
+  tower: roomFile(960, 640, [teleport('T1', 200, 200, 'hall/T1')]),
+});
+afterAll(() => useRooms(null));
+
+const KEY = 0;
+const n = (kind: NumberedKind) => powerUpNumber(kind);
+let s: GameState;
+let ana: Member;
+let ben: Member;
+/** Ana at 600, 600 and Ben out of reach. */
+beforeEach(() => {
+  s = createAdventure(1, undefined, 'group');
+  for (const name of ['Ana', 'Ben']) addMember(s, name);
+  [ana, ben] = [member(s, 0), member(s, 1)];
+  Object.assign(ana, { x: 600, y: 600 });
+  Object.assign(ben, { x: 800, y: 600 });
+});
+const tick = (...inputs: Partial<InputState>[]) => step(s, s.players.map((_, i) => input(inputs[i] ?? {})));
+const drop = (...what: Drop[]) => tick({ drop: what });
+const give = (m: Member, ...items: number[]) => {
+  m.items = [...m.items, ...items];
+  s.taken = [...s.taken, ...items.filter((i) => i < 1000)];
+};
+const go = (m: Member, x: number, y = 600) => {
+  Object.assign(m, { x, y });
+  tick();
+};
+const lying = () => s.dropped.map((d) => itemOf(d.item)!.kind);
+
+describe('Dropping items', () => {
+  it('leaves one piece where the player stands, for the first teammate who comes', () => {
+    give(ana, KEY);
+    drop(KEY);
+    expect([ana.items, s.dropped]).toEqual([[], [{ item: KEY, x: 600, y: 600, by: 1 }]]);
+    go(ana, 1780, 300);
+    go(ana, 1783, 100);
+    expect(s.opened).toEqual([]);
+    go(ben, 610);
+    expect([ben.items, s.dropped]).toEqual([[KEY], []]);
+    go(ben, 1783, 100);
+    expect(s.opened).toEqual([0]);
+  });
+
+  it('drops as many as were asked for, and not more than there are', () => {
+    give(ana, ...Array(6).fill(n('speed')));
+    drop(n('speed'), n('speed'));
+    expect([countOf(ana, 'speed'), lying()]).toEqual([4, ['speed', 'speed']]);
+    drop(...Array(8).fill(n('speed')));
+    expect([countOf(ana, 'speed'), lying().length]).toEqual([0, 6]);
+  });
+
+  it('a teammate next to them has it at once', () => {
+    Object.assign(ben, { x: 620 });
+    give(ana, n('heart'));
+    drop(n('heart'));
+    tick();
+    expect([countOf(ana, 'heart'), countOf(ben, 'heart'), s.dropped]).toEqual([0, 1, []]);
+  });
+
+  it('works for everything that falls at death and every buff and power, but not for Dash, crafted things, materials and lives', () => {
+    const all: NumberedKind[] = ['damage', 'attack-speed', 'speed', 'shield', 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'ricochet', 'frost-rounds'];
+    for (const kind of all) {
+      ana.items = [n(kind)];
+      drop(n(kind));
+      expect([kind, ana.items.length, lying()]).toEqual([kind, 0, [kind]]);
+      s.dropped = [];
+    }
+    for (const kind of ['dash', ...CRAFTED_KINDS] as const) {
+      ana.items = [n(kind)];
+      drop(n(kind));
+      expect([kind, ana.items.length, lying()]).toEqual([kind, 1, []]);
+    }
+    for (const kind of [...MATERIALS, 'life'] as const) drop(n(kind));
+    expect(lying()).toEqual([]);
+  });
+
+  it('does nothing with what they do not have, while dead, or alone', () => {
+    drop(KEY, 999, 99999, n('speed'), 'coins');
+    expect([s.dropped, s.coins]).toEqual([[], []]);
+    give(ana, n('speed'));
+    Object.assign(ana, { out: true, lives: 0, purse: 90 });
+    drop(n('speed'), 'coins');
+    expect([countOf(ana, 'speed'), ana.purse, s.dropped, s.coins]).toEqual([1, 90, [], []]);
+    const alone = createAdventure(1);
+    Object.assign(member(alone, 0), { items: [n('speed')], purse: 90 });
+    step(alone, input({ drop: [n('speed'), 'coins'] }));
+    expect([member(alone, 0).items.length, member(alone, 0).purse, alone.dropped, alone.coins]).toEqual([1, 90, [], []]);
+  });
+});
+
+describe('Who dropped it', () => {
+  it('picks it up again only after going more than 30 units away', () => {
+    give(ana, KEY);
+    ana.purse = 50;
+    drop(KEY, 'coins');
+    for (const x of [600, 625, 600]) go(ana, x);
+    expect([ana.items, ana.purse]).toEqual([[], 0]);
+    go(ana, 631);
+    expect([ana.items, ana.purse]).toEqual([[], 0]);
+    go(ana, 629);
+    expect([ana.items, ana.purse, s.dropped, s.coins]).toEqual([[KEY], 50, [], []]);
+  });
+
+  it('has also gone away after a teleport', () => {
+    Object.assign(ana, { x: 975, y: 1000 });
+    give(ana, KEY);
+    drop(KEY);
+    tick({ right: true });
+    for (let t = 0; t < 10; t++) tick({ right: true });
+    expect(ana.x).toBeGreaterThan(1920);
+    expect(s.dropped[0]).not.toHaveProperty('by');
+  });
+
+  it('is forgotten when they leave, so the next one in their place picks it up', () => {
+    give(ana, KEY);
+    ana.purse = 50;
+    drop(KEY, 'coins');
+    removeMember(s, ana.slot);
+    expect(s.dropped.concat(s.coins as never).every((d) => d.by === undefined)).toBe(true);
+    addMember(s, 'Cleo');
+    const cleo = s.players.find((m) => m.name === 'Cleo')!;
+    expect(cleo.slot).toBe(1);
+    go(cleo, 600);
+    expect([cleo.items, cleo.purse]).toEqual([[KEY], 50]);
+  });
+});
+
+describe('Dropped buffs and powers', () => {
+  it('work for the new owner instead of the old one', () => {
+    give(ana, n('speed'));
+    drop(n('speed'));
+    go(ben, 600);
+    expect([ana, ben].map((m) => Math.round(currentPlayerSpeed(s, m)))).toEqual([240, 264]);
+  });
+
+  it('a dropped shield protects nobody, and a used one is not ready sooner by passing it on', () => {
+    give(ana, n('shield'));
+    tick();
+    expect(ana.shielded).toBe(true);
+    drop(n('shield'));
+    expect(ana.shielded).toBe(false);
+    go(ana, 700);
+    go(ana, 600);
+    tick();
+    expect(ana.shielded).toBe(true);
+    Object.assign(ana, { shielded: false, shieldTicks: SHIELD_BACK_TICKS - 600 });
+    drop(n('shield'));
+    go(ana, 700);
+    go(ana, 600);
+    for (let t = 0; t < 60; t++) tick();
+    expect([countOf(ana, 'shield'), ana.shielded]).toEqual([1, false]);
+    expect(ana.shieldTicks).toBeGreaterThan(SHIELD_BACK_TICKS - 700);
+  });
+
+  it('with a second shield or a Guardian core the shield stays', () => {
+    for (const other of ['shield', 'guardian-core'] as const) {
+      Object.assign(ana, { items: [n('shield'), n(other)], shielded: true });
+      drop(n('shield'));
+      expect([other, ana.shielded]).toEqual([other, true]);
+    }
+  });
+
+  it('other dropped things leave the shield alone', () => {
+    Object.assign(ana, { items: [n('speed'), n('shield')], shielded: true });
+    drop(n('speed'));
+    expect(ana.shielded).toBe(true);
+  });
+
+  it('dropping bought damage lets nobody buy more', () => {
+    Object.assign(ana, { items: [n('damage'), n('damage')], bought: { damage: 2 }, purse: 9999 });
+    drop(n('damage'));
+    const damage = GOODS.find((g) => g.kind === 'damage')!;
+    expect([boughtOf(ana, 'damage'), refusal(ana, damage)]).toEqual([2, 'sold out']);
+  });
+
+  it('a power that works only once stays for someone without it', () => {
+    give(ana, n('heavy-rounds'));
+    give(ben, n('heavy-rounds'));
+    drop(n('heavy-rounds'));
+    go(ben, 600);
+    expect([countOf(ben, 'heavy-rounds'), lying()]).toEqual([1, ['heavy-rounds']]);
+  });
+});
+
+describe('Dropping coins', () => {
+  it('50 at a time in one pile, or the rest, for whoever comes first', () => {
+    ana.purse = 130;
+    drop('coins');
+    expect([ana.purse, s.coins]).toEqual([80, [{ x: 600, y: 600, value: 50, by: 1 }]]);
+    go(ben, 600);
+    expect([ana.purse, ben.purse, s.coins]).toEqual([80, 50, []]);
+    go(ben, 800);
+    drop('coins');
+    drop('coins');
+    expect([ana.purse, s.coins.map((c) => c.value)]).toEqual([0, [80]]);
+    drop('coins');
+    expect(s.coins.map((c) => c.value)).toEqual([80]);
+  });
+
+  it('three times without moving makes one pile of 150, and after going away a new one', () => {
+    ana.purse = 250;
+    for (let i = 0; i < 3; i++) drop('coins');
+    expect(s.coins.map((c) => c.value)).toEqual([150]);
+    go(ana, 700);
+    drop('coins');
+    expect(s.coins.map((c) => [c.x, c.value])).toEqual([[600, 150], [700, 50]]);
+  });
+});
+
+describe('Nothing is lost or doubled', () => {
+  it('in 1000 random drops, pick-ups, deaths and leavings of four players', () => {
+    for (const name of ['Cy', 'Dee']) addMember(s, name);
+    const random = { rng: 11 } as GameState;
+    const any = (k: number) => Math.floor(nextRandom(random) * k);
+    const KINDS: ItemKind[] = ['speed', 'damage', 'shield', 'dynamite', 'laser-bot', 'heavy-rounds', 'turret', 'ricochet'];
+    s.taken = [0, 1, 2];
+    s.players.forEach((m, i) => Object.assign(m, { items: [i < 3 ? i : n('dynamite'), ...KINDS.flatMap((k) => [n(k as NumberedKind), ...(k === 'speed' ? [n('speed')] : [])])], purse: 500 }));
+    // (Without hearts: those are used up for the dead.) Every item there is, carried or lying, and all coins.
+    const all = () => [...s.players.flatMap((m) => m.items), ...itemsOnGround(s).map((d) => d.item)].sort((a, b) => a - b);
+    const coins = () => s.players.reduce((sum, m) => sum + m.purse, 0) + s.coins.reduce((sum, c) => sum + c.value, 0);
+    let there = all();
+    let [dropped, left, died] = [0, 0, 0];
+    for (let i = 0; i < 1000; i++) {
+      const m = s.players[any(s.players.length)]!;
+      const what = any(20);
+      if (what === 0 && !m.out) {
+        Object.assign(m, { out: true, lives: 0 });
+        dropAtBody(s, m);
+        died++;
+      } else if (what === 1) {
+        for (const buff of m.items.filter(isBuff)) there.splice(there.indexOf(buff), 1);
+        removeMember(s, m.slot);
+        addMember(s, `New ${i}`);
+        left++;
+      } else if (what < 6) Object.assign(m, { x: 500 + any(6) * 40, y: 600 });
+      for (const d of s.players) if (d.out && any(10) === 0) revive(d, 2);
+      const before = s.dropped.length;
+      step(s, s.players.map((p) => input({ right: any(3) === 0, left: any(3) === 0, drop: any(3) ? [] : [any(4) ? (p.items[any(p.items.length || 1)] ?? 7) : 'coins', any(2) ? 'coins' : n('speed')] })));
+      if (s.dropped.length > before) dropped++;
+      there = there.sort((a, b) => a - b);
+      expect(all(), `step ${i}`).toEqual(there);
+      expect(coins(), `step ${i}`).toBe(2000);
+    }
+    expect([dropped > 100, left > 20, died > 20]).toEqual([true, true, true]);
+    expect(theWorld()!.items.every((_, i) => isDroppable(i))).toBe(true);
+  });
+});

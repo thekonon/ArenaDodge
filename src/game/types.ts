@@ -92,7 +92,12 @@ export interface InputState {
   dash: boolean;
   /** Pause the run into the shop (key P or the touch button); in the pause shop it resumes (or marks ready). */
   pause: boolean;
+  /** What to drop in a group's adventure, in order. Absent: nothing. */
+  drop?: Drop[];
 }
+
+/** The number of an item (see `src/adventure/carried.ts`) to drop, or some coins. */
+export type Drop = number | 'coins';
 
 /** Long-term progress that survives runs and page reloads. */
 export interface Progress {
@@ -429,6 +434,8 @@ export interface DroppedItem extends Vec {
   item: number;
   /** The slot of the member who died with it: they get it back when the group continues from a checkpoint. */
   from?: number;
+  /** The slot of the member who dropped it and hasn't gone away from it yet: until then they don't pick it up. */
+  by?: number;
 }
 
 /** Dynamite burning in an adventure. */
@@ -440,8 +447,9 @@ export interface Fuse extends DroppedItem {
 /** Coins on the ground of an adventure. */
 export interface CoinPile extends Vec {
   value: number;
-  /** The slot of the member who died with them, as for an item. */
+  /** The slot of the member who died with them, or who dropped them, as for an item. */
   from?: number;
+  by?: number;
 }
 
 /** A block where it counts now. While `ticks` are left it is still on its way there from a square further back: `dx`, `dy` is the way it was pushed. */
