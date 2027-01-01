@@ -24,6 +24,7 @@ const friday: SavedGroup = {
   teleportMode: true,
   game: 'survival',
   difficulty: 'easy',
+  leader: 'account-1',
   emptySince: 1_700_000_000_000,
 };
 
@@ -112,7 +113,7 @@ describe('group store', () => {
         ],
       }),
     );
-    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide', teleportMode: false, game: 'survival', difficulty: 'easy', emptySince: null }]);
+    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide', teleportMode: false, game: 'survival', difficulty: 'easy', leader: null, emptySince: null }]);
     expect(warnings).toHaveLength(3);
   });
 });

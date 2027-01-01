@@ -3,7 +3,9 @@
  * No sockets in here, so it can be tested with plain calls and a fake clock.
  */
 import { createAdventure } from '../src/adventure/adventure';
-import { addMember, removeMember } from '../src/game/group';
+import { awaitEveryone, everyone, giveUp } from '../src/adventure/away';
+import { packAdventure, summaryOf } from '../src/adventure/save';
+import { addMember, removeMember, returnMember } from '../src/game/group';
 import { createInitialState } from '../src/game/state';
 import { step } from '../src/game/step';
 import { DEFAULT_MAP_ID } from '../src/game/maps';
@@ -12,11 +14,15 @@ import { NO_INPUT } from '../src/game/types';
 import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import { followInput, heldInput, mergeInputs } from '../src/net/inputs';
 import type { GroupInfo } from '../src/net/messages';
+import type { GroupSave } from './adventures';
 
 /** Most of a member's inputs that may wait (a tenth of a second); more are merged. */
 export const MAX_WAITING_INPUTS = 6;
 /** How long inputs must have been waiting all the time before the surplus is merged. */
 export const SURPLUS_CHECK_TICKS = 60;
+
+/** The things of this many players who are gone from an adventure are kept. */
+export const MAX_AWAY = 8;
 
 /** One member's inputs on their way into the game. */
 interface InputLine {
@@ -32,6 +38,9 @@ interface InputLine {
   checkedTicks: number;
 }
 
+/** How a group knows a signed-in player. */
+export const identityOfAccount = (id: string | null): string => `account:${id}`;
+
 /** Merges the two oldest waiting inputs into one: no press is lost, and the newer held values count. */
 function mergeOldest(line: InputLine): void {
   const [first, second] = line.waiting.splice(0, 2);
@@ -40,6 +49,10 @@ function mergeOldest(line: InputLine): void {
 
 export class GroupSession {
   readonly state: GameState;
+  /** The account of whoever created it, for whom its adventure is saved; null for a guest, and when they have begun another. */
+  leader: string | null = null;
+  /** Who the members are, by slot, and those gone from an adventure, by the number they have then: a text that only the same player has. */
+  private readonly who = new Map<number, string>();
   /** Since when (epoch ms) no one has been in the group, or null while someone is; set by the server. */
   emptySince: number | null = null;
   private readonly lines = new Map<number, InputLine>();
@@ -56,8 +69,14 @@ export class GroupSession {
     teleportMode = false,
     game: GameKind = 'survival',
     difficulty: Difficulty = 'easy',
+    /** Goes on with this saved adventure. */
+    saved?: { state: GameState; who: GroupSave['who'] },
   ) {
-    this.state = game === 'adventure' ? createAdventure(seed, progress, 'group', difficulty) : createInitialState(seed, progress, 'group', mapId);
+    if (saved) {
+      this.state = saved.state;
+      const marks = awaitEveryone(this.state);
+      for (const [slot, identity] of saved.who) this.who.set(marks.get(slot) ?? slot, identity);
+    } else this.state = game === 'adventure' ? createAdventure(seed, progress, 'group', difficulty) : createInitialState(seed, progress, 'group', mapId);
     this.state.teleportMode = teleportMode;
     this.savedRevision = this.state.progressRevision;
     this.lastPhase = this.state.phase;
@@ -89,8 +108,8 @@ export class GroupSession {
     return this.state.phase === 'playing';
   }
 
-  info(): GroupInfo {
-    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId, game: this.game, difficulty: this.difficulty };
+  info(savedFor: string | null = null): GroupInfo {
+    return { ...(savedFor === null ? {} : { savedFor }), id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId, game: this.game, difficulty: this.difficulty };
   }
 
   /** The map the group chose (changed from the shop; saved with the group), wherever a teleport took them. */
@@ -103,14 +122,50 @@ export class GroupSession {
     return this.state.teleportMode;
   }
 
-  /** Adds a member and returns their slot, or null when the group is full. */
-  addMember(name: string): number | null {
-    return addMember(this.state, name)?.slot ?? null;
+  /** Adds a member and returns their slot, or null when the group is full. In an adventure, whoever was in it before (by `identity`) is as they were. */
+  addMember(name: string, identity: string | null = null): number | null {
+    // Whoever went last comes back first: two windows of one player have the same identity.
+    const mark = identity === null ? undefined : this.state.away.filter((a) => this.who.get(a.member.slot) === identity).at(-1)?.member.slot;
+    const m = (mark === undefined ? null : returnMember(this.state, mark, name)) ?? addMember(this.state, name);
+    if (!m) return null;
+    if (mark !== undefined) this.who.delete(mark);
+    if (identity === null) this.who.delete(m.slot);
+    else this.who.set(m.slot, identity);
+    return m.slot;
   }
 
-  removeMember(slot: number): void {
+  /** `lost`: their connection is gone, rather than that they left. */
+  removeMember(slot: number, lost = false): void {
     this.lines.delete(slot);
-    removeMember(this.state, slot);
+    const identity = this.who.get(slot);
+    this.who.delete(slot);
+    const mark = removeMember(this.state, slot, lost);
+    if (mark === null) return;
+    // Nobody can come back for the things of someone unknown.
+    if (identity === undefined) return giveUp(this.state, mark);
+    this.who.set(mark, identity);
+    if (this.state.away.length <= MAX_AWAY) return;
+    const longest = this.state.away.find((a) => this.who.get(a.member.slot) !== identityOfAccount(this.leader))!.member.slot;
+    giveUp(this.state, longest);
+    this.who.delete(longest);
+  }
+
+  /** The slot of the member who is this player, or null. */
+  slotOf(identity: string): number | null {
+    return this.state.players.find((m) => this.who.get(m.slot) === identity)?.slot ?? null;
+  }
+
+  /** Its adventure, to be saved for the leader. */
+  save(): GroupSave {
+    const known = everyone(this.state).map((m) => m.slot);
+    return {
+      groupId: this.id,
+      name: this.name,
+      players: everyone(this.state).map((m) => m.name),
+      who: [...this.who].filter(([slot]) => known.includes(slot)),
+      summary: summaryOf(this.state),
+      save: packAdventure(this.state),
+    };
   }
 
   /**

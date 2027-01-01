@@ -198,7 +198,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   /** A dot in each player's colour, their name, and how they're doing ("out", "ready", …). */
   const drawPlayerList = (state: GameState, you: number | undefined, x: number, y: number, size: number) => {
     for (const line of playerLines(state, you)) {
-      ctx.fillStyle = slotColor(line.slot);
+      ctx.fillStyle = line.slot ? slotColor(line.slot) : COLORS.dim;
       circle(x + 5, y, 5);
       ctx.fill();
       const label = line.you ? `${line.name} (you)` : line.name;

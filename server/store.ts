@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * Saves every group's name, mode, difficulty, map, teleport mode, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
+ * Saves every group's name, mode, difficulty, leader, map, teleport mode, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
  * Writes go to a temp file that is then renamed into place, so a crash mid-write keeps the old file.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -23,6 +23,8 @@ export interface SavedGroup {
   game: GameKind;
   /** How hard its adventure is; Easy in a save from before it could be chosen. */
   difficulty: Difficulty;
+  /** The account of whoever created it, for an adventure that is saved for them; else null. */
+  leader: string | null;
   /** Since when (epoch ms) the group has been empty, or null (someone was in it, or an older save). */
   emptySince: number | null;
 }
@@ -95,7 +97,7 @@ export function createStore(dataDir: string, options: { debounceMs?: number; war
         // Invalid progress gives that group the defaults, as with a damaged browser save.
         const mapId = isMapId(entry.mapId) ? entry.mapId : DEFAULT_MAP_ID;
         const emptySince = typeof entry.emptySince === 'number' && Number.isFinite(entry.emptySince) ? entry.emptySince : null;
-        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, teleportMode: entry.teleportMode === true, game: parseGameKind(entry.game), difficulty: parseDifficulty(entry.difficulty), emptySince });
+        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, teleportMode: entry.teleportMode === true, game: parseGameKind(entry.game), difficulty: parseDifficulty(entry.difficulty), leader: typeof entry.leader === 'string' && ID_PATTERN.test(entry.leader) ? entry.leader : null, emptySince });
       }
       return groups;
     },

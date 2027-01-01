@@ -3,6 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SAVE_VERSION } from '../src/adventure/save';
+import { worldPrint } from '../src/adventure/theWorld';
+import type { SavedAdventures } from '../src/net/adventureMessages';
 import { ERRORS } from '../src/net/accountMessages';
 import { FailureLimiter, FAILURE_WINDOW_MS, MAX_FAILURES } from './api';
 import { startServer, type RunningServer } from './app';
@@ -96,5 +99,70 @@ describe('failure limiter', () => {
     expect(limiter.blocked('5.6.7.8')).toBe(false);
     now = FAILURE_WINDOW_MS + 1;
     expect(limiter.blocked('1.2.3.4')).toBe(false);
+  });
+});
+
+describe('saved adventures', () => {
+  const T = (c: string) => c.repeat(32);
+  const put = (ticket: string, n: number, more: object = {}, size = 10) => ({
+    ticket, n, summary: { version: SAVE_VERSION, world: worldPrint(), difficulty: 'hard', room: 'Cellar', seconds: 750 }, save: { n, x: 'x'.repeat(size) }, ...more,
+  });
+  const solo = '/api/adventures/solo';
+  const save = (token: string | undefined, body: unknown) => call(solo, body, token, 'PUT');
+  const list = async (token: string) => (await call('/api/adventures', undefined, token, 'GET')).body as SavedAdventures;
+  const user = async (nickname = 'Ana') => (await call('/api/register', { ...ana, nickname, email: `${nickname}@example.com` })).body.token as string;
+
+  it('are saved, listed, continued and ended, each account its own', async () => {
+    const token = await user();
+    const other = await user('Ben');
+    expect(await list(token)).toEqual({ solo: null, group: null });
+    expect((await save(token, put(T('a'), 1, { begins: 'new' }))).status).toBe(204);
+    expect((await list(token)).solo).toMatchObject({ difficulty: 'hard', room: 'Cellar', seconds: 750 });
+    expect(await list(other)).toEqual({ solo: null, group: null });
+    expect((await call(`${solo}/continue`, {}, other)).status).toBe(404);
+    const went = (await call(`${solo}/continue`, {}, token)).body;
+    expect(went.save.n).toBe(1);
+    // Only who continued it last can save and end it.
+    expect(await save(token, put(T('a'), 2))).toEqual({ status: 409, body: { why: 'elsewhere' } });
+    expect((await save(token, put(went.ticket, 1))).status).toBe(204);
+    await call(solo, { ticket: T('a') }, token, 'DELETE');
+    expect((await list(token)).solo).not.toBeNull();
+    await call(solo, { ticket: went.ticket }, token, 'DELETE');
+    expect((await list(token)).solo).toBeNull();
+    expect((await save(token, put(went.ticket, 2))).body).toEqual({ why: 'elsewhere' });
+  });
+
+  it('need a sign-in', async () => {
+    for (const [path, method, body] of [['/api/adventures', 'GET', undefined], [solo, 'PUT', put(T('a'), 1)], [solo, 'DELETE', {}], [`${solo}/continue`, 'POST', {}]] as const) {
+      expect((await call(path, body, undefined, method)).status).toBe(401);
+      expect((await call(path, body, 'nonsense', method)).status).toBe(401);
+    }
+  });
+
+  it('are replaced only by one that says so, or when they can not be used', async () => {
+    const token = await user();
+    await save(token, put(T('a'), 5, { begins: 'new' }));
+    expect((await save(token, put(T('b'), 1, { begins: 'new' }))).body).toEqual({ why: 'exists' });
+    expect((await save(token, put(T('b'), 1, { begins: 'replace' }))).status).toBe(204);
+    expect((await save(token, put(T('a'), 6))).body).toEqual({ why: 'elsewhere' });
+    const old = put(T('b'), 2);
+    await save(token, { ...old, summary: { ...old.summary, version: 0 } });
+    expect((await list(token)).solo!.version).toBe(0);
+    expect((await save(token, put(T('c'), 1, { begins: 'new' }))).status).toBe(204);
+  });
+
+  it('a slow earlier save does not undo a later one', async () => {
+    const token = await user();
+    await save(token, put(T('a'), 3, { begins: 'new' }));
+    expect((await save(token, put(T('a'), 2))).status).toBe(204);
+    expect((await call(`${solo}/continue`, {}, token)).body.save.n).toBe(3);
+  });
+
+  it('may be up to 256 KB, other bodies still 4 KB, and nonsense is refused', async () => {
+    const token = await user();
+    expect((await save(token, put(T('a'), 1, { begins: 'new' }, 200_000))).status).toBe(204);
+    expect((await save(token, put(T('a'), 2, {}, 300_000))).status).toBe(400);
+    expect((await call('/api/solo-run', { score: 5, x: 'x'.repeat(5000) }, token)).status).toBe(400);
+    for (const bad of [{}, [], '{', put('short', 1), put(T('a'), 0), put(T('a'), 2, { summary: {} }), put(T('a'), 2, { save: 'x' })]) expect((await save(token, bad)).status).toBe(400);
   });
 });

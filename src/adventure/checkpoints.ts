@@ -1,6 +1,7 @@
 /** Checkpoints: each defeated arena boss is one, and each marked teleport that someone has arrived on. When everyone is dead, the group can go on from the last of them. */
 import type { GameState } from '../game/types';
 import { arrive } from './adventure';
+import { everyone } from './away';
 import { activePlayers } from '../game/members';
 import { hasShieldPower } from './carried';
 import { rulesOf } from './difficulty';
@@ -56,7 +57,7 @@ export function continueAdventure(state: GameState): void {
   giveBack(state);
   // While nobody lives: what isn't solved is as at first, also in the room where they go on.
   updatePuzzles(state);
-  for (const m of state.players) {
+  for (const m of everyone(state)) {
     revive(m, ADVENTURE_LIVES);
     // Safe for as long as after any teleport.
     m.invulnerableTicks = 0;

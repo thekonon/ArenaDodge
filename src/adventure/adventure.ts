@@ -7,6 +7,7 @@ import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { Difficulty, GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
+import { someoneMayReturn, updateAway } from './away';
 import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
 import { craftFrom } from './crafting';
 import { canContinue, continueAdventure, reachCheckpoints } from './checkpoints';
@@ -77,21 +78,23 @@ export function startAdventure(state: GameState): void {
   state.bullets = [];
   state.explored = [];
   state.continues = 0;
+  state.away = [];
   resetItems(state);
   placeEnemies(state);
   state.players.forEach((m, i) => placeAtStart(state, m, i, state.players.length));
   state.runPlayerCount = state.players.length;
 }
 
-/** A member who has just been added: the first one begins the adventure, a later one joins at the start point. */
+/** A member who has just been added: the very first one begins the adventure, a later one joins at the start point, also when all others are gone. */
 export function joinAdventure(state: GameState, m: Member): void {
-  if (state.players.length === 1) startAdventure(state);
+  // A group's game is in its shop until then.
+  if (state.phase === 'shop') startAdventure(state);
   else placeAtStart(state, m, m.slot - 1, MAX_GROUP_PLAYERS);
 }
 
-/** Ends the adventure when nobody in it is alive. Returns whether it did. */
+/** Ends the adventure when nobody in it is alive, nor gone alive a moment ago. Returns whether it did. */
 export function loseIfNobodyAlive(state: GameState): boolean {
-  if (state.phase !== 'playing' || state.players.length === 0 || activePlayers(state).length > 0) return false;
+  if (state.phase !== 'playing' || state.players.length === 0 || activePlayers(state).length > 0 || someoneMayReturn(state)) return false;
   state.phase = 'lost';
   state.shopTicks = 0;
   return true;
@@ -113,6 +116,7 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   }
   if (state.players.length === 0) return;
   const bosses = state.bosses;
+  updateAway(state);
   adventureTick(state, inputFor);
   const defeated = bosses.filter((b) => !state.bosses.includes(b));
   callEnemies(state, defeated);
@@ -125,7 +129,9 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   updateFights(state);
   resetPractice(state);
   openClearedDoors(state);
-  if (playersAtExit(state) === activePlayers(state).length) {
+  const alive = activePlayers(state).length;
+  // With everyone here dead and someone alive who may return, nobody is at the exit.
+  if (alive > 0 && playersAtExit(state) === alive) {
     state.phase = 'complete';
     state.shopTicks = 0;
   }

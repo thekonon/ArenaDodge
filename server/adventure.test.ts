@@ -59,7 +59,7 @@ describe('an adventure group', () => {
     expect(s.info()).toMatchObject({ game: 'adventure', members: 1, inRun: true });
   });
 
-  it('goes on when one of two leaves, and starts again after everyone has left', () => {
+  it('goes on when one of two leaves, and waits after everyone has left', () => {
     const s = quest();
     s.addMember('Ana');
     s.addMember('Ben');
@@ -69,7 +69,7 @@ describe('an adventure group', () => {
     expect(s.state).toMatchObject({ phase: 'playing', runTicks: 101 });
     s.removeMember(2);
     s.addMember('Ben');
-    expect(s.state).toMatchObject({ phase: 'playing', runTicks: 0 });
+    expect(s.state).toMatchObject({ phase: 'playing', runTicks: 101 });
   });
 
   it('never credits a score, and uses the rank of whoever joins', () => {
@@ -144,7 +144,7 @@ describe('A group shares its map', () => {
     expect(toSnapshot(n.server).explored[index('cellar')]).not.toBe('');
   });
 
-  it('starts anew when everyone had left', () => {
+  it('is still known when everyone had left', () => {
     const s = quest();
     s.addMember('Ana');
     Object.assign(s.state.players[0]!, { x: theWorld()!.rooms[index('cellar')]!.x + 400, y: 300 });
@@ -153,7 +153,7 @@ describe('A group shares its map', () => {
     s.removeMember(1);
     s.addMember('Ben');
     s.tick();
-    expect(s.state.explored[index('cellar')]).toBe('');
+    expect(s.state.explored[index('cellar')]).not.toBe('');
   });
 
   it('copes with an update of an older server that says nothing about it', () => {
@@ -426,11 +426,11 @@ describe('Items react at once in groups', () => {
     for (const p of n.players) expect(has(p.prediction.state!)).toEqual(has(n.server));
   });
 
-  it('leaves what a player carried on the ground, and starts anew after everyone has left', () => {
+  it('leaves a key on the ground, but not when the last one leaves', () => {
     useRooms(corridor);
     const s = quest();
-    s.addMember('Ana');
-    s.addMember('Ben');
+    s.addMember('Ana', 'ana');
+    s.addMember('Ben', 'ben');
     Object.assign(s.state.players[0]!, { x: 600, y: 320 });
     s.tick();
     s.removeMember(1);
@@ -440,7 +440,7 @@ describe('Items react at once in groups', () => {
     expect(countOf(s.state.players[0]!, 'key')).toBe(1);
     s.removeMember(2);
     s.addMember('Cy');
-    expect(s.state).toMatchObject({ taken: [], dropped: [], opened: [] });
+    expect([s.state.dropped, s.state.away.map((a) => countOf(a.member, 'key'))]).toEqual([[], [0, 1]]);
   });
 
   it('never sends the text of a letter', () => {

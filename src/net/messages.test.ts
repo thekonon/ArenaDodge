@@ -194,6 +194,15 @@ describe('touch sticks in inputs', () => {
 });
 
 describe('sign-ins in messages', () => {
+  it('reads a browser key, restoring and replacing, and drops malformed keys', () => {
+    const key = '0123456789abcdef'.repeat(2);
+    expect(parseClientMessage(JSON.stringify({ t: 'hello', name: 'Ana', browser: key }))).toEqual({ t: 'hello', name: 'Ana', browser: key });
+    for (const browser of ['short', key.toUpperCase(), `${key}0`, 5, null, {}]) expect(parseClientMessage(JSON.stringify({ t: 'hello', name: 'Ana', browser }))).toEqual({ t: 'hello', name: 'Ana' });
+    expect(parseClientMessage('{"t":"restore","id":"x"}')).toEqual({ t: 'restore' });
+    expect(parseClientMessage('{"t":"create","name":"Q","game":"adventure","replace":true}')).toMatchObject({ replace: true });
+    expect(parseClientMessage('{"t":"create","name":"Q","game":"adventure","replace":1}')).not.toHaveProperty('replace');
+  });
+
   it('keeps a well-formed token on hello and drops a malformed one', () => {
     expect(parseClientMessage('{"t":"hello","name":"Ana","token":"abc_DEF-123"}')).toEqual({ t: 'hello', name: 'Ana', token: 'abc_DEF-123' });
     expect(parseClientMessage('{"t":"hello","name":"Ana","token":"no spaces!"}')).toEqual({ t: 'hello', name: 'Ana' });

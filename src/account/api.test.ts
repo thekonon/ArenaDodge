@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createAdventure } from '../adventure/adventure';
+import { packAdventure, summaryOf } from '../adventure/save';
 import { createAccountApi, SESSION_KEY } from './api';
 
 function memoryStorage() {
@@ -48,5 +50,42 @@ describe('account api', () => {
     }) as typeof fetch);
     await api.signOut();
     expect(api.token).toBeNull();
+  });
+});
+
+describe('saved adventures', () => {
+  const state = createAdventure(1);
+  const put = { ticket: 't', n: 1, begins: 'new' as const, summary: summaryOf(state), save: { ...packAdventure(state) } };
+  const answering = (...answers: (Response | null)[]) => {
+    const storage = memoryStorage();
+    storage.setItem(SESSION_KEY, 'tok');
+    const seen: { path: string; method?: string; keepalive?: boolean }[] = [];
+    const api = createAccountApi(storage, (async (path: string, init?: RequestInit) => {
+      seen.push({ path, method: init?.method, keepalive: init?.keepalive });
+      const answer = answers.shift();
+      if (!answer) throw new TypeError('fetch failed');
+      return answer;
+    }) as typeof fetch);
+    return { api, seen };
+  };
+
+  it('says what became of a save', async () => {
+    const { api, seen } = answering(new Response(null, { status: 204 }), json(409, { why: 'exists' }), json(409, { why: 'elsewhere' }), json(401, {}), json(500, {}), null);
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push(await api.saveSolo(put, i === 0));
+    expect(results).toEqual(['saved', 'exists', 'elsewhere', 'signedOut', 'offline', 'offline']);
+    expect(seen.slice(0, 2)).toEqual([{ path: '/api/adventures/solo', method: 'PUT', keepalive: true }, { path: '/api/adventures/solo', method: 'PUT', keepalive: undefined }]);
+  });
+
+  it('asks nothing for a guest', async () => {
+    const api = createAccountApi(null, (async () => expect.fail('asked')) as typeof fetch);
+    expect([await api.adventures(), await api.saveSolo(put, false)]).toEqual([null, 'signedOut']);
+  });
+
+  it('gives back the saved state, and nothing for one that is damaged or not there', async () => {
+    const save = JSON.parse(JSON.stringify(put.save)) as object;
+    const { api } = answering(json(200, { ticket: 'u', save }), json(200, { ticket: 'u', save: {} }), json(404, {}), null);
+    expect(await api.continueSolo()).toMatchObject({ ticket: 'u', state: { game: 'adventure' } });
+    for (let i = 0; i < 3; i++) expect(await api.continueSolo()).toBeNull();
   });
 });

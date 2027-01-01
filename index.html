@@ -45,6 +45,14 @@
       #lobby .lobby-difficulty button { min-width: 8.5em; padding: 0.3em 0.9em; border-color: #3a4560; color: #8a94a8; }
       #lobby .lobby-difficulty button[aria-pressed="true"] { border-color: #ffb347; color: #0b0d12; background: #ffb347; }
       .lobby-adventure .lobby-about { color: #e8ecf4; }
+      .lobby-adventure .lobby-saves { color: #ffb347; }
+      /* One more line in the same height, so that nothing below moves. */
+      .lobby-adventure:has(.lobby-saves:not([hidden])) { gap: 0.15em; padding-block: 0.1em; }
+      .lobby-adventure:has(.lobby-saves:not([hidden])) p { font-size: 0.82em; line-height: 1.3; }
+      .lobby-adventure [hidden], #lobby .lobby-saved[hidden] { display: none; }
+      #lobby .lobby-saved { display: flex; flex-direction: column; align-items: center; background: #5ad1ff; color: #0b0d12; border-color: #5ad1ff; line-height: 1.2; }
+      #lobby .lobby-saved:disabled { background: transparent; }
+      .lobby-saved-line { font-size: 0.8em; font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .lobby-adventure.broken { border-color: #ff5a6a; }
       .lobby-adventure.broken p { font-size: 0.8em; }
       .lobby-adventure[hidden], .lobby-maps[hidden] { display: none; }

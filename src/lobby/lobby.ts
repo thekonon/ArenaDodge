@@ -5,14 +5,19 @@ import { SCREEN_WIDTH } from '../game/constants';
 import { MAP_ORDER, MAPS, mapSizeLabel } from '../game/maps';
 import type { Difficulty, GameKind, MapId } from '../game/types';
 import { drawMapCard } from '../render/mapCard';
-import { GROUP_NAME_MAX, PLAYER_NAME_MAX, type GroupInfo } from '../net/messages';
+import { GROUP_NAME_MAX, PLAYER_NAME_MAX, REPLACES_SAVED_GROUP, type GroupInfo } from '../net/messages';
 import type { ProgressStorage } from '../storage/progressStore';
-import { adventureLines, canJoin, groupStatus, loadDifficulty, loadGame, loadMap, loadName, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import type { SavedAdventures } from '../net/adventureMessages';
+import { adventureLines, canJoin, groupStatus, loadDifficulty, loadGame, loadMap, loadName, REPLACES_SAVED_SOLO, savedLines, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
 export interface LobbyActions {
-  solo(): void;
+  /** `replaces`: a new adventure, and the player knows that the saved one will be lost. */
+  solo(replaces: boolean): void;
+  /** Goes on with the saved solo adventure, or the one of the player's group. */
+  continueSolo(): void;
+  continueGroup(playerName: string): void;
   /** `map`: the selected map, which a new Survival group starts on; `game`: what the group will play; `difficulty`: of its adventure. */
-  create(playerName: string, groupName: string, map: MapId, game: GameKind, difficulty: Difficulty): void;
+  create(playerName: string, groupName: string, map: MapId, game: GameKind, difficulty: Difficulty, replaces: boolean): void;
   join(playerName: string, groupId: string): void;
 }
 
@@ -24,6 +29,12 @@ export interface Lobby {
   setMessage(text: string | null): void;
   /** Signed in: the name field hides and this nickname is used; null brings the field back. */
   setAccountName(nickname: string | null): void;
+  /** The player's saved adventures (null: not known), and whether they are signed in. */
+  setSaved(saved: SavedAdventures | null, signedIn: boolean): void;
+  /** The server says that creating a group would replace a saved adventure: the next press means it. */
+  askAboutGroup(text: string): void;
+  /** Space or Enter with Adventure selected: goes on with the saved adventure, or starts one. */
+  startAdventure(): void;
   /** The selected map card (remembered in the browser): Play solo and new groups use it. */
   readonly selectedMap: MapId;
   /** Survival or Adventure (remembered in the browser): what Play solo and new groups play. */
@@ -50,6 +61,13 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
   const groupInput = el('input', { id: 'lobby-group', maxLength: GROUP_NAME_MAX, autocomplete: 'off', spellcheck: false, placeholder: 'Group name' });
   const soloButton = el('button', { type: 'button', className: 'primary' }, 'Play solo');
   const createButton = el('button', { type: 'submit' }, 'Create group');
+  /** A button that goes on with a saved adventure, with a line about it. */
+  const goOn = (label: string) => {
+    const line = el('span', { className: 'lobby-saved-line' });
+    return { line, button: el('button', { type: 'button', className: 'lobby-saved', hidden: true }, el('span', {}, label), line) };
+  };
+  const soloSaved = goOn('Continue adventure');
+  const groupSaved = goOn('Continue group adventure');
   const message = el('p', { className: 'lobby-message' });
   const nameLabel = el('label', { htmlFor: 'lobby-name' }, 'Your name');
   const status = el('p', { className: 'lobby-status' });
@@ -83,6 +101,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     }
   };
   function selectMap(id: MapId) {
+    takeBack();
     selectedMap = id;
     saveMap(storage, id);
     drawCards();
@@ -97,6 +116,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     button.addEventListener('click', (e) => {
       // After a mouse click or tap (not a key press) the focus goes, so Space starts the game instead of this button.
       if (e.detail > 0) button.blur();
+      takeBack();
       choose();
       render();
     });
@@ -112,12 +132,13 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     button: choice(DIFFICULTIES[difficulty].name, () => saveDifficulty(storage, (selectedDifficulty = difficulty))),
   }));
   const aboutDifficulty = el('p', { className: 'lobby-about' });
+  const aboutSaves = el('p', { className: 'lobby-saves' });
   const maps = el('div', { className: 'lobby-maps' }, ...cards.map((c) => c.button));
   const adventure = el(
     'div',
     { className: worldOk ? 'lobby-adventure' : 'lobby-adventure broken' },
     ...adventureLines(theWorld()?.rooms.length ?? 0, mistakes).map((line) => el('p', { textContent: line })),
-    ...(worldOk ? [el('div', { className: 'lobby-difficulty' }, ...difficultyButtons.map((b) => b.button)), aboutDifficulty] : []),
+    ...(worldOk ? [el('div', { className: 'lobby-difficulty' }, ...difficultyButtons.map((b) => b.button)), aboutDifficulty, aboutSaves] : []),
   );
 
   const createForm = el('form', { className: 'lobby-create' }, groupInput, createButton);
@@ -132,17 +153,29 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
       { className: 'lobby-col' },
       nameLabel,
       nameInput,
+      soloSaved.button,
       soloButton,
       el('label', { htmlFor: 'lobby-group' }, 'New group'),
       createForm,
       message,
     ),
-    el('div', { className: 'lobby-col' }, el('h2', {}, 'Groups'), status, list),
+    el('div', { className: 'lobby-col' }, groupSaved.button, el('h2', {}, 'Groups'), status, list),
   );
   stage.append(root);
 
   let groups: GroupInfo[] | null = null;
   let accountName: string | null = null;
+  let saved = savedLines(null, false);
+  /** What the next press starts in place of a saved adventure: the player has been asked. */
+  let asked: 'solo' | 'group' | null = null;
+  function takeBack() {
+    if (asked) message.textContent = '';
+    asked = null;
+  }
+  const ask = (about: 'solo' | 'group', text: string) => {
+    asked = about;
+    message.textContent = text;
+  };
   const playerName = () => accountName ?? validPlayerName(nameInput.value);
 
   const render = () => {
@@ -154,6 +187,15 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     maps.hidden = selectedGame !== 'survival';
     adventure.hidden = selectedGame !== 'adventure';
     soloButton.disabled = !playable;
+    const going = selectedGame === 'adventure' && worldOk;
+    aboutSaves.textContent = saved.note ?? '';
+    aboutSaves.hidden = saved.note === null;
+    soloSaved.line.textContent = saved.solo ?? '';
+    soloSaved.button.hidden = !going || saved.solo === null;
+    soloButton.className = soloSaved.button.hidden ? 'primary' : '';
+    groupSaved.line.textContent = saved.group ?? '';
+    groupSaved.button.hidden = !going || saved.group === null;
+    groupSaved.button.disabled = !name || !groups;
     createButton.disabled = !name || !groups || !validGroupName(groupInput.value) || !playable;
     list.replaceChildren();
     if (!groups) {
@@ -178,12 +220,28 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     render();
   });
   groupInput.addEventListener('input', render);
-  soloButton.addEventListener('click', () => actions.solo());
+  const playSolo = () => {
+    if (selectedGame === 'adventure' && saved.solo !== null && asked !== 'solo') return ask('solo', REPLACES_SAVED_SOLO);
+    const replaces = asked === 'solo';
+    takeBack();
+    actions.solo(replaces);
+  };
+  soloButton.addEventListener('click', playSolo);
+  soloSaved.button.addEventListener('click', () => (takeBack(), actions.continueSolo()));
+  groupSaved.button.addEventListener('click', () => {
+    takeBack();
+    const name = playerName();
+    if (name) actions.continueGroup(name);
+  });
   createForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = playerName();
     const group = validGroupName(groupInput.value);
-    if (name && group && groups && !createButton.disabled) actions.create(name, group, selectedMap, selectedGame, selectedDifficulty);
+    if (!name || !group || !groups || createButton.disabled) return;
+    if (selectedGame === 'adventure' && saved.group !== null && asked !== 'group') return ask('group', REPLACES_SAVED_GROUP);
+    const replaces = asked === 'group';
+    takeBack();
+    actions.create(name, group, selectedMap, selectedGame, selectedDifficulty, replaces);
   });
 
   const fit = () => {
@@ -206,7 +264,15 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
       groups = next;
       render();
     },
+    setSaved(next, signedIn) {
+      saved = savedLines(next, signedIn);
+      if (asked && saved[asked] === null) takeBack();
+      render();
+    },
+    askAboutGroup: (text) => ask('group', text),
+    startAdventure: () => (saved.solo !== null ? soloSaved.button.click() : playSolo()),
     setMessage(text) {
+      asked = null;
       message.textContent = text ?? '';
     },
     get selectedMap() {

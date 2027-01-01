@@ -1,4 +1,7 @@
 /** The lobby's rules, apart from the page so they can be tested without a browser. */
+import { adventureTime } from '../adventure/adventure';
+import { isUsable, type SaveSummary } from '../adventure/save';
+import type { SavedAdventures } from '../net/adventureMessages';
 import { DIFFICULTIES, parseDifficulty } from '../adventure/difficulty';
 import { MAX_GROUP_PLAYERS } from '../game/constants';
 import { DEFAULT_MAP_ID, isMapId, MAPS } from '../game/maps';
@@ -65,6 +68,32 @@ export function saveDifficulty(storage: ProgressStorage | null, difficulty: Diff
     // Blocked storage only means the choice isn't remembered.
   }
 }
+
+/** What the lobby says about the saved adventures: a line for each that can be continued, and a note. */
+export interface SavedLines {
+  solo: string | null;
+  group: string | null;
+  note: string | null;
+}
+
+export const OTHER_VERSION = "Your saved adventure is from another version of the game and can't be continued.";
+export const REPLACES_SAVED_SOLO = 'Your saved adventure will be lost. Press Play solo again to start a new one.';
+
+/** `saved`: null while they aren't known. */
+export function savedLines(saved: SavedAdventures | null, signedIn: boolean): SavedLines {
+  if (!signedIn) return { solo: null, group: null, note: 'Sign in to save your adventures and continue them later.' };
+  const [solo, group] = [saved?.solo ?? null, saved?.group ?? null];
+  const time = (s: SaveSummary) => adventureTime({ runTicks: s.seconds * 60 });
+  return {
+    solo: solo && isUsable(solo) ? [DIFFICULTIES[solo.difficulty].name, solo.room, time(solo)].filter(Boolean).join(' · ') : null,
+    group: group && isUsable(group) ? `${group.name} · ${DIFFICULTIES[group.difficulty].name} · ${time(group)} · ${group.players.join(', ')}` : null,
+    note: [solo, group].some((s) => s && !isUsable(s)) ? OTHER_VERSION : null,
+  };
+}
+
+/** The line in the menu of a group's adventure. */
+export const groupSaveNote = (savedFor: string | undefined): string =>
+  savedFor ? `Saved for ${savedFor}, who can continue it later.` : "Not saved: the group's leader isn't signed in, or has begun another adventure.";
 
 /** The world's mistakes listed in the lobby at most; the rest are counted. */
 const MISTAKES_SHOWN = 2;

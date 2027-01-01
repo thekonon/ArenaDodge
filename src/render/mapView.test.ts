@@ -177,7 +177,7 @@ describe('Items on the map', () => {
     put(s, 1, 'hall', 800, 400);
     expect(names(s)).toEqual(['Dynamite', 'Old note']);
     removeMember(s, member(s, 1).slot);
-    expect(view(s).items.at(-1)).toEqual({ ...onMap('hall', 800, 400), kind: 'key', names: ['Heart', 'Copper key', 'Dynamite × 2'] });
+    expect(view(s).items.at(-1)).toEqual({ ...onMap('hall', 800, 400), kind: 'key', names: ['Copper key', 'Dynamite × 2'] });
   });
 
   it('dynamite is back at its first place after it went off', () => {

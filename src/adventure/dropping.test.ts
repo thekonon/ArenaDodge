@@ -1,14 +1,15 @@
 /** Dropping items and coins for a teammate. */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { nextRandom } from '../game/rng';
-import { addMember, removeMember } from '../game/group';
+import { addMember, removeMember, returnMember } from '../game/group';
 import { currentPlayerSpeed } from '../game/player';
 import { step } from '../game/step';
 import { input, member } from '../game/testUtils';
 import type { Drop, GameState, InputState, Member } from '../game/types';
 import { createAdventure } from './adventure';
-import { countOf, isBuff, isDroppable, itemOf, type NumberedKind, powerUpNumber } from './carried';
-import { dropAtBody, itemsOnGround } from './items';
+import { everyone } from './away';
+import { countOf, isDroppable, itemOf, type NumberedKind, powerUpNumber } from './carried';
+import { dropAtBody, giveBack, itemsOnGround } from './items';
 import { revive, SHIELD_BACK_TICKS } from './lives';
 import { CRAFTED_KINDS, type ItemKind, MATERIALS } from './room';
 import { boughtOf, GOODS, refusal } from './shop';
@@ -135,6 +136,7 @@ describe('Who dropped it', () => {
     ana.purse = 50;
     drop(KEY, 'coins');
     removeMember(s, ana.slot);
+    // The key that she could still need is anyone's now.
     expect(s.dropped.concat(s.coins as never).every((d) => d.by === undefined)).toBe(true);
     addMember(s, 'Cleo');
     const cleo = s.players.find((m) => m.name === 'Cleo')!;
@@ -227,7 +229,7 @@ describe('Dropping coins', () => {
 });
 
 describe('Nothing is lost or doubled', () => {
-  it('in 1000 random drops, pick-ups, deaths and leavings of four players', () => {
+  it('in 1000 random drops, pick-ups, deaths, goings, returns and continues of six players', () => {
     for (const name of ['Cy', 'Dee']) addMember(s, name);
     const random = { rng: 11 } as GameState;
     const any = (k: number) => Math.floor(nextRandom(random) * k);
@@ -235,10 +237,11 @@ describe('Nothing is lost or doubled', () => {
     s.taken = [0, 1, 2];
     s.players.forEach((m, i) => Object.assign(m, { items: [i < 3 ? i : n('dynamite'), ...KINDS.flatMap((k) => [n(k as NumberedKind), ...(k === 'speed' ? [n('speed')] : [])])], purse: 500 }));
     // (Without hearts: those are used up for the dead.) Every item there is, carried or lying, and all coins.
-    const all = () => [...s.players.flatMap((m) => m.items), ...itemsOnGround(s).map((d) => d.item)].sort((a, b) => a - b);
-    const coins = () => s.players.reduce((sum, m) => sum + m.purse, 0) + s.coins.reduce((sum, c) => sum + c.value, 0);
+    const all = () => [...everyone(s).flatMap((m) => m.items), ...itemsOnGround(s).map((d) => d.item)].sort((a, b) => a - b);
+    const coins = () => everyone(s).reduce((sum, m) => sum + m.purse, 0) + s.coins.reduce((sum, c) => sum + c.value, 0);
     let there = all();
-    let [dropped, left, died] = [0, 0, 0];
+    let [dropped, left, died, back, went] = [0, 0, 0, 0, 0];
+    const marks: number[] = [];
     for (let i = 0; i < 1000; i++) {
       const m = s.players[any(s.players.length)]!;
       const what = any(20);
@@ -247,11 +250,21 @@ describe('Nothing is lost or doubled', () => {
         dropAtBody(s, m);
         died++;
       } else if (what === 1) {
-        for (const buff of m.items.filter(isBuff)) there.splice(there.indexOf(buff), 1);
-        removeMember(s, m.slot);
-        addMember(s, `New ${i}`);
+        marks.push(removeMember(s, m.slot, any(2) === 0)!);
         left++;
+        // Up to six people come and go; whoever isn't here may have been before.
+        if (s.players.length + marks.length < 6) addMember(s, `New ${i}`);
+      } else if (what === 2 && marks.length > 0 && s.players.length < 4) {
+        const [mark] = marks.splice(any(marks.length), 1);
+        expect(returnMember(s, mark!, 'Back')).not.toBeNull();
+        back++;
+      } else if (what === 3 && any(4) === 0) {
+        // As when everyone goes on from a checkpoint.
+        giveBack(s);
+        for (const d of everyone(s)) if (d.out) revive(d, 2);
+        went++;
       } else if (what < 6) Object.assign(m, { x: 500 + any(6) * 40, y: 600 });
+      if (s.players.length === 0) returnMember(s, marks.shift()!, 'Back');
       for (const d of s.players) if (d.out && any(10) === 0) revive(d, 2);
       const before = s.dropped.length;
       step(s, s.players.map((p) => input({ right: any(3) === 0, left: any(3) === 0, drop: any(3) ? [] : [any(4) ? (p.items[any(p.items.length || 1)] ?? 7) : 'coins', any(2) ? 'coins' : n('speed')] })));
@@ -260,7 +273,7 @@ describe('Nothing is lost or doubled', () => {
       expect(all(), `step ${i}`).toEqual(there);
       expect(coins(), `step ${i}`).toBe(2000);
     }
-    expect([dropped > 100, left > 20, died > 20]).toEqual([true, true, true]);
+    expect([dropped > 100, left > 20, died > 20, back > 15, went > 5], `${[dropped, left, died, back, went]}`).toEqual([true, true, true, true, true]);
     expect(theWorld()!.items.every((_, i) => isDroppable(i))).toBe(true);
   });
 });

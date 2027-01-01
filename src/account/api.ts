@@ -1,5 +1,8 @@
 /** The browser's calls to the game server's account API, and the saved sign-in. */
+import { unpackAdventure } from '../adventure/save';
+import type { GameState } from '../game/types';
 import type { AccountView } from '../net/accountMessages';
+import type { Refusal, SavedAdventures, SoloPut } from '../net/adventureMessages';
 import type { ProgressStorage } from '../storage/progressStore';
 
 export const SESSION_KEY = 'arena-dodge.session.v1';
@@ -10,6 +13,9 @@ export type ApiResult =
   | { kind: 'error'; status: number; message: string }
   | { kind: 'offline' };
 
+/** What became of a save. `signedOut`: the sign-in isn't known any more. */
+export type SaveResult = 'saved' | 'offline' | 'signedOut' | Refusal;
+
 export interface AccountApi {
   readonly token: string | null;
   /** Forgets the saved sign-in (e.g. after the server said it has expired). */
@@ -19,6 +25,13 @@ export interface AccountApi {
   signIn(login: string, password: string): Promise<ApiResult>;
   signOut(): Promise<void>;
   soloRun(score: number): Promise<ApiResult>;
+  /** Your saved adventures, or null when they can't be had now. */
+  adventures(): Promise<SavedAdventures | null>;
+  /** `closing`: the page is being closed or hidden, and the request has to outlive it. */
+  saveSolo(put: SoloPut, closing: boolean): Promise<SaveResult>;
+  /** The saved solo adventure, with the ticket to save it on; or null. */
+  continueSolo(): Promise<{ ticket: string; state: GameState } | null>;
+  endSolo(ticket: string): Promise<void>;
 }
 
 function isAccount(raw: unknown): raw is AccountView {
@@ -65,6 +78,16 @@ export function createAccountApi(storage: (ProgressStorage & Pick<Storage, 'remo
     return { kind: 'error', status: res.status, message: typeof data.error === 'string' ? data.error : 'Something went wrong on the server.' };
   };
 
+  /** The answer to a request about saved adventures, or null when the server can't be reached. */
+  const request = async (method: string, path: string, body?: unknown, keepalive = false): Promise<Response | null> => {
+    try {
+      const headers = { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) };
+      return await fetchFn(path, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }), ...(keepalive ? { keepalive } : {}) });
+    } catch {
+      return null;
+    }
+  };
+
   return {
     get token() {
       return token;
@@ -84,6 +107,28 @@ export function createAccountApi(storage: (ProgressStorage & Pick<Storage, 'remo
       }
     },
     soloRun: (score) => call('/api/solo-run', { score }),
+    async adventures() {
+      const res = token ? await request('GET', '/api/adventures') : null;
+      return res?.ok ? ((await res.json().catch(() => null)) as SavedAdventures | null) : null;
+    },
+    async saveSolo(put, closing) {
+      if (!token) return 'signedOut';
+      const res = await request('PUT', '/api/adventures/solo', put, closing);
+      if (res?.ok) return 'saved';
+      if (res?.status === 401) return 'signedOut';
+      if (res?.status !== 409) return 'offline';
+      const { why } = ((await res.json().catch(() => null)) ?? {}) as { why?: Refusal };
+      return why === 'exists' ? 'exists' : 'elsewhere';
+    },
+    async continueSolo() {
+      const res = await request('POST', '/api/adventures/solo/continue', {});
+      const data = (res?.ok ? await res.json().catch(() => null) : null) as { ticket?: unknown; save?: unknown } | null;
+      const state = unpackAdventure(data?.save);
+      return state && typeof data?.ticket === 'string' ? { ticket: data.ticket, state } : null;
+    },
+    async endSolo(ticket) {
+      await request('DELETE', '/api/adventures/solo', { ticket });
+    },
   };
 }
 

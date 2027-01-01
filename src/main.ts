@@ -1,9 +1,11 @@
 import { canContinue } from './adventure/checkpoints';
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
+import { createSoloSaver } from './account/soloSaver';
 import { createAdventure } from './adventure/adventure';
 import { findGift, give, giveAll, giftList, isEverything } from './adventure/gifts';
 import { respawn } from './adventure/respawn';
+import { resume } from './adventure/save';
 import { findRoom, roomList, sendTo } from './adventure/sendTo';
 import { atCraftsman, craftFrom } from './adventure/crafting';
 import { atShop, buyFrom } from './adventure/shop';
@@ -21,9 +23,11 @@ import { createTouch } from './input/touch';
 import { createTouchMode } from './input/touchMode';
 import { canLeave, createLeaveButton } from './lobby/leaveButton';
 import { createLobby } from './lobby/lobby';
+import { groupSaveNote } from './lobby/lobbyModel';
 import { startLoop } from './loop';
+import { browserKey } from './net/browserKey';
 import { createNetClient, serverUrl } from './net/client';
-import { SIGN_IN_EXPIRED } from './net/messages';
+import { REPLACES_SAVED_GROUP, SIGN_IN_EXPIRED, type GroupInfo } from './net/messages';
 import { createPrediction } from './net/prediction';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './game/constants';
 import { viewer } from './render/players';
@@ -90,15 +94,24 @@ function startGame(renderer: Renderer): void {
   };
 
   const lobby = createLobby(stage, gameCanvas, storage, {
-    solo: () => {
+    solo: (replaces) => {
       goFullscreen();
-      if (lobby.selectedGame === 'adventure') startSoloAdventure();
+      if (lobby.selectedGame === 'adventure') startSoloAdventure(replaces);
       else if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
     },
-    create: (player, group, map, game, difficulty) => {
+    continueSolo: () => {
+      goFullscreen();
+      void continueSoloAdventure();
+    },
+    continueGroup: (player) => {
       goFullscreen();
       mode = { kind: 'joining' };
-      net.create(player, group, map, game, difficulty);
+      net.restore(player);
+    },
+    create: (player, group, map, game, difficulty, replaces) => {
+      goFullscreen();
+      mode = { kind: 'joining' };
+      net.create(player, group, map, game, difficulty, replaces);
     },
     join: (player, groupId) => {
       goFullscreen();
@@ -108,12 +121,51 @@ function startGame(renderer: Renderer): void {
   });
 
   /** Play solo with Adventure selected: only from the start screen, and only a world without mistakes. */
-  const startSoloAdventure = () => {
+  const startSoloAdventure = (replaces: boolean) => {
     if (mode.kind !== 'solo' || solo.phase !== 'start' || !theWorld()) return;
     const state = createAdventure(Date.now(), solo.progress, 'solo', lobby.selectedDifficulty);
     state.players[0]!.rank = soloRank;
+    saver.begin(signedIn(), replaces);
     mode = { kind: 'adventure', state };
   };
+
+  let continuing = false;
+  const continueSoloAdventure = async () => {
+    if (mode.kind !== 'solo' || solo.phase !== 'start' || continuing) return;
+    continuing = true;
+    const saved = await accountApi.continueSolo();
+    continuing = false;
+    if (mode.kind !== 'solo' || solo.phase !== 'start') return;
+    if (!saved) {
+      lobby.setMessage("Your adventure couldn't be loaded. Please try again.");
+      return refreshSaved();
+    }
+    saver.goOn(saved.ticket);
+    lobby.setMessage(null);
+    mode = { kind: 'adventure', state: resume(saved.state, soloRank) };
+  };
+  /** Also while the server can't be reached: it may be back soon. */
+  const signedIn = () => accountApi.token !== null;
+  /** Asks the server for the saved adventures, which the start screen offers. */
+  const refreshSaved = () => {
+    lobby.setSaved(null, signedIn());
+    if (signedIn()) void accountApi.adventures().then((saved) => lobby.setSaved(saved, signedIn()));
+  };
+  const leaveSoloAdventure = () => {
+    if (mode.kind !== 'adventure') return;
+    const { state } = mode;
+    mode = { kind: 'solo' };
+    lobby.setMessage(null);
+    void saver.now(state).then(refreshSaved);
+  };
+  // The last chance: the page may be closed, reloaded or thrown away by a phone.
+  const saveBeforeGoing = () => {
+    if (mode.kind === 'adventure') void saver.now(mode.state, true);
+  };
+  window.addEventListener('pagehide', saveBeforeGoing);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveBeforeGoing();
+  });
 
   const leaveGroup = () => {
     if (mode.kind !== 'group') return;
@@ -157,7 +209,7 @@ function startGame(renderer: Renderer): void {
     onStartOver: () => (tapFlags = { ...tapFlags, reset: true }),
     onLeave: () => {
       panel = null;
-      if (mode.kind === 'adventure') mode = { kind: 'solo' };
+      if (mode.kind === 'adventure') leaveSoloAdventure();
       else leaveGroup();
     },
   });
@@ -165,10 +217,17 @@ function startGame(renderer: Renderer): void {
   // Accounts: the panel on the start screen (and your total in the shop); your rank sets the solo bonus.
   const accountApi = createAccountApi(accountStorage());
   const accountPanel = createAccountPanel(stage, gameCanvas, accountApi);
+  const saver = createSoloSaver(accountApi);
+  /** What the server has told of the groups, and the one you are in. */
+  let groups: readonly GroupInfo[] = [];
+  let yourGroup = '';
   let soloRank = 0;
+  let known = '';
   accountPanel.onChange((s) => {
     lobby.setAccountName(s.kind === 'signedIn' ? s.account.nickname : null);
     soloRank = s.kind === 'signedIn' ? s.account.rank : 0;
+    if (s.kind !== known) refreshSaved();
+    known = s.kind;
   });
   const checkAccount = () => void accountApi.me().then((r) => accountPanel.apply(r));
   checkAccount();
@@ -199,6 +258,7 @@ function startGame(renderer: Renderer): void {
   const backToLobby = (message: string) => {
     mode = { kind: 'solo' };
     lobby.setMessage(message);
+    refreshSaved();
   };
 
   const net = createNetClient(serverUrl(location), {
@@ -206,14 +266,19 @@ function startGame(renderer: Renderer): void {
       if (connected) {
         // The server is back: accounts work again.
         if (accountPanel.status.kind === 'offline') checkAccount();
+        refreshSaved();
         return;
       }
       lobby.setGroups(null);
       // A solo adventure needs no server either.
       if (mode.kind !== 'solo' && mode.kind !== 'adventure') backToLobby('Lost the connection to the game server.');
     },
-    lobby: (groups) => lobby.setGroups(groups),
-    joined(_groupName, you) {
+    lobby: (list) => {
+      groups = list;
+      lobby.setGroups(list);
+    },
+    joined(_groupName, you, groupId) {
+      yourGroup = groupId;
       prediction.reset();
       smoothing.reset();
       mode = { kind: 'group', you, view: null };
@@ -224,13 +289,14 @@ function startGame(renderer: Renderer): void {
       // A stale sign-in: the server plays you as a guest; the panel asks you to sign in again.
       if (message === SIGN_IN_EXPIRED) return accountPanel.expired(message);
       if (mode.kind === 'joining') mode = { kind: 'solo' };
-      lobby.setMessage(message);
+      if (message === REPLACES_SAVED_GROUP) lobby.askAboutGroup(message);
+      else lobby.setMessage(message);
     },
     update(update) {
       if (mode.kind === 'group') prediction.receive(update);
     },
     account: (account) => accountPanel.apply({ kind: 'ok', account }),
-  }, () => accountApi.token);
+  }, () => accountApi.token, browserKey(storage));
 
   /** One tick of group play: sends the input and works out what this screen shows now. */
   const groupTick = (input: InputState) => {
@@ -453,7 +519,7 @@ function startGame(renderer: Renderer): void {
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
         else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying }, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
-        if (input.action) startSoloAdventure();
+        if (input.action) lobby.startAdventure();
       } else if (mode.kind === 'solo') {
         // Your rank counts from the next run; a run in progress keeps the rank it started with.
         if (solo.phase !== 'playing') solo.players[0]!.rank = soloRank;
@@ -475,7 +541,9 @@ function startGame(renderer: Renderer): void {
       renderer.setStartGame(lobby.selectedGame);
       const game = current()?.state;
       const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', game, !!game && canContinue(game));
-      adventureMenu.show(menu, inGroup, current()?.state.difficulty);
+      if (mode.kind === 'adventure') saver.tick(mode.state);
+      const saving = inGroup ? groupSaveNote(groups.find((g) => g.id === yourGroup)?.savedFor) : saver.note;
+      adventureMenu.show(menu, inGroup, current()?.state.difficulty, saving);
       const carrier = panel === 'inventory' ? current() : null;
       inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), carrier && purseLine(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
       const explorer = panel === 'map' ? current() : null;

@@ -4,7 +4,7 @@ import { cameraFor, cameraOf, inView, MAPS, viewOf } from '../src/game/maps';
 import { DEFAULT_PROGRESS } from '../src/game/state';
 import { NO_INPUT, type GameState } from '../src/game/types';
 import { toSnapshot } from '../src/net/messages';
-import { GroupSession } from './session';
+import { GroupSession, identityOfAccount, MAX_AWAY } from './session';
 
 const session = (coins = 0) => new GroupSession('g1', 'Friday', { ...DEFAULT_PROGRESS, cannons: [], coins }, 7);
 
@@ -403,5 +403,32 @@ describe('ranks and run ends', () => {
     const ended = s.takeEndedRun();
     expect(ended?.slots).toEqual([]);
     expect(s.takeEndedRun()).toBeNull();
+  });
+});
+
+describe('Players gone from an adventure', () => {
+  it('a ninth gives up the one gone longest, whose things lie there, but never the leader', () => {
+    const s = new GroupSession('g1', 'Quest', { ...DEFAULT_PROGRESS, cannons: [] }, 7, undefined, false, 'adventure');
+    s.leader = 'lea';
+    const stays = s.addMember('Stays', 'guest:stays')!;
+    const visit = (name: string, identity: string) => {
+      const slot = s.addMember(name, identity)!;
+      const m = s.state.players.find((p) => p.slot === slot)!;
+      m.purse ||= 7;
+      s.removeMember(slot, true);
+    };
+    visit('Lea', identityOfAccount('lea'));
+    for (let i = 1; i < MAX_AWAY; i++) visit(`P${i}`, `guest:${i}`);
+    const names = () => s.state.away.map((a) => a.member.name);
+    const coins = () => s.state.coins.reduce((sum, c) => sum + c.value, 0);
+    expect([names().length, coins()]).toEqual([8, 0]);
+    visit('P8', 'guest:8');
+    expect(names()).toEqual(['Lea', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8']);
+    expect(coins()).toBe(7);
+    const purseOf = (slot: number) => s.state.players.find((p) => p.slot === slot)!.purse;
+    // P1 is somebody new; P2 is as they were.
+    expect(purseOf(s.addMember('P1', 'guest:1')!)).toBe(0);
+    expect(purseOf(s.addMember('P2', 'guest:2')!)).toBe(7);
+    expect(s.slotOf('guest:stays')).toBe(stays);
   });
 });

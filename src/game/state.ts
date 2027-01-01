@@ -40,6 +40,7 @@ export function createInitialState(
     waveTicks: 0,
     score: 0,
     players: mode === 'solo' ? [{ ...createMember(1, '', MAPS[mapId].start), inRun: true }] : [],
+    away: [],
     runPlayerCount: 1,
     enemies: [],
     boss: null,

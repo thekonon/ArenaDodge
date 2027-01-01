@@ -130,6 +130,13 @@ export interface Player extends Vec {
   speedBoostTicks: number;
 }
 
+/** Someone gone from an adventure, as they were; `slot` is a number of their own. */
+export interface Away {
+  member: Member;
+  /** Ticks until the others get what they may need of theirs; 0 once they have. */
+  ticks: number;
+}
+
 /** One player of the run: their character, their own gun state and their own shop screen state. */
 export interface Member extends Player {
   /** 1–4; picks the colour tint. Solo is always slot 1. */
@@ -523,6 +530,10 @@ export interface GameState {
   score: number;
   /** Every player, in slot order of joining. Solo has exactly one. Inputs to `step` follow this order. */
   players: Member[];
+  /** Adventure: players who are gone and can come back (see `src/adventure/away.ts`). */
+  away: Away[];
+  /** In a browser: the names of those who went only just now. */
+  awayNames?: string[];
   /** How many players started this run (P); fixed for the run, it scales the waves. */
   runPlayerCount: number;
   enemies: Enemy[];

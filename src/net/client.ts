@@ -11,7 +11,7 @@ export interface NetEvents {
   /** The connection opened (true) or closed or failed (false). */
   status(connected: boolean): void;
   lobby(groups: GroupInfo[]): void;
-  joined(groupName: string, slot: number): void;
+  joined(groupName: string, slot: number, groupId: string): void;
   left(): void;
   error(message: string): void;
   /** The group's game as the server has it, about 20 times a second in a run. */
@@ -22,7 +22,10 @@ export interface NetEvents {
 
 export interface NetClient {
   readonly connected: boolean;
-  create(playerName: string, groupName: string, map: MapId, game: GameKind, difficulty: Difficulty): void;
+  /** `replace`: the player was told that their saved group adventure will be lost. */
+  create(playerName: string, groupName: string, map: MapId, game: GameKind, difficulty: Difficulty, replace?: boolean): void;
+  /** Goes on with the saved group adventure of the signed-in player. */
+  restore(playerName: string): void;
   join(playerName: string, groupId: string): void;
   leave(): void;
   /** Your input number `n`, and the `at` of the newest update received (see prediction.ts). */
@@ -35,7 +38,7 @@ export function serverUrl(location: Pick<Location, 'protocol' | 'host'>): string
 }
 
 /** Connects, and keeps trying again every few seconds while the server can't be reached. */
-export function createNetClient(url: string, events: NetEvents, token: () => string | null = () => null): NetClient {
+export function createNetClient(url: string, events: NetEvents, token: () => string | null = () => null, browser?: string): NetClient {
   let socket: WebSocket | null = null;
   let connected = false;
 
@@ -51,7 +54,7 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
       const msg = parseServerMessage(e.data);
       if (!msg) return;
       if (msg.t === 'lobby') events.lobby(msg.groups);
-      else if (msg.t === 'joined') events.joined(msg.groupName, msg.slot);
+      else if (msg.t === 'joined') events.joined(msg.groupName, msg.slot, msg.groupId);
       else if (msg.t === 'left') events.left();
       else if (msg.t === 'error') events.error(msg.message);
       else if (msg.t === 'account') events.account?.(msg.account);
@@ -76,7 +79,7 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
   // With a sign-in, the server plays you under your account's nickname and credits your runs.
   const hello = (name: string) => {
     const t = token();
-    send(t ? { t: 'hello', name, token: t } : { t: 'hello', name });
+    send({ t: 'hello', name, ...(t ? { token: t } : {}), ...(browser ? { browser } : {}) });
   };
 
   connect();
@@ -84,9 +87,13 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
     get connected() {
       return connected;
     },
-    create(playerName, groupName, map, game, difficulty) {
+    create(playerName, groupName, map, game, difficulty, replace = false) {
       hello(playerName);
-      send({ t: 'create', name: groupName, map, game, difficulty });
+      send({ t: 'create', name: groupName, map, game, difficulty, ...(replace ? { replace: true } : {}) });
+    },
+    restore(playerName) {
+      hello(playerName);
+      send({ t: 'restore' });
     },
     join(playerName, groupId) {
       hello(playerName);

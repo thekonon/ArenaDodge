@@ -140,18 +140,24 @@ export function finishBlocks(state: GameState, puzzle: number): void {
   for (const square of spare) pushAside(state, placed, square);
 }
 
-/** The nearest place to p outside the square where a circle of this radius is free, if possible on p's side of every wall. */
-function placeBeside(state: GameState, { free: { area } }: PlacedPuzzle, square: Wall, p: Vec, r: number): Vec {
+/** The nearest place to p in the area where a circle of this radius is free: one of `first`, or around p. If possible on p's side of every wall but `square`. */
+export function freePlace(state: GameState, area: Wall, p: Vec, r: number, first: readonly Vec[] = [], square?: Wall): Vec {
   const near = state.walls.filter((w) => distanceToRect(p, w) < 300);
   const fits = (c: Vec) => c.x >= area.x + r && c.y >= area.y + r && c.x <= area.x + area.w - r && c.y <= area.y + area.h - r && near.every((w) => distanceToRect(c, w) >= r - 1e-6);
+  const around = Array.from({ length: 20 }, (_, ring) => Array.from({ length: 24 }, (_, i) => ({ x: p.x + (ring + 1) * 10 * Math.cos((i * Math.PI) / 12), y: p.y + (ring + 1) * 10 * Math.sin((i * Math.PI) / 12) }))).flat();
+  const places = [...first, ...around].filter(fits);
+  // What p is inside of can't be on its way.
+  const others = near.filter((w) => (square ? w.x !== square.x || w.y !== square.y : distanceToRect(p, w) >= r));
+  return places.find((c) => clearLine(others, p, c)) ?? places[0] ?? p;
+}
+
+/** The nearest place to p outside the square where a circle of this radius is free, if possible on p's side of every wall. */
+function placeBeside(state: GameState, { free: { area } }: PlacedPuzzle, square: Wall, p: Vec, r: number): Vec {
   const sides = [
     { x: square.x - r, y: p.y }, { x: square.x + square.w + r, y: p.y },
     { x: p.x, y: square.y - r }, { x: p.x, y: square.y + square.h + r },
   ].sort((a, b) => distance(a, p) - distance(b, p));
-  const around = Array.from({ length: 20 }, (_, ring) => Array.from({ length: 24 }, (_, i) => ({ x: p.x + (ring + 1) * 10 * Math.cos((i * Math.PI) / 12), y: p.y + (ring + 1) * 10 * Math.sin((i * Math.PI) / 12) }))).flat();
-  const places = [...sides, ...around].filter(fits);
-  const others = near.filter((w) => w.x !== square.x || w.y !== square.y);
-  return places.find((c) => clearLine(others, p, c)) ?? places[0] ?? p;
+  return freePlace(state, area, p, r, sides, square);
 }
 
 function pushAside(state: GameState, puzzle: PlacedPuzzle, square: Wall): void {

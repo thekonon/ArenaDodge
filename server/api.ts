@@ -1,9 +1,11 @@
 /// <reference types="node" />
 /**
- * The account API under /api/: register, sign in and out, your own account, and crediting a solo run.
- * Bodies are JSON of at most 4 KB, checked by src/net/accountMessages.ts. Answers are JSON, never cached.
+ * The account API under /api/: register, sign in and out, your own account, crediting a solo run, and your saved adventures.
+ * Bodies are JSON of at most 4 KB (256 KB for a saved adventure), checked by src/net/accountMessages.ts and adventureMessages.ts. Answers are JSON, never cached.
  */
+import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isUsable } from '../src/adventure/save';
 import {
   API_BODY_MAX_BYTES,
   ERRORS,
@@ -12,6 +14,8 @@ import {
   parseSoloRun,
   type AccountView,
 } from '../src/net/accountMessages';
+import { parseSoloPut, parseTicket, SAVE_MAX_BYTES, type Refusal, type SavedAdventures, type SoloPut } from '../src/net/adventureMessages';
+import type { AdventureStore } from './adventures';
 import { viewOf, type Account, type AccountStore } from './accounts';
 
 /** Failed sign-ins (and refused registrations) allowed per address within the window. */
@@ -41,6 +45,8 @@ export class FailureLimiter {
 }
 
 export interface ApiHooks {
+  /** Where the accounts' adventures are saved. */
+  adventures?: AdventureStore;
   /** A solo run was credited to this account (so the server can update anything else that shows it). */
   onCredit?(account: Account): void;
   /** Reports a request that failed on the server (never the request body, so no passwords). */
@@ -55,7 +61,7 @@ function send(res: ServerResponse, { status, body }: Reply): void {
 }
 
 /** The JSON body, or undefined when it is too big or not JSON. */
-function readJson(req: IncomingMessage): Promise<unknown> {
+function readJson(req: IncomingMessage, maxBytes = API_BODY_MAX_BYTES): Promise<unknown> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -68,10 +74,10 @@ function readJson(req: IncomingMessage): Promise<unknown> {
     // Past the limit the rest is read and thrown away (not kept), so the reply can still be sent.
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size <= API_BODY_MAX_BYTES) chunks.push(chunk);
+      if (size <= maxBytes) chunks.push(chunk);
     });
     req.on('end', () => {
-      if (size > API_BODY_MAX_BYTES) return finish(undefined);
+      if (size > maxBytes) return finish(undefined);
       try {
         finish(JSON.parse(Buffer.concat(chunks).toString('utf8')));
       } catch {
@@ -93,12 +99,51 @@ const accountReply = (status: number, account: AccountView, token?: string): Rep
   body: token ? { token, account } : { account },
 });
 
+/** Keeps a solo adventure, unless another browser has gone on with it or it would replace one without the player knowing. */
+function keepSolo(store: AdventureStore, accountId: string, { ticket, n, begins, summary, save }: SoloPut): Refusal | null {
+  const there = store.get('solo', accountId);
+  if (there?.ticket === ticket) {
+    if (n <= there.n) return null;
+  } else if (!begins) return 'elsewhere';
+  else if (there && begins === 'new' && isUsable(there.summary)) return 'exists';
+  store.put('solo', accountId, { ticket, n, summary, save });
+  return null;
+}
+
+/** /api/adventures: what is saved, and saving, continuing and ending the solo adventure. (A group's is saved by the server itself, and restored over the WebSocket.) */
+async function adventureRoute(store: AdventureStore, accountId: string, req: IncomingMessage, path: string): Promise<Reply> {
+  if (path === '/api/adventures' && req.method === 'GET') {
+    const [solo, group] = [store.get('solo', accountId), store.get('group', accountId)];
+    const body: SavedAdventures = { solo: solo?.summary ?? null, group: group && { ...group.summary, name: group.name, players: group.players } };
+    return { status: 200, body };
+  }
+  if (path === '/api/adventures/solo/continue' && req.method === 'POST') {
+    const there = store.get('solo', accountId);
+    if (!there) return { status: 404, body: { error: 'There is no saved adventure.' } };
+    const ticket = randomBytes(16).toString('hex');
+    store.put('solo', accountId, { ...there, ticket, n: 0 });
+    return { status: 200, body: { ticket, save: there.save } };
+  }
+  if (path === '/api/adventures/solo' && req.method === 'PUT') {
+    const put = parseSoloPut(await readJson(req, SAVE_MAX_BYTES));
+    if (!put) return { status: 400, body: { error: ERRORS.badRequest } };
+    const why = keepSolo(store, accountId, put);
+    return why ? { status: 409, body: { why } } : { status: 204 };
+  }
+  if (path === '/api/adventures/solo' && req.method === 'DELETE') {
+    const ticket = parseTicket(await readJson(req));
+    if (ticket !== null && store.get('solo', accountId)?.ticket === ticket) store.remove('solo', accountId);
+    return { status: 204 };
+  }
+  return { status: 404, body: { error: 'Not found.' } };
+}
+
 /**
  * Returns a handler for /api/ requests; it answers and returns true for those, false for anything else.
  */
 export function createApi(accounts: AccountStore, hooks: ApiHooks = {}, limiter = new FailureLimiter()) {
   const route = async (req: IncomingMessage): Promise<Reply> => {
-    const path = (req.url ?? '').split('?')[0];
+    const path = (req.url ?? '').split('?')[0]!;
     const address = req.socket.remoteAddress ?? 'unknown';
     const signedIn = () => {
       const token = bearer(req);
@@ -109,6 +154,10 @@ export function createApi(accounts: AccountStore, hooks: ApiHooks = {}, limiter 
     if (path === '/api/me' && req.method === 'GET') {
       const me = signedIn();
       return me ? accountReply(200, viewOf(me.account)) : { status: 401, body: { error: ERRORS.signedOut } };
+    }
+    if (hooks.adventures && path.startsWith('/api/adventures')) {
+      const me = signedIn();
+      return me ? adventureRoute(hooks.adventures, me.account.id, req, path) : { status: 401, body: { error: ERRORS.signedOut } };
     }
     if (req.method !== 'POST') return { status: 404, body: { error: 'Not found.' } };
 

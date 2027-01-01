@@ -76,7 +76,7 @@ describe('Weapons that exist once', () => {
     expect(lying(s)).toEqual([]);
   });
 
-  it('lies where its owner died or left, for a teammate, and all are back when it starts again', () => {
+  it('lies where its owner died, for a teammate, stays with one who leaves, and all are back when it starts again', () => {
     const s = group('Ana', 'Ben');
     const ana = put(s, 0, at(500, 200, 'hall'));
     run(s);
@@ -90,7 +90,8 @@ describe('Weapons that exist once', () => {
     run(s, {}, 3);
     expect([ana.out, countOf(ana, 'blast-wave'), countOf(member(s, 1), 'blast-wave')]).toEqual([false, 0, 1]);
     removeMember(s, member(s, 1).slot);
-    expect(lying(s).sort()).toEqual([...WEAPONS].sort());
+    expect(lying(s).sort()).toEqual(WEAPONS.filter((k) => k !== 'blast-wave').sort());
+    expect(countOf(s.away[0]!.member, 'blast-wave')).toBe(1);
     run(s);
     startAdventure(s);
     expect([lying(s), member(s, 0).items]).toEqual([[...WEAPONS], []]);

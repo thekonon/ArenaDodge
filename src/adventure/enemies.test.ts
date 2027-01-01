@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { TURRET_HP } from '../game/constants';
-import { addMember, removeMember } from '../game/group';
+import { addMember, removeMember, returnMember } from '../game/group';
 import { cameraOf, viewOf } from '../game/maps';
 import { step } from '../game/step';
 import { input, member, progressOf } from '../game/testUtils';
@@ -402,12 +402,12 @@ describe('Full number of lives', () => {
     expect(now(s, 1)).toEqual([2, 4]);
   });
 
-  it('is two again after starting again or joining again', () => {
+  it('is two again after starting again, and for someone new', () => {
     rooms([]);
     const s = group('Ana', 'Ben');
     for (const i of [0, 1]) Object.assign(member(s, i), { lives: 3, fullLives: 6 });
     removeMember(s, 2);
-    addMember(s, 'Ben');
+    addMember(s, 'Cy');
     expect([now(s, 0), now(s, 1)]).toEqual([[3, 6], [2, 2]]);
     s.phase = 'lost';
     run(s, {}, 40);
@@ -464,16 +464,19 @@ describe('Dying', () => {
     expect(cameraOf(s, member(s, 1)).x).toBeLessThan(1920);
   });
 
-  it('is over for someone who leaves and joins again, without buffs', () => {
+  it('goes on for someone who leaves and joins again, until they are brought back', () => {
     rooms(things);
     const s = group('Ana', 'Ben');
     put(s, 1, at(900, 900));
     give(s, 1, 'speed', 2);
     kill(s, 1);
-    removeMember(s, 2);
-    const ben = addMember(s, 'Ben')!;
-    expect(ben).toMatchObject({ lives: 2, out: false, items: [] });
-    expect(far(ben, theWorld()!.start)).toBeLessThan(61);
+    const ben = returnMember(s, removeMember(s, 2)!, 'Ben')!;
+    expect(ben).toMatchObject({ out: true, lives: 0, x: at(900, 900).x });
+    expect(countOf(ben, 'speed')).toBe(2);
+    give(s, 0, 'heart');
+    put(s, 0, at(900, 900));
+    run(s);
+    expect([ben.out, ben.lives]).toEqual([false, 2]);
   });
 });
 

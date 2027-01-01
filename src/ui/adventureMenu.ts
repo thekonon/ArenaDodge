@@ -40,8 +40,8 @@ export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'>
 }
 
 export interface AdventureMenu {
-  /** `group`: says that the others play on, and that leaving means the group. */
-  show(view: MenuView, group: boolean, difficulty?: Difficulty): void;
+  /** `group`: says that the others play on, and that leaving means the group. `saving`: whether the adventure is saved. */
+  show(view: MenuView, group: boolean, difficulty?: Difficulty, saving?: string): void;
 }
 
 /** Builds the menu in `stage`, sized with the game canvas like the lobby (1em = 16 arena units). */
@@ -50,6 +50,7 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
   const title = Object.assign(document.createElement('h2'), { textContent: 'Menu' });
   const level = Object.assign(document.createElement('p'), { className: 'level' });
   const note = Object.assign(document.createElement('p'), { textContent: 'The others play on while you are here.' });
+  const saved = Object.assign(document.createElement('p'), { className: 'saving' });
   const button = (label: string, className: string, onClick: () => void) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, className });
     b.addEventListener('click', () => {
@@ -62,7 +63,7 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
   const again = button('Continue', 'primary', actions.onContinue);
   const startOver = button('Start over', '', actions.onStartOver);
   const leave = button('Leave', '', actions.onLeave);
-  root.append(title, level, note, again, startOver, leave);
+  root.append(title, level, note, saved, again, startOver, leave);
   stage.append(root);
 
   const fit = () => {
@@ -72,7 +73,9 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
   fit();
 
   return {
-    show(view, group, difficulty) {
+    show(view, group, difficulty, saving = '') {
+      saved.hidden = view !== 'menu' || saving === '';
+      if (saved.textContent !== saving) saved.textContent = saving;
       root.hidden = view === null;
       root.classList.toggle('complete', view === 'complete' || view === 'choice');
       root.classList.toggle('choice', view === 'choice');

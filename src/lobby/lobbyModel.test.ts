@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { adventureLines, canJoin, DIFFICULTY_KEY, GAME_KEY, groupStatus, loadDifficulty, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { SAVE_VERSION } from '../adventure/save';
+import { worldPrint } from '../adventure/theWorld';
+import { adventureLines, canJoin, groupSaveNote, OTHER_VERSION, savedLines, DIFFICULTY_KEY, GAME_KEY, groupStatus, loadDifficulty, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
 const info = { id: 'g', name: 'Friday', members: 2, full: false, inRun: false, map: 'divide' as const, game: 'survival' as const, difficulty: 'easy' as const };
 
@@ -107,5 +109,30 @@ describe('lobby rules', () => {
     expect(canJoin(info, 'Ana')).toBe(true);
     expect(canJoin(info, null)).toBe(false);
     expect(canJoin({ ...info, members: 4, full: true }, 'Ana')).toBe(false);
+  });
+});
+
+describe('Saved adventures in the lobby', () => {
+  const solo = { version: SAVE_VERSION, world: worldPrint(), difficulty: 'hard' as const, room: 'Cellar', seconds: 750 };
+  const group = { ...solo, difficulty: 'easy' as const, seconds: 1450, name: 'Quest', players: ['Ana', 'Ben'] };
+
+  it('names what each button goes on with', () => {
+    expect(savedLines({ solo, group }, true)).toEqual({ solo: 'Hard · Cellar · 12:30', group: 'Quest · Easy · 24:10 · Ana, Ben', note: null });
+    expect(savedLines({ solo: null, group: null }, true)).toEqual({ solo: null, group: null, note: null });
+    expect(savedLines(null, true)).toEqual({ solo: null, group: null, note: null });
+  });
+
+  it('tells guests that signing in saves adventures', () => {
+    expect(savedLines(null, false).note).toMatch(/^Sign in/);
+  });
+
+  it('offers none from another version or of other rooms, and says so', () => {
+    expect(savedLines({ solo: { ...solo, version: 0 }, group }, true)).toMatchObject({ solo: null, note: OTHER_VERSION });
+    expect(savedLines({ solo, group: { ...group, world: 'x' } }, true)).toMatchObject({ solo: 'Hard · Cellar · 12:30', group: null, note: OTHER_VERSION });
+  });
+
+  it("says in a group's menu for whom it is saved", () => {
+    expect(groupSaveNote('Ana')).toBe('Saved for Ana, who can continue it later.');
+    expect(groupSaveNote(undefined)).toMatch(/^Not saved/);
   });
 });

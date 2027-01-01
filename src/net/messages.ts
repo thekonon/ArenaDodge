@@ -18,14 +18,22 @@ export const GROUP_NAME_MAX = 20;
 const GROUP_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 /** A sign-in token as the server hands them out (base64url). */
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+/** A browser's own key: 128 random bits as hex. */
+export const BROWSER_KEY_PATTERN = /^[0-9a-f]{32}$/;
+/** Sent instead of creating an Adventure group, unless the player has been asked already. */
+export const REPLACES_SAVED_GROUP = 'You have a saved group adventure, which will be lost. Press Create group again to start a new one.';
 /** Sent when a hello carries a sign-in the server doesn't know (signed out elsewhere, or reset). */
 export const SIGN_IN_EXPIRED = 'Your sign-in has expired. Please sign in again.';
 
 export type ClientMessage =
   /** `token`: the browser's sign-in, if any; the server then uses the account's nickname as the name. */
-  | { t: 'hello'; name: string; token?: string }
+  /** `browser`: a random key that only this browser has (see `browserKey.ts`), by which a group knows a guest who comes back. */
+  | { t: 'hello'; name: string; token?: string; browser?: string }
   /** `map`: the map the group starts on (anything unknown gives Divide). `game`: Survival unless it says adventure. `difficulty`: of an adventure, Easy unless it says another. */
-  | { t: 'create'; name: string; map: MapId; game: GameKind; difficulty: Difficulty }
+  /** `replace`: the player knows that their saved group adventure will be lost. */
+  | { t: 'create'; name: string; map: MapId; game: GameKind; difficulty: Difficulty; replace?: true }
+  /** Goes on with the saved adventure of the group that the signed-in player leads. */
+  | { t: 'restore' }
   | { t: 'join'; groupId: string }
   | { t: 'leave' }
   /**
@@ -47,10 +55,12 @@ export interface GroupInfo {
   game: GameKind;
   /** Of an adventure. */
   difficulty: Difficulty;
+  /** An adventure that is saved: for whom, by nickname. */
+  savedFor?: string;
 }
 
-/** A group's game as the browser sees it: everything but the RNG state. */
-export type Snapshot = Omit<GameState, 'rng'> & {
+/** A group's game as the browser sees it: everything but the RNG state, and of those who are gone only some names. */
+export type Snapshot = Omit<GameState, 'rng' | 'away'> & {
   /** An adventure's enemies in rooms without players (see `src/adventure/waiting.ts`); they aren't in the lists. */
   waiting?: Waiting;
 };
@@ -175,16 +185,21 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case 'hello': {
       const name = cleanName(r.name, PLAYER_NAME_MAX);
       if (!name) return null;
-      return typeof r.token === 'string' && TOKEN_PATTERN.test(r.token) ? { t: 'hello', name, token: r.token } : { t: 'hello', name };
+      const msg: ClientMessage = { t: 'hello', name };
+      if (typeof r.token === 'string' && TOKEN_PATTERN.test(r.token)) msg.token = r.token;
+      if (typeof r.browser === 'string' && BROWSER_KEY_PATTERN.test(r.browser)) msg.browser = r.browser;
+      return msg;
     }
     case 'create': {
       const name = cleanName(r.name, GROUP_NAME_MAX);
-      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID, game: parseGameKind(r.game), difficulty: parseDifficulty(r.difficulty) } : null;
+      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID, game: parseGameKind(r.game), difficulty: parseDifficulty(r.difficulty), ...(r.replace === true ? { replace: true as const } : {}) } : null;
     }
     case 'join':
       return typeof r.groupId === 'string' && GROUP_ID_PATTERN.test(r.groupId) ? { t: 'join', groupId: r.groupId } : null;
     case 'leave':
       return { t: 'leave' };
+    case 'restore':
+      return { t: 'restore' };
     case 'input': {
       const { n, seen } = r;
       if (n !== undefined && !(Number.isSafeInteger(n) && (n as number) >= 1)) return null;
@@ -213,6 +228,8 @@ export function parseServerMessage(text: string): ServerMessage | null {
 
 /** An adventure's walls are left out: every browser has the world itself, and `opened` says which doors are gone (see `prediction.ts`). */
 export function toSnapshot(state: GameState): Snapshot {
-  const { rng: _rng, ...rest } = state;
-  return state.game === 'adventure' ? { ...rest, walls: [], ...packWaiting(state) } : rest;
+  const { rng: _rng, away, ...rest } = state;
+  if (state.game !== 'adventure') return rest;
+  const awayNames = away.filter((a) => a.ticks > 0).map((a) => a.member.name);
+  return { ...rest, walls: [], ...packWaiting(state), ...(awayNames.length > 0 ? { awayNames } : {}) };
 }

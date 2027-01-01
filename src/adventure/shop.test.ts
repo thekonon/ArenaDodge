@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BOSS_RADIUS, PLAYER_RADIUS } from '../game/constants';
-import { addMember, removeMember } from '../game/group';
+import { addMember, removeMember, returnMember } from '../game/group';
 import { distance } from '../game/math';
 import { step } from '../game/step';
 import { input, member, progressOf } from '../game/testUtils';
@@ -9,7 +9,7 @@ import { clearLine } from '../game/walls';
 import { createAdventure } from './adventure';
 import { countOf, extraDamage, fireRateFactor, powerUpNumber, walkFactor } from './carried';
 import { itemsOnGround } from './items';
-import { atShop, GOODS, goodsFor, leaveCoins } from './shop';
+import { atShop, GOODS, goodsFor, leaveCoins, refusal } from './shop';
 import { appears, enemy, exit, item, roomFile, shop, start, teleport, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 import { roomWallsWith } from './world';
@@ -149,7 +149,7 @@ describe('Coins belong to the adventure', () => {
     expect([member(s, 0).purse, s.progress.coins, s.progressRevision]).toEqual([200, 900, 0]);
   });
 
-  it('lie in one pile where someone dies or leaves', () => {
+  it('lie in one pile where someone dies, and stay with who leaves', () => {
     const s = group('Ana', 'Ben', 'Cid');
     Object.assign(put(s, 1, at(600, 900)), { purse: 80, lives: 1, invulnerableTicks: 0 });
     Object.assign(put(s, 2, at(300, 1200)), { purse: 15 });
@@ -158,7 +158,7 @@ describe('Coins belong to the adventure', () => {
     expect([member(s, 1).out, member(s, 1).purse]).toEqual([true, 0]);
     expect(s.coins).toEqual([{ ...at(600, 900), value: 80, from: 2 }]);
     removeMember(s, 3);
-    expect(s.coins[1]).toEqual({ ...at(300, 1200), value: 15 });
+    expect([s.coins.length, s.away[0]!.member.purse]).toEqual([1, 15]);
     put(s, 0, at(600, 900));
     run(s);
     expect(member(s, 0).purse).toBe(80);
@@ -301,16 +301,14 @@ describe('Keeping what was bought', () => {
     expect([extraDamage(member(s, 1)), member(s, 1).bought]).toEqual([2, { damage: 2 }]);
   });
 
-  it('hearts lie on the ground when their owner dies or leaves, each to be taken', () => {
+  it('stays with its owner who leaves and joins again, who can\'t buy it a second time', () => {
     const s = group('Ana', 'Ben');
-    Object.assign(put(s, 0, at(700, 1100)), { items: [powerUpNumber('heart'), powerUpNumber('heart'), powerUpNumber('damage')] });
+    Object.assign(put(s, 0, at(700, 1100)), { items: [powerUpNumber('heart'), powerUpNumber('heart'), powerUpNumber('damage')], bought: { damage: 2 } });
     put(s, 1, at(200, 1100));
-    removeMember(s, 1);
-    expect(s.dropped.map((d) => d.item)).toEqual([powerUpNumber('heart'), powerUpNumber('heart')]);
-    put(s, 0, at(700, 1100));
-    run(s);
-    expect(countOf(member(s, 0), 'heart')).toBe(2);
-    expect(addMember(s, 'Ana')!.bought).toEqual({});
+    const mark = removeMember(s, 1)!;
+    expect(s.dropped).toEqual([]);
+    const ana = returnMember(s, mark, 'Ana')!;
+    expect([countOf(ana, 'heart'), ana.bought, refusal({ ...ana, purse: 999 }, GOODS[2])]).toEqual([2, { damage: 2 }, 'sold out']);
   });
 });
 

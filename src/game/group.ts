@@ -1,5 +1,5 @@
 import { joinAdventure, loseIfNobodyAlive } from '../adventure/adventure';
-import { leaveItems } from '../adventure/items';
+import { comeBack, goAway } from '../adventure/away';
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
 import { mapOf } from './maps';
@@ -13,10 +13,7 @@ import type { GameState, Member } from './types';
  */
 export function addMember(state: GameState, name: string): Member | null {
   if (state.players.length >= MAX_GROUP_PLAYERS) return null;
-  const used = new Set(state.players.map((m) => m.slot));
-  let slot = 1;
-  while (used.has(slot)) slot++;
-  const member = createMember(slot, name, mapOf(state).start);
+  const member = createMember(freeSlot(state), name, mapOf(state).start);
   state.players.push(member);
   if (state.game === 'adventure') joinAdventure(state, member);
   return member;
@@ -24,15 +21,32 @@ export function addMember(state: GameState, name: string): Member | null {
 
 /**
  * Removes a member who left. In a run they're out; if no one is left playing, the run ends and its
- * score is banked. Members waiting in the shop no longer wait for their ready mark.
+ * score is banked. Members waiting in the shop no longer wait for their ready mark. In an adventure
+ * they can come back (see `src/adventure/away.ts`): returns the number they have until then. `lost`:
+ * their connection is gone, rather than that they left.
  */
-export function removeMember(state: GameState, slot: number): void {
+export function removeMember(state: GameState, slot: number, lost = false): number | null {
   // A wall still being placed is refunded to the shared wallet.
   const leaving = state.players.find((m) => m.slot === slot);
   if (leaving) cancelWall(state, leaving);
-  if (leaving && state.game === 'adventure') leaveItems(state, leaving);
+  const mark = leaving && state.game === 'adventure' ? goAway(state, leaving, lost) : null;
   state.players = state.players.filter((m) => m.slot !== slot);
-  // An adventure goes on while someone is alive, or waits for the next member to start it anew.
+  // An adventure goes on while someone is alive, and waits while nobody is here.
   if (state.game === 'survival') endRunIfEveryoneOut(state);
   else loseIfNobodyAlive(state);
+  return mark;
+}
+
+/** Someone who was gone from an adventure joins again, as they were. Returns null when the group is full. */
+export function returnMember(state: GameState, mark: number, name: string): Member | null {
+  if (state.players.length >= MAX_GROUP_PLAYERS) return null;
+  const m = comeBack(state, mark, freeSlot(state));
+  if (m) m.name = name;
+  return m;
+}
+
+function freeSlot(state: GameState): number {
+  let slot = 1;
+  while (state.players.some((m) => m.slot === slot)) slot++;
+  return slot;
 }

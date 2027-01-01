@@ -332,7 +332,7 @@ describe('Adventure complete screen', () => {
   });
 });
 
-it('starts from the beginning for whoever joins after everyone left', () => {
+it('waits while everyone is gone, and goes on for whoever joins then', () => {
   const s = group(['Ana']);
   put(s, 0, inRoom('cellar', 300, 300));
   run(s, {}, 100);
@@ -340,8 +340,10 @@ it('starts from the beginning for whoever joins after everyone left', () => {
   expect(s.phase).toBe('playing');
   step(s, []);
   addMember(s, 'Ben');
-  expect(s.runTicks).toBe(0);
-  expect(where(member(s, 0))).toEqual(inRoom('hall', 300, 640));
+  expect(s.runTicks).toBe(100);
+  expect(roomTitle(member(s, 0))).toBe('The Hall');
+  step(s, [input()]);
+  expect(s.runTicks).toBe(101);
 });
 
 it('Nothing else happens in an adventure', () => {

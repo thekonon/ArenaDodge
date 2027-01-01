@@ -25,6 +25,7 @@ export function viewer(state: Pick<GameState, 'players'>, you?: number): Member 
 
 export interface PlayerLine {
   name: string;
+  /** 0: gone from an adventure, and may come back. */
   slot: number;
   /** '', 'out', 'watching' during a run (also while paused); 'ready' or '' for those the shop waits for; in an adventure the room they are in, and whether they are dead. */
   status: string;
@@ -34,13 +35,14 @@ export interface PlayerLine {
 /** One line per member for the HUD and the group shop (after a run or paused). */
 export function playerLines(state: GameState, you?: number): PlayerLine[] {
   const me = viewer(state, you);
-  return state.players.map((m) => ({
+  const here = state.players.map((m) => ({
     name: m.name,
     slot: m.slot,
     you: m === me,
     status:
       state.game === 'adventure' ? (isDead(m) ? `dead, ${roomTitle(m)}` : roomTitle(m)) : state.phase === 'playing' && !isActive(m) ? (m.inRun ? 'out' : 'watching') : inShopScreen(state) && m.ready ? 'ready' : '',
   }));
+  return [...here, ...(state.awayNames ?? []).map((name) => ({ name, slot: 0, you: false, status: 'away' }))];
 }
 
 /** The group shop's prompt: how to get ready, and who we're waiting for. */

@@ -6,10 +6,11 @@ import { isActive } from '../game/members';
 import { turretFits, turretTapPoint } from '../game/turrets';
 import type { CoinPile, Drop, DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
+import { everyone } from './away';
 import { countOf, firstOf, hasKey, hasShieldPower, isBuff, isDroppable, isSingle, itemOf } from './carried';
 import { gainExtraLife } from './lives';
 import { noStock } from './recipes';
-import { isMaterial } from './room';
+import { isMaterial, type ItemKind } from './room';
 import { theWorld } from './theWorld';
 import { blockWalls } from './blocks';
 import { withIceWalls, withMoreWalls } from './iceWalls';
@@ -211,17 +212,41 @@ function putDown(state: GameState, m: Member, from: Pick<DroppedItem, 'from'>): 
 /** Someone dies. Their things lie at their body for anyone to take, and are theirs again if the group continues before that. */
 export const dropAtBody = (state: GameState, m: Member): void => putDown(state, m, { from: m.slot });
 
-/** Someone leaves the group: nothing on the ground is theirs any more, since the next one to join gets their slot. */
+/** Someone won't come back: nothing on the ground is theirs any more, nor what they carried. */
 export function leaveItems(state: GameState, m: Member): void {
   putDown(state, m, {});
-  const nobodys = <T extends DroppedItem | CoinPile>(thing: T): T => unmarked(unmarked(thing, 'from', m.slot), 'by', m.slot);
-  state.dropped = state.dropped.map(nobodys);
-  state.coins = state.coins.map(nobodys);
+  nobodys(state, m);
+}
+
+function nobodys(state: GameState, m: Member): void {
+  const free = <T extends DroppedItem | CoinPile>(thing: T): T => unmarked(unmarked(thing, 'from', m.slot), 'by', m.slot);
+  state.dropped = state.dropped.map(free);
+  state.coins = state.coins.map(free);
+}
+
+/** Without these a group could be stuck while their owner is gone. */
+const NEEDED: readonly (ItemKind | undefined)[] = ['key', 'dynamite', 'letter'];
+
+/** Someone is gone while others play on: what these may need lies where the one was. The rest waits for them, but what lay at their body is anyone's. */
+export function leaveNeeded(state: GameState, m: Member): void {
+  const needed = m.items.filter((i) => NEEDED.includes(itemOf(i)?.kind));
+  m.items = m.items.filter((i) => !needed.includes(i));
+  state.dropped = [...state.dropped, ...needed.map((item) => ({ item, x: m.x, y: m.y }))];
+  nobodys(state, m);
+}
+
+/** The member gets another slot, or a number while they are gone, and what lies there marked as theirs stays it. */
+export function markAs(state: GameState, m: Member, slot: number): void {
+  const moved = <T extends DroppedItem | CoinPile>(thing: T): T =>
+    thing.from === m.slot || thing.by === m.slot ? { ...thing, ...(thing.from === m.slot ? { from: slot } : {}), ...(thing.by === m.slot ? { by: slot } : {}) } : thing;
+  state.dropped = state.dropped.map(moved);
+  state.coins = state.coins.map(moved);
+  m.slot = slot;
 }
 
 /** Everyone has back what they died with, if it still lies there. What would do nothing for them stays on the ground. */
 export function giveBack(state: GameState): void {
-  for (const m of state.players) {
+  for (const m of everyone(state)) {
     for (const lying of state.dropped.filter((d) => d.from === m.slot)) {
       const kind = itemOf(lying.item)?.kind;
       if (isSingle(kind) && countOf(m, kind!) > 0) continue;
