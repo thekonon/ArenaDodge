@@ -1,0 +1,762 @@
+{
+ "compressionlevel": -1,
+ "height": 32,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 140,
+     "id": 18,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 600,
+     "y": 420
+    },
+    {
+     "height": 140,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 600,
+     "y": 720
+    },
+    {
+     "height": 20,
+     "id": 20,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 160,
+     "x": 1180,
+     "y": 420
+    },
+    {
+     "height": 20,
+     "id": 21,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 160,
+     "x": 1180,
+     "y": 960
+    },
+    {
+     "height": 20,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 360,
+     "x": 1560,
+     "y": 280
+    },
+    {
+     "height": 120,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1560,
+     "y": 420
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "T1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "lava-2/T2"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 140,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 2,
+     "name": "T2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "lava-4/T1"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1780,
+     "y": 640
+    },
+    {
+     "height": 50,
+     "id": 3,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff8a3d"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "VOLCANOES"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 40,
+     "y": 60
+    },
+    {
+     "height": 110,
+     "id": 4,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "hurl rocks at whoever is near. Leave the circles at once: they turn to lava."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 40,
+     "y": 110
+    },
+    {
+     "height": 50,
+     "id": 5,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#b4c0d8"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "MAGMA GOLEMS"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 40,
+     "y": 1030
+    },
+    {
+     "height": 110,
+     "id": 6,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "are slow and tough. Where one falls, there is lava."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 40,
+     "y": 1080
+    },
+    {
+     "height": 300,
+     "id": 7,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "lava"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 160,
+     "x": 560,
+     "y": 0
+    },
+    {
+     "height": 300,
+     "id": 8,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "lava"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 160,
+     "x": 560,
+     "y": 980
+    },
+    {
+     "height": 320,
+     "id": 9,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "lava"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 160,
+     "x": 960,
+     "y": 480
+    },
+    {
+     "height": 200,
+     "id": 10,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "lava"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 420,
+     "x": 1500,
+     "y": 1080
+    },
+    {
+     "height": 140,
+     "id": 11,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 200,
+     "x": 300,
+     "y": 360
+    },
+    {
+     "height": 140,
+     "id": 12,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 200,
+     "x": 300,
+     "y": 800
+    },
+    {
+     "height": 160,
+     "id": 13,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 220,
+     "x": 820,
+     "y": 900
+    },
+    {
+     "height": 160,
+     "id": 14,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 220,
+     "x": 1240,
+     "y": 160
+    },
+    {
+     "height": 140,
+     "id": 15,
+     "name": "",
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "ground",
+     "visible": true,
+     "width": 200,
+     "x": 1560,
+     "y": 820
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "volcano",
+     "visible": true,
+     "width": 0,
+     "x": 780,
+     "y": 640
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "volcano",
+     "visible": true,
+     "width": 0,
+     "x": 1380,
+     "y": 700
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "shop",
+     "visible": true,
+     "width": 0,
+     "x": 1680,
+     "y": 120
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "craftsman",
+     "visible": true,
+     "width": 0,
+     "x": 1820,
+     "y": 120
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "heart"
+      }
+     ],
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 820,
+     "y": 120
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "golem"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 380
+    },
+    {
+     "height": 0,
+     "id": 28,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hound"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 900,
+     "y": 300
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hound"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 260
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "spitter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1000,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "golem"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 740,
+     "y": 920
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 4
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1180,
+     "y": 880
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "spitter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1200,
+     "y": 580
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hound"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1100,
+     "y": 1100
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hound"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1160,
+     "y": 1140
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "golem"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1480,
+     "y": 480
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "spitter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 300
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hound"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1340,
+     "y": 1060
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hound"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1400,
+     "y": 1100
+    },
+    {
+     "height": 0,
+     "id": 40,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 4
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1500,
+     "y": 960
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 41,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "hot",
+   "type": "bool",
+   "value": true
+  },
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "lava"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Obsidian Cave"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 48
+}

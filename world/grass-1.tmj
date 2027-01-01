@@ -74,6 +74,39 @@
      "width": 160,
      "x": 1100,
      "y": 640
+    },
+    {
+     "height": 40,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 1100
+    },
+    {
+     "height": 40,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 1240
+    },
+    {
+     "height": 20,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 200,
+     "x": 0,
+     "y": 1080
     }
    ],
    "opacity": 1,
@@ -524,6 +557,161 @@
        "value": "speed"
       }
      ]
+    },
+    {
+     "height": 100,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 1140,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 90,
+     "y": 1190,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "steel"
+      }
+     ]
+    },
+    {
+     "height": 40,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "block",
+     "visible": true,
+     "width": 40,
+     "x": 240,
+     "y": 880,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 40,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "spot",
+     "visible": true,
+     "width": 40,
+     "x": 400,
+     "y": 880,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 40,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "block",
+     "visible": true,
+     "width": 40,
+     "x": 360,
+     "y": 1040,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 40,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "spot",
+     "visible": true,
+     "width": 40,
+     "x": 440,
+     "y": 1000,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 44,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 20,
+     "y": 690,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#dfe6f5"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "BLOCKS"
+      }
+     ]
+    },
+    {
+     "height": 90,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 380,
+     "x": 20,
+     "y": 734,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Walk against a block to push it. Both marks open the vault."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -534,7 +722,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 28,
+ "nextobjectid": 39,
  "orientation": "orthogonal",
  "properties": [
   {

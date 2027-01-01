@@ -8,6 +8,7 @@ import { countOf, firstOf, hasShieldPower } from './carried';
 import { rulesOf } from './difficulty';
 import { frostStrikes, inFrost } from './frostEnemies';
 import { inBusyRooms, isSpecialBoss } from './enemies';
+import { overheated } from './heat';
 import { dropAtBody, without } from './items';
 import { sentryFires, sentryStrip } from './kingdomEnemies';
 import { inStrips, laserStrips, lasersOn } from './laserBoss';
@@ -39,7 +40,7 @@ export function updateShields(state: GameState): void {
   }
 }
 
-/** Hits by enemies, their shots, lasers and blast waves. Whoever loses their last life and isn't saved by a heart leaves all but their buffs and powers next to their body. */
+/** Hits by enemies, their shots, lasers, blast waves and heat. Whoever loses their last life and isn't saved by a heart leaves all but their buffs and powers next to their body. */
 export function hurtPlayers(state: GameState): void {
   const shielded = state.players.filter((m) => m.shielded);
   const killed: Member[] = [];
@@ -51,6 +52,7 @@ export function hurtPlayers(state: GameState): void {
   for (const m of killed) {
     if (standUpAgain(state, m)) continue;
     m.lives = 0;
+    m.heat = 0;
     m.glide = null;
     m.dash = null;
     m.placing = null;
@@ -63,6 +65,7 @@ export function revive(m: Member, lives: number): void {
   m.out = false;
   m.outTick = null;
   m.glide = null;
+  m.heat = 0;
   m.lives = lives;
   m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
 }
@@ -87,7 +90,11 @@ function takeHits(view: GameState): Member[] {
     ...view.shooters.filter(sentryFires).map((e) => sentryStrip(e, room!, walls)!),
   ];
   for (const m of view.players) {
-    if (!isActive(m) || !(inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)) || strikes.some((c) => inFrost(c, m)))) continue;
+    if (!isActive(m)) continue;
+    // While nothing can hurt them they stay as hot as they are.
+    const hot = overheated(m) && m.invulnerableTicks === 0;
+    if (hot) m.heat = 0;
+    if (!(hot || inStrips(strips, m) || waves.some((w) => waveHits(w, m, walls)) || strikes.some((c) => inFrost(c, m)))) continue;
     if (takeHit(view, m)) killed.push(m);
   }
   return killed;

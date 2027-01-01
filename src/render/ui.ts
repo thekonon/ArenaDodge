@@ -25,12 +25,13 @@ import { atCraftsman } from '../adventure/crafting';
 import { atShop } from '../adventure/shop';
 import { itemDescription, itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
+import { MAX_HEAT, WARM } from '../adventure/heat';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
-import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
-import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, shieldLine } from './adventureHud';
+import type { GameKind, GameState, Member, PickupKind, Vec } from '../game/types';
+import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, heatBar, shieldLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -332,6 +333,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       const dash = touch ? null : dashLine(me);
       if (dash) text(dash, SCREEN_WIDTH - 20, blast ? 114 : 94, 14, me.dashWait > 0 ? COLORS.dim : COLORS.player, 'right');
     }
+    if (me) drawHeat(state, me);
     text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);
     const waiting = state.mode === 'group' ? exitLine(state) : null;
     if (waiting) {
@@ -363,6 +365,36 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   };
 
   /** A centred line on a dark band. */
+  /** The heat bar with a thermometer, at the bottom in the middle, above the lines of text there. */
+  const drawHeat = (state: GameState, me: Member) => {
+    const heat = heatBar(state, me);
+    if (!heat) return;
+    const [w, h, y] = [220, 14, SCREEN_HEIGHT - 108];
+    const x = (SCREEN_WIDTH - w) / 2;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(x - 30, y - 7, w + 38, h + 14);
+    const color = heat.warm ? (heat.bright ? '#ffffff' : COLORS.enemy) : heat.share > 0.4 ? COLORS.rapidFire : COLORS.player;
+    ctx.fillStyle = 'rgba(232, 236, 244, 0.18)';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w * heat.share, h);
+    // From here on it is time for water.
+    ctx.fillStyle = COLORS.text;
+    ctx.fillRect(x + w * (WARM / MAX_HEAT) - 1, y - 3, 2, h + 6);
+    // The thermometer.
+    ctx.strokeStyle = COLORS.text;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 19, y - 4, 6, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - 16, y + h - 1, 5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+  };
+
   const band = (s: string, y: number, size: number, color: string) => {
     setFont(size);
     const w = ctx.measureText(s).width + 28;

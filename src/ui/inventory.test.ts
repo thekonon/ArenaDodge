@@ -72,7 +72,7 @@ describe('Dropping from the inventory', () => {
   it('never for Dash, crafted things and materials, and never alone', () => {
     const s = group([powerUpNumber('dash'), ...CRAFTED_KINDS.map(powerUpNumber)]);
     s.stock = { steel: 2, crystal: 1, feather: 1 };
-    expect(drops(s)).toEqual(Array(10).fill(null));
+    expect(drops(s)).toEqual(Array(12).fill(null));
     const alone = solo(all());
     member(alone, 0).purse = 130;
     expect([new Set(drops(alone)), purseLine(alone, member(alone, 0))]).toEqual([new Set([null]), null]);

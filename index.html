@@ -187,14 +187,14 @@
         background: #ffc93c; color: #0b0d12; cursor: pointer; }
       #adventure-shop button:disabled, #craftsman button:disabled { border-color: #3a4560; background: transparent; color: #8a94a8; cursor: default; }
       #adventure-shop button.shop-close, #craftsman button.shop-close { align-self: center; padding: 0.4em 1.1em; border-color: #8a94a8; background: transparent; color: #e8ecf4; }
-      /* The craftsman: his six items in two columns. */
+      /* The craftsman: his eight items in two columns. */
       #craftsman { border-color: #ff9f43; }
       .craft-have, .craft-needs { display: flex; align-items: center; gap: 0.35em; }
       .craft-have { font-size: 0.75em; gap: 0.45em; }
       .craft-have span:not(.inv-icon) { margin-right: 0.6em; }
       .craft-needs { margin: 0.15em 0; font-size: 0.9em; font-weight: 600; }
-      .craft-needs span:not(.inv-icon) { margin-right: 0.5em; }
-      .craft-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; min-height: 0; overflow-y: auto; }
+      .craft-needs span:not(.inv-icon) { margin-right: 0.1em; white-space: nowrap; }
+      .craft-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5em; min-height: 0; overflow-y: auto; }
       .craft-row { display: grid; grid-template-columns: 0.8em 2.6em 1fr 4.6em; gap: 0.6em; align-items: center; padding: 0.3em 0.7em; background: #141824; border-radius: 0.4em; }
       html.touch .craft-row { grid-template-columns: 2.6em 1fr 4.6em; }
       html.touch .craft-row .shop-key { display: none; }

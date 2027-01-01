@@ -26,6 +26,8 @@ const NAMES: Record<ItemKind, string> = {
   snowshoes: 'Snowshoes',
   'plate-armour': 'Plate armour',
   'guardian-core': 'Guardian core',
+  'heat-cloak': 'Heat cloak',
+  'obsidian-boots': 'Obsidian boots',
   steel: 'Steel',
   crystal: 'Crystal',
   feather: 'Feather',
@@ -56,6 +58,8 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   snowshoes: 'You walk 10% faster, and deep snow no longer slows you down.',
   'plate-armour': 'You have 2 more lives at once, and can have 2 more.',
   'guardian-core': 'Gives you a shield that takes a hit, and is back 15 seconds later.',
+  'heat-cloak': 'You heat up half as fast in the hot rooms of the volcano.',
+  'obsidian-boots': 'Lava heats you no more than the air around it.',
   steel: 'For the craftsman. A piece counts for everyone in the group.',
   crystal: 'For the craftsman. A piece counts for everyone in the group.',
   feather: 'For the craftsman. A piece counts for everyone in the group.',
@@ -115,6 +119,10 @@ export function itemPhrase(item: Item): string {
       return 'Plate armour';
     case 'guardian-core':
       return 'a Guardian core';
+    case 'heat-cloak':
+      return 'a Heat cloak';
+    case 'obsidian-boots':
+      return 'Obsidian boots';
     case 'steel':
       return 'a piece of steel';
     case 'crystal':

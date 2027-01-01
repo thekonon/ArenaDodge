@@ -8,7 +8,30 @@
    "draworder": "topdown",
    "id": 1,
    "name": "walls",
-   "objects": [],
+   "objects": [
+    {
+     "height": 220,
+     "id": 13,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 960,
+     "y": 0
+    },
+    {
+     "height": 220,
+     "id": 14,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 960,
+     "y": 420
+    }
+   ],
    "opacity": 1,
    "type": "objectgroup",
    "visible": true,
@@ -30,8 +53,8 @@
      "type": "start",
      "visible": true,
      "width": 0,
-     "x": 560,
-     "y": 400
+     "x": 480,
+     "y": 390
     },
     {
      "height": 0,
@@ -149,7 +172,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Two great bosses: the main boss guards the way into the ice, the Frost King the exit. Kingdoms give keys to weapons. You have 2 lives."
+       "value": "The main boss guards the way into the ice, the Frost King the way into the volcano, the Volcano King the exit. You have 2 lives."
       }
      ]
     },
@@ -272,6 +295,415 @@
        "value": "New here? Practise for free."
       }
      ]
+    },
+    {
+     "height": 40,
+     "id": 15,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 200,
+     "x": 760,
+     "y": 424,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#d2a8ff"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Portals and craftsman"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "rotation": 0,
+     "type": "craftsman",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 310,
+     "point": true
+    },
+    {
+     "height": 40,
+     "id": 17,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 290,
+     "x": 1020,
+     "y": 240,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#d2a8ff"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "PORTALS"
+      }
+     ]
+    },
+    {
+     "height": 80,
+     "id": 18,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 290,
+     "x": 1020,
+     "y": 282,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Each one opens once you have been there on foot."
+      }
+     ]
+    },
+    {
+     "height": 40,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 310,
+     "x": 1550,
+     "y": 240,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff9f43"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "CRAFTSMAN"
+      }
+     ]
+    },
+    {
+     "height": 80,
+     "id": 20,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 310,
+     "x": 1550,
+     "y": 282,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "See what he can make. Vaults hide what he needs."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "laser",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1120,
+     "y": 110,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "laser-arena/yard"
+      }
+     ]
+    },
+    {
+     "height": 36,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 990,
+     "y": 148,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff6b6b"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Observatory"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "blast",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 110,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "blast-arena/yard"
+      }
+     ]
+    },
+    {
+     "height": 36,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 1310,
+     "y": 148,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff9f43"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Old Foundry"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "grass",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 110,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "grass-arena/yard"
+      }
+     ]
+    },
+    {
+     "height": 36,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 1630,
+     "y": 148,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#7cff9b"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Bull Ring"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "throne",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1120,
+     "y": 510,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "throne/yard"
+      }
+     ]
+    },
+    {
+     "height": 36,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 990,
+     "y": 548,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ffd24a"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Throne Room"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "ice",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 510,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "ice-arena/yard"
+      }
+     ]
+    },
+    {
+     "height": 36,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 1310,
+     "y": 548,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#8fe3ff"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Ice Throne"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "lava",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 510,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "lava-arena/yard"
+      }
+     ]
+    },
+    {
+     "height": 36,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 1630,
+     "y": 548,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff8a3d"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Volcano's Heart"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -282,7 +714,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 13,
+ "nextobjectid": 33,
  "orientation": "orthogonal",
  "properties": [
   {
@@ -298,5 +730,5 @@
  "tilewidth": 40,
  "type": "map",
  "version": "1.10",
- "width": 24
+ "width": 48
 }

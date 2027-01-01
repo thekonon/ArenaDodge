@@ -150,10 +150,10 @@ describe('The craftsman', () => {
     expect(craftView(s, member(s, 0)).rows[4]).toMatchObject({ state: 'made', missing: '' });
   });
 
-  it('shows all six to someone with nothing, and where to look', () => {
+  it('shows all eight to someone with nothing, and where to look', () => {
     const view = craftView(createAdventure(1), member(createAdventure(1), 0));
-    expect(view.rows.map((r) => [r.name, r.state])).toEqual(['Master rounds', 'Power core', 'Winged boots', 'Snowshoes', 'Plate armour', 'Guardian core'].map((n) => [n, 'missing']));
-    expect(view.note).toMatch(/vaults/);
+    expect(view.rows.map((r) => [r.name, r.state])).toEqual(['Master rounds', 'Power core', 'Winged boots', 'Snowshoes', 'Plate armour', 'Guardian core', 'Heat cloak', 'Obsidian boots'].map((n) => [n, 'missing']));
+    expect(view.note).toMatch(/vaults/i);
     expect(craftView({ stock: stock(1, 0, 0), mode: 'group' }, member(createAdventure(1), 0)).note).toMatch(/every piece once/);
   });
 
@@ -193,10 +193,9 @@ describe('The craftsman', () => {
 });
 
 describe('Recipes', () => {
-  it('six steel, five crystals and five feathers are exactly enough for everything', () => {
+  it('eight steel, seven crystals and seven feathers are enough for everything, and the world has one more of each', () => {
     const s = createAdventure(1);
-    KINDS.forEach((_, i) => (put(s, 0, at(100 + i * 80, 100)), run(s)));
-    expect(s.stock).toEqual(stock(6, 5, 5));
+    s.stock = stock(8, 7, 7);
     for (const kind of CRAFTED_KINDS) make(s, kind);
     const me = member(s, 0);
     expect([me.items, me.crafted, materialsLeft(s, me)]).toEqual([CRAFTED_KINDS.map(powerUpNumber), [...CRAFTED_KINDS], stock(0, 0, 0)]);

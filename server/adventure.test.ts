@@ -164,7 +164,7 @@ describe('A group shares its map', () => {
     expect(n.players[0]!.prediction.state!.explored[index('hall')]).not.toBe('');
   });
 
-  it('adds less than 1000 bytes to an update with the whole world explored', () => {
+  it('adds less than 1200 bytes to an update with the whole world explored', () => {
     useRooms(null);
     const s = quest();
     s.addMember('Ana');
@@ -180,7 +180,7 @@ describe('A group shares its map', () => {
     expect(s.state.explored.every((seen) => /^f+[137f]?$/.test(seen))).toBe(true);
     const bytes = JSON.stringify(s.state.explored).length;
     console.log(`the whole world explored: ${bytes} bytes`);
-    expect(bytes).toBeLessThan(1000);
+    expect(bytes).toBeLessThan(1200);
   });
 });
 
@@ -1817,6 +1817,92 @@ describe('The Frost King in groups, 200 ms from the server', () => {
     expect(walls).toBe(6);
     expect(circles).toBeGreaterThanOrEqual(12);
     expect(shards).toBeGreaterThan(30);
+    expect(most).toBeGreaterThan(10);
+    expect(average).toBeLessThan(5);
+    expect(size).toBeLessThan(32 * 1024);
+  });
+});
+
+describe('The volcano kingdom in groups, 200 ms from the server', () => {
+  /** Ana and Ben in a large hot room with these things, where nobody can die. */
+  const inRoom = (ana: Vec, ben: Vec, ...things: Parameters<typeof roomFile>[2]) => {
+    useRooms({ keep: roomFile(2880, 1280, [startAt(100, 100), exit(2800, 100), ground('water', 600, 400, 300, 300), ...things], mapProps({ hot: true })) });
+    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure');
+    n.run(30);
+    for (const [i, p] of [ana, ben].entries()) Object.assign(n.server.players[i]!, { ...p, lives: 50, fullLives: 50, invulnerableTicks: 0, heat: 80 });
+    return n;
+  };
+
+  it('the bar sinks in the tick in which someone walks into water, and never jumps back', () => {
+    const n = inRoom({ x: 560, y: 500 }, { x: 560, y: 900 });
+    n.run(30);
+    let last = n.players[0]!.me() as Member;
+    let was = last.heat;
+    let sinking = 0;
+    for (let t = 0; t < 90; t++) {
+      n.tick((i) => ({ right: i === 0 }));
+      last = n.players[0]!.me() as Member;
+      if (last.x > 601 && last.x < 899) {
+        expect(last.heat).toBeLessThan(was);
+        sinking++;
+      }
+      was = last.heat;
+    }
+    expect(sinking).toBeGreaterThan(60);
+    expect((n.players[1]!.me() as Member).heat).toBeGreaterThan(80);
+  });
+
+  it('circles and fireballs are the same for both, and overheating costs one life', () => {
+    const n = inRoom({ x: 1500, y: 600 }, { x: 1500, y: 700 }, { cls: 'volcano', x: 1900, y: 640 }, enemy('spitter', 1750, 450), teleport('T1', 100, 1200, 'keep/T2'), teleport('T2', 400, 1200, 'keep/T1'));
+    let [circles, fireballs] = [0, 0];
+    for (let t = 0; t < 900; t++) {
+      n.tick();
+      const [a, b] = n.players.map((p) => p.prediction.state!);
+      circles = Math.max(circles, a!.frost.length);
+      fireballs = Math.max(fireballs, a!.shooterShots.filter((s) => s.fire).length);
+      expect(a!.frost).toEqual(b!.frost);
+      expect(a!.shooterShots.map((s) => Math.round(s.x))).toEqual(b!.shooterShots.map((s) => Math.round(s.x)));
+    }
+    expect([circles, fireballs >= 5]).toEqual([3, true]);
+    const ana = n.server.players[0]!;
+    Object.assign(ana, { x: 300, y: 1200, lives: 20, heat: 99.9, invulnerableTicks: 0 });
+    n.run(60);
+    expect([ana.lives, n.players[0]!.prediction.state!.players[0]!.lives]).toEqual([19, 19]);
+  });
+
+  it("updates stay small and quick with four in the Volcano King's second half on Hard, with his crowd", () => {
+    useRooms(Object.fromEntries(readdirSync('world').filter((f) => f.endsWith('.tmj')).map((f) => [f.slice(0, -4), readFileSync(join('world', f), 'utf8')])));
+    const s = new GroupSession('g', 'Net', { ...DEFAULT_PROGRESS, cannons: [90], lifeLevel: 3 }, 7, 'divide', false, 'adventure', 'hard');
+    for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) s.addMember(name);
+    const { state } = s;
+    const index = theWorld()!.rooms.findIndex((r) => r.id === 'lava-arena');
+    const room = theWorld()!.rooms[index]!;
+    const there = (p: Vec) => p.x > room.x && p.x < room.x + room.w;
+    const powers = (['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'heavy-rounds', 'shield', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core', 'heat-cloak', 'obsidian-boots'] as const).map(powerUpNumber);
+    state.players.forEach((m, i) => Object.assign(m, { x: room.x + 300 + i * 400, y: 200, arrivedOn: null, items: [...powers] }));
+    knowEverything(state);
+    const king = state.bosses.find(there)!;
+    const times: number[] = [];
+    let [size, most, circles, fireballs] = [0, 0, 0, 0];
+    for (let t = 0; t < 1800; t++) {
+      king.hp = king.maxHp * 0.4;
+      for (const e of state.enemies) e.tier = 4;
+      for (const e of state.shooters) e.hp = 400;
+      for (const m of state.players) {
+        m.invulnerableTicks = 100;
+        s.setInput(m.slot, { ...NO_INPUT, fire: true, laser: true, dash: true, aimDir: { x: Math.cos(t / 20 + m.slot), y: Math.sin(t / 20 + m.slot) }, right: (t >> 6) % 4 === 0, down: (t >> 6) % 4 === 1, left: (t >> 6) % 4 === 2, up: (t >> 6) % 4 === 3 });
+      }
+      const before = performance.now();
+      s.tick();
+      times.push(performance.now() - before);
+      size = Math.max(size, JSON.stringify(toSnapshot(state)).length);
+      most = Math.max(most, state.enemies.filter(there).length + state.shooters.filter(there).length);
+      [circles, fireballs] = [Math.max(circles, state.frost.length), Math.max(fireballs, state.shooterShots.filter((b) => b.fire).length)];
+    }
+    const average = times.reduce((a, b) => a + b) / times.length;
+    console.log(`[volcano king] up to ${most} enemies there, ${circles} circles, ${fireballs} fireballs; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    expect(circles).toBeGreaterThanOrEqual(12);
+    expect(fireballs).toBeGreaterThan(30);
     expect(most).toBeGreaterThan(10);
     expect(average).toBeLessThan(5);
     expect(size).toBeLessThan(32 * 1024);

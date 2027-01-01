@@ -8,6 +8,7 @@ import { blockWalls } from './blocks';
 import { roomOf } from './enemies';
 import { withMoreWalls } from './iceWalls';
 import { theWorld } from './theWorld';
+import { fireballsFrom, VOLCANO_FIREBALLS, volcanoThrows } from './fireballs';
 import { inRoomArea, roomWallsWith } from './world';
 
 /** Units per second. */
@@ -40,7 +41,7 @@ export const FROST_SNOW_TICKS = 6 * TICKS_PER_SECOND;
 export const FROST_KEEPS_WHOLE = 130;
 
 /** Seen by the guard or mage: with no wall in between. */
-function nearestPlayerSeen(view: GameState, p: Vec, reach = Infinity): Vec | null {
+export function nearestPlayerSeen(view: GameState, p: Vec, reach = Infinity): Vec | null {
   const seen = activePlayers(view).filter((m) => distance(p, m) <= reach && clearLine(view.walls, p, m));
   return seen.reduce<Vec | null>((best, m) => (best && distance(p, best) <= distance(p, m) ? best : m), null);
 }
@@ -87,14 +88,18 @@ export const marked = (c: FrostCircle): boolean => c.ticks < FROST_MARK_TICKS;
 export const frostStrikes = (c: FrostCircle): boolean => c.ticks === FROST_MARK_TICKS;
 export const inFrost = (c: FrostCircle, p: Vec): boolean => distance(c, p) <= FROST_RADIUS;
 /** Whether a circle has left snow at p. */
-export const frostSnowAt = (state: Pick<GameState, 'frost'>, p: Vec): boolean => state.frost.some((c) => !marked(c) && inFrost(c, p));
+export const frostSnowAt = (state: Pick<GameState, 'frost'>, p: Vec): boolean => state.frost.some((c) => !marked(c) && !c.fire && inFrost(c, p));
+/** …or lava. */
+export const burnsAt = (state: Pick<GameState, 'frost'>, p: Vec): boolean => state.frost.some((c) => !marked(c) && c.fire !== undefined && inFrost(c, p));
 /** The circles that haven't struck yet: around them the ice holds. */
 export const markedFrost = (state: Pick<GameState, 'frost'>): FrostCircle[] => state.frost.filter((c) => c.ticks <= FROST_MARK_TICKS);
 
-/** Once per tick, before the enemies: circles go from being marked to striking, to snow, to nothing. */
+/** Once per tick, before the enemies: circles go from being marked to striking, to snow or lava, to nothing. The volcanoes of a king throw fireballs meanwhile. */
 export function updateFrost(state: GameState): void {
   if (state.frost.length === 0) return;
-  state.frost = state.frost.map((c) => ({ ...c, ticks: c.ticks + 1 })).filter((c) => c.ticks <= FROST_MARK_TICKS + FROST_SNOW_TICKS);
+  state.frost = state.frost.map((c) => ({ ...c, ticks: c.ticks + 1 })).filter((c) => c.ticks <= FROST_MARK_TICKS + (c.fire ?? FROST_SNOW_TICKS));
+  const throwing = state.frost.filter(volcanoThrows);
+  if (throwing.length > 0) state.shooterShots = [...state.shooterShots, ...throwing.flatMap((c) => fireballsFrom(c, VOLCANO_FIREBALLS, c.ticks + c.x * 7 + c.y * 13))];
 }
 
 /** Only on the server, right after the bullets: two small snowballs for each of these snowballs that a weapon or turret has defeated. */

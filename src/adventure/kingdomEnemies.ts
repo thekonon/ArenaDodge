@@ -5,6 +5,7 @@ import { distance } from '../game/math';
 import { activePlayers, nearestTarget } from '../game/members';
 import type { GameState, KingdomKind, Shooter, Vec, Wall } from '../game/types';
 import { chaseStep, clearLine } from '../game/walls';
+import { isFireKind, updateFireRunner, updateSpitter } from './fireEnemies';
 import { SMALL_SNOWBALL_SPEED, SNOWBALL_SPEED, updateGuard, updateMage } from './frostEnemies';
 import { inStrips, LASER_FIRE_TICKS, LASER_WARNING_TICKS, stripFrom, type Strip, TURRET_ATTACK_DAMAGE } from './laserBoss';
 
@@ -25,9 +26,9 @@ export const BOMBER_STOPS = 100;
 export const BOMBER_SWELL_TICKS = TICKS_PER_SECOND;
 export const BOMB_REACH = 160;
 
-/** The runners among these wake their pack, and those wake theirs. */
-export function wakePacks(foes: readonly (Vec & { kind?: string; awake?: boolean })[]): void {
-  const runners = foes.filter((e) => e.kind === 'runner');
+/** The runners, or fire hounds, among these wake their pack, and those wake theirs. */
+export function wakePacks(foes: readonly (Vec & { kind?: string; awake?: boolean })[], kind: KingdomKind = 'runner'): void {
+  const runners = foes.filter((e) => e.kind === kind);
   const awake = runners.filter((e) => e.awake);
   // The list grows while it is gone through.
   for (const e of awake) {
@@ -83,12 +84,14 @@ function updateBomber(view: GameState, bomber: Shooter, starts: boolean): boolea
   return false;
 }
 
-/** One tick of the sentries, bombers, guards and mages, the only ones in `view.shooters`. Returns the bombers that are gone. */
+/** One tick of the sentries, bombers, guards, mages and the volcano's enemies, the only ones in `view.shooters`. Returns the bombers that are gone. */
 export function updateKingdomShooters(view: GameState, starts: boolean): Shooter[] {
   const gone = view.shooters.filter((e) => {
     if (e.kind === 'bomber') return updateBomber(view, e, starts);
     if (e.kind === 'guard') updateGuard(view, e);
     else if (e.kind === 'mage') updateMage(view, e, starts);
+    else if (e.kind === 'spitter') updateSpitter(view, e, starts);
+    else if (isFireKind(e.kind)) updateFireRunner(view, e);
     else updateSentry(view, e, starts);
     return false;
   });

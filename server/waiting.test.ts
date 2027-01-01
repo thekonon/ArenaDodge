@@ -15,7 +15,7 @@ afterAll(() => useRooms(null));
 
 const foesOf = (s: GameState) => [...s.enemies, ...s.shooters].sort((a, b) => a.id! - b.id!);
 
-describe('Enemies in rooms without players are sent as one digit each', () => {
+describe('Enemies in rooms without players are sent as their hits only', () => {
   it('a browser has the same enemies as the server after 1000 random updates of a played adventure', () => {
     const s = new GroupSession('q', 'Quest', { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'ruins', false, 'adventure', 'medium');
     for (const name of ['Ana', 'Ben', 'Cy']) s.addMember(name);
@@ -25,6 +25,7 @@ describe('Enemies in rooms without players are sent as one digit each', () => {
     const any = (n: number) => Math.floor(nextRandom(random) * n);
     const prediction = createPrediction();
     let [waited, moved, hurt] = [0, 0, 0];
+    const strong = new Set<string>();
     for (let update = 1; update <= 1000; update++) {
       const m = state.players[any(3)]!;
       if (any(25) === 0) {
@@ -35,8 +36,9 @@ describe('Enemies in rooms without players are sent as one digit each', () => {
       const list = any(2) ? state.enemies : state.shooters;
       const foe = list[any(list.length)];
       if (foe && any(4) === 0) {
+        if (['hound', 'spitter', 'golem'].includes(foe.kind ?? '')) strong.add(foe.kind!);
         if ('tier' in foe && foe.tier > 1) foe.tier--;
-        else if ('hp' in foe && foe.hp > 1) foe.hp--;
+        else if ('hp' in foe && foe.hp > 1) foe.hp -= Math.min(foe.hp - 1, 1 + any(60));
         else list.splice(list.indexOf(foe as never), 1);
       }
       for (const p of state.players) Object.assign(p, { invulnerableTicks: 100, out: false });
@@ -52,6 +54,8 @@ describe('Enemies in rooms without players are sent as one digit each', () => {
     expect(waited / 1000).toBeGreaterThan(50);
     expect(moved).toBeGreaterThan(1000);
     expect(hurt).toBeGreaterThan(5);
+    // Those of the volcano too, whose hits don't fit in a digit.
+    expect(strong).toEqual(new Set(['hound', 'spitter', 'golem']));
   }, 20_000);
 
   it('whoever teleports 200 ms ahead of the server sees the enemies of the next room at once', () => {

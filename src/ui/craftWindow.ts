@@ -8,7 +8,7 @@ import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState, Member } from '../game/types';
 import { el, icon } from './inventory';
 
-const KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6'] as const;
+const KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8'] as const;
 export type CraftKey = (typeof KEYS)[number];
 
 export interface CraftRow {
@@ -50,10 +50,10 @@ export function craftView(state: Pick<GameState, 'stock' | 'mode'>, me: Member):
       };
     }),
     note: nothingFound
-      ? 'You have no material yet. The vaults of the Old Fortress hold what he needs; puzzles open them.'
+      ? 'You have no material yet. Vaults in the three kingdoms and the Old Fortress hold what he needs; puzzles open them.'
       : state.mode === 'group'
         ? 'What anyone finds counts for everyone: each of you can use every piece once.'
-        : 'The vaults of the Old Fortress hold all that he needs.',
+        : 'Vaults in the three kingdoms and the Old Fortress hold all that he needs.',
   };
 }
 

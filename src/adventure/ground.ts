@@ -4,7 +4,7 @@ import { isActive } from '../game/members';
 import type { Crack, GameState, Member, Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { roomOf } from './enemies';
-import { FROST_KEEPS_WHOLE, frostSnowAt, markedFrost } from './frostEnemies';
+import { burnsAt, FROST_KEEPS_WHOLE, frostSnowAt, markedFrost } from './frostEnemies';
 import type { GroundKind } from './room';
 import { theWorld } from './theWorld';
 import { type PlacedGround, roomAt, type World } from './world';
@@ -57,10 +57,15 @@ export function plateThere(state: Bosses, plate: number): boolean {
   return !!world && (laidIn(world, state).plates[plate] ?? false);
 }
 
-/** What the floor at p is made of, or null for the usual one. The snow that a marked circle leaves lies on top. */
+/** A volcano's crater is lava this far from its middle. */
+export const CRATER_RADIUS = 50;
+
+/** What the floor at p is made of, or null for the usual one. What a marked circle leaves lies on top, but no lava lasts on water. */
 export function groundAt(state: Pick<GameState, 'frost' | 'bosses'>, p: Vec): GroundKind | null {
   if (frostSnowAt(state, p)) return 'snow';
-  return groundThere(state).find((g) => p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h)?.kind ?? null;
+  const drawn = groundThere(state).find((g) => p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h)?.kind ?? null;
+  if (drawn === 'water') return drawn;
+  return burnsAt(state, p) || theWorld()?.volcanoes.some((v) => Math.hypot(v.x - p.x, v.y - p.y) <= CRATER_RADIUS) ? 'lava' : drawn;
 }
 
 /** The speed after a tick on ice for someone who wants to walk at `wanted`. */

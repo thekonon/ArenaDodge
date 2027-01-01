@@ -63,6 +63,39 @@
      "width": 200,
      "x": 700,
      "y": 470
+    },
+    {
+     "height": 40,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 780
+    },
+    {
+     "height": 40,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 920
+    },
+    {
+     "height": 20,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 200,
+     "x": 0,
+     "y": 760
     }
    ],
    "opacity": 1,
@@ -581,6 +614,161 @@
        "value": 2
       }
      ]
+    },
+    {
+     "height": 100,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 820,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 90,
+     "y": 870,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "crystal"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "target",
+     "visible": true,
+     "width": 0,
+     "x": 80,
+     "y": 80,
+     "point": true,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      },
+      {
+       "name": "seconds",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "target",
+     "visible": true,
+     "width": 0,
+     "x": 240,
+     "y": 220,
+     "point": true,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      },
+      {
+       "name": "seconds",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "target",
+     "visible": true,
+     "width": 0,
+     "x": 400,
+     "y": 80,
+     "point": true,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      },
+      {
+       "name": "seconds",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "height": 44,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 20,
+     "y": 590,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#dfe6f5"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "TARGETS"
+      }
+     ]
+    },
+    {
+     "height": 90,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 20,
+     "y": 634,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win first. Then light all three: each stays lit for 6 seconds."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -591,7 +779,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 26,
+ "nextobjectid": 36,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -358,7 +358,31 @@
       {
        "name": "text",
        "type": "string",
-       "value": "opens when the main boss is defeated. The way goes on through the ice: the Frost King at its end guards the exit. Dash: {dash}"
+       "value": "opens when the main boss is defeated. The way goes on through the ice: the Frost King at its end guards the way into the volcano. Dash: {dash}"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "yard",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 140,
+     "y": 840,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "start/throne"
       }
      ]
     }
@@ -371,7 +395,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 21,
+ "nextobjectid": 22,
  "orientation": "orthogonal",
  "properties": [
   {

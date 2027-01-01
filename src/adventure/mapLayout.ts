@@ -1,4 +1,4 @@
-/** Where each room is on the map: fixed for a world, further right the more teleports it is from the start, and never over another. */
+/** Where each room is on the map: fixed for a world, further right the more teleports it is from the start, without portals, and never over another. */
 import type { Vec } from '../game/types';
 import { roomAt, type World } from './world';
 
@@ -15,11 +15,11 @@ export function mapLayout(world: World): readonly (Vec | null)[] {
   return layout;
 }
 
-/** The rooms a room's teleports lead to, by number, in the order of the room's file. */
+/** The rooms a room's teleports lead to, by number, in the order of the room's file. Portals would bring the furthest ones next to the start. */
 function neighbours(world: World): number[][] {
   const index = new Map(world.rooms.map((r, i) => [r.id, i]));
   const next: number[][] = world.rooms.map(() => []);
-  for (const t of world.teleports) if (t.to !== null) next[index.get(t.key.split('/')[0]!)!]!.push(index.get(t.to.split('/')[0]!)!);
+  for (const t of world.teleports) if (t.to !== null && t.portal === undefined) next[index.get(t.key.split('/')[0]!)!]!.push(index.get(t.to.split('/')[0]!)!);
   return next;
 }
 

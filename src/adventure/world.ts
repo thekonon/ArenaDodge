@@ -51,6 +51,8 @@ export interface Room extends Wall {
   icy: boolean;
   /** Hits cost nothing in it, and its enemies come back when nobody is there. */
   practice: boolean;
+  /** Players heat up in it (`heat.ts`). */
+  hot: boolean;
   /** The key of the teleport where players continue: in an arena after its boss, elsewhere after arriving on it. */
   checkpoint: string | null;
 }
@@ -61,6 +63,8 @@ export interface Teleport extends Vec {
   to: string | null;
   /** The number of the room it leads out of when that is an arena or a fight room: closed until the fight there is won. */
   closedBy: number | null;
+  /** A portal: the number of the room that somebody has to have been in before it opens. */
+  portal?: number;
 }
 
 /** `room`: the number of the room it is in. */
@@ -82,6 +86,9 @@ export interface PlacedPuzzle extends Puzzle {
   room: number;
   doors: number[];
   free: BlockRoom;
+}
+export interface PlacedVolcano extends Vec {
+  room: number;
 }
 /** `gates`: the numbers of those it opens and closes. */
 export interface PlacedLever extends Vec {
@@ -114,6 +121,7 @@ export interface World {
   /** The game state refers to puzzles and levers by their place in these lists. */
   puzzles: PlacedPuzzle[];
   levers: PlacedLever[];
+  volcanoes: PlacedVolcano[];
   signs: Sign[];
   /** The number of the room that has the exit when that is an arena: it is only there once the boss is defeated. */
   exitGuard: number | null;
@@ -146,11 +154,18 @@ function placementMistakes(room: RoomPlan): string[] {
     ...room.exits.map((p) => ({ p, what: 'the exit', needs: START_CLEARANCE })),
   ];
   const shops = [...room.shops.map((p) => ({ p, what: 'the shop', needs: START_CLEARANCE })), ...room.craftsmen.map((p) => ({ p, what: 'the craftsman', needs: START_CLEARANCE }))];
+  const volcanoes = room.volcanoes.map((p) => ({ p, what: 'the volcano', needs: START_CLEARANCE }));
   const items = room.items.map((item) => ({ p: item, what: `the ${called(item)}`, needs: TELEPORT_CLEARANCE }));
   const enemies = room.enemies.map((e) => ({ p: e, what: `the ${e.kind}`, needs: isBossKind(e.kind) ? BOSS_CLEARANCE : ENEMY_CLEARANCE }));
-  for (const { p, what, needs } of [...pads, ...marks, ...shops, ...items, ...enemies]) {
+  for (const { p, what, needs } of [...pads, ...marks, ...shops, ...volcanoes, ...items, ...enemies]) {
     if (clearance(room, p) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from every wall and room edge.`);
   }
+  for (const { p, what } of volcanoes) {
+    if (!room.hot) mistakes.push(`${room.id}: ${what} at ${at(p)} needs a hot room: switch on the map property "hot".`);
+    for (const other of [...pads, ...marks, ...shops]) if (distance(p, other.p) < START_CLEARANCE) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${START_CLEARANCE} away from ${other.what}.`);
+  }
+  if (room.hot && !room.ground.some((g) => g.kind === 'water' && !g.appears)) mistakes.push(`${room.id}: a hot room needs "water", or players could not cool down.`);
+  for (const t of room.teleports) if (t.portal && !leadsOut(room, t.to)) mistakes.push(`${room.id}: the teleport "${t.name}" opens once another room was visited, so it needs "to" with a teleport in one.`);
   for (const { p, what } of enemies) {
     for (const other of [...pads, ...marks.filter((m) => m.what === 'the start'), ...shops]) {
       if (distance(p, other.p) < ENEMY_ARRIVAL_DISTANCE) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${ENEMY_ARRIVAL_DISTANCE} away from ${other.what}.`);
@@ -160,6 +175,10 @@ function placementMistakes(room: RoomPlan): string[] {
     for (const o of room.ground.slice(i + 1)) {
       // One that appears later may cover others.
       if (!g.appears && !o.appears && g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h) mistakes.push(`${room.id}: the ${g.kind} at ${at(g)} and the ${o.kind} at ${at(o)} overlap.`);
+    }
+    if (g.kind === 'lava') {
+      if (!room.hot) mistakes.push(`${room.id}: the lava at ${at(g)} needs a hot room: switch on the map property "hot".`);
+      for (const { p, what } of [...pads, ...marks, ...shops]) if (distanceToRect(p, g) === 0) mistakes.push(`${room.id}: ${what} at ${at(p)} lies on lava.`);
     }
     if (g.kind !== 'thin-ice') return;
     for (const { p, what, needs } of [...pads, ...marks, ...shops]) {
@@ -240,7 +259,8 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
   for (let more = true; more; ) {
     more = false;
     for (const pad of pads) {
-      if (used.has(pad.key) || !reached(pad)) continue;
+      // A portal leads only to where somebody has been.
+      if (used.has(pad.key) || pad.t.portal || !reached(pad)) continue;
       // Out of an arena only after its boss is defeated, out of a fight room after all its waves.
       const boss = specialBoss(pad.room);
       const fight = boss ? [boss] : pad.room.enemies.filter((e) => e.wave !== null);
@@ -304,7 +324,7 @@ function checkpointIn(room: RoomPlan): string | null {
     const pad = room.teleports.find((t) => t.checkpoint);
     return pad ? `${room.id}/${pad.name}` : null;
   }
-  const out = room.teleports.filter((t) => leadsOut(room, t.to));
+  const out = room.teleports.filter((t) => leadsOut(room, t.to) && !t.portal);
   return (out.find((t) => t.checkpoint) ?? out[0])?.to ?? null;
 }
 
@@ -317,15 +337,18 @@ const platesOf = (g: Ground): Wall[] =>
 
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
-  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], ground: [], plates: [], enemies: [], shops: [], craftsmen: [], puzzles: [], levers: [], signs: [], exitGuard: null };
+  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], ground: [], plates: [], enemies: [], shops: [], craftsmen: [], puzzles: [], levers: [], volcanoes: [], signs: [], exitGuard: null };
   let left = 0;
   for (const [room, plan] of rooms.entries()) {
     const x = left;
     const moved = (p: Vec): Vec => ({ x: p.x + x, y: p.y });
     const walls = plan.walls.map((wall) => ({ ...wall, x: wall.x + x }));
-    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan), theme: plan.theme, icy: plan.ground.some((g) => g.kind === 'ice'), practice: plan.practice, checkpoint: checkpointIn(plan) });
+    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan), theme: plan.theme, icy: plan.ground.some((g) => g.kind === 'ice'), practice: plan.practice, hot: plan.hot, checkpoint: checkpointIn(plan) });
     world.walls.push(...walls);
-    world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, closedBy: (specialBoss(plan) || wavesOf(plan) > 0) && leadsOut(plan, t.to) ? room : null })));
+    world.teleports.push(...plan.teleports.map((t) => ({
+      ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, closedBy: (specialBoss(plan) || wavesOf(plan) > 0) && leadsOut(plan, t.to) ? room : null,
+      ...(t.portal ? { portal: rooms.findIndex((r) => r.id === t.to!.split('/')[0]) } : {}),
+    })));
     const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));
     const guard = boss < 0 ? null : world.enemies.length + boss;
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));
@@ -347,6 +370,7 @@ function lay(rooms: RoomPlan[]): World {
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     world.shops.push(...plan.shops.map(moved));
     world.craftsmen.push(...plan.craftsmen.map(moved));
+    world.volcanoes.push(...plan.volcanoes.map((p) => ({ ...moved(p), room })));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
     world.signs.push(...plan.signs.map((sign) => ({ ...sign, ...moved(sign) })));
     if (plan.exits[0]) {

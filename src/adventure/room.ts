@@ -3,7 +3,7 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
-export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'gate', 'block', 'spot', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'craftsman', 'plate', 'target', 'lever', 'sign'] as const;
+export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'gate', 'block', 'spot', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'craftsman', 'plate', 'target', 'lever', 'volcano', 'sign'] as const;
 /** The kinds an item may have. */
 export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'steel', 'crystal', 'feather'] as const;
 /** What a craftsman makes things of: counted for the whole group instead of carried. */
@@ -11,22 +11,24 @@ export const MATERIALS = ['steel', 'crystal', 'feather'] as const;
 export type Material = (typeof MATERIALS)[number];
 export const isMaterial = (kind: ItemKind | undefined): kind is Material => MATERIALS.some((m) => m === kind);
 /** What he makes (`crafting.ts`). */
-export const CRAFTED_KINDS = ['master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core'] as const;
+export const CRAFTED_KINDS = ['master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core', 'heat-cloak', 'obsidian-boots'] as const;
 export type CraftedKind = (typeof CRAFTED_KINDS)[number];
 export const isCrafted = (kind: ItemKind | undefined): kind is CraftedKind => CRAFTED_KINDS.some((c) => c === kind);
 /** Damage and life are only found in arenas, and crafted things only made: never in a room file. */
 export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | CraftedKind;
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
-export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss', 'frost-king'] as const;
+export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'hound', 'spitter', 'golem', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss', 'frost-king', 'volcano-king'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** The bosses of kingdoms: each has more health the more of them were defeated before it (`arena.ts`). */
 const KINGDOM_BOSSES = ['laser-boss', 'wave-boss', 'charge-boss'] as const;
 type KingdomBoss = (typeof KINGDOM_BOSSES)[number];
 export const isKingdomBoss = (kind: EnemyKind | undefined): kind is KingdomBoss => KINGDOM_BOSSES.some((k) => k === kind);
-/** The two great bosses: on Medium and Hard they have more health, and a crowd of their own. */
-export const isGreatBoss = (kind: EnemyKind | undefined): kind is 'main-boss' | 'frost-king' => kind === 'main-boss' || kind === 'frost-king';
+/** The great bosses: on Medium and Hard they have more health, and a crowd of their own. */
+const GREAT_BOSSES = ['main-boss', 'frost-king', 'volcano-king'] as const;
+type GreatBoss = (typeof GREAT_BOSSES)[number];
+export const isGreatBoss = (kind: EnemyKind | undefined): kind is GreatBoss => GREAT_BOSSES.some((k) => k === kind);
 /** The bosses whose rooms are arenas (`arena.ts`). */
-export const isSpecialKind = (kind: EnemyKind | undefined): kind is KingdomBoss | 'main-boss' | 'frost-king' => isGreatBoss(kind) || isKingdomBoss(kind);
+export const isSpecialKind = (kind: EnemyKind | undefined): kind is KingdomBoss | GreatBoss => isGreatBoss(kind) || isKingdomBoss(kind);
 export const isBossKind = (kind: EnemyKind): boolean => kind === 'boss' || isSpecialKind(kind);
 /** The bosses that send out blast waves, from which only walls protect. */
 export const makesWaves = (kind: EnemyKind): boolean => kind === 'wave-boss' || kind === 'main-boss';
@@ -41,12 +43,16 @@ const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
   snowball: USUAL_HITS,
   guard: USUAL_HITS,
   mage: USUAL_HITS,
+  hound: { most: 1000, usual: 120 },
+  spitter: { most: 1000, usual: 200 },
+  golem: { most: 1000, usual: 400 },
   boss: { most: 500, usual: 50 },
   'laser-boss': SPECIAL_HITS,
   'wave-boss': SPECIAL_HITS,
   'charge-boss': SPECIAL_HITS,
   'main-boss': { most: 50000, usual: 20000 },
   'frost-king': { most: 50000, usual: 20000 },
+  'volcano-king': { most: 50000, usual: 25000 },
 };
 export const ITEM_NAME_MAX = 24;
 export const LETTER_TEXT_MAX = 1000;
@@ -57,10 +63,10 @@ const SIGN_WIDTH = 300;
 export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
-export const THEMES = ['laser', 'blast', 'grass', 'frost', 'fort'] as const;
+export const THEMES = ['laser', 'blast', 'grass', 'frost', 'fort', 'lava'] as const;
 export type Theme = (typeof THEMES)[number];
-/** What the floor can be made of besides the usual one (`ground.ts`). */
-export const GROUND_KINDS = ['snow', 'ice', 'thin-ice'] as const;
+/** What the floor can be made of besides the usual one (`ground.ts`, `heat.ts`). */
+export const GROUND_KINDS = ['snow', 'ice', 'thin-ice', 'lava', 'water'] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
 /** Breaking ice consists of square plates this wide. */
 export const PLATE_SIZE = 80;
@@ -85,6 +91,8 @@ export interface TeleportPlan extends Vec {
   to: string | null;
   /** In an arena: where it leads is where players continue after the boss there. */
   checkpoint: boolean;
+  /** A portal: closed until somebody has been in the room it leads to. */
+  portal: boolean;
 }
 
 export interface Item extends Vec {
@@ -176,8 +184,11 @@ export interface RoomPlan {
   blocks: Square[];
   spots: Square[];
   levers: LeverPlan[];
+  volcanoes: Vec[];
   signs: Sign[];
   theme: Theme | null;
+  /** Players heat up in it. */
+  hot: boolean;
   /** Hits cost nothing in it, and its enemies come back. */
   practice: boolean;
 }
@@ -345,8 +356,9 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   const theme = THEMES.find((t) => t === themed) ?? null;
   if (themed !== null && !theme) wrong(`the theme "${themed}" doesn't exist. Themes are: ${THEMES.join(', ')}.`);
   const practice = switchedOn(map, 'practice', 'the map property', wrong);
+  const hot = switchedOn(map, 'hot', 'the map property', wrong);
 
-  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], ground: [], items: [], enemies: [], shops: [], craftsmen: [], plates: [], targets: [], blocks: [], spots: [], levers: [], signs: [], theme, practice };
+  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], ground: [], items: [], enemies: [], shops: [], craftsmen: [], plates: [], targets: [], blocks: [], spots: [], levers: [], volcanoes: [], signs: [], theme, hot, practice };
   /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
   const rectangle = (o: Data, x: number, y: number, what: string): Wall | null => {
     const width = num(o.width);
@@ -467,6 +479,9 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
       case 'shop':
         room.shops.push(centre);
         break;
+      case 'volcano':
+        room.volcanoes.push(centre);
+        break;
       case 'craftsman':
         room.craftsmen.push(centre);
         break;
@@ -484,9 +499,11 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
         break;
       case 'teleport': {
         const name = typeof o.name === 'string' ? o.name.trim() : '';
+        const opens = textProperty(o, 'opens');
+        if (opens !== null && opens !== 'visited') wrong(`the teleport at ${at(centre)} has "opens" = "${opens}", but only "visited" is possible.`);
         if (!name) wrong(`the teleport at ${at(centre)} needs a name.`);
         else if (room.teleports.some((t) => t.name === name)) wrong(`there are two teleports called "${name}".`);
-        else room.teleports.push({ name, to: textProperty(o, 'to'), checkpoint: switchedOn(o, 'checkpoint', `the teleport "${name}" has a property that is wrong:`, wrong), ...centre });
+        else room.teleports.push({ name, to: textProperty(o, 'to'), checkpoint: switchedOn(o, 'checkpoint', `the teleport "${name}" has a property that is wrong:`, wrong), portal: opens === 'visited', ...centre });
         break;
       }
       default:

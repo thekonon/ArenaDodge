@@ -85,6 +85,39 @@
      "width": 20,
      "x": 860,
      "y": 820
+    },
+    {
+     "height": 20,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 380,
+     "x": 1540,
+     "y": 1080
+    },
+    {
+     "height": 80,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1540,
+     "y": 1200
+    },
+    {
+     "height": 80,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1720,
+     "y": 1200
     }
    ],
    "opacity": 1,
@@ -475,6 +508,164 @@
        "value": 2
       }
      ]
+    },
+    {
+     "height": 100,
+     "id": 30,
+     "name": "front",
+     "rotation": 0,
+     "type": "gate",
+     "visible": true,
+     "width": 20,
+     "x": 1540,
+     "y": 1100,
+     "properties": [
+      {
+       "name": "open",
+       "type": "bool",
+       "value": false
+      }
+     ]
+    },
+    {
+     "height": 100,
+     "id": 31,
+     "name": "back",
+     "rotation": 0,
+     "type": "gate",
+     "visible": true,
+     "width": 20,
+     "x": 1720,
+     "y": 1100,
+     "properties": [
+      {
+       "name": "open",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "lever",
+     "visible": true,
+     "width": 0,
+     "x": 1700,
+     "y": 970,
+     "point": true,
+     "properties": [
+      {
+       "name": "gates",
+       "type": "string",
+       "value": "front, back"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "lever",
+     "visible": true,
+     "width": 0,
+     "x": 1640,
+     "y": 1235,
+     "point": true,
+     "properties": [
+      {
+       "name": "gates",
+       "type": "string",
+       "value": "front, back"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "lever",
+     "visible": true,
+     "width": 0,
+     "x": 1870,
+     "y": 1240,
+     "point": true,
+     "properties": [
+      {
+       "name": "gates",
+       "type": "string",
+       "value": "back"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1810,
+     "y": 1180,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "feather"
+      }
+     ]
+    },
+    {
+     "height": 44,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 1560,
+     "y": 700,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#dfe6f5"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "LEVERS"
+      }
+     ]
+    },
+    {
+     "height": 110,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 1560,
+     "y": 744,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Step on a lever to flip it. The one out here opens the first gate, but closes the second. Another one waits behind it."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -485,7 +676,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 27,
+ "nextobjectid": 38,
  "orientation": "orthogonal",
  "properties": [
   {

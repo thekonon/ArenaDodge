@@ -63,6 +63,39 @@
      "width": 120,
      "x": 740,
      "y": 400
+    },
+    {
+     "height": 40,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 0
+    },
+    {
+     "height": 40,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 140
+    },
+    {
+     "height": 20,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 200,
+     "x": 0,
+     "y": 180
     }
    ],
    "opacity": 1,
@@ -533,6 +566,161 @@
        "value": 2
       }
      ]
+    },
+    {
+     "height": 100,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 180,
+     "y": 40,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 90,
+     "y": 90,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "crystal"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "plate",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 680,
+     "point": true,
+     "properties": [
+      {
+       "name": "order",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "plate",
+     "visible": true,
+     "width": 0,
+     "x": 80,
+     "y": 680,
+     "point": true,
+     "properties": [
+      {
+       "name": "order",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "plate",
+     "visible": true,
+     "width": 0,
+     "x": 320,
+     "y": 680,
+     "point": true,
+     "properties": [
+      {
+       "name": "order",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 44,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 20,
+     "y": 760,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#dfe6f5"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "FLOOR PLATES"
+      }
+     ]
+    },
+    {
+     "height": 90,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 360,
+     "x": 20,
+     "y": 804,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win first. Then step on them in this order: middle, left, right."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -543,7 +731,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 24,
+ "nextobjectid": 34,
  "orientation": "orthogonal",
  "properties": [
   {

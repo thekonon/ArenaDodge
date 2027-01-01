@@ -199,6 +199,8 @@ export interface Member extends Player {
   /** Adventure: the dash they are in, with its direction (length 1), or null; and ticks until the next one. */
   dash: (Vec & { ticks: number }) | null;
   dashWait: number;
+  /** Adventure: how hot they are, from 0 to 100 (see `src/adventure/heat.ts`). */
+  heat: number;
   /** Adventure: what they carry, as numbers in the world's list of items. */
   items: number[];
   /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
@@ -249,7 +251,7 @@ export interface PlacedFoe {
   /** Frost rounds have hit it: it walks slowly for so many ticks. */
   slow?: number;
 }
-export type KingdomKind = 'runner' | 'sentry' | 'bomber' | 'snowball' | 'small-snowball' | 'guard' | 'mage';
+export type KingdomKind = 'runner' | 'sentry' | 'bomber' | 'snowball' | 'small-snowball' | 'guard' | 'mage' | 'hound' | 'spitter' | 'golem';
 
 export interface Enemy extends Vec, PlacedFoe {
   tier: EnemyTier;
@@ -305,7 +307,7 @@ export interface BossAttack {
   ticks: number;
   /** Where the middle laser or the charge points. */
   angle: number;
-  what?: 'wave' | 'charge' | 'ice-walls' | 'blizzard';
+  what?: 'wave' | 'charge' | 'ice-walls' | 'blizzard' | 'volcanoes' | 'rocks';
   /** A charge: how far it has got, and where it ends. */
   stage?: 'marked' | 'running' | 'stunned';
   to?: Vec;
@@ -376,7 +378,7 @@ export interface Shooter extends Vec, PlacedFoe {
   hp: number;
   /** Ticks until its next shot. */
   shotTicks: number;
-  /** A sentry aiming or firing its laser, or a bomber about to explode: the ticks left of it. */
+  /** A sentry aiming or firing its laser, a bomber about to explode or a fire spitter about to spit: the ticks left of it. */
   attack?: { ticks: number; angle: number } | null;
   /** An ice guard: the direction it looks in, and for how many ticks its shield is down. */
   facing?: number;
@@ -389,6 +391,8 @@ export interface ShooterShot extends Vec {
   vy: number;
   /** A splinter of one of the Frost King's walls; only drawn differently. */
   shard?: true;
+  /** A fireball: the same. */
+  fire?: true;
 }
 
 export type PickupKind = 'shield' | 'rapidFire' | 'speed' | 'grenade' | 'laser';
@@ -492,10 +496,14 @@ export interface IceWall extends Wall {
   ticks: number;
 }
 
-/** A circle of a frost mage or the Frost King: marked at first, then snow. */
+/** A circle of a frost mage, the Frost King, a volcano or the Volcano King: marked at first, then snow or lava. */
 export interface FrostCircle extends Vec {
   /** Since it was marked. */
   ticks: number;
+  /** It leaves lava instead of snow, for so many ticks. */
+  fire?: number;
+  /** One of the Volcano King's volcanoes: it throws fireballs meanwhile. */
+  volcano?: true;
 }
 
 /** A fight under way in a room whose enemies come in waves. */

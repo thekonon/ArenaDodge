@@ -33,7 +33,7 @@ export function gainCrafted(m: Member, kind: CraftedKind): void {
 
 /** Makes what the input asks for, if the member stands at a craftsman and can. */
 export function craftFrom(state: GameState, input: InputState, m: Member): void {
-  const wanted = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5, input.buy6];
+  const wanted = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5, input.buy6, input.buy7, input.buy8];
   if (!wanted.includes(true) || !atCraftsman(state, m)) return;
   for (const [i, recipe] of RECIPES.entries()) {
     if (!wanted[i] || craftState(state, m, recipe) !== 'possible') continue;

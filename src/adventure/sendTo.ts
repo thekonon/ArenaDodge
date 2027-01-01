@@ -33,7 +33,7 @@ export function findRoom(id: string): number | null {
 const entrancesOf = new WeakMap<World, (Teleport | null)[]>();
 /**
  * The teleport on which players first arrive in each room, by number, when they walk there from the start
- * through as few teleports as possible; null for the room with the start.
+ * through as few teleports as possible, portals not counted; null for the room with the start.
  */
 export function entrances(world: World): readonly (Teleport | null)[] {
   const known = entrancesOf.get(world);
@@ -43,6 +43,7 @@ export function entrances(world: World): readonly (Teleport | null)[] {
   // Maps go through what is added on the way: nearest rooms first.
   for (const [room] of found) {
     for (const pad of world.teleports) {
+      if (pad.portal !== undefined) continue;
       const to = pad.to !== null && inRoomArea(world.rooms[room]!, pad) ? world.teleports.find((t) => t.key === pad.to) : undefined;
       if (to && !found.has(roomIndex(to))) found.set(roomIndex(to), to);
     }

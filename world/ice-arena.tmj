@@ -427,15 +427,97 @@
     },
     {
      "height": 0,
-     "id": 22,
-     "name": "",
-     "point": true,
+     "id": 23,
+     "name": "T2",
      "rotation": 0,
-     "type": "exit",
+     "type": "teleport",
      "visible": true,
      "width": 0,
-     "x": 960,
-     "y": 1000
+     "x": 1780,
+     "y": 640,
+     "point": true,
+     "properties": [
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "lava-1/T1"
+      }
+     ]
+    },
+    {
+     "height": 50,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 310,
+     "x": 1590,
+     "y": 700,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#ff8a3d"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "VOLCANO KINGDOM"
+      }
+     ]
+    },
+    {
+     "height": 110,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 310,
+     "x": 1590,
+     "y": 750,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "opens when the Frost King is defeated. The way goes on through the fire: the Volcano King at its end guards the exit."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "yard",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 140,
+     "y": 280,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "start/ice"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -446,7 +528,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 23,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "properties": [
   {

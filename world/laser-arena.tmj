@@ -384,6 +384,30 @@
        "value": "heart"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "yard",
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 140,
+     "y": 840,
+     "point": true,
+     "properties": [
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "visited"
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "start/laser"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -394,7 +418,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 20,
+ "nextobjectid": 21,
  "orientation": "orthogonal",
  "properties": [
   {

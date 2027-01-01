@@ -11,6 +11,7 @@ import { distanceToRect } from '../game/walls';
 import { type Crowd, rulesOf } from './difficulty';
 import { countOf, hasShieldPower, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
 import { marked } from './frostEnemies';
+import { roomExplored } from './explored';
 import { keepIceWalls } from './frostKing';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
 import { isGreatBoss, isKingdomBoss, type EnemyKind } from './room';
@@ -30,7 +31,7 @@ export const MAX_ALIVE_WITH_CROWD = 200;
 export const DAMAGE_PER_POWER_UP = 100;
 /** How many times more health a kingdom's boss has when none, one, or two others are defeated: power-ups are kept, so players are far stronger by then. */
 export const GROWTH = [1, 4, 7] as const;
-const BOSS_NAMES: Partial<Record<EnemyKind, string>> = { 'laser-boss': 'Laser boss', 'wave-boss': 'Wave boss', 'charge-boss': 'Charging beast', 'main-boss': 'Main boss', 'frost-king': 'Frost King' };
+const BOSS_NAMES: Partial<Record<EnemyKind, string>> = { 'laser-boss': 'Laser boss', 'wave-boss': 'Wave boss', 'charge-boss': 'Charging beast', 'main-boss': 'Main boss', 'frost-king': 'Frost King', 'volcano-king': 'Volcano King' };
 /** New enemies appear at least this far from living players and from each other, where there is room. */
 export const BROUGHT_DISTANCE = 200;
 const BROUGHT_APART = 60;
@@ -43,15 +44,20 @@ const CELL = 20;
 /** A player this close to a closed teleport is told why it is closed. */
 const CLOSED_HINT_REACH = 45;
 
-/** Whether the teleport leads out of an arena or fight room that isn't won yet. With open rooms only arenas are closed. */
-export function isClosed(state: Pick<GameState, 'beaten' | 'difficulty'>, pad: Teleport): boolean {
+/** Whether the teleport is a portal to where nobody has been yet. */
+export const isUnknownPortal = (state: Pick<GameState, 'explored'>, pad: Teleport): boolean => pad.portal !== undefined && !roomExplored(state, pad.portal);
+
+/** Whether the teleport leads out of an arena or fight room that isn't won yet, or to where nobody has been. With open rooms only arenas are closed. */
+export function isClosed(state: Pick<GameState, 'beaten' | 'difficulty' | 'explored'>, pad: Teleport): boolean {
+  if (isUnknownPortal(state, pad)) return true;
   if (pad.closedBy === null || state.beaten.includes(pad.closedBy)) return false;
   return !rulesOf(state).openRooms || theWorld()?.rooms[pad.closedBy]?.waves === 0;
 }
 
-/** Whether the member stands at a closed teleport. */
-export const atClosedTeleport = (state: GameState, m: Member): boolean =>
-  (theWorld()?.teleports ?? []).some((t) => isClosed(state, t) && distance(t, m) <= CLOSED_HINT_REACH);
+/** The closed teleport the member stands at, or undefined. */
+export const closedTeleportAt = (state: GameState, m: Member): Teleport | undefined =>
+  (theWorld()?.teleports ?? []).find((t) => isClosed(state, t) && distance(t, m) <= CLOSED_HINT_REACH);
+export const atClosedTeleport = (state: GameState, m: Member): boolean => closedTeleportAt(state, m) !== undefined;
 
 /** The arena's boss that p's room has, as the large health bar shows it, or null. */
 export function arenaBoss(state: GameState, p: Vec): { name: string; hp: number; maxHp: number } | null {
@@ -202,7 +208,7 @@ export function updateArenas(state: GameState, defeated: readonly Boss[]): void 
     state.shooters = state.shooters.filter(elsewhere);
     state.coming = state.coming.filter(elsewhere);
     state.shooterShots = state.shooterShots.filter((s) => !inRoomArea(room, s));
-    state.frost = state.frost.filter((c) => !marked(c) || !inRoomArea(room, c));
+    state.frost = state.frost.filter((c) => !(marked(c) || c.volcano) || !inRoomArea(room, c));
     keepIceWalls(state, (w) => !inRoomArea(room, w));
     if (powerUps !== null) leaveUpTo(boss, index, playersIn(index), powerUps);
   }

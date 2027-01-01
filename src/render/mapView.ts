@@ -31,9 +31,11 @@ export interface MapView {
   ground: (Wall & { kind: GroundKind })[];
   walls: (Wall & { kind: MapWallKind; theme: Theme | null })[];
   lines: { from: Vec; to: Vec }[];
-  teleports: (Vec & { kind: MapTeleportKind })[];
+  /** `portal`: one of those between the start and the bosses. */
+  teleports: (Vec & { kind: MapTeleportKind; portal?: true })[];
   shops: Vec[];
   craftsmen: Vec[];
+  volcanoes: Vec[];
   /** Each place where items lie. */
   items: ItemPlace[];
   exit: Vec | null;
@@ -92,7 +94,7 @@ function itemPlaces(state: GameState): ItemPlace[] {
 }
 
 export function mapView(state: GameState, me: Member | undefined): MapView {
-  const view: MapView = { floors: [], ground: [], walls: [], lines: [], teleports: [], shops: [], craftsmen: [], items: [], exit: null, names: [], players: [] };
+  const view: MapView = { floors: [], ground: [], walls: [], lines: [], teleports: [], shops: [], craftsmen: [], volcanoes: [], items: [], exit: null, names: [], players: [] };
   const world = theWorld();
   if (!world) return view;
   const layout = mapLayout(world);
@@ -136,8 +138,9 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     const at = seen(t);
     if (!at) continue;
     const to = t.to === null ? undefined : world.teleports.find((o) => o.key === t.to);
-    view.teleports.push({ ...at, kind: !to ? 'arrival' : roomExplored(state, roomOf(to)) ? 'known' : 'unknown' });
-    const other = to && seen(to);
+    view.teleports.push({ ...at, kind: !to ? 'arrival' : roomExplored(state, roomOf(to)) ? 'known' : 'unknown', ...(t.portal === undefined ? {} : { portal: true as const }) });
+    // Lines to everywhere would hide the way.
+    const other = t.portal === undefined && to && seen(to);
     const pair = [t.key, t.to].sort().join(' ');
     if (!other || joined.has(pair)) continue;
     joined.add(pair);
@@ -145,6 +148,7 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
   }
   view.shops = world.shops.flatMap((p) => seen(p) ?? []);
   view.craftsmen = world.craftsmen.flatMap((p) => seen(p) ?? []);
+  view.volcanoes = world.volcanoes.flatMap((p) => seen(p) ?? []);
   view.items = itemPlaces(state).flatMap((i) => {
     const at = seen(i);
     return at ? [{ ...i, ...at }] : [];

@@ -4,7 +4,7 @@ import { enemyRadius } from '../game/enemies';
 import { distance } from '../game/math';
 import { activePlayers, nearestActive, nearestTarget } from '../game/members';
 import { nextRandom } from '../game/rng';
-import type { Boss, GameState, IceWall, Vec, Wall } from '../game/types';
+import type { Boss, FrostCircle, GameState, IceWall, Vec, Wall } from '../game/types';
 import { chaseStep, distanceToRect, gapBetween, pushOutOfWalls } from '../game/walls';
 import { arenaPlaces } from './arena';
 import { rulesOf } from './difficulty';
@@ -68,14 +68,14 @@ function markWalls(view: GameState, boss: Boss, places: readonly Vec[]): void {
   }
 }
 
-/** Marks one round of a blizzard: a circle under each player who isn't in or next to another, then others around them. */
-function markCircles(view: GameState, places: readonly Vec[]): void {
-  const players = activePlayers(view);
+/** Marks up to `count` circles: one under each of these players who isn't in or next to another, then others around them. Between all of them there is a way out. `look`: what they leave, if it isn't snow. */
+export function markCircles(view: GameState, places: readonly Vec[], players: readonly Vec[], count: number, look: Pick<FrostCircle, 'fire' | 'volcano'> = {}): void {
   const near = places.filter((p) => players.some((m) => distance(m, p) <= CIRCLES_NEAR));
   const apart = (p: Vec): boolean => markedFrost(view).every((c) => distance(c, p) >= CIRCLES_APART);
-  const mark = ({ x, y }: Vec) => (view.frost = [...view.frost, { x, y, ticks: 0 }]);
-  let left = rulesOf(view).boss.circles;
+  const mark = ({ x, y }: Vec) => (view.frost = [...view.frost, { x, y, ticks: 0, ...look }]);
+  let left = count;
   for (const m of players) {
+    if (left <= 0) return;
     if (!apart(m)) continue;
     mark(m);
     left--;
@@ -90,7 +90,7 @@ function markCircles(view: GameState, places: readonly Vec[]): void {
 /** One tick of the Frost King of a room. Without `starts` he marks nothing. */
 export function updateFrostKing(view: GameState, starts: boolean): void {
   const boss = view.boss!;
-  const { speed, mainPause, rounds } = rulesOf(view).boss;
+  const { speed, mainPause, rounds, circles } = rulesOf(view).boss;
   const world = theWorld()!;
   const index = world.rooms.indexOf(view.room as Room);
   if (boss.weakened) {
@@ -105,7 +105,7 @@ export function updateFrostKing(view: GameState, starts: boolean): void {
     if (attack.what === 'ice-walls' && attack.ticks < ICE_WALL_STAND_TICKS) walk();
     if (attack.what === 'blizzard' && starts && attack.left && attack.ticks === (attack.left - 1) * ROUND_TICKS + FROST_MARK_TICKS) {
       attack.left--;
-      markCircles(view, arenaPlaces(world, index));
+      markCircles(view, arenaPlaces(world, index), activePlayers(view), circles);
     }
     if (attack.ticks <= 0) {
       boss.attack = null;
@@ -118,7 +118,7 @@ export function updateFrostKing(view: GameState, starts: boolean): void {
   const places = arenaPlaces(world, index);
   if (boss.next) {
     boss.attack = { ticks: (rounds - 1) * ROUND_TICKS + FROST_MARK_TICKS, angle: 0, what: 'blizzard', left: rounds - 1 };
-    markCircles(view, places);
+    markCircles(view, places, activePlayers(view), circles);
   } else {
     boss.attack = { ticks: ICE_WALL_TICKS, angle: 0, what: 'ice-walls' };
     markWalls(view, boss, places);

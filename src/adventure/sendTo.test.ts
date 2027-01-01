@@ -62,7 +62,7 @@ describe('The entrance of a room', () => {
       if (!t) return;
       expect(roomOf(t)).toBe(i);
       for (const w of world.walls) expect(distanceToRect(t, w)).toBeGreaterThanOrEqual(PLAYER_RADIUS);
-      const before = world.teleports.filter((p) => p.to === t.key).map((p) => column(roomOf(p)));
+      const before = world.teleports.filter((p) => p.to === t.key && p.portal === undefined).map((p) => column(roomOf(p)));
       expect(Math.min(...before)).toBe(column(i) - 1);
     });
   });

@@ -18,7 +18,8 @@ The quickest start: open `crossroads.tmj` in Tiled and look around, or copy a ro
    `attic.tmj`. Use only lowercase letters, digits and dashes.
 3. To give the room a name players see, choose **Map > Map Properties**, and under Custom Properties add
    a string called `title`, such as `Dusty Attic` (at most 20 characters). There you can also add:
-   - `theme`, a string: `laser` (red), `blast` (orange), `grass` (green), `frost` (pale blue) or `fort` (sand). It colours the floor and the walls.
+   - `theme`, a string: `laser` (red), `blast` (orange), `grass` (green), `frost` (pale blue), `fort` (sand) or `lava` (dark red). It colours the floor and the walls.
+   - `hot`, of the type **bool**: see [Heat, lava and water](#heat-lava-and-water).
    - `practice`, of the type **bool**: see [Practice rooms](#practice-rooms).
 4. Add a layer with **Layer > New > Object Layer**. Everything in a room is an object on such a layer.
    Tile and image layers are allowed, but the game doesn't show them.
@@ -37,7 +38,8 @@ class in the Properties panel:
 | `item` | Insert Point (I) | Something to pick up. See [Items](#items). |
 | `door` | Insert Rectangle (R) | A locked door. See [Doors and cracked walls](#doors-and-cracked-walls). |
 | `cracked-wall` | Insert Rectangle (R) | A wall that dynamite blows up. |
-| `ground` | Insert Rectangle (R) | Snow or ice. See [Snow and ice](#snow-and-ice). |
+| `ground` | Insert Rectangle (R) | Snow or ice, lava or water. See [Snow and ice](#snow-and-ice) and [Heat, lava and water](#heat-lava-and-water). |
+| `volcano` | Insert Point (I) | Hurls rocks at players, in hot rooms. See [Heat, lava and water](#heat-lava-and-water). |
 | `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
 | `shop` | Insert Point (I) | A shop. See [Coins and shops](#coins-and-shops). |
 | `craftsman` | Insert Point (I) | Makes things of materials. See [Materials and the craftsman](#materials-and-the-craftsman). |
@@ -51,6 +53,7 @@ Leave enough space:
 
 - ways through at least 40 wide
 - 20 from a teleport or an item to any wall, door or edge, and 80 from the start, the exit, a shop and a craftsman
+- 80 from a volcano to any wall, door or edge, teleport, shop, craftsman, start and exit
 - 100 between two teleports, and between a teleport or shop and the start or exit, or each other; 120 between a shop and a craftsman
 - 20 from a plate, target or lever to any wall, door or edge, and 60 between two plates or levers
 - 20 from an enemy to any wall, door or edge (50 for a boss of any kind), and 200 to every teleport, shop and the start
@@ -96,6 +99,18 @@ written as `room/teleport`:
 - To let them come back, give `T1` in `attic` the property `to` = `crossroads/T9`.
 - A teleport without `to` only receives players, so the way there is one-way. Make sure they can still
   get to the exit from there: the check below doesn't look for dead ends.
+
+**A portal** is a teleport that is closed until somebody in the group has been in the room it leads to. So players who
+come back after dying don't have to walk all the way again. Give it the string property `opens` with the value `visited`,
+beside `to`. It looks violet, and a closed one says why. For the check a portal is no way into a room: there has to be
+another one. The map shows portals too, but draws no lines for them. See the yard on the right of `start.tmj`.
+
+For example, a portal from `start` to a boss in `attic`:
+
+1. In `start`, insert a point with the class `teleport` and the name `attic`. Add the string properties `to` = `attic/yard`
+   and `opens` = `visited`.
+2. In `attic`, insert one with the name `yard`, `to` = `start/attic` and `opens` = `visited`. Players have always been in
+   `start`, so this one only waits for the end of the fight.
 
 ## Items
 
@@ -152,12 +167,20 @@ how many hits it takes:
 | `snowball` | Rolls at players, and breaks into two small ones when it is shot. Those take 1 hit and are harmless for half a second. | 1 to 4, or 1 without it |
 | `guard` | Walks at players behind a shield that stops every shot from the front, and turns slowly. A blast wave puts the shield down for 1.5 seconds. | 1 to 4, or 1 without it |
 | `mage` | Keeps away from players and marks a circle where one stands. 1 second later it hurts whoever is still in it, and leaves deep snow for 6 seconds. | 1 to 4, or 1 without it |
+| `hound` | Runs at players, faster than they walk. Best in packs of 2 or 3. | 1 to 1000, or 120 without it |
+| `spitter` | Stops 400 away, swells for half a second and spits five fireballs side by side. | 1 to 1000, or 200 without it |
+| `golem` | Slow and tough. Where a player's weapon defeats it, lava stays for 6 seconds. | 1 to 1000, or 400 without it |
 | `boss` | Big and slow, shoots three shots at once. | 1 to 500, or 50 without it |
 | `laser-boss` | Marks three strips (five on Medium and Hard) for 1 second, then fires lasers along them. Walls stop them. | 1 to 5000, or 1000 without it |
 | `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 5000, or 1000 without it |
 | `charge-boss` | Marks a strip, runs along it up to the first wall, and is stunned there for 2 seconds. On Medium and Hard it charges 2 or 3 times in a row first. | 1 to 5000, or 1000 without it |
 | `main-boss` | Uses the attacks of the three above in turn. With half its health left, each charge ends with a ring, and on Medium and Hard it fires lasers during blast waves and while it is stunned. Its room needs walls. | 1 to 50000, or 20000 without it |
 | `frost-king` | Raises four ice walls (five on Medium, six on Hard) that shatter into shards after 5 seconds, then marks rounds of circles that leave deep snow. With half his health left he has a shield like a `guard`. | 1 to 50000, or 20000 without it |
+| `volcano-king` | Marks volcanoes under players that throw fireballs for 8 seconds, then lasers, then a rain of rocks that leave lava, then charges. With half his health left the room gets hotter and his charges end in fireballs. | 1 to 50000, or 25000 without it |
+
+A shot takes as many hits away as the damage it does: 1 without upgrades, and about 10 to 40 for a player who comes out of
+the ice. That is why `hound`, `spitter` and `golem` can have so many, and a small bar shows what is left. Keep them for late
+rooms, or give them few `hits`.
 
 For example, a shooter that takes 2 hits:
 
@@ -167,7 +190,7 @@ For example, a shooter that takes 2 hits:
 
 Enemies stand still until a player comes within 400 with no wall in between, or shoots them. They never leave
 their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
-the adventure starts again. The last five kinds are different: see [Arenas](#arenas).
+the adventure starts again. The last six kinds are different: see [Arenas](#arenas).
 So are enemies that come in waves: see [Fight rooms](#fight-rooms).
 
 Players have 2 lives. Defeating an arena's boss gives a new one to everyone alive, and some of the
@@ -217,6 +240,9 @@ What makes a good boss room:
 - **Frost King:** a few walls of about 20 × 160 to hide from his shards, and much free space: his own walls need 100 to
   every other wall. Snow with usual floor between, and `thin-ice` around the middle that appears at half his health. See
   `ice-arena.tmj`.
+- **Volcano King:** a [hot room](#heat-lava-and-water) with a pool near each corner, a few walls of about 20 × 160 to hide from
+  fireballs and lasers, and much free space to run out of his circles. `lava` at the edges that appears at half his health. See
+  `lava-arena.tmj`.
 - **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport. When an arena's
   boss is defeated, they disappear with it, even if it hasn't called them yet.
 - **Reward:** a power or a key next to the boss's place. A heart near the teleport helps groups to try again.
@@ -225,7 +251,7 @@ What makes a good boss room:
 
 ## Arenas
 
-A room with a `laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-king` is an arena. You don't have to set anything for that. In an arena:
+A room with a `laser-boss`, `wave-boss`, `charge-boss`, `main-boss`, `frost-king` or `volcano-king` is an arena. You don't have to set anything for that. In an arena:
 
 - **Nobody gets out** before the boss is defeated. Teleports that lead to other rooms are closed and look red.
   Teammates can still come in.
@@ -242,12 +268,12 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-ki
 
 **Bosses grow.** Players get stronger with each arena, and can choose their way. So the second `laser-boss`,
 `wave-boss` or `charge-boss` that players come to has 4 times the health you gave it, and the third and all later
-ones 7 times. Write the health it should have as the first one. A `main-boss` or `frost-king` always has what you
+ones 7 times. Write the health it should have as the first one. A `main-boss`, `frost-king` or `volcano-king` always has what you
 wrote on Easy, and 1.5 times that on Medium and Hard.
 
 You choose how long the fight is with `hits`. With 1000, someone alone who hits with half their shots needs about
 1 to 3 minutes. With much less than half, healing takes back most of what they do on Medium and Hard. For a short fight try 300.
-Give a `main-boss` or `frost-king` less if your world has fewer than three other arenas: on Hard each of them leaves only 3 power-ups.
+Give these three less if your world has fewer than three other arenas: on Hard each of them leaves only 3 power-ups.
 
 **An exit in an arena** appears only when its boss is defeated. That makes a good end of an adventure.
 
@@ -332,12 +358,14 @@ Players choose one in the lobby. Your rooms are the same on all three, and you d
 | Rings of a blast wave, and how often | 1, every 5 s | 2, every 4 s | 2, every 3.25 s |
 | Charges in a row, and their speed | 1, at 700 | 2, at 850 | 3, at 1000 |
 | From the end of being stunned to the next charge | 2 s | 1.25 s | 0.75 s |
-| Main boss and Frost King: from one attack to the next | 2 s | 1.25 s | 0.75 s |
-| Main boss and Frost King: health | as you wrote | 1.5 times | 1.5 times |
+| The three great bosses: from one attack to the next | 2 s | 1.25 s | 0.75 s |
+| The three great bosses: health | as you wrote | 1.5 times | 1.5 times |
 | Frost King: ice walls | 4 | 5 | 6 |
-| Frost King: rounds of circles, and circles in each | 2, 8 | 3, 10 | 4, 12 |
+| Frost King and Volcano King: rounds of circles, and circles in each | 2, 8 | 3, 10 | 4, 12 |
+| Volcano King: volcanoes at once | 3 | 4 | 5 |
+| A hot room heats players up fully in | 50 s | 40 s | 30 s |
 | How far everyone in an arena walks to a player | 1500 | 4000 | 4000 |
-| Crowd at half health, main boss and Frost King | none | 20, 30 | 30, 40 |
+| Crowd at half health, the three great bosses | none | 20, 30 | 30, 40 |
 | Power-ups in an arena's fight | about 10 | 6 | 3 |
 | How often a group can continue from a checkpoint | any number of times | 3 times | once |
 | A player's laser bot shoots | every second | every 3 s | every 3 s |
@@ -376,6 +404,41 @@ Some advice:
 - **Ice** is best with some walls to stop at, and without enemies right behind them.
 - **Breaking ice** may shut players in for up to 5 seconds. Don't put it where a sentry or a boss could hit them there.
 
+## Heat, lava and water
+
+In a room with the map property `hot` (type **bool**, switched on) players heat up. A bar shows it, and warns them from
+three quarters on. When it is full they lose a life, and begin again from nothing. Outside of hot rooms they cool down by themselves.
+
+| | What it does |
+|---|---|
+| the air | fills the bar in 50 seconds on Easy, 40 on Medium and 30 on Hard |
+| `ground` with the `kind` `lava` | fills it in 2 seconds. Players can cross it, but not stay. |
+| `ground` with the `kind` `water` | empties it in 2 seconds, and nothing burns on it |
+| `volcano` | Every 6 seconds it marks three circles at the nearest player within 700. 1 second later rocks land there: they hurt like a shot, and leave lava for 4 seconds. The volcano itself is lava up to 50 from its middle. |
+
+Lava and water follow the rules for snow and ice: inside the room, and not overlapping. `lava` can also wait for the fight in a
+[boss room](#boss-rooms), and then it may lie over other ground, also over water. Enemies feel nothing of any of it.
+
+For example, a small hot room:
+
+1. Make a new room of 24 × 16 tiles. In **Map > Map Properties** add `hot`, choose the type **bool**, and switch it on. Add
+   `theme` = `lava`.
+2. Insert a teleport near the left edge, and connect it with a room you have.
+3. Insert a rectangle of about 200 × 160 near the teleport, with the class `ground` and the string property `kind` = `water`.
+4. Insert another one in the middle, with `kind` = `lava`.
+5. Insert a point behind it, at least 80 from everything, with the class `volcano`.
+
+Some advice:
+
+- **Water everywhere:** from each place the next pool should be at most 900 of walking away, without crossing lava. The check
+  only looks whether there is any at all.
+- **Room around pools:** a pool right beside a wall is a trap when hounds come. Put the spitters where they can't see every pool.
+- **Near a teleport** there should be usual floor. A teleport, shop, craftsman, start or exit on lava is a mistake.
+- **Say it in a sign** in the first hot room of your world. `lava-1.tmj` does.
+
+These are mistakes that the check reports: a hot room without water, lava or a volcano in a room that isn't hot, and a volcano
+too close to something.
+
 ## Practice rooms
 
 In a room with the map property `practice` (type **bool**, switched on) hits cost no life. Players see "That would have
@@ -390,6 +453,7 @@ Enemies that are shot leave coins. You don't have to set anything for that:
 |---|---|
 | `chaser`, `runner` | 5 for each of its `hits` |
 | `shooter`, `sentry`, `bomber` | 10 for each of its `hits` |
+| `hound`, `spitter`, `golem` | 20, 30 and 50, however many `hits` they have |
 | `boss` | 100 |
 | a boss with an arena | 200 |
 
@@ -418,7 +482,7 @@ All levels together cost 540. Add up the coins of the enemies on the way to see 
 ## Materials and the craftsman
 
 `steel`, `crystal` and `feather` are items that count for the whole group. Each player can use every piece once, also
-someone who joins later. A `craftsman` makes six things of them, one of each for every player:
+someone who joins later. A `craftsman` makes eight things of them, one of each for every player:
 
 | | Needs | What it does |
 |---|---|---|
@@ -428,8 +492,10 @@ someone who joins later. A `craftsman` makes six things of them, one of each for
 | Snowshoes | 1 crystal, 1 feather | 10% faster, and deep snow doesn't slow |
 | Plate armour | 2 steel, 1 feather | 2 more lives |
 | Guardian core | 1 crystal, 1 feather | a shield that is back after 15 seconds |
+| Heat cloak | 1 steel, 1 crystal, 1 feather | everything heats up only half as fast |
+| Obsidian boots | 1 steel, 1 crystal, 1 feather | lava is like usual floor |
 
-6 steel, 5 crystals and 5 feathers are enough for everything. With all six, a player deals about twice the damage,
+8 steel, 7 crystals and 7 feathers are enough for everything. With all eight, a player deals about twice the damage,
 so put the pieces where they have to be earned.
 
 To add a craftsman, insert a point and give it the class `craftsman`. The rules for its place are those for a shop, and it
@@ -534,7 +600,7 @@ has an id. These are always the same:
 | `dash` | Dash |
 | `ricochet` | Ricochet |
 | `frost-rounds` | Frost rounds |
-| `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-core` | What a craftsman makes. It uses no material |
+| `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-core`, `heat-cloak`, `obsidian-boots` | What a craftsman makes. It uses no material |
 | `steel`, `crystal`, `feather` | One piece, for everyone in the group |
 
 Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is

@@ -2,12 +2,13 @@
 import { isDead, missingLives, needsHeart } from '../adventure/lives';
 import { checkpointOf, continuesLeft } from '../adventure/checkpoints';
 import { clearedDoorHint } from '../adventure/enemies';
-import { atClosedTeleport } from '../adventure/arena';
+import { closedTeleportAt, isUnknownPortal } from '../adventure/arena';
 import { pushesInVain } from '../adventure/blocks';
 import { fightAt } from '../adventure/fights';
 import { atPuzzleDoor } from '../adventure/puzzles';
+import { MAX_HEAT, WARM } from '../adventure/heat';
 import { theWorld } from '../adventure/theWorld';
-import { inRoomArea } from '../adventure/world';
+import { inRoomArea, roomAt } from '../adventure/world';
 import { atCrackedWall, missingKey } from '../adventure/items';
 import { countOf, hasShieldPower } from '../adventure/carried';
 import { TICKS_PER_SECOND } from '../game/constants';
@@ -71,6 +72,14 @@ export function checkpointLine(state: GameState): string | null {
   return `Checkpoint: ${checkpoint.room.title}${left === null ? '' : `  ·  ${left} ${left === 1 ? 'continue' : 'continues'} left`}`;
 }
 
+/** The heat bar in a hot room and until the member has cooled down: how full it is, whether they have to hurry, and the blinking then. */
+export function heatBar(state: GameState, me: Member): { share: number; warm: boolean; bright: boolean } | null {
+  const world = theWorld();
+  if (isDead(me) || !(me.heat > 0 || (world && roomAt(world, me)?.hot))) return null;
+  const warm = me.heat >= WARM;
+  return { share: me.heat / MAX_HEAT, warm, bright: warm && state.runTicks % 30 < 15 };
+}
+
 /** How long the messages about a hit in a practice room and about a heart that was used stay. */
 const MESSAGE_TICKS = 3 * TICKS_PER_SECOND;
 
@@ -79,7 +88,11 @@ export function adventureHint(state: GameState, me: Member, touch = false): stri
   if (isDead(me)) return 'You are dead. A teammate with a heart can bring you back.';
   if (me.sparedTick !== null && state.runTicks - me.sparedTick < MESSAGE_TICKS) return 'That would have cost a life. In here it costs nothing.';
   if (me.savedTick !== null && state.runTicks - me.savedTick < MESSAGE_TICKS) return 'A heart brought you back with 1 life.';
-  if (atClosedTeleport(state, me)) {
+  const world = theWorld();
+  if (me.heat >= WARM && world && roomAt(world, me)?.hot) return 'You are getting too hot! Water cools you down.';
+  const closed = closedTeleportAt(state, me);
+  if (closed) {
+    if (isUnknownPortal(state, closed)) return 'This portal opens once you, or someone in your group, have been there.';
     return isFightRoom(me) ? 'No way out: the teleport opens when all waves are defeated.' : 'No way out: the teleport opens when the boss is defeated.';
   }
   if (pushesInVain(state, me)) return "It doesn't move. Keep pushing, and the blocks go back to their first places.";

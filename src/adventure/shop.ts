@@ -9,11 +9,13 @@ import { countOf, MAX_BUFFS, powerUpNumber } from './carried';
 import { rulesOf } from './difficulty';
 import { roomOf } from './enemies';
 import { missingLives } from './lives';
-import { isSpecialKind, type EnemyKind, type EnemyPlan } from './room';
+import { isBossKind, isSpecialKind, type EnemyKind, type EnemyPlan } from './room';
 import { theWorld } from './theWorld';
 import { inRoomArea, PICKUP_REACH, roomWallsWith, SHOP_REACH } from './world';
 
 const COINS_PER_HIT: Partial<Record<EnemyKind, number>> = { chaser: 5, runner: 5, snowball: 5, shooter: 10, sentry: 10, bomber: 10, guard: 10, mage: 10 };
+/** Those of the volcano take far more hits, so theirs don't count. */
+const COINS_IN_ALL: Partial<Record<EnemyKind, number>> = { hound: 20, spitter: 30, golem: 50 };
 /** A boss leaves this many piles… */
 const BOSS_PILES = { plain: 5, special: 10 } as const;
 const BOSS_PILE_VALUE = 20;
@@ -49,7 +51,7 @@ function placeAround(state: GameState, boss: Vec, room: number): Vec {
 
 /** What an enemy leaves when it is defeated outside of a practice room, before the difficulty halves it. */
 export const coinsOf = ({ kind, hits }: Pick<EnemyPlan, 'kind' | 'hits'>): number =>
-  COINS_PER_HIT[kind] !== undefined ? COINS_PER_HIT[kind] * hits : BOSS_PILE_VALUE * (isSpecialKind(kind) ? BOSS_PILES.special : BOSS_PILES.plain);
+  COINS_IN_ALL[kind] ?? (COINS_PER_HIT[kind] !== undefined ? COINS_PER_HIT[kind] * hits : BOSS_PILE_VALUE * (isSpecialKind(kind) ? BOSS_PILES.special : BOSS_PILES.plain));
 
 /** The coins of an enemy on this difficulty. Halves of odd amounts are rounded up and down in turn, so that the sum is right. */
 function shareOf(state: GameState, value: number): number {
@@ -73,7 +75,7 @@ export function leaveCoins(state: GameState, before: readonly (Vec & PlacedFoe)[
       if (state.paid.includes(foe.id!)) return [];
       state.paid = [...state.paid, foe.id!];
     }
-    if (COINS_PER_HIT[plan.kind] !== undefined) return [{ x: foe.x, y: foe.y, value: shareOf(state, coinsOf(plan)) }];
+    if (!isBossKind(plan.kind)) return [{ x: foe.x, y: foe.y, value: shareOf(state, coinsOf(plan)) }];
     return Array.from({ length: coinsOf(plan) / BOSS_PILE_VALUE }, () => ({ ...placeAround(state, foe, roomOf(world, foe)), value: shareOf(state, BOSS_PILE_VALUE) }));
   });
   if (piles.length > 0) state.coins = [...state.coins, ...piles];

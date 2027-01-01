@@ -7,7 +7,7 @@ export interface Recipe {
   needs: Partial<Stock>;
 }
 
-/** In the order of keys 1 to 6. */
+/** In the order of keys 1 to 8. */
 export const RECIPES: readonly Recipe[] = [
   { kind: 'master-rounds', needs: { steel: 2, crystal: 1 } },
   { kind: 'power-core', needs: { steel: 1, crystal: 2 } },
@@ -15,6 +15,8 @@ export const RECIPES: readonly Recipe[] = [
   { kind: 'snowshoes', needs: { crystal: 1, feather: 1 } },
   { kind: 'plate-armour', needs: { steel: 2, feather: 1 } },
   { kind: 'guardian-core', needs: { crystal: 1, feather: 1 } },
+  { kind: 'heat-cloak', needs: { steel: 1, crystal: 1, feather: 1 } },
+  { kind: 'obsidian-boots', needs: { steel: 1, crystal: 1, feather: 1 } },
 ];
 
 export const noStock = (): Stock => ({ steel: 0, crystal: 0, feather: 0 });

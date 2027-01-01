@@ -44,6 +44,8 @@ import { DASH_TICKS } from '../adventure/frostPowers';
 import { FROST_MARK_TICKS, FROST_RADIUS, FROST_SNOW_TICKS, GUARD_WAITS_FACING, SHIELD_ANGLE, SHIELD_DOWN_TICKS } from '../adventure/frostEnemies';
 import { BOMB_REACH, BOMBER_SWELL_TICKS, sentryFires, sentryStrip } from '../adventure/kingdomEnemies';
 import { rulesOf } from '../adventure/difficulty';
+import { FAN_HALF, isFireKind, SPITTER_SWELL_TICKS } from '../adventure/fireEnemies';
+import { VOLCANO_THROWS_TICKS } from '../adventure/fireballs';
 import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, lasersOf, laserStrips, lasersOn, type Strip } from '../adventure/laserBoss';
 import { isSpecialKind, PLATE_SIZE, type Gate, type ItemKind, type Theme } from '../adventure/room';
 import { isDead } from '../adventure/lives';
@@ -56,7 +58,7 @@ import { shotTail } from '../game/shooters';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, ShooterShot, Vec, Wall } from '../game/types';
+import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, FrostCircle, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, ShooterShot, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -91,6 +93,7 @@ const COLORS = {
   built: '#7fd3e6',
   teleport: '#8fe3ff',
   /** A teleport that only receives players. */
+  portal: '#c38bff',
   arrival: '#66708a',
   exit: '#7cff9b',
 };
@@ -130,6 +133,8 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   snowshoes: '#c9f3ff',
   'plate-armour': '#b4c0d8',
   'guardian-core': '#5ad1ff',
+  'heat-cloak': '#5ad1ff',
+  'obsidian-boots': '#c38bff',
 };
 /** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
 const ENEMY_RING = [
@@ -146,6 +151,8 @@ const PLAYER_RING = [
 const SIGN_FONT = { fontFamily: ['Trebuchet MS', 'Verdana', 'sans-serif'], fontWeight: 'bold' } as const;
 const SIGN_PX = 10;
 const LARGE_SIGN_PX = 15;
+/** Enemies among the shooters with a picture of their own. */
+const SHOOTER_FRAMES = ['sentry', 'bomber', 'guard', 'mage', 'hound', 'spitter', 'golem'] as const;
 /** Directions a blast wave is drawn in. */
 const WAVE_DIRECTIONS = 720;
 /** An adventure's enemy that waits is drawn darker, and one that Frost rounds have slowed down bluish. */
@@ -335,8 +342,14 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     for (const child of ground.removeChildren()) child.destroy();
     if (!area) return;
     for (const { kind, x, y, w, h } of [...there].reverse()) {
-      const texture = frames[kind === 'snow' ? 'ground-snow' : kind === 'ice' ? 'ground-ice' : 'ground-plate'];
+      const texture = frames[kind === 'thin-ice' ? 'ground-plate' : `ground-${kind}` as const];
       ground.addChild(new TilingSprite({ texture, x: Math.round(x / UNITS_PER_PIXEL), y: Math.round(y / UNITS_PER_PIXEL), width: Math.round(w / UNITS_PER_PIXEL), height: Math.round(h / UNITS_PER_PIXEL) }));
+      // Lava and water also have an edge, which tells them from a floor of any colour.
+      if (kind === 'lava' || kind === 'water') ground.addChild(new Graphics().rect(Math.round(x / UNITS_PER_PIXEL), Math.round(y / UNITS_PER_PIXEL), Math.round(w / UNITS_PER_PIXEL), Math.round(h / UNITS_PER_PIXEL)).stroke({ width: 2, color: kind === 'lava' ? 0x2a0804 : 0xa8dcf0, alignment: 1 }));
+    }
+    for (const v of theWorld()?.volcanoes ?? []) {
+      if (v.x < area.x || v.x > area.x + area.w) continue;
+      ground.addChild(new Sprite({ texture: frames.volcano, anchor: 0.5, x: Math.round(v.x / UNITS_PER_PIXEL), y: Math.round(v.y / UNITS_PER_PIXEL), roundPixels: true }));
     }
   };
   // Cracks in its plates, which grow until they break, and the holes they leave, which freeze over in the end.
@@ -441,10 +454,55 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     const back = { x: tail.x + x * 5, y: tail.y + y * 5 };
     world.g.poly([shot.x + x * 3, shot.y + y * 3, back.x - y * 6, back.y + x * 6, tail.x - x * 3, tail.y - y * 3, back.x + y * 6, back.y - x * 6]).fill(0xe0f8ff).stroke({ width: 2, color: 0x1f7fae });
   };
+  /** A burning circle: marked in orange with flames around it and a rock that grows as it falls, a flash, and the lava it leaves, on which a king's volcano stands. */
+  const drawBurning = (c: FrostCircle, lasts: number) => {
+    const { g } = cracks;
+    const lies = c.ticks - FROST_MARK_TICKS;
+    if (lies < 0) {
+      const done = c.ticks / FROST_MARK_TICKS;
+      glow.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0xff5a1a, alpha: 0.16 + 0.26 * done }).stroke({ width: 5, color: 0xffd24a, alpha: 1 });
+      // Teeth pointing inwards: another shape than the marks of ice.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * 2 * Math.PI;
+        const at = (r: number, turn: number) => [c.x + r * Math.cos(a + turn), c.y + r * Math.sin(a + turn)] as const;
+        glow.poly([...at(FROST_RADIUS, -0.11), ...at(FROST_RADIUS * (0.84 - 0.2 * done), 0), ...at(FROST_RADIUS, 0.11)]).fill({ color: 0xffd24a, alpha: 0.9 });
+      }
+      g.circle(c.x, c.y, 4 + 20 * done).fill({ color: 0x120608, alpha: 0.35 + 0.55 * done });
+      return;
+    }
+    const alpha = Math.min(1, (lasts - lies) / TICKS_PER_SECOND);
+    g.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0x6b1a0c, alpha }).stroke({ width: 4, color: 0x2a0804, alpha });
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4 + c.x;
+      const r = FROST_RADIUS * 0.82 * Math.sqrt((i + 0.5) / 11);
+      const [x, y] = [c.x + r * Math.cos(a), c.y + r * Math.sin(a)];
+      g.moveTo(x - 9 * Math.cos(a * 3), y - 9 * Math.sin(a * 3)).lineTo(x, y).lineTo(x + 11 * Math.cos(a * 5), y + 11 * Math.sin(a * 5));
+    }
+    g.stroke({ width: 5, color: 0xf0641a, alpha });
+    if (c.volcano) {
+      g.circle(c.x, c.y, 34).fill({ color: 0x3a3036, alpha }).stroke({ width: 4, color: 0x0b0d12, alpha });
+      g.circle(c.x, c.y, 18).fill({ color: 0xffb02e, alpha }).stroke({ width: 4, color: 0xf0641a, alpha });
+      // It swells before it throws again.
+      const next = ((lies % VOLCANO_THROWS_TICKS) / VOLCANO_THROWS_TICKS) ** 3;
+      glow.circle(c.x, c.y, 18 + 14 * next).fill({ color: 0xffd24a, alpha: 0.6 * next * alpha });
+    }
+    if (lies < 15) glow.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0xffc46b, alpha: 0.8 * (1 - lies / 15) });
+  };
+  /** A fireball: round, with a tail, and brighter than lava. */
+  const drawFireball = (shot: ShooterShot) => {
+    const tail = shotTail(shot);
+    glow.moveTo(tail.x, tail.y).lineTo(shot.x, shot.y).stroke({ width: 16, color: 0xff5a1a, alpha: 0.5, cap: 'round' });
+    world.g.circle(shot.x, shot.y, 8).fill(0xff7a1a).stroke({ width: 2, color: 0x2a0804 });
+    world.g.circle(shot.x, shot.y, 4).fill(0xfff3c0);
+  };
   /** Circles of frost mages and the Frost King: marked with a ring that closes in, a flash when they strike, and the snow they leave. */
   const drawFrost = (state: GameState) => {
     const { g } = cracks;
     for (const c of state.frost) {
+      if (c.fire !== undefined) {
+        drawBurning(c, c.fire);
+        continue;
+      }
       const lies = c.ticks - FROST_MARK_TICKS;
       if (lies >= 0) {
         const alpha = Math.min(1, (FROST_SNOW_TICKS - lies) / TICKS_PER_SECOND);
@@ -567,6 +625,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         pads.circle(t.x, t.y, PAD_RADIUS - 4).fill({ color: COLORS.arrival, alpha: 0.12 }).stroke({ width: 2, color: COLORS.arrival, alpha: 0.7 });
         continue;
       }
+      if (t.portal !== undefined) {
+        // A portal is a violet ring with a star in it, which turns when it is open; before that it is grey and still.
+        const open = !isClosed(state, t);
+        const color = open ? COLORS.portal : COLORS.arrival;
+        pads.circle(t.x, t.y, PAD_RADIUS + 4).fill({ color, alpha: open ? 0.22 : 0.1 }).stroke({ width: open ? 5 : 3, color, alpha: open ? 1 : 0.7 });
+        pads.star(t.x, t.y, 6, PAD_RADIUS - 6, 7, open ? (turn * Math.PI) / 3 : 0).fill({ color, alpha: open ? 0.55 : 0.15 }).stroke({ width: 2, color, alpha: open ? 1 : 0.6 });
+        if (open) pads.circle(t.x, t.y, 5 + 2 * Math.sin(turn * 2 * Math.PI)).fill({ color: 0xffffff, alpha: 0.9 });
+        continue;
+      }
       if (isClosed(state, t)) {
         // Closed: red, still, and barred.
         pads.circle(t.x, t.y, PAD_RADIUS).fill({ color: COLORS.enemy, alpha: 0.12 }).stroke({ width: 4, color: COLORS.enemy, alpha: 0.8 });
@@ -682,6 +749,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   /** A sentry's marked strip or its laser; a bomber that swells, and how far its ring will reach. */
   const drawShooterAttack = (foe: Shooter, room: Rect, blocks: readonly Wall[]) => {
     if (!foe.attack) return;
+    if (foe.kind === 'spitter') {
+      const swollen = 1 - foe.attack.ticks / SPITTER_SWELL_TICKS;
+      const a = foe.attack.angle;
+      glow.circle(foe.x, foe.y, SHOOTER_RADIUS + 10 * swollen).fill({ color: 0xff8c1a, alpha: 0.3 + 0.4 * swollen }).stroke({ width: 3, color: 0xffe0a0, alpha: 0.9 });
+      for (const turn of [-FAN_HALF, FAN_HALF]) glow.moveTo(foe.x, foe.y).lineTo(foe.x + 90 * Math.cos(a + turn), foe.y + 90 * Math.sin(a + turn)).stroke({ width: 3, color: 0xffd24a, alpha: 0.7 });
+      return;
+    }
     const strip = sentryStrip(foe, room, blocks);
     if (strip) {
       if (sentryFires(foe)) drawLasers([strip], foe.attack.ticks / LASER_FIRE_TICKS);
@@ -798,12 +872,16 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       drawFrosty(e, enemyRadius(e.tier));
     }
 
-    // Shooters, with one dot under each for every hit it can still take, when that is 2 or more.
+    // Shooters, with one dot under each for every hit it can still take, when that is 2 or more. Those of the volcano have a bar once they are hurt.
     for (const sh of state.shooters) {
-      const own = sh.kind === 'sentry' || sh.kind === 'bomber' || sh.kind === 'guard' || sh.kind === 'mage';
-      world.sprite(own ? (sh.kind as 'sentry' | 'bomber' | 'guard' | 'mage') : 'shooter', sh.x, sh.y, 1, tintOf(sh));
+      world.sprite(SHOOTER_FRAMES.find((kind) => kind === sh.kind) ?? 'shooter', sh.x, sh.y, 1, tintOf(sh));
       if (sh.kind === 'guard') drawShield(sh, SHOOTER_RADIUS);
       drawFrosty(sh, SHOOTER_RADIUS);
+      if (isFireKind(sh.kind)) {
+        const full = theWorld()?.enemies[sh.id ?? -1]?.hits ?? sh.hp;
+        if (sh.hp < full) world.bar(sh.x - 16, sh.y - SHOOTER_RADIUS - 11, 32, 5, sh.hp / full, COLORS.enemy);
+        continue;
+      }
       if (sh.hp < 2) continue;
       const left = sh.x - ((sh.hp - 1) * PIP_SPACING) / 2;
       for (let i = 0; i < sh.hp; i++) world.sprite('pip', left + i * PIP_SPACING, sh.y + SHOOTER_RADIUS + 5);
@@ -884,6 +962,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     // Each shooter shot: a short segment of light from tail to head, a wide faint glow around a bright core.
     for (const shot of state.shooterShots) {
+      if (shot.fire) {
+        drawFireball(shot);
+        continue;
+      }
       if (shot.shard) {
         drawShard(shot);
         continue;

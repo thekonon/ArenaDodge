@@ -42,6 +42,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     glide: null,
     dash: null,
     dashWait: 0,
+    heat: 0,
     items: [],
     purse: 0,
     crafted: [],

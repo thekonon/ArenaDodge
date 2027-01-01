@@ -30,6 +30,7 @@ import { rulesOf } from './difficulty';
 import { stillToCome } from './fights';
 import { isBossKind, isSpecialKind } from './room';
 import { theWorld } from './theWorld';
+import { updateVolcanoKing } from './volcanoKing';
 import { movePushed } from './weapons';
 import { updateWaveBoss, moveWaves } from './waveBoss';
 import { inRoomArea as inside, roomAt, roomWallsWith, type World } from './world';
@@ -56,7 +57,7 @@ export function placeFoe(state: GameState, world: World, id: number, awake: bool
   if (kind === 'chaser') state.enemies.push({ ...foe, tier: hits as EnemyTier });
   else if (kind === 'runner' || kind === 'snowball') state.enemies.push({ ...foe, kind, tier: hits as EnemyTier });
   else if (kind === 'shooter') state.shooters.push({ ...foe, hp: hits, shotTicks: firstShot(id) });
-  else if (kind === 'sentry' || kind === 'bomber' || kind === 'mage') state.shooters.push({ ...foe, kind, hp: hits, shotTicks: firstShot(id) });
+  else if (kind === 'sentry' || kind === 'bomber' || kind === 'mage' || kind === 'hound' || kind === 'spitter' || kind === 'golem') state.shooters.push({ ...foe, kind, hp: hits, shotTicks: firstShot(id) });
   else if (kind === 'guard') state.shooters.push({ ...foe, kind, hp: hits, shotTicks: 0, facing: awake ? facingOnArrival(state, foe) : GUARD_WAITS_FACING });
   else state.bosses.push({ ...foe, hp: hits, maxHp: hits, shotTicks: BOSS_SHOT_INTERVAL_TICKS, ...(isSpecialKind(kind) ? { awakeTicks: 0, dealt: 0, given: 0 } : {}) });
 }
@@ -287,6 +288,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   for (const e of enemies) if (e.harmless && --e.harmless <= 0) delete e.harmless;
   for (const e of [...shooters, ...(boss ? [boss] : [])]) if (e.shieldDown) e.shieldDown--;
   wakePacks(enemies);
+  wakePacks(shooters, 'hound');
   const kind = boss ? world.enemies[boss.id ?? -1]?.kind : undefined;
   // Nobody can hide from an arena's boss: they can't leave either.
   if (boss && isSpecialKind(kind)) {
@@ -315,6 +317,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   if (awake && kind === 'charge-boss') updateChargeBoss(view, starts);
   if (awake && kind === 'main-boss') updateMainBoss(view, starts);
   if (awake && kind === 'frost-king') updateFrostKing(view, starts);
+  if (awake && kind === 'volcano-king') updateVolcanoKing(view, starts);
   view.turrets = view.turrets.filter((t) => t.hp > 0);
   // Pressed against a wall next to the room's edge, an enemy could be pushed out over it.
   const keepIn = (foe: Vec, r: number) => {

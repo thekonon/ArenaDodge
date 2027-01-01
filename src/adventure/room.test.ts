@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
+import { buildWorld } from './world';
 import { appears, block, clearedDoor, cracked, door, enemy, exit, gate, ground, inWave, item, lever, mapProps, plate, puzzleDoor, roomFile, shop, sign, spot, start, target, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
@@ -67,8 +68,8 @@ describe('Objects in a room', () => {
 
   it('reports a misspelled class and a missing one, with the classes that exist', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'tleport', x: 400, y: 300 }, { x: 10, y: 20 }]))).toEqual([
-      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, gate, block, spot, ground, start, teleport, exit, item, enemy, shop, craftsman, plate, target, lever, sign.',
-      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, gate, block, spot, ground, start, teleport, exit, item, enemy, shop, craftsman, plate, target, lever, sign.',
+      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, gate, block, spot, ground, start, teleport, exit, item, enemy, shop, craftsman, plate, target, lever, volcano, sign.',
+      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, gate, block, spot, ground, start, teleport, exit, item, enemy, shop, craftsman, plate, target, lever, volcano, sign.',
     ]);
   });
 
@@ -185,8 +186,8 @@ describe('Enemies in a room', () => {
 
   it('reports an unknown or missing kind', () => {
     expect(inRoom(enemy('dragon', 100, 200), { cls: 'enemy', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss, frost-king.',
-      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss, frost-king.',
+      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, hound, spitter, golem, boss, laser-boss, wave-boss, charge-boss, main-boss, frost-king, volcano-king.',
+      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, hound, spitter, golem, boss, laser-boss, wave-boss, charge-boss, main-boss, frost-king, volcano-king.',
     ]);
   });
 
@@ -295,10 +296,34 @@ describe('Ground in a room file', () => {
     expect(read(appears(ground('thin-ice', 400, 200, 240, 160), 'boss-half'))).toMatchObject({ mistakes: [], room: { ground: [{ kind: 'thin-ice', appears: true }] } });
     expect(read(appears(ground('ice', 400, 200, 240, 160), 'later')).mistakes).toEqual(['den: the ice at (400, 200) has "appears" = "later", but only "boss-half" is possible.']);
     expect(read(ground('thin-ice', 400, 200, 250, 160)).mistakes).toEqual(['den: the thin-ice at (400, 200) is 250 × 160, but both must be multiples of 80, the size of a plate.']);
-    expect(read(ground('lava', 400, 200, 80, 80)).mistakes).toEqual(['den: the ground at (400, 200) has the kind "lava". Kinds are: snow, ice, thin-ice.']);
-    expect(read({ cls: 'ground', x: 400, y: 200, w: 80, h: 80 }).mistakes).toEqual(['den: the ground at (400, 200) has no property "kind". Kinds are: snow, ice, thin-ice.']);
+    expect(read(ground('mud', 400, 200, 80, 80)).mistakes).toEqual(['den: the ground at (400, 200) has the kind "mud". Kinds are: snow, ice, thin-ice, lava, water.']);
+    expect(read({ cls: 'ground', x: 400, y: 200, w: 80, h: 80 }).mistakes).toEqual(['den: the ground at (400, 200) has no property "kind". Kinds are: snow, ice, thin-ice, lava, water.']);
     expect(read({ cls: 'ground', x: 400, y: 200, props: { kind: 'ice' } }).mistakes).toEqual(["den: the ground at (400, 200) must be a rectangle that isn't rotated."]);
     expect(read(ground('ice', 1800, 200, 300, 200)).mistakes).toEqual(['den: the ice at (1800, 200) must be inside the room.']);
+  });
+});
+
+describe('Hot rooms', () => {
+  const read = (hot: unknown, ...objects: Parameters<typeof roomFile>[2]) => buildWorld({ den: roomFile(1920, 1280, [start(200, 200), exit(1800, 200), ...objects], mapProps({ hot })) });
+  const water = ground('water', 300, 400, 200, 200);
+
+  it('read volcanoes, lava and water', () => {
+    const { world, mistakes } = read(true, water, ground('lava', 500, 400, 200, 200), { cls: 'volcano', x: 1000, y: 600 });
+    expect([mistakes, world!.rooms[0]!.hot, world!.volcanoes, world!.ground.map((g) => g.kind)]).toEqual([[], true, [{ x: 1000, y: 600, room: 0 }], ['water', 'lava']]);
+  });
+
+  it.each<[string, unknown, Parameters<typeof roomFile>[2], RegExp]>([
+    ['a hot room without water', true, [ground('lava', 500, 400, 200, 200)], /needs "water"/],
+    ['lava in a room that isn\'t hot', false, [ground('lava', 500, 400, 200, 200)], /lava at \(500, 400\) needs a hot room/],
+    ['a cold volcano', false, [{ cls: 'volcano', x: 1000, y: 600 }], /volcano at \(1000, 600\) needs a hot room/],
+    ['a volcano at a wall', true, [water, { cls: 'volcano', x: 1000, y: 600 }, wall(1060, 500, 20, 200)], /volcano/],
+    ['the exit on lava', true, [water, ground('lava', 1700, 100, 200, 200)], /exit.*lies on lava/],
+    ['lava over water', true, [water, ground('lava', 490, 400, 200, 200)], /overlap/],
+    ['another value', 'yes', [water], /"hot" is "yes"/],
+  ])('report %s', (_, hot, objects, what) => {
+    const { mistakes } = read(hot, ...objects);
+    expect(mistakes).toHaveLength(1);
+    expect(mistakes[0]).toMatch(what);
   });
 });
 
@@ -313,7 +338,7 @@ describe('Theme and practice room', () => {
   });
 
   it('reports an unknown theme with those that exist, and another value than true or false', () => {
-    expect(props({ theme: 'ice' }).mistakes).toEqual(['den: the theme "ice" doesn\'t exist. Themes are: laser, blast, grass, frost, fort.']);
+    expect(props({ theme: 'ice' }).mistakes).toEqual(['den: the theme "ice" doesn\'t exist. Themes are: laser, blast, grass, frost, fort, lava.']);
     expect(props({ practice: 'yes' }).mistakes).toEqual(['den: the map property "practice" is "yes", but it must be true or false.']);
   });
 });

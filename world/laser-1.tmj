@@ -74,6 +74,39 @@
      "width": 20,
      "x": 1300,
      "y": 700
+    },
+    {
+     "height": 40,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 200,
+     "y": 1100
+    },
+    {
+     "height": 40,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 200,
+     "y": 1240
+    },
+    {
+     "height": 20,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 220,
+     "x": 0,
+     "y": 1080
     }
    ],
    "opacity": 1,
@@ -462,6 +495,137 @@
        "value": "attack-speed"
       }
      ]
+    },
+    {
+     "height": 100,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 20,
+     "x": 200,
+     "y": 1140,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 100,
+     "y": 1190,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "steel"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "target",
+     "visible": true,
+     "width": 0,
+     "x": 430,
+     "y": 880,
+     "point": true,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      },
+      {
+       "name": "seconds",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "rotation": 0,
+     "type": "target",
+     "visible": true,
+     "width": 0,
+     "x": 430,
+     "y": 1220,
+     "point": true,
+     "properties": [
+      {
+       "name": "puzzle",
+       "type": "string",
+       "value": "vault"
+      },
+      {
+       "name": "seconds",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "height": 44,
+     "id": 32,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 20,
+     "y": 850,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#dfe6f5"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "A VAULT"
+      }
+     ]
+    },
+    {
+     "height": 90,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 20,
+     "y": 894,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Steel for the craftsman! Shoot both targets: each stays lit for 5 seconds."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -472,7 +636,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 25,
+ "nextobjectid": 34,
  "orientation": "orthogonal",
  "properties": [
   {

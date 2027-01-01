@@ -1,6 +1,6 @@
 /**
  * Enemies in rooms without a living player all wait at their places, and nothing but the hits they have left is their
- * own. Updates to browsers say only that, one digit each, and every browser puts them back from its own world.
+ * own. Updates to browsers say only that, one digit each (or, in a room where one has more than 9, numbers with commas), and every browser puts them back from its own world.
  */
 import { isActive } from '../game/members';
 import type { GameState, PlacedFoe, Vec } from '../game/types';
@@ -39,8 +39,8 @@ export function packWaiting(state: Pick<GameState, 'players' | 'enemies' | 'shoo
   const rest = { enemies: enemies.filter((e) => moves(e, e.tier)), shooters: shooters.filter((e) => moves(e, e.hp)) };
   const waiting: Waiting = {};
   for (const [room, ids] of numbersByRoom(world).entries()) {
-    const digits = ids.map((id) => hits.get(id) ?? 0).join('');
-    if (/[1-9]/.test(digits)) waiting[room] = digits;
+    const left = ids.map((id) => hits.get(id) ?? 0);
+    if (left.some((n) => n > 0)) waiting[room] = left.some((n) => n > 9) ? `${left.join()},` : left.join('');
   }
   return { ...rest, waiting };
 }
@@ -50,7 +50,8 @@ export function unpackWaiting(state: GameState, waiting: Waiting | undefined): v
   const world = theWorld();
   if (!world || !waiting) return;
   const lists = numbersByRoom(world);
-  for (const [room, digits] of Object.entries(waiting)) {
-    for (const [i, id] of (lists[+room] ?? []).entries()) if (+(digits[i] ?? 0) > 0) placeFoe(state, world, id, false, +digits[i]!);
+  for (const [room, text] of Object.entries(waiting)) {
+    const left = text.includes(',') ? text.split(',') : text;
+    for (const [i, id] of (lists[+room] ?? []).entries()) if (+(left[i] ?? 0) > 0) placeFoe(state, world, id, false, +left[i]!);
   }
 }

@@ -124,6 +124,8 @@ const THEMES = {
   grass: { A: '#0f1b14', a: '#132218', D: '#182b1f', Z: '#2f6143', z: '#1d402b', X: '#43815b', h: '#78b48a', q: '#4a8360', x: '#345f45', k: '#14291c' },
   frost: { A: '#16212d', a: '#1c2938', D: '#223142', Z: '#55748c', z: '#34495c', X: '#7496b0', h: '#cfe8f6', q: '#8fb2cb', x: '#64859e', k: '#22323f' },
   fort: { A: '#1d1a11', a: '#252116', D: '#2f2a1b', Z: '#6e623c', z: '#473f26', X: '#8d7f50', h: '#d9c68e', q: '#a59260', x: '#776842', k: '#322b1a' },
+  // Basalt, with lava glowing between the stones.
+  lava: { A: '#1c1214', a: '#25171a', D: '#301c1e', Z: '#6e3326', z: '#47221d', X: '#94452c', h: '#8b7a7c', q: '#5d4f53', x: '#40353a', k: '#a83a12' },
 };
 /** A tile in a theme's colours, each of which gets a character of its own that nobody types. */
 const themed = (grid, theme) => {
@@ -659,6 +661,122 @@ function groundPlate() {
   for (let i = 1; i < size - 1; i++) {
     for (const [x, y] of [[i, 1], [1, i]]) set(cells, x, y, '+');
     for (const [x, y] of [[i, size - 2], [size - 2, i]]) set(cells, x, y, '=');
+  }
+  return toStrings(cells);
+}
+
+// Lava: a dark red crust with bright cracks between its plates. Water: blue, with ripples lying across it.
+// Their colours have characters of their own that nobody types.
+const [CRUST, CRUST_LIT, GLOW, HOT, POOL, POOL_DEEP, RIPPLE, GLINT] = ['#6b1a0c', '#8c260e', '#cf4d10', '#ff9d2e', '#1f6a94', '#1a5a80', '#4fa3c9', '#b5e6f5'].map((hex, i) => {
+  const ch = String.fromCharCode(0xe100 + i);
+  PALETTE[ch] = hex;
+  return ch;
+});
+/** Plates of crust around scattered middles: a pixel as far from its second nearest as from its nearest is a crack. */
+const crustAt = (x, y, size, across, seed) => {
+  const near = [];
+  const cell = size / across;
+  for (let gy = -1; gy <= across; gy++) {
+    for (let gx = -1; gx <= across; gx++) {
+      const [cx, cy] = [(gx + across) % across, (gy + across) % across];
+      near.push(Math.hypot(gx * cell + speckle(cx, cy, seed) * cell - x, gy * cell + speckle(cx, cy, seed + 1) * cell - y));
+    }
+  }
+  near.sort((a, b) => a - b);
+  const gap = near[1] - near[0];
+  return gap < 0.5 ? HOT : gap < 1.7 ? GLOW : speckle(x >> 1, y >> 1, seed + 2) > 0.8 ? CRUST_LIT : CRUST;
+};
+const groundLava = () => toStrings(Array.from({ length: 32 }, (_, y) => Array.from({ length: 32 }, (_, x) => crustAt(x, y, 32, 4, 21))));
+function groundWater() {
+  const size = 32;
+  const cells = Array.from({ length: size }, (_, y) => Array.from({ length: size }, () => (y % 8 < 4 ? POOL : POOL_DEEP)));
+  for (let i = 0; i < 9; i++) {
+    const [x, y, w] = [Math.floor(speckle(i, 0, 31) * size), (i * 7 + 2) % size, 5 + Math.floor(speckle(i, 1, 31) * 6)];
+    for (let k = 0; k < w; k++) set(cells, (x + k) % size, (y + (k === 0 || k === w - 1 ? 1 : 0)) % size, RIPPLE);
+    if (i % 3 === 0) for (let k = 2; k < 5; k++) set(cells, (x + k) % size, y, GLINT);
+  }
+  return toStrings(cells);
+}
+
+/** A volcano from above: a slope of dark stone with streams running down it, around a crater full of lava. */
+function volcano() {
+  const size = 64;
+  const c = (size - 1) / 2;
+  return toStrings(Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => {
+    const r = Math.hypot(x - c, y - c);
+    const a = Math.atan2(y - c, x - c);
+    const edge = 31 - 2.5 * speckle(Math.floor(((a + Math.PI) / (2 * Math.PI)) * 28), 0, 41);
+    if (r > edge) return '.';
+    if (r < 23) return crustAt(x, y, size, 7, 43);
+    if (r < 25) return GLOW;
+    const stream = Math.cos(5 * a + 0.5 * Math.sin(r)) > 0.965;
+    if (stream) return GLOW;
+    if (r > edge - 1.2) return 'K';
+    // Lit from the top left.
+    return speckle(x >> 1, y >> 1, 45) > 0.85 ? '7' : Math.cos(a + (3 * Math.PI) / 4) > 0.35 ? 'e' : '6';
+  })));
+}
+
+// The volcano's enemies. All have fire in them, and stand out on floor, lava and water.
+/** A fire hound: a runner's head, glowing dark red, with a burning rim. */
+const hound = () => runner(14, 'p', 'F', 'B').map((row, y) => (y < 10 ? row.replaceAll('K', 'W') : row));
+/** A fire spitter: a round oven with its mouth wide open. */
+function spitter() {
+  const cells = disc(14, 'i', 'K', 'Q');
+  for (const x of [4, 9]) for (const y of [3, 4]) set(cells, x, y, 'K');
+  for (let y = 6; y <= 11; y++) for (let x = 3; x <= 10; x++) {
+    const r = Math.hypot((x - 6.5) / 4, (y - 8.5) / 3);
+    if (r <= 1) set(cells, x, y, r > 0.75 ? 'K' : r > 0.45 ? 'F' : 'B');
+  }
+  return toStrings(cells);
+}
+/** A magma golem: blocks of stone held together by lava. */
+const golem = [
+  '...KKKKKKKK...',
+  '..K5e5ee566K..',
+  '.K5eeeeeee66K.',
+  'KKeBBeeeBBe6KK',
+  'K5eBWeeeWBe66K',
+  'K5eeeeFeeee66K',
+  'KFFFeeFFeeFFFK',
+  'K5eFFFBFFFF66K',
+  'K5eeeFFFeee66K',
+  'KeeeFFeeFee66K',
+  'KK6FF6666FF6KK',
+  '.KFF666666FFK.',
+  '..K66666666K..',
+  '...KKKKKKKK...',
+];
+
+/** The Volcano King: a mountain of basalt with lava in its cracks, a crater burning on his head, and eyes of fire. */
+function volcanoKing() {
+  const cells = disc(40, 'e', 'K', null);
+  for (let y = 0; y < 40; y++) {
+    for (let x = 0; x < 40; x++) {
+      if (cells[y][x] !== 'e') continue;
+      const ground = crustAt(x, y, 40, 4, 51);
+      cells[y][x] = ground === HOT ? HOT : ground === GLOW ? GLOW : x + y < 34 ? '6' : '7';
+    }
+  }
+  // The crater, with flames standing out of it.
+  for (let x = 8; x <= 31; x++) {
+    const flame = Math.round(3.5 + 3 * Math.sin(x * 1.3) + Math.abs(x - 19.5) / 5);
+    for (let y = Math.max(0, flame - 2); y <= 10; y++) set(cells, x, y, y < flame ? 'F' : y < 8 ? 'B' : 'K');
+  }
+  for (let x = 6; x <= 33; x++) for (const y of [10, 11, 12]) set(cells, x, y, y === 10 ? '5' : y === 11 ? '6' : 'K');
+  // Eyes under heavy brows.
+  for (const [ex, side] of [[8, 1], [24, -1]]) {
+    for (let y = 16; y < 23; y++) for (let x = ex; x < ex + 8; x++) set(cells, x, y, 'K');
+    for (let i = 0; i < 8; i++) {
+      const slant = Math.floor((side > 0 ? i : 7 - i) / 2);
+      for (let y = 15; y <= 16 + slant; y++) set(cells, ex + i, y, y === 16 + slant ? '5' : '6');
+    }
+    for (let y = 20; y < 22; y++) for (let x = ex + 2; x < ex + 6; x++) set(cells, x, y, x === ex + 3 || x === ex + 4 ? 'W' : 'B');
+  }
+  // A mouth full of lava with teeth of stone.
+  for (let y = 27; y <= 34; y++) for (let x = 9; x <= 30; x++) {
+    const r = ((x - 19.5) / 11) ** 2 + ((y - 27) / 8) ** 2;
+    if (r <= 1) set(cells, x, y, r > 0.8 || y === 27 ? 'K' : (x - 9) % 5 < 3 - (y - 28) ? '5' : y > 30 ? 'B' : 'F');
   }
   return toStrings(cells);
 }
@@ -1227,6 +1345,35 @@ const itemGuardianCore = [
   '.....55.....',
 ];
 
+const itemHeatCloak = [
+  '....KKKK....',
+  '...KcCCcK...',
+  '..KcCLLCcK..',
+  '..KcCCCCcK..',
+  '.KcCCLCCCcK.',
+  '.KCCLCCCCCK.',
+  '.KCCLCCCLCK.',
+  'KcCCLCCCLCcK',
+  'KCCLCCCCCLCK',
+  'KFFBFFBFFBFK',
+  'KBFFBFFBFFBK',
+  '.KKKKKKKKKK.',
+];
+const itemObsidianBoots = [
+  '............',
+  '.KKKK.KKKK..',
+  '.KmMK.KmMK..',
+  '.KmMK.KmMK..',
+  '.KmmK.KmmK..',
+  '.KmMK.KmMK..',
+  '.KmmKKKmmKKK',
+  '.KmmmMKmmmMK',
+  '.KmmmmKmmmmK',
+  '.KKKKKKKKKKK',
+  '.FBFFBFFBFFB',
+  '............',
+];
+
 /** The craftsman behind his anvil, with a forge at his back. */
 function craftsman() {
   const cells = Array.from({ length: 28 }, () => Array(28).fill('.'));
@@ -1360,6 +1507,15 @@ const SPRITES = {
   'item-snowshoes': itemSnowshoes,
   'item-plate-armour': itemPlateArmour,
   'item-guardian-core': itemGuardianCore,
+  'ground-lava': groundLava(),
+  'ground-water': groundWater(),
+  volcano: volcano(),
+  hound: hound(),
+  spitter: spitter(),
+  golem,
+  'volcano-king': volcanoKing(),
+  'item-heat-cloak': itemHeatCloak,
+  'item-obsidian-boots': itemObsidianBoots,
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -37,6 +37,7 @@ export const FRAME_SIZES = {
   'charge-boss': px(BOSS_RADIUS),
   'main-boss': px(BOSS_RADIUS),
   'frost-king': px(BOSS_RADIUS),
+  'volcano-king': px(BOSS_RADIUS),
   shooter: px(SHOOTER_RADIUS),
   sentry: px(SHOOTER_RADIUS),
   bomber: px(SHOOTER_RADIUS),
@@ -51,6 +52,9 @@ export const FRAME_SIZES = {
   'small-snowball': px(enemyRadius(1)),
   guard: px(SHOOTER_RADIUS),
   mage: px(SHOOTER_RADIUS),
+  hound: px(SHOOTER_RADIUS),
+  spitter: px(SHOOTER_RADIUS),
+  golem: px(SHOOTER_RADIUS),
   pip: 2,
   'pickup-shield': px(PICKUP_RADIUS),
   'pickup-rapidFire': px(PICKUP_RADIUS),
@@ -71,16 +75,19 @@ export const FRAME_SIZES = {
   'floor-grass': 16,
   'floor-frost': 16,
   'floor-fort': 16,
+  'floor-lava': 16,
   'border-laser': 8,
   'border-blast': 8,
   'border-grass': 8,
   'border-frost': 8,
   'border-fort': 8,
+  'border-lava': 8,
   'wall-laser': 10,
   'wall-blast': 10,
   'wall-grass': 10,
   'wall-frost': 10,
   'wall-fort': 10,
+  'wall-lava': 10,
   /** One wall tile, repeated along each wall (one wall thickness square). */
   wall: 10,
   /** The same for a wall a player built. */
@@ -116,6 +123,8 @@ export const FRAME_SIZES = {
   'item-snowshoes': 12,
   'item-plate-armour': 12,
   'item-guardian-core': 12,
+  'item-heat-cloak': 12,
+  'item-obsidian-boots': 12,
   /** A laser bot flying around its owner (drawing only). */
   'laser-bot': 8,
   /** An adventure's money on the ground, and the stall of a shop. */
@@ -145,6 +154,10 @@ export const FRAME_SIZES = {
   'ground-ice': 32,
   'ground-plate': px(PLATE_SIZE / 2),
   'ground-hole': px(PLATE_SIZE / 2),
+  'ground-lava': 32,
+  'ground-water': 32,
+  /** A volcano with its slope; only its crater is lava. */
+  volcano: 64,
 } as const;
 
 export type FrameName = keyof typeof FRAME_SIZES;
