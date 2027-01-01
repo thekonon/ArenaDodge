@@ -133,11 +133,11 @@ While `npm run dev` runs, saving a room in Tiled SHALL reload the page with the 
 - **THEN** the page reloads, and a new solo adventure has the wall in its new place
 
 ### Requirement: Sample world and guide
-The game SHALL come with the world described in `adventure-kingdoms`: 20 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 6 fight rooms, 4 shops, a door with a key, one for a cleared room, and a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss 20000. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
+The game SHALL come with the world described in `adventure-kingdoms`: 24 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 8 fight rooms, 5 shops, a door with a key, one for a cleared room, and a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss 20000. A guide in the `world` folder explains step by step how to make, connect and check a room in Tiled, with all of these.
 
 #### Scenario: Following the guide
 - **WHEN** the user follows the guide to add one more room connected to the sample world
-- **THEN** the check says the world is fine and has 21 rooms, and the new room can be visited in the game
+- **THEN** the check says the world is fine and has 25 rooms, and the new room can be visited in the game
 
 #### Scenario: Writing a letter
 - **WHEN** the user follows the guide to add a letter with their own text
@@ -176,7 +176,7 @@ The game SHALL come with the world described in `adventure-kingdoms`: 20 connect
 - **THEN** all three work there in the game
 
 ### Requirement: Items in a room
-An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave` or `ring-cannon`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
+An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave`, `ring-cannon`, `dash`, `ricochet` or `frost-rounds`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its place. A world has at most 200 items.
 
 #### Scenario: A letter
 - **WHEN** an `item` has the kind `letter`, the name "Torn note" and a `text` of three lines
@@ -222,7 +222,7 @@ Objects of class `door` and `cracked-wall` SHALL be rectangles under the same ru
 - **THEN** the mistake is reported
 
 ### Requirement: Enemies in a room
-An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `sentry`, `bomber`, `runner`, `boss`, `laser-boss`, `wave-boss`, `charge-boss` or `main-boss`. The whole number `hits` is how many hits it takes (see the table in the guide). A room has at most one boss of any kind, and one with a wave or main boss needs a wall. Anything else is a mistake, reported with its room and position. A world has at most 400 enemies, of which 150 are there from the start.
+An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `sentry`, `bomber`, `runner`, `snowball`, `guard`, `mage`, `boss`, `laser-boss`, `wave-boss`, `charge-boss` or `main-boss`. The whole number `hits` is how many hits it takes (see the guide). A room has at most one boss of any kind, and one with a wave or main boss needs a wall. Anything else is a mistake, reported with its place. A world has at most 400 enemies, of which 150 are there from the start.
 
 #### Scenario: A white chaser
 - **WHEN** an `enemy` has the kind `chaser` and `hits` = 4
@@ -347,7 +347,7 @@ An `item` SHALL be able to have the kind `heavy-rounds`, but only with `appears`
 - **THEN** it is reported that only bosses can leave them
 
 ### Requirement: Signs in a room file
-An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}` and `{blast}` stand for that control on the player's device. No text, a longer one, other words in braces, or a place outside the room is a mistake.
+An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}`, `{blast}` and `{dash}` stand for that control on the player's device. No text, a longer one, other words in braces, or a place outside the room is a mistake.
 
 #### Scenario: A sign
 - **WHEN** a room has a `sign` with `text` = "Move: {move}"
@@ -368,6 +368,10 @@ An object of class `sign` SHALL have the property `text`, 1 to 200 characters. D
 #### Scenario: The blast wave's key
 - **WHEN** a sign has the text "Blast wave: {blast}"
 - **THEN** a player with a keyboard reads "Blast wave: 2", and one on a phone "Blast wave: Blast button"
+
+#### Scenario: The dash's key
+- **WHEN** a sign has the text "Dash: {dash}"
+- **THEN** a player with a keyboard reads "Dash: Q", and one on a phone "Dash: Dash button"
 
 ### Requirement: Theme and practice room
 A room SHALL be able to have the map property `theme`: `laser`, `blast`, `grass` or `frost`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
