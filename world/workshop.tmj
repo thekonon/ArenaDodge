@@ -1,0 +1,204 @@
+{
+ "compressionlevel": -1,
+ "height": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "T1",
+     "point": true,
+     "properties": [
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "fort-6/T2"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 2,
+     "name": "T2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "throne/T1"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 840,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 3,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "craftsman",
+     "visible": true,
+     "width": 0,
+     "x": 360,
+     "y": 240
+    },
+    {
+     "height": 0,
+     "id": 4,
+     "name": "",
+     "point": true,
+     "rotation": 0,
+     "type": "shop",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 240
+    },
+    {
+     "height": 60,
+     "id": 5,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#f0d78c"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "THE WORKSHOP"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 500,
+     "x": 230,
+     "y": 70
+    },
+    {
+     "height": 150,
+     "id": 6,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The craftsman makes six things of steel, crystals and feathers from the vaults. He takes no coins. Talk to him: {craft}"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 340,
+     "x": 190,
+     "y": 300
+    },
+    {
+     "height": 110,
+     "id": 7,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The main boss waits behind the portal."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 200,
+     "x": 560,
+     "y": 300
+    },
+    {
+     "height": 84,
+     "id": 8,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "If everyone dies in the Throne Room, you continue from here. You can also go back for a vault."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 560,
+     "x": 200,
+     "y": 450
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 9,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "fort"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Workshop"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 24
+}

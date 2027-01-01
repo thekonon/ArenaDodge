@@ -32,11 +32,12 @@ import { turretFits } from '../game/turrets';
 import { exitLine, exitThere } from '../adventure/adventure';
 import { countOf, itemOf } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
+import { blockWalls } from '../adventure/blocks';
 import { enemyRadius } from '../game/enemies';
 import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
 import { shardsOf } from '../adventure/frostKing';
 import { CRACK_TICKS, groundThere, HOLE_TICKS, isHole, plateThere } from '../adventure/ground';
-import { ICE_WALL_GLOW_TICKS, ICE_WALL_MARK_TICKS, ICE_WALL_TICKS, wallGlows, wallStands, withIceWalls } from '../adventure/iceWalls';
+import { ICE_WALL_GLOW_TICKS, ICE_WALL_MARK_TICKS, ICE_WALL_TICKS, wallGlows, wallStands, withIceWalls, withMoreWalls } from '../adventure/iceWalls';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
 import { CHARGE_WARNING_TICKS, STUNNED_TICKS } from '../adventure/chargeBoss';
 import { DASH_TICKS } from '../adventure/frostPowers';
@@ -59,6 +60,7 @@ import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, Game
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
+import { drawPuzzles } from './drawPuzzles';
 import { SLOT_HUES, viewer } from './players';
 import { signText } from './prompts';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
@@ -119,6 +121,15 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   dash: '#5ad1ff',
   ricochet: '#ffe66d',
   'frost-rounds': '#c9f3ff',
+  steel: '#b4c0d8',
+  crystal: '#c38bff',
+  feather: '#f2f4f8',
+  'master-rounds': '#5ad1ff',
+  'power-core': '#ff9f43',
+  'winged-boots': '#ff9f43',
+  snowshoes: '#c9f3ff',
+  'plate-armour': '#b4c0d8',
+  'guardian-core': '#5ad1ff',
 };
 /** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
 const ENEMY_RING = [
@@ -482,18 +493,20 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // stay crisp). Rebuilt only when the layout changes, not every frame.
   const walls = new Container();
   let wallsKey = '';
-  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], ice: readonly Wall[], gates: readonly Gate[], theme: Theme | null) => {
+  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], ice: readonly Wall[], gates: readonly Gate[], openGates: readonly Gate[], theme: Theme | null) => {
     const keyOf = (l: readonly Wall[]) => l.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
-    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(ice)}|${keyOf(gates)}|${theme}`;
+    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(ice)}|${keyOf(gates)}|${keyOf(openGates)}|${theme}`;
     if (key === wallsKey) return;
     wallsKey = key;
     for (const child of walls.removeChildren()) child.destroy();
+    // Of an open gate its rails are left, flat on the floor.
+    for (const { x, y, w, h } of openGates) walls.addChild(new TilingSprite({ texture: frames['gate-open'], x: Math.round(x / UNITS_PER_PIXEL), y: Math.round(y / UNITS_PER_PIXEL), width: Math.round(w / UNITS_PER_PIXEL), height: Math.round(h / UNITS_PER_PIXEL) }));
     // The players' walls in their own cyan bricks, so they can be told from the map's; doors and cracked walls likewise.
     for (const [w, tile] of [
       ...list.map((w) => [w, frames[tileFrame('wall', theme)]] as const),
       ...built.map((w) => [w, frames['wall-built']] as const),
       ...ice.map((w) => [w, frames['wall-ice']] as const),
-      ...gates.map((w) => [w, w.opens === 'blast' ? frames['wall-cracked'] : frames.door] as const),
+      ...gates.map((w) => [w, w.opens === 'blast' ? frames['wall-cracked'] : w.opens === 'lever' ? frames.gate : frames.door] as const),
     ]) {
       const x = Math.round(w.x / UNITS_PER_PIXEL);
       const y = Math.round(w.y / UNITS_PER_PIXEL);
@@ -502,8 +515,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       walls.addChild(new Graphics().rect(x + 1, y + 1, width, height).fill({ color: 0x000000, alpha: 0.45 }));
       walls.addChild(new TilingSprite({ texture: tile, x, y, width, height }));
     }
-    for (const { x, y, w, h, opens } of gates.filter((g) => g.opens !== 'blast')) {
-      walls.addChild(new Sprite({ texture: opens === 'key' ? frames.lock : frames.skull, anchor: 0.5, x: Math.round((x + w / 2) / UNITS_PER_PIXEL), y: Math.round((y + h / 2) / UNITS_PER_PIXEL), roundPixels: true }));
+    for (const { x, y, w, h, opens } of gates.filter((g) => g.opens !== 'blast' && g.opens !== 'lever')) {
+      walls.addChild(new Sprite({ texture: opens === 'key' ? frames.lock : opens === 'puzzle' ? frames.jigsaw : frames.skull, anchor: 0.5, x: Math.round((x + w / 2) / UNITS_PER_PIXEL), y: Math.round((y + h / 2) / UNITS_PER_PIXEL), roundPixels: true }));
     }
   };
 
@@ -586,7 +599,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   const drawWaves = (state: GameState, waves: readonly (BlastWave | PlayerWave)[], room: Rect, blocks: readonly Wall[], camera: Vec) => {
     const used = new Map<string, Float64Array>();
     for (const wave of waves) {
-      const key = `${wave.x},${wave.y},${state.opened.length},${state.iceWalls.filter(wallStands).map((w) => w.x).join()}`;
+      const key = `${wave.x},${wave.y},${state.opened.join()},${blocks.length},${blockWalls(state).map((w) => `${w.x} ${w.y}`).join()},${state.iceWalls.filter(wallStands).map((w) => w.x).join()}`;
       const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
       used.set(key, reach);
       const gone = 'owner' in wave ? undefined : wave.gone;
@@ -740,6 +753,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         world.sprite('shop', p.x, p.y);
         g.circle(p.x, p.y, 42 * pulse).stroke({ width: 2, color: ITEM_COLORS.key, alpha: 0.55 });
       }
+      for (const p of theWorld()?.craftsmen ?? []) {
+        if (!inView(p)) continue;
+        world.sprite('craftsman', p.x, p.y);
+        g.circle(p.x, p.y, 42 * pulse).stroke({ width: 2, color: ITEM_COLORS['power-core'], alpha: 0.55 });
+      }
       // Coins: a big pile shows several.
       for (const c of state.coins) {
         if (!inView(c)) continue;
@@ -769,7 +787,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
 
     // Piercing bullets (2 damage) use the bigger pink sprite; the hit radius is the same for all bullets.
-    for (const b of state.bullets) world.sprite(b.damage > 1 ? 'bullet-piercing' : 'bullet', b.x, b.y);
+    for (const b of state.bullets) world.sprite(b.strong ? 'bullet-strong' : b.damage > 1 ? 'bullet-piercing' : 'bullet', b.x, b.y);
 
     // Highest tier first, so a small enemy overlapping a big one stays visible.
     const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
@@ -796,7 +814,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     const room = adventure && focus && roomAt(adventure, focus);
     const b = focus ? bossNear(state, focus) : state.boss;
     if (adventure && room) {
-      const blocks = withIceWalls(roomWallsWith(adventure, adventure.rooms.indexOf(room), state.opened), state.iceWalls);
+      const index = adventure.rooms.indexOf(room);
+      const blocks = withIceWalls(withMoreWalls(roomWallsWith(adventure, index, state.opened), blockWalls(state, index)), state.iceWalls);
       drawIceWalls(state);
       const inside = (p: Vec) => p.x >= room.x && p.x <= room.x + room.w;
       if (b) drawAttack(b, room, blocks, rulesOf(state).boss.lasers);
@@ -954,11 +973,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       if (world && state.phase !== 'start') {
         drawCracks(state, camera);
         drawFrost(state);
+        if (room) drawPuzzles(state, world, world.rooms.indexOf(room), cracks, layers[1]!);
       }
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
-      const gates = (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && !state.opened.includes(i));
-      drawWalls(state.phase === 'start' ? [] : (room?.walls ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, state.iceWalls.filter((w) => wallStands(w) && w.x >= area.x && w.x < area.x + area.w), gates, theme);
+      const gatesHere = (open: boolean) => (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && state.opened.includes(i) === open);
+      const gates = gatesHere(false);
+      drawWalls(state.phase === 'start' ? [] : (room?.walls ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, state.iceWalls.filter((w) => wallStands(w) && w.x >= area.x && w.x < area.x + area.w), gates, state.phase === 'start' ? [] : gatesHere(true).filter((g) => g.opens === 'lever'), theme);
       if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();

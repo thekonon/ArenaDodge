@@ -3,6 +3,7 @@
  * that turn untrusted text into them. Shared by the client and the server.
  */
 import { parseDifficulty } from '../adventure/difficulty';
+import { packWaiting, type Waiting } from '../adventure/waiting';
 import { DEFAULT_MAP_ID, isMapId, maxMapSize } from '../game/maps';
 import type { Difficulty, GameKind, GameState, InputState, MapId } from '../game/types';
 import { NO_INPUT } from '../game/types';
@@ -49,7 +50,10 @@ export interface GroupInfo {
 }
 
 /** A group's game as the browser sees it: everything but the RNG state. */
-export type Snapshot = Omit<GameState, 'rng'>;
+export type Snapshot = Omit<GameState, 'rng'> & {
+  /** An adventure's enemies in rooms without players (see `src/adventure/waiting.ts`); they aren't in the lists. */
+  waiting?: Waiting;
+};
 
 export type ServerMessage =
   | { t: 'lobby'; groups: GroupInfo[] }
@@ -203,5 +207,5 @@ export function parseServerMessage(text: string): ServerMessage | null {
 /** An adventure's walls are left out: every browser has the world itself, and `opened` says which doors are gone (see `prediction.ts`). */
 export function toSnapshot(state: GameState): Snapshot {
   const { rng: _rng, ...rest } = state;
-  return state.game === 'adventure' ? { ...rest, walls: [] } : rest;
+  return state.game === 'adventure' ? { ...rest, walls: [], ...packWaiting(state) } : rest;
 }

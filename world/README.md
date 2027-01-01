@@ -18,7 +18,7 @@ The quickest start: open `crossroads.tmj` in Tiled and look around, or copy a ro
    `attic.tmj`. Use only lowercase letters, digits and dashes.
 3. To give the room a name players see, choose **Map > Map Properties**, and under Custom Properties add
    a string called `title`, such as `Dusty Attic` (at most 20 characters). There you can also add:
-   - `theme`, a string: `laser` (red), `blast` (orange), `grass` (green) or `frost` (pale blue). It colours the floor and the walls.
+   - `theme`, a string: `laser` (red), `blast` (orange), `grass` (green), `frost` (pale blue) or `fort` (sand). It colours the floor and the walls.
    - `practice`, of the type **bool**: see [Practice rooms](#practice-rooms).
 4. Add a layer with **Layer > New > Object Layer**. Everything in a room is an object on such a layer.
    Tile and image layers are allowed, but the game doesn't show them.
@@ -40,6 +40,9 @@ class in the Properties panel:
 | `ground` | Insert Rectangle (R) | Snow or ice. See [Snow and ice](#snow-and-ice). |
 | `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
 | `shop` | Insert Point (I) | A shop. See [Coins and shops](#coins-and-shops). |
+| `craftsman` | Insert Point (I) | Makes things of materials. See [Materials and the craftsman](#materials-and-the-craftsman). |
+| `plate`, `target`, `lever` | Insert Point (I) | Parts of puzzles. See [Puzzles](#puzzles). |
+| `block`, `spot`, `gate` | Insert Rectangle (R) | The same. |
 | `sign` | Insert Rectangle (R) | Text on the floor. See [Signs](#signs). |
 
 Hold Ctrl while drawing to snap to the grid, or turn on **View > Snapping > Snap to Grid**.
@@ -47,8 +50,9 @@ Hold Ctrl while drawing to snap to the grid, or turn on **View > Snapping > Snap
 Leave enough space:
 
 - ways through at least 40 wide
-- 20 from a teleport or an item to any wall, door or edge, and 80 from the start, the exit and a shop
-- 100 between two teleports, and between a teleport or shop and the start or exit, or each other
+- 20 from a teleport or an item to any wall, door or edge, and 80 from the start, the exit, a shop and a craftsman
+- 100 between two teleports, and between a teleport or shop and the start or exit, or each other; 120 between a shop and a craftsman
+- 20 from a plate, target or lever to any wall, door or edge, and 60 between two plates or levers
 - 20 from an enemy to any wall, door or edge (50 for a boss of any kind), and 200 to every teleport, shop and the start
 
 ## Signs
@@ -74,6 +78,7 @@ whoever reads it:
 | `{bag}` | B | Bag button |
 | `{map}` | M | Map button |
 | `{shop}` | E | Shop button |
+| `{craft}` | E | Craft button |
 | `{menu}` | P or Esc | Pause button |
 | `{dynamite}` | 1 | Dynamite button |
 | `{turret}` | 3 | Turret button |
@@ -113,6 +118,7 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `dash` | A power: key Q dashes 200 far in the direction the player walks, or aims, every 4 seconds. Nothing can hurt them meanwhile. It stays there for the others, so everyone in a group can take it once. | |
 | `ricochet` | A power: its owner's shots bounce off the first wall they hit, so they can hit an ice guard from behind. | |
 | `frost-rounds` | A power: whoever its owner's shots hit walks at 60% of their speed for 2 seconds, and bosses in arenas at 80%. | |
+| `steel`, `crystal`, `feather` | Material for the craftsman. Nobody carries it: each piece counts for everyone in the group. | a `craftsman` somewhere in the world |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
 
@@ -172,9 +178,9 @@ power-ups in its arena are lives. So be careful with numbers:
 - A player without upgrades shoots 6 times a second: a `boss` with 50 hits takes about 10 seconds of good aim.
 - For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
   For someone who plays alone, each heart is one more life.
-- The whole world can have 400 enemies, and each room one boss of any kind. At most 150 of them may be there from
-  the start: those with `wave` or `appears` don't count for that. An arena's boss brings new enemies every 10
-  seconds as long as fewer than 150 are alive. Only the crowd on Medium and Hard goes up to 200.
+- The whole world can have 700 enemies, and each room one boss of any kind and 60 enemies that are there from the
+  start: those with `wave` or `appears` don't count for that. An arena's boss brings new enemies every 10
+  seconds as long as fewer than 150 are alive in the rooms with players. Only the crowd on Medium and Hard goes up to 200.
 - Runners in groups of 3 to 5, near each other. Sentries where players can step aside. Bombers with some space
   around them.
 - Guards with at least 2 hits, so that one blast wave only opens them, and with room to run around them. Snowballs where
@@ -272,8 +278,14 @@ them. If it has more than one, you can choose:
 1. Select the teleport that leads to the place where players should continue, such as the crossroads.
 2. Add the custom property `checkpoint`, choose the type **bool**, and switch it on.
 
-Let it lead to a quiet place, if possible near a shop: players arrive there with 2 lives. These are mistakes that the
-check reports: two such teleports in a room, one that doesn't lead to another room, and one outside of an arena.
+Let it lead to a quiet place, if possible near a shop: players arrive there with 2 lives.
+
+**Without a boss:** in any other room, a teleport with `checkpoint` switched on is a checkpoint itself. The first time
+someone arrives on it, it is the last checkpoint for everyone, and players who continue begin on it. That is good in the
+middle of a long way, or right before a great boss. See `T1` in `fort-4.tmj` and `workshop.tmj`.
+
+These are mistakes that the check reports: two such teleports in a room, one in an arena that doesn't lead to another
+room, and one in a fight room or practice room.
 
 ## Fight rooms
 
@@ -403,6 +415,68 @@ and each extra life raises the number they can get back to by 1. Someone with 2 
 
 All levels together cost 540. Add up the coins of the enemies on the way to see what players can afford.
 
+## Materials and the craftsman
+
+`steel`, `crystal` and `feather` are items that count for the whole group. Each player can use every piece once, also
+someone who joins later. A `craftsman` makes six things of them, one of each for every player:
+
+| | Needs | What it does |
+|---|---|---|
+| Master rounds | 2 steel, 1 crystal | every shot does 6 more damage |
+| Power core | 1 steel, 2 crystals | every fourth shot does three times its damage |
+| Winged boots | 1 steel, 2 feathers | 25% faster, on top of all buffs |
+| Snowshoes | 1 crystal, 1 feather | 10% faster, and deep snow doesn't slow |
+| Plate armour | 2 steel, 1 feather | 2 more lives |
+| Guardian core | 1 crystal, 1 feather | a shield that is back after 15 seconds |
+
+6 steel, 5 crystals and 5 feathers are enough for everything. With all six, a player deals about twice the damage,
+so put the pieces where they have to be earned.
+
+To add a craftsman, insert a point and give it the class `craftsman`. The rules for its place are those for a shop, and it
+needs 120 to one. A world with materials needs a craftsman, and one with a craftsman enough for at least one thing.
+
+## Puzzles
+
+A puzzle opens a door, for example one of a room with something good in it. Its parts belong together by a name that you
+choose, such as `cellar`: give each part, and the door, the string property `puzzle` with that name. The door is a `door`
+with `puzzle` instead of `key`. When all parts are done at the same time, all doors with that name in the room open for
+good. Everything that isn't solved yet is as at first once the last player has left the room.
+
+- **Floor plates:** points of the class `plate`, with the property `order` (type **int**): 1, 2, 3 and so on, at least 2 of
+  them. Players have to step on them in this order. A wrong one puts all of them out.
+- **Targets:** points of the class `target`. A player's shot lights one for 5 seconds. For another time give one of them
+  the property `seconds` (type **int**), 2 to 20. Shots fly over plates and levers, but not through blocks.
+- **Blocks:** rectangles of 40 × 40 of the class `block`, on the grid of 40, and a `spot` of the same size for each place where
+  one has to go. Players push a block by walking against it, one tile at a time, and can't pull it. If it is stuck, they
+  keep pushing for 2 seconds, and all blocks of the puzzle go back. Not in a room with a boss or waves.
+- **Levers and gates:** these need no `puzzle` and no door. A `gate` is a rectangle with a **Name**, and the property `open`
+  (type **bool**) if it is open at first. A `lever` is a point with the string property `gates`: the names of the gates it
+  moves, divided by commas. Each time a player steps on it, those that are closed open, and the others close. At most 6
+  levers in a room.
+
+One puzzle can have several kinds: `fort-6.tmj` has two blocks and two targets with the same name.
+
+For example, a small room with something in it, and two plates:
+
+1. Draw walls around a place of about 300 × 200, with a gap of 100. Insert an item in it.
+2. Insert a rectangle that fills the gap, with the class `door` and the property `puzzle` with the value `cellar`.
+3. Insert two points with the class `plate`, at least 60 apart. Give both the property `puzzle` with the value `cellar`, and
+   the property `order`, of the type **int**: `1` for the first and `2` for the second.
+4. Add a sign that says which comes first.
+
+The check tries every puzzle out. It reports parts that nobody can get to or hit, blocks that can't be pushed onto their
+spots, blocks that would shut off a part of the room, and places where a gate could shut players in. So a place behind a
+gate needs a lever inside that opens it: a teammate could close it from outside. A block puzzle in a large open room can
+be too large to try out: draw walls around it.
+
+Some advice:
+
+- **One thing at a time:** begin with an easy one of each kind, and a sign that says how it works.
+- **Give a hint** for the order of plates, in a sign or a letter.
+- **Beside the way, not on it:** whoever doesn't like puzzles can walk past.
+- **Show the reward:** players see what lies behind a door.
+- **Targets** that can't be hit from one place need time: a player walks 240 in a second.
+
 ## Doors and cracked walls
 
 They are rectangles that block the way like a wall. Let them fill a gap completely, from wall to wall.
@@ -415,6 +489,7 @@ They are rectangles that block the way like a wall. Let them fill a gap complete
   players must be able to come back to those they left behind. On Hard it is open from the start, except in a boss's arena.
 - **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world. Players next to it are told
   that dynamite can blow it up, and how to light theirs if they have some, but not where to find it.
+- **Door of a puzzle:** instead of `key`, add the string property `puzzle`. See [Puzzles](#puzzles).
 
 Don't make players need a key after a one-way teleport if the key lies before it: whoever forgot it is
 stuck. The check below doesn't look for that.
@@ -459,6 +534,8 @@ has an id. These are always the same:
 | `dash` | Dash |
 | `ricochet` | Ricochet |
 | `frost-rounds` | Frost rounds |
+| `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-core` | What a craftsman makes. It uses no material |
+| `steel`, `crystal`, `feather` | One piece, for everyone in the group |
 
 Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is
 `torn-note-2`.
@@ -479,7 +556,7 @@ Keys and letters get their id from their name: `Laser key` is `laser-key`. A sec
 This doesn't work in a group: there only the host can give items.
 
 **Everything at once** is for trying out whether all rewards work. `all` tops the player up to 5 of each speed buff,
-2 more damage, one of every other item, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
+2 more damage, one of every other item and of what a craftsman makes, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
 what is missing, so lost lives stay lost, and typing it twice changes nothing. Bosses and doors stay as they are.
 
 ## Move a player

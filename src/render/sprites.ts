@@ -1,6 +1,7 @@
 import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RADIUS, SHOOTER_RADIUS, TURRET_RADIUS } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
-import { PLATE_SIZE, type ItemKind, type Theme } from '../adventure/room';
+import { PRESS_RADIUS, TARGET_RADIUS } from '../adventure/puzzlePlan';
+import { BLOCK_SIZE, PLATE_SIZE, type ItemKind, type Theme } from '../adventure/room';
 import type { EnemyTier, PickupKind } from '../game/types';
 
 /** Arena units per game pixel: the game draws at 480×320 for a 960×640 arena. */
@@ -60,6 +61,7 @@ export const FRAME_SIZES = {
   grenade: 5,
   bullet: px(BULLET_RADIUS),
   'bullet-piercing': px(PIERCING_DRAW_RADIUS),
+  'bullet-strong': px(PIERCING_DRAW_RADIUS),
   'boss-shot': px(BOSS_SHOT_RADIUS),
   floor: 16,
   border: 8,
@@ -68,14 +70,17 @@ export const FRAME_SIZES = {
   'floor-blast': 16,
   'floor-grass': 16,
   'floor-frost': 16,
+  'floor-fort': 16,
   'border-laser': 8,
   'border-blast': 8,
   'border-grass': 8,
   'border-frost': 8,
+  'border-fort': 8,
   'wall-laser': 10,
   'wall-blast': 10,
   'wall-grass': 10,
   'wall-frost': 10,
+  'wall-fort': 10,
   /** One wall tile, repeated along each wall (one wall thickness square). */
   wall: 10,
   /** The same for a wall a player built. */
@@ -102,16 +107,39 @@ export const FRAME_SIZES = {
   'item-dash': 12,
   'item-ricochet': 12,
   'item-frost-rounds': 12,
+  'item-steel': 12,
+  'item-crystal': 12,
+  'item-feather': 12,
+  'item-master-rounds': 12,
+  'item-power-core': 12,
+  'item-winged-boots': 12,
+  'item-snowshoes': 12,
+  'item-plate-armour': 12,
+  'item-guardian-core': 12,
   /** A laser bot flying around its owner (drawing only). */
   'laser-bot': 8,
   /** An adventure's money on the ground, and the stall of a shop. */
   coin: 8,
   shop: 28,
+  craftsman: 28,
   /** Wall tiles for cracked walls and doors, and what is in the middle of a door: a lock, or a skull when it opens for a cleared room. */
   'wall-cracked': 10,
   door: 10,
   lock: 8,
   skull: 8,
+  /** The same for a door that a puzzle opens; gates of levers are tiles too, closed or open. */
+  jigsaw: 8,
+  gate: 10,
+  'gate-open': 10,
+  /** The parts of puzzles. */
+  'puzzle-plate': px(PRESS_RADIUS),
+  'puzzle-plate-lit': px(PRESS_RADIUS),
+  target: px(TARGET_RADIUS),
+  'target-lit': px(TARGET_RADIUS),
+  block: px(BLOCK_SIZE / 2),
+  spot: px(BLOCK_SIZE / 2),
+  lever: 16,
+  'lever-on': 16,
   /** What the ground is made of: tiles of snow and ice, a whole plate of breaking ice, and the hole it leaves. */
   'ground-snow': 32,
   'ground-ice': 32,

@@ -3,6 +3,7 @@
  * through the explored parts here, so nothing else can get onto the screen.
  */
 import { exitThere } from '../adventure/adventure';
+import { blockWalls } from '../adventure/blocks';
 import { cellExplored, cellsAcross, cellsDown, EXPLORE_CELL, placeExplored, roomExplored } from '../adventure/explored';
 import { itemOf } from '../adventure/carried';
 import { groundThere } from '../adventure/ground';
@@ -15,7 +16,7 @@ import { theWorld } from '../adventure/theWorld';
 import { inRoomArea, type Room } from '../adventure/world';
 import type { GameState, Member, Vec, Wall } from '../game/types';
 
-export type MapWallKind = 'wall' | 'door' | 'cracked';
+export type MapWallKind = 'wall' | 'door' | 'cracked' | 'gate' | 'block';
 /** `unknown`: leads to a room nobody has been in. `arrival`: leads nowhere. */
 export type MapTeleportKind = 'known' | 'unknown' | 'arrival';
 
@@ -32,6 +33,7 @@ export interface MapView {
   lines: { from: Vec; to: Vec }[];
   teleports: (Vec & { kind: MapTeleportKind })[];
   shops: Vec[];
+  craftsmen: Vec[];
   /** Each place where items lie. */
   items: ItemPlace[];
   exit: Vec | null;
@@ -90,7 +92,7 @@ function itemPlaces(state: GameState): ItemPlace[] {
 }
 
 export function mapView(state: GameState, me: Member | undefined): MapView {
-  const view: MapView = { floors: [], ground: [], walls: [], lines: [], teleports: [], shops: [], items: [], exit: null, names: [], players: [] };
+  const view: MapView = { floors: [], ground: [], walls: [], lines: [], teleports: [], shops: [], craftsmen: [], items: [], exit: null, names: [], players: [] };
   const world = theWorld();
   if (!world) return view;
   const layout = mapLayout(world);
@@ -109,7 +111,8 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     const parts = exploredParts(state, index, room);
     const blocks = [
       ...room.walls.map((rect) => ({ rect, kind: 'wall' as const })),
-      ...world.gates.flatMap((rect, i) => (rect.room === index && !state.opened.includes(i) ? [{ rect, kind: rect.opens === 'blast' ? ('cracked' as const) : ('door' as const) }] : [])),
+      ...world.gates.flatMap((rect, i) => (rect.room === index && !state.opened.includes(i) ? [{ rect, kind: rect.opens === 'blast' ? ('cracked' as const) : rect.opens === 'lever' ? ('gate' as const) : ('door' as const) }] : [])),
+      ...blockWalls(state, index).map((rect) => ({ rect, kind: 'block' as const })),
     ];
     for (const part of parts) {
       view.floors.push({ ...part, ...placed(part, index), theme });
@@ -141,6 +144,7 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     view.lines.push({ from: at, to: other });
   }
   view.shops = world.shops.flatMap((p) => seen(p) ?? []);
+  view.craftsmen = world.craftsmen.flatMap((p) => seen(p) ?? []);
   view.items = itemPlaces(state).flatMap((i) => {
     const at = seen(i);
     return at ? [{ ...i, ...at }] : [];

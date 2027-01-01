@@ -1,8 +1,10 @@
 /** The adventure's inventory: what you carry, what it does, and buttons to use it. Like the menu, it belongs to this browser. */
 import { itemOf } from '../adventure/carried';
+import { materialsLeft } from '../adventure/crafting';
 import { turretToTake } from '../adventure/items';
 import { itemDescription, itemName } from '../adventure/itemText';
-import { ITEM_KINDS, type ItemKind } from '../adventure/room';
+import { noStock } from '../adventure/recipes';
+import { CRAFTED_KINDS, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState, Member } from '../game/types';
 import atlas from '../render/assets/sprites.json';
@@ -24,7 +26,7 @@ export interface InventoryLine {
 }
 
 /** What the member carries: kinds in a fixed order, equal items together, each letter on its own. */
-export function inventoryLines(state: Pick<GameState, 'turrets'>, me: Member | undefined): InventoryLine[] {
+export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock'>, me: Member | undefined): InventoryLine[] {
   const lines = new Map<string, InventoryLine>();
   for (const index of me?.items ?? []) {
     const item = itemOf(index);
@@ -46,7 +48,10 @@ export function inventoryLines(state: Pick<GameState, 'turrets'>, me: Member | u
             : null;
     lines.set(id, { id, kind: item.kind, name: itemName(item), description: itemDescription(item), count: 1, text: item.text, use });
   }
-  const order: readonly ItemKind[] = ['damage', ...ITEM_KINDS];
+  // What is left for the craftsman isn't carried, but this is where players look for it.
+  const left = me ? materialsLeft(state, me) : noStock();
+  for (const kind of MATERIALS) if (left[kind] > 0) lines.set(kind, { id: kind, kind, name: itemName({ kind, name: '' }), description: itemDescription({ kind }), count: left[kind], text: '', use: null });
+  const order: readonly ItemKind[] = ['damage', ...CRAFTED_KINDS, ...ITEM_KINDS];
   return [...lines.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 }
 

@@ -3,7 +3,7 @@
     "player": {
       "frame": {
         "x": 0,
-        "y": 464,
+        "y": 562,
         "w": 14,
         "h": 14
       },
@@ -23,7 +23,7 @@
     "enemy-1": {
       "frame": {
         "x": 15,
-        "y": 494,
+        "y": 592,
         "w": 12,
         "h": 12
       },
@@ -43,7 +43,7 @@
     "enemy-2": {
       "frame": {
         "x": 15,
-        "y": 464,
+        "y": 562,
         "w": 14,
         "h": 14
       },
@@ -62,8 +62,8 @@
     },
     "enemy-3": {
       "frame": {
-        "x": 0,
-        "y": 413,
+        "x": 19,
+        "y": 475,
         "w": 16,
         "h": 16
       },
@@ -82,8 +82,8 @@
     },
     "enemy-4": {
       "frame": {
-        "x": 0,
-        "y": 394,
+        "x": 21,
+        "y": 454,
         "w": 18,
         "h": 18
       },
@@ -163,7 +163,7 @@
     "shooter": {
       "frame": {
         "x": 30,
-        "y": 464,
+        "y": 562,
         "w": 14,
         "h": 14
       },
@@ -182,8 +182,8 @@
     },
     "pip": {
       "frame": {
-        "x": 17,
-        "y": 603,
+        "x": 58,
+        "y": 727,
         "w": 2,
         "h": 2
       },
@@ -202,8 +202,8 @@
     },
     "pickup-shield": {
       "frame": {
-        "x": 52,
-        "y": 548,
+        "x": 39,
+        "y": 672,
         "w": 10,
         "h": 10
       },
@@ -222,8 +222,8 @@
     },
     "pickup-rapidFire": {
       "frame": {
-        "x": 0,
-        "y": 561,
+        "x": 50,
+        "y": 672,
         "w": 10,
         "h": 10
       },
@@ -242,8 +242,8 @@
     },
     "pickup-speed": {
       "frame": {
-        "x": 11,
-        "y": 561,
+        "x": 0,
+        "y": 685,
         "w": 10,
         "h": 10
       },
@@ -262,8 +262,8 @@
     },
     "pickup-grenade": {
       "frame": {
-        "x": 22,
-        "y": 561,
+        "x": 11,
+        "y": 685,
         "w": 10,
         "h": 10
       },
@@ -282,8 +282,8 @@
     },
     "pickup-laser": {
       "frame": {
-        "x": 33,
-        "y": 561,
+        "x": 22,
+        "y": 685,
         "w": 10,
         "h": 10
       },
@@ -302,8 +302,8 @@
     },
     "grenade": {
       "frame": {
-        "x": 0,
-        "y": 603,
+        "x": 41,
+        "y": 727,
         "w": 5,
         "h": 5
       },
@@ -322,8 +322,8 @@
     },
     "bullet": {
       "frame": {
-        "x": 12,
-        "y": 603,
+        "x": 53,
+        "y": 727,
         "w": 4,
         "h": 4
       },
@@ -342,8 +342,8 @@
     },
     "bullet-piercing": {
       "frame": {
-        "x": 54,
-        "y": 594,
+        "x": 27,
+        "y": 727,
         "w": 6,
         "h": 6
       },
@@ -362,8 +362,8 @@
     },
     "boss-shot": {
       "frame": {
-        "x": 6,
-        "y": 603,
+        "x": 47,
+        "y": 727,
         "w": 5,
         "h": 5
       },
@@ -382,8 +382,8 @@
     },
     "floor": {
       "frame": {
-        "x": 17,
-        "y": 413,
+        "x": 36,
+        "y": 475,
         "w": 16,
         "h": 16
       },
@@ -402,8 +402,8 @@
     },
     "border": {
       "frame": {
-        "x": 33,
-        "y": 583,
+        "x": 55,
+        "y": 707,
         "w": 8,
         "h": 8
       },
@@ -422,8 +422,8 @@
     },
     "wall": {
       "frame": {
-        "x": 44,
-        "y": 561,
+        "x": 33,
+        "y": 685,
         "w": 10,
         "h": 10
       },
@@ -442,8 +442,8 @@
     },
     "wall-built": {
       "frame": {
-        "x": 0,
-        "y": 572,
+        "x": 44,
+        "y": 685,
         "w": 10,
         "h": 10
       },
@@ -462,8 +462,8 @@
     },
     "turret": {
       "frame": {
-        "x": 34,
-        "y": 413,
+        "x": 0,
+        "y": 494,
         "w": 16,
         "h": 16
       },
@@ -483,7 +483,7 @@
     "item-speed": {
       "frame": {
         "x": 28,
-        "y": 494,
+        "y": 592,
         "w": 12,
         "h": 12
       },
@@ -503,7 +503,7 @@
     "item-attack-speed": {
       "frame": {
         "x": 41,
-        "y": 494,
+        "y": 592,
         "w": 12,
         "h": 12
       },
@@ -523,7 +523,7 @@
     "item-key": {
       "frame": {
         "x": 0,
-        "y": 509,
+        "y": 607,
         "w": 12,
         "h": 12
       },
@@ -543,7 +543,7 @@
     "item-dynamite": {
       "frame": {
         "x": 13,
-        "y": 509,
+        "y": 607,
         "w": 12,
         "h": 12
       },
@@ -563,7 +563,7 @@
     "item-turret": {
       "frame": {
         "x": 26,
-        "y": 509,
+        "y": 607,
         "w": 12,
         "h": 12
       },
@@ -583,7 +583,7 @@
     "item-letter": {
       "frame": {
         "x": 39,
-        "y": 509,
+        "y": 607,
         "w": 12,
         "h": 12
       },
@@ -603,7 +603,7 @@
     "item-heart": {
       "frame": {
         "x": 52,
-        "y": 509,
+        "y": 607,
         "w": 12,
         "h": 12
       },
@@ -623,7 +623,7 @@
     "item-piercing": {
       "frame": {
         "x": 0,
-        "y": 522,
+        "y": 620,
         "w": 12,
         "h": 12
       },
@@ -643,7 +643,7 @@
     "item-shield": {
       "frame": {
         "x": 13,
-        "y": 522,
+        "y": 620,
         "w": 12,
         "h": 12
       },
@@ -663,7 +663,7 @@
     "item-damage": {
       "frame": {
         "x": 26,
-        "y": 522,
+        "y": 620,
         "w": 12,
         "h": 12
       },
@@ -683,7 +683,7 @@
     "item-life": {
       "frame": {
         "x": 39,
-        "y": 522,
+        "y": 620,
         "w": 12,
         "h": 12
       },
@@ -703,7 +703,7 @@
     "item-heavy-rounds": {
       "frame": {
         "x": 52,
-        "y": 522,
+        "y": 620,
         "w": 12,
         "h": 12
       },
@@ -723,7 +723,7 @@
     "item-laser-bot": {
       "frame": {
         "x": 0,
-        "y": 535,
+        "y": 633,
         "w": 12,
         "h": 12
       },
@@ -743,7 +743,7 @@
     "item-blast-wave": {
       "frame": {
         "x": 13,
-        "y": 535,
+        "y": 633,
         "w": 12,
         "h": 12
       },
@@ -763,7 +763,7 @@
     "item-ring-cannon": {
       "frame": {
         "x": 26,
-        "y": 535,
+        "y": 633,
         "w": 12,
         "h": 12
       },
@@ -782,8 +782,8 @@
     },
     "laser-bot": {
       "frame": {
-        "x": 42,
-        "y": 583,
+        "x": 0,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -802,8 +802,8 @@
     },
     "coin": {
       "frame": {
-        "x": 51,
-        "y": 583,
+        "x": 9,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -822,8 +822,8 @@
     },
     "shop": {
       "frame": {
-        "x": 33,
-        "y": 361,
+        "x": 31,
+        "y": 394,
         "w": 28,
         "h": 28
       },
@@ -842,8 +842,8 @@
     },
     "wall-cracked": {
       "frame": {
-        "x": 11,
-        "y": 572,
+        "x": 0,
+        "y": 696,
         "w": 10,
         "h": 10
       },
@@ -862,8 +862,8 @@
     },
     "door": {
       "frame": {
-        "x": 22,
-        "y": 572,
+        "x": 11,
+        "y": 696,
         "w": 10,
         "h": 10
       },
@@ -882,8 +882,8 @@
     },
     "lock": {
       "frame": {
-        "x": 0,
-        "y": 594,
+        "x": 18,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -902,8 +902,8 @@
     },
     "skull": {
       "frame": {
-        "x": 9,
-        "y": 594,
+        "x": 27,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -923,7 +923,7 @@
     "runner-1": {
       "frame": {
         "x": 39,
-        "y": 535,
+        "y": 633,
         "w": 12,
         "h": 12
       },
@@ -943,7 +943,7 @@
     "runner-2": {
       "frame": {
         "x": 45,
-        "y": 464,
+        "y": 562,
         "w": 14,
         "h": 14
       },
@@ -962,8 +962,8 @@
     },
     "runner-3": {
       "frame": {
-        "x": 0,
-        "y": 430,
+        "x": 17,
+        "y": 494,
         "w": 16,
         "h": 16
       },
@@ -982,8 +982,8 @@
     },
     "runner-4": {
       "frame": {
-        "x": 19,
-        "y": 394,
+        "x": 40,
+        "y": 454,
         "w": 18,
         "h": 18
       },
@@ -1003,7 +1003,7 @@
     "sentry": {
       "frame": {
         "x": 0,
-        "y": 479,
+        "y": 577,
         "w": 14,
         "h": 14
       },
@@ -1023,7 +1023,7 @@
     "bomber": {
       "frame": {
         "x": 15,
-        "y": 479,
+        "y": 577,
         "w": 14,
         "h": 14
       },
@@ -1082,8 +1082,8 @@
     },
     "floor-laser": {
       "frame": {
-        "x": 17,
-        "y": 430,
+        "x": 34,
+        "y": 494,
         "w": 16,
         "h": 16
       },
@@ -1102,8 +1102,8 @@
     },
     "border-laser": {
       "frame": {
-        "x": 18,
-        "y": 594,
+        "x": 36,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -1122,8 +1122,8 @@
     },
     "wall-laser": {
       "frame": {
-        "x": 33,
-        "y": 572,
+        "x": 22,
+        "y": 696,
         "w": 10,
         "h": 10
       },
@@ -1142,8 +1142,8 @@
     },
     "floor-blast": {
       "frame": {
-        "x": 34,
-        "y": 430,
+        "x": 0,
+        "y": 511,
         "w": 16,
         "h": 16
       },
@@ -1162,8 +1162,8 @@
     },
     "border-blast": {
       "frame": {
-        "x": 27,
-        "y": 594,
+        "x": 45,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -1182,8 +1182,8 @@
     },
     "wall-blast": {
       "frame": {
-        "x": 44,
-        "y": 572,
+        "x": 33,
+        "y": 696,
         "w": 10,
         "h": 10
       },
@@ -1202,8 +1202,8 @@
     },
     "floor-grass": {
       "frame": {
-        "x": 0,
-        "y": 447,
+        "x": 17,
+        "y": 511,
         "w": 16,
         "h": 16
       },
@@ -1222,8 +1222,8 @@
     },
     "border-grass": {
       "frame": {
-        "x": 36,
-        "y": 594,
+        "x": 54,
+        "y": 718,
         "w": 8,
         "h": 8
       },
@@ -1242,8 +1242,8 @@
     },
     "wall-grass": {
       "frame": {
-        "x": 0,
-        "y": 583,
+        "x": 44,
+        "y": 696,
         "w": 10,
         "h": 10
       },
@@ -1262,8 +1262,8 @@
     },
     "floor-frost": {
       "frame": {
-        "x": 17,
-        "y": 447,
+        "x": 34,
+        "y": 511,
         "w": 16,
         "h": 16
       },
@@ -1282,8 +1282,8 @@
     },
     "border-frost": {
       "frame": {
-        "x": 45,
-        "y": 594,
+        "x": 0,
+        "y": 727,
         "w": 8,
         "h": 8
       },
@@ -1302,8 +1302,68 @@
     },
     "wall-frost": {
       "frame": {
+        "x": 0,
+        "y": 707,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
+    "floor-fort": {
+      "frame": {
+        "x": 0,
+        "y": 528,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "border-fort": {
+      "frame": {
+        "x": 9,
+        "y": 727,
+        "w": 8,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 8,
+        "h": 8
+      }
+    },
+    "wall-fort": {
+      "frame": {
         "x": 11,
-        "y": 583,
+        "y": 707,
         "w": 10,
         "h": 10
       },
@@ -1403,7 +1463,7 @@
     "snowball-1": {
       "frame": {
         "x": 52,
-        "y": 535,
+        "y": 633,
         "w": 12,
         "h": 12
       },
@@ -1423,7 +1483,7 @@
     "snowball-2": {
       "frame": {
         "x": 30,
-        "y": 479,
+        "y": 577,
         "w": 14,
         "h": 14
       },
@@ -1442,8 +1502,8 @@
     },
     "snowball-3": {
       "frame": {
-        "x": 34,
-        "y": 447,
+        "x": 17,
+        "y": 528,
         "w": 16,
         "h": 16
       },
@@ -1462,8 +1522,8 @@
     },
     "snowball-4": {
       "frame": {
-        "x": 38,
-        "y": 394,
+        "x": 0,
+        "y": 475,
         "w": 18,
         "h": 18
       },
@@ -1483,7 +1543,7 @@
     "small-snowball": {
       "frame": {
         "x": 0,
-        "y": 548,
+        "y": 646,
         "w": 12,
         "h": 12
       },
@@ -1503,7 +1563,7 @@
     "guard": {
       "frame": {
         "x": 45,
-        "y": 479,
+        "y": 577,
         "w": 14,
         "h": 14
       },
@@ -1523,7 +1583,7 @@
     "mage": {
       "frame": {
         "x": 0,
-        "y": 494,
+        "y": 592,
         "w": 14,
         "h": 14
       },
@@ -1543,7 +1603,7 @@
     "item-dash": {
       "frame": {
         "x": 13,
-        "y": 548,
+        "y": 646,
         "w": 12,
         "h": 12
       },
@@ -1563,7 +1623,7 @@
     "item-ricochet": {
       "frame": {
         "x": 26,
-        "y": 548,
+        "y": 646,
         "w": 12,
         "h": 12
       },
@@ -1583,7 +1643,7 @@
     "item-frost-rounds": {
       "frame": {
         "x": 39,
-        "y": 548,
+        "y": 646,
         "w": 12,
         "h": 12
       },
@@ -1623,7 +1683,7 @@
     "wall-ice": {
       "frame": {
         "x": 22,
-        "y": 583,
+        "y": 707,
         "w": 10,
         "h": 10
       },
@@ -1639,6 +1699,446 @@
         "w": 10,
         "h": 10
       }
+    },
+    "puzzle-plate": {
+      "frame": {
+        "x": 33,
+        "y": 361,
+        "w": 30,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 30,
+        "h": 30
+      }
+    },
+    "puzzle-plate-lit": {
+      "frame": {
+        "x": 0,
+        "y": 394,
+        "w": 30,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 30,
+        "h": 30
+      }
+    },
+    "target": {
+      "frame": {
+        "x": 34,
+        "y": 528,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "target-lit": {
+      "frame": {
+        "x": 0,
+        "y": 545,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "block": {
+      "frame": {
+        "x": 29,
+        "y": 425,
+        "w": 20,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 20
+      }
+    },
+    "spot": {
+      "frame": {
+        "x": 0,
+        "y": 454,
+        "w": 20,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 20
+      }
+    },
+    "lever": {
+      "frame": {
+        "x": 17,
+        "y": 545,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "lever-on": {
+      "frame": {
+        "x": 34,
+        "y": 545,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "gate": {
+      "frame": {
+        "x": 33,
+        "y": 707,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
+    "gate-open": {
+      "frame": {
+        "x": 44,
+        "y": 707,
+        "w": 10,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 10,
+        "h": 10
+      }
+    },
+    "jigsaw": {
+      "frame": {
+        "x": 18,
+        "y": 727,
+        "w": 8,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 8,
+        "h": 8
+      }
+    },
+    "bullet-strong": {
+      "frame": {
+        "x": 34,
+        "y": 727,
+        "w": 6,
+        "h": 6
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "sourceSize": {
+        "w": 6,
+        "h": 6
+      }
+    },
+    "craftsman": {
+      "frame": {
+        "x": 0,
+        "y": 425,
+        "w": 28,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 28
+      }
+    },
+    "item-steel": {
+      "frame": {
+        "x": 52,
+        "y": 646,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-crystal": {
+      "frame": {
+        "x": 0,
+        "y": 659,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-feather": {
+      "frame": {
+        "x": 13,
+        "y": 659,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-master-rounds": {
+      "frame": {
+        "x": 26,
+        "y": 659,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-power-core": {
+      "frame": {
+        "x": 39,
+        "y": 659,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-winged-boots": {
+      "frame": {
+        "x": 52,
+        "y": 659,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-snowshoes": {
+      "frame": {
+        "x": 0,
+        "y": 672,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-plate-armour": {
+      "frame": {
+        "x": 13,
+        "y": 672,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
+    },
+    "item-guardian-core": {
+      "frame": {
+        "x": 26,
+        "y": 672,
+        "w": 12,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 12
+      }
     }
   },
   "meta": {
@@ -1646,7 +2146,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 64,
-      "h": 608
+      "h": 735
     },
     "scale": "1"
   }

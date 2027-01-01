@@ -2,9 +2,10 @@
 import { isActive } from '../game/members';
 import type { GameState, Member } from '../game/types';
 import { countOf, hasKey, itemOf, MAX_BUFFS, powerUpNumber, type NumberedKind } from './carried';
+import { ARMOUR_LIVES, gainCrafted } from './crafting';
 import { itemDescription, itemName, itemPhrase } from './itemText';
 import { ADVENTURE_LIVES, gainExtraLife } from './lives';
-import { isSpecialKind, type Item, type ItemKind } from './room';
+import { CRAFTED_KINDS, isCrafted, isMaterial, isSpecialKind, type Item, type ItemKind, MATERIALS } from './room';
 import { GOODS } from './shop';
 import { theWorld } from './theWorld';
 
@@ -16,9 +17,9 @@ export interface Gift {
 }
 
 /** The kinds that are all alike: their ids are what room files call them. */
-const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'];
+const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...MATERIALS];
 /** More of these would do nothing. */
-const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, dash: 1, ricochet: 1, 'frost-rounds': 1 };
+const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, dash: 1, ricochet: 1, 'frost-rounds': 1, ...Object.fromEntries(CRAFTED_KINDS.map((kind) => [kind, 1])) };
 
 /** What to type instead of an id to give everything. No item has it as its id. */
 export const EVERYTHING = 'all';
@@ -76,21 +77,34 @@ function reason(state: GameState, m: Member, gift: Gift, who: string): string | 
   return null;
 }
 
+/** The member has it from now on, with what it does at once. */
+function gain(m: Member, { item: { kind }, number }: Gift): void {
+  if (kind === 'life') gainExtraLife(m);
+  else if (isCrafted(kind)) gainCrafted(m, kind);
+  else m.items = [...m.items, number];
+}
+
 /** Gives the member one, as if they had just found it. Returns what to tell whoever typed it. */
 export function give(state: GameState, m: Member, gift: Gift, who = ''): string {
   const why = reason(state, m, gift, who);
   if (why) return why;
-  if (gift.item.kind === 'life') gainExtraLife(m);
-  else m.items = [...m.items, gift.number];
+  const { kind } = gift.item;
+  if (isMaterial(kind)) {
+    state.stock = { ...state.stock, [kind]: state.stock[kind] + 1 };
+    return state.mode === 'solo' ? `You now have ${itemPhrase(gift.item)} more.` : `Everyone in the group now has ${itemPhrase(gift.item)} more.`;
+  }
+  gain(m, gift);
   return `${who || 'You'} now ${who ? 'has' : 'have'} ${itemPhrase(gift.item)}.`;
 }
 
 /** How many of it are missing until the member has all that an adventure offers: as many as do something, or as shops sell, or one. */
 function missing(m: Member, { item, number }: Gift): number {
+  // Found by the group, not carried by anyone.
+  if (isMaterial(item.kind)) return 0;
   const upTo = (most: number, now: number) => Math.max(0, most - now);
   switch (item.kind) {
     case 'life':
-      return upTo(ADVENTURE_LIVES + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length, m.fullLives);
+      return upTo(ADVENTURE_LIVES + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length + (countOf(m, 'plate-armour') > 0 ? ARMOUR_LIVES : 0), m.fullLives);
     case 'damage':
       return upTo(GOODS.find((g) => g.kind === 'damage')!.prices.length, countOf(m, 'damage'));
     case 'key':
@@ -110,10 +124,7 @@ export function giveAll(state: GameState, m: Member, who = ''): string {
   for (const gift of gifts()) {
     const count = missing(m, gift);
     if (count === 0) continue;
-    for (let i = 0; i < count; i++) {
-      if (gift.item.kind === 'life') gainExtraLife(m);
-      else m.items = [...m.items, gift.number];
-    }
+    for (let i = 0; i < count; i++) gain(m, gift);
     got.push(count > 1 ? `${itemName(gift.item)} x${count}` : itemName(gift.item));
   }
   if (m.purse < GIVEN_COINS) {

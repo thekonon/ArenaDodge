@@ -4,6 +4,8 @@
  * server stays right: every update replaces the copy. No sockets or drawing in here.
  */
 import { useWallsOf } from '../adventure/items';
+import { noStock } from '../adventure/recipes';
+import { unpackWaiting } from '../adventure/waiting';
 import { stepAhead } from '../game/step';
 import type { BuiltWall, GameState, InputState, Vec, Wall } from '../game/types';
 import { NO_INPUT } from '../game/types';
@@ -107,9 +109,11 @@ export function createPrediction(): Prediction {
       let corrected: GameState | null = null;
       if (waiting) {
         const { ack } = waiting;
-        const next: GameState = { ...waiting.state, rng: 0, explored: waiting.state.explored ?? [], playerWaves: waiting.state.playerWaves ?? [], thrown: waiting.state.thrown ?? [], botShots: waiting.state.botShots ?? [], cracks: waiting.state.cracks ?? [], frost: waiting.state.frost ?? [], iceWalls: waiting.state.iceWalls ?? [] };
+        const { waiting: asleep, ...sent } = waiting.state;
+        const next: GameState = { ...sent, rng: 0, explored: waiting.state.explored ?? [], playerWaves: waiting.state.playerWaves ?? [], thrown: waiting.state.thrown ?? [], botShots: waiting.state.botShots ?? [], cracks: waiting.state.cracks ?? [], frost: waiting.state.frost ?? [], iceWalls: waiting.state.iceWalls ?? [], puzzles: waiting.state.puzzles ?? [], levers: waiting.state.levers ?? [], stock: waiting.state.stock ?? noStock() };
         waiting = null;
         ticksSinceUpdate = 0;
+        unpackWaiting(next, asleep);
         if (next.game === 'adventure') useWallsOf(next);
         else if (state) keepWallLists(state, next);
         unused = unused.filter((u) => u.n > ack);

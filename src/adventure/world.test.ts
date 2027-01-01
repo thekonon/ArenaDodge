@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appears, clearedDoor, cracked, door, enemy, exit, ground, inWave, item, roomFile, shop, sign, start, teleport, testRooms, mapProps, wall } from './testRooms';
-import { buildWorld, MAX_ALIVE, MAX_ENEMIES, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
+import { buildWorld, MAX_ENEMIES, MAX_WAITING, roomAt, ROOM_GAP, roomWallsWith, wallsWith } from './world';
 
 const mistakesOf = (files: Record<string, string>) => buildWorld(files).mistakes;
 /** One room with a start on the left and an exit on the right, and these things too. */
@@ -254,12 +254,12 @@ describe('Room for enemies', () => {
     expect(mistakesOf(files)).toEqual([]);
     expect(mistakesOf(one(enemy('boss', 700, 200), enemy('laser-boss', 1000, 900)))).toContain('hall: a room may have one boss, but has 2: boss (700, 200), laser-boss (1000, 900).');
     const many = (n: number) => mistakesOf(one(...Array.from({ length: n }, (_, i) => enemy('chaser', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20))));
-    expect(many(MAX_ALIVE)).toEqual([]);
-    expect(many(MAX_ALIVE + 1)).toEqual(['Only 150 enemies can be there from the start, but the world has 151 that neither come in waves nor are called by a boss.']);
+    expect(many(MAX_WAITING)).toEqual([]);
+    expect(many(70)).toEqual(['hall: a room can have only 60 enemies from the start, but this one has 70 that neither come in waves nor are called by a boss.']);
     // Those that come later don't count for that.
     const later = (n: number) => mistakesOf(arena(...Array.from({ length: n }, (_, i) => inWave(enemy('runner', 600 + (i % 40) * 20, 100 + Math.floor(i / 40) * 20), 1))));
     expect(later(MAX_ENEMIES)).toEqual([]);
-    expect(later(MAX_ENEMIES + 1)).toEqual(['The world may have 400 enemies, but has 401.']);
+    expect(later(MAX_ENEMIES + 1)).toEqual(['The world may have 700 enemies, but has 701.']);
   });
 
   it('puts signs anywhere in a room, and moves them along with it', () => {

@@ -4,7 +4,9 @@ import { distance } from '../game/math';
 import { activePlayers, nearestActive, nearestTarget } from '../game/members';
 import type { Boss, Enemy, FrostCircle, GameState, Shooter, Vec } from '../game/types';
 import { chaseStep, clearLine } from '../game/walls';
+import { blockWalls } from './blocks';
 import { roomOf } from './enemies';
+import { withMoreWalls } from './iceWalls';
 import { theWorld } from './theWorld';
 import { inRoomArea, roomWallsWith } from './world';
 
@@ -105,7 +107,7 @@ export function splitSnowballs(state: GameState, before: readonly Enemy[]): void
     const index = roomOf(world, ball);
     const room = world.rooms[index];
     if (!room) continue;
-    const walls = roomWallsWith(world, index, state.opened);
+    const walls = withMoreWalls(roomWallsWith(world, index, state.opened), blockWalls(state, index));
     const ahead = angleTo(ball, nearestActive(state, ball));
     for (const side of [-1, 1]) {
       const at = (d: number): Vec => ({ x: ball.x - Math.sin(ahead) * d * side, y: ball.y + Math.cos(ahead) * d * side });

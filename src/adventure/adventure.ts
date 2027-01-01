@@ -8,7 +8,8 @@ import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { Difficulty, GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
 import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
-import { canContinue, continueAdventure } from './checkpoints';
+import { craftFrom } from './crafting';
+import { canContinue, continueAdventure, reachCheckpoints } from './checkpoints';
 import { explore } from './explored';
 import { updateFights } from './fights';
 import { splitSnowballs, updateFrost } from './frostEnemies';
@@ -17,6 +18,7 @@ import { closeHolesUnder, updateCracks } from './ground';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
 import { buyFrom, leaveCoins, takeCoins } from './shop';
+import { updatePuzzles, usePuzzles } from './puzzles';
 import { theWorld } from './theWorld';
 import { growPlayerWaves, updateWeapons, useWeapons } from './weapons';
 import { EXIT_RADIUS, roomAt, type Teleport, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
@@ -57,6 +59,7 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.glide = null;
   m.dash = null;
   m.dashWait = 0;
+  m.pushing = null;
   m.placing = null;
   m.aimDir = { x: 1, y: 0 };
   m.fireCooldownTicks = 0;
@@ -141,7 +144,9 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
   state.players.forEach((m, i) => {
     if (!isActive(m)) return;
     const input = inputFor(i);
+    const from = { x: m.x, y: m.y };
     movePlayer(state, input, m);
+    usePuzzles(state, input, m, from);
     const gun = input.autoFire ? withAutoFire({ ...state, boss: bossNear(state, m) }, input, m) : input;
     updateAim(state, gun, m);
     fire(state, gun, m);
@@ -151,7 +156,9 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
     updateItemsOf(state, input, m, starts);
     takeCoins(state, m);
     buyFrom(state, input, m);
+    craftFrom(state, input, m);
   });
+  reachCheckpoints(state);
   updateCracks(state);
   state.runTicks++;
   updateFrost(state);
@@ -162,6 +169,7 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
   growPlayerWaves(state);
   inBusyRooms(state, (view) => updateWeapons(view, starts));
   updateRoomBullets(state);
+  updatePuzzles(state);
   if (starts) {
     leaveCoins(state, before);
     splitSnowballs(state, enemies);

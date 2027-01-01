@@ -197,10 +197,21 @@ describe('New enemies in an arena', () => {
     expect(came).toBe(30);
   });
 
-  it('are never more than 150 in the whole world', () => {
-    rooms({ hall: Array.from({ length: 145 }, (_, i) => enemy('chaser', 420 + (i % 20) * 20, 100 + Math.floor(i / 20) * 20)) });
+  it('come as many as ever while 180 wait in a room without players', () => {
+    rooms({ hall: Array.from({ length: 60 }, (_, i) => enemy('chaser', 420 + (i % 20) * 20, 100 + Math.floor(i / 20) * 20)) });
     const s = inArena();
-    run(s, {}, 600);
+    run(s, {}, 599);
+    s.enemies.push(...[2000, 3000].flatMap((first) => s.enemies.map((e, i) => ({ ...e, id: first + i, room: HALL }))));
+    run(s);
+    expect(s.coming).toHaveLength(10);
+  });
+
+  it('are never more than 150 in the rooms with players', () => {
+    rooms();
+    const s = inArena();
+    run(s, {}, 599);
+    s.enemies.push(...Array.from({ length: 145 }, (_, i) => ({ ...at(1000 + (i % 40) * 20, 1100 + Math.floor(i / 40) * 20), id: 2000 + i, room: ARENA, awake: false, tier: 4 as const })));
+    run(s);
     expect(s.coming).toHaveLength(4);
     run(s, {}, 1300);
     expect(s.enemies.length + s.shooters.length + s.bosses.length + s.coming.length).toBeLessThanOrEqual(150);

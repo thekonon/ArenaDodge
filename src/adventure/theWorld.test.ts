@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
+import { PLAYER_RADIUS, SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import { addMember } from '../game/group';
 import { step } from '../game/step';
 import { input } from '../game/testUtils';
@@ -10,10 +10,12 @@ import { isClosed } from './arena';
 import { countOf } from './carried';
 import { itemsOnGround, missingKey } from './items';
 import { groundAt } from './ground';
-import { ENEMY_KINDS, GROUND_KINDS, isBossKind, ITEM_KINDS } from './room';
+import { openAtFirst } from './puzzles';
+import { stockOf } from './recipes';
+import { ENEMY_KINDS, GROUND_KINDS, isBossKind, isMaterial, ITEM_KINDS } from './room';
 import { coinsOf } from './shop';
 import { theWorld, worldMistakes } from './theWorld';
-import { roomAt } from './world';
+import { roomAt, roomWallsWith } from './world';
 
 it('the rooms in the world folder have no mistakes', () => {
   expect(worldMistakes()).toEqual([]);
@@ -45,7 +47,8 @@ const KINGDOMS = [
   { name: 'grass', foe: 'runner', boss: 'charge-boss', key: 'Grass key', before: (p: Vec) => p.x < 460 },
 ] as const;
 const levels = (name: string) => [1, 2, 3, 4].map((n) => `${name}-${n}`);
-const OWN = ['start', 'training', 'ice-trial', 'crossroads', 'throne', ...KINGDOMS.flatMap(({ name }) => [...levels(name), `${name}-arena`]), ...levels('ice'), 'ice-arena'];
+const FORT = [1, 2, 3, 4, 5, 6].map((n) => `fort-${n}`);
+const OWN = [...FORT, 'workshop', 'start', 'training', 'ice-trial', 'crossroads', 'throne', ...KINGDOMS.flatMap(({ name }) => [...levels(name), `${name}-arena`]), ...levels('ice'), 'ice-arena'];
 
 // Only for the world that comes with the game: someone may well make their own.
 describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
@@ -64,7 +67,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     }
   });
 
-  it('has 25 rooms, and every kind of item, enemy, ground, door and cracked wall', () => {
+  it('has 32 rooms, and every kind of item, enemy, ground, door and cracked wall', () => {
     expect(world.rooms.map((r) => r.id).sort()).toEqual([...OWN].sort());
     expect(ITEM_KINDS.filter((k) => !world.items.some((i) => i.kind === k))).toEqual([]);
     expect(GROUND_KINDS.filter((k) => !world.ground.some((g) => g.kind === k))).toEqual([]);
@@ -84,7 +87,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
 
   it('has a combat guide that nobody needs, for practice, with chasers of all colours and shooters', () => {
     expect(world.rooms.filter((r) => r.practice).map((r) => r.id).sort()).toEqual(['ice-trial', 'training']);
-    expect(without('training').size).toBe(23);
+    expect(without('training').size).toBe(30);
     const kinds = enemiesIn('training').map((e) => `${e.kind} ${e.hits}`);
     expect(kinds).toEqual(expect.arrayContaining(['chaser 1', 'chaser 2', 'chaser 3', 'chaser 4', 'shooter 1']));
     // One after another: red chasers first, shooters last.
@@ -120,7 +123,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
 
   it('has a crossroads without enemies, with a shop, and all three kingdoms open from the start', () => {
     expect(enemiesIn('crossroads')).toEqual([]);
-    expect(world.shops.map(idAt).sort()).toEqual(['blast-3', 'crossroads', 'grass-3', 'ice-3', 'laser-3']);
+    expect(world.shops.map(idAt).sort()).toEqual(['blast-3', 'crossroads', 'grass-3', 'ice-3', 'laser-3', 'workshop']);
     for (const { name } of KINGDOMS) {
       const others = KINGDOMS.filter((k) => k.name !== name).map((k) => `${k.name}-1`);
       expect(without(...others).has(`${name}-arena`)).toBe(true);
@@ -136,9 +139,9 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(world.items.filter((i) => i.name === key).map((i) => [idAt(i), i.guard !== null])).toEqual([[`${name}-arena`, true]]);
     expect(world.items.filter((i) => i.kind === 'heavy-rounds' && idAt(i) === `${name}-arena`)).toHaveLength(1);
     expect(world.items.some((i) => i.kind === 'heart' && !i.guard && idAt(i).startsWith(name))).toBe(true);
-    // Its own enemy from level 1 on, with a sign; nowhere in the other kingdoms.
+    // Its own enemy from level 1 on, with a sign; nowhere in the other kingdoms. All of them are in the fortress behind them.
     for (const id of levels(name)) expect(enemiesIn(id).some((e) => e.kind === foe), id).toBe(true);
-    expect(world.enemies.filter((e) => e.kind === foe).every((e) => world.rooms[e.room]!.id.startsWith(name))).toBe(true);
+    expect(world.enemies.filter((e) => e.kind === foe && !FORT.includes(world.rooms[e.room]!.id)).every((e) => world.rooms[e.room]!.id.startsWith(name))).toBe(true);
     expect(world.signs.some((p) => idAt(p) === `${name}-1` && p.text.toLowerCase().startsWith(foe === 'sentry' ? 'sentries' : foe))).toBe(true);
   });
 
@@ -160,7 +163,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(enemiesIn('ice-arena').find((e) => isBossKind(e.kind))).toMatchObject({ kind: 'frost-king', hits: 20000 });
     expect(pad('ice-arena/T1').to).toBe('ice-4/T2');
     expect(enemiesIn('throne').find((e) => isBossKind(e.kind))).toMatchObject({ kind: 'main-boss', hits: 20000 });
-    expect(pad('throne/T1').to).toBe('crossroads/T5');
+    expect(pad('throne/T1').to).toBe('workshop/T2');
   });
 
   describe('the weapon cells and the way to the main boss', () => {
@@ -175,6 +178,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
 
     it.each(CELLS)('the %s opens the cell with the %s, and only that one', (key, kind, x) => {
       const s = createAdventure(1);
+      const first = s.opened.length;
       const m = s.players[0]!;
       m.items = [keyNumber(key)];
       for (const [other, , there] of CELLS) {
@@ -182,9 +186,9 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
         visit(s, 0, there);
         expect(missingKey(s, m)).toBe(other);
       }
-      expect([m.items.length, s.opened.length]).toEqual([1, 0]);
+      expect([m.items.length, s.opened.length - first]).toEqual([1, 0]);
       visit(s, 0, x);
-      expect([countOf(m, kind), s.opened.length]).toEqual([1, 1]);
+      expect([countOf(m, kind), s.opened.length - first]).toEqual([1, 1]);
       expect(world.items.filter((i) => i.kind === kind).map(idAt)).toEqual(['crossroads']);
     });
 
@@ -192,24 +196,119 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
       const s = createAdventure(1, undefined, 'group');
       addMember(s, 'Ana');
       addMember(s, 'Ben');
+      const first = s.opened.length;
       s.players[0]!.items = [keyNumber('Blast key')];
       Object.assign(s.players[0]!, at(900, 278));
       step(s, [input(), input()]);
-      expect(s.opened).toHaveLength(1);
+      expect(s.opened).toHaveLength(first + 1);
       Object.assign(s.players[0]!, at(300, 600));
       visit(s, 1, 900);
       expect(s.players.map((m) => countOf(m, 'blast-wave'))).toEqual([0, 1]);
     });
 
-    it.each(['easy', 'hard'] as const)('the portal to the main boss works from the start on %s, the cells are locked', (difficulty) => {
+    it.each(['easy', 'hard'] as const)('the portal to the fortress works from the start on %s, the cells are locked', (difficulty) => {
       const s = createAdventure(1, undefined, 'solo', difficulty);
       const m = s.players[0]!;
       step(s, input());
       expect(s.opened.map((i) => world.gates[i]!.key)).not.toContain('Laser key');
       Object.assign(m, at(1330, 400));
       for (let t = 0; t < 90; t++) step(s, input({ up: true }));
-      expect(idAt(m)).toBe('throne');
-      expect(isClosed(s, pad('throne/T1'))).toBe(true);
+      expect(idAt(m)).toBe('fort-1');
+      expect(world.signs.some((p) => idAt(p) === 'crossroads' && /Old Fortress.*stronger.*until it is defeated.*weapons.*vaults/.test(p.text))).toBe(true);
+      Object.assign(m, pad('workshop/T2'), { arrivedOn: null });
+      step(s, input());
+      expect([idAt(m), isClosed(s, pad('throne/T1'))]).toEqual(['throne', true]);
+    });
+  });
+
+  describe('the Old Fortress', () => {
+    const inside = (id: string) => ({ r: world.rooms[room(id)]!, index: room(id) });
+    /** Where a player gets to from the room's T1 with these gates open, on a grid of 20. */
+    const walkable = (id: string, opened: number[]) => {
+      const { r, index } = inside(id);
+      const walls = roomWallsWith(world, index, opened);
+      const from = pad(`${id}/T1`);
+      const seen = new Set<string>([`${from.x},${from.y}`]);
+      for (const key of seen) {
+        const [x, y] = key.split(',').map(Number) as [number, number];
+        for (const [dx, dy] of [[20, 0], [-20, 0], [0, 20], [0, -20]] as const) {
+          const p = { x: x + dx, y: y + dy };
+          if (p.x < r.x + 20 || p.x > r.x + r.w - 20 || p.y < 20 || p.y > r.h - 20 || seen.has(`${p.x},${p.y}`) || walls.some((w) => distanceToRect(p, w) < PLAYER_RADIUS)) continue;
+          seen.add(`${p.x},${p.y}`);
+        }
+      }
+      return (p: Vec) => [...seen].some((key) => Math.hypot(Number(key.split(',')[0]) - p.x, Number(key.split(',')[1]) - p.y) < 30);
+    };
+    const materialsIn = (id: string) => world.items.filter((i) => isMaterial(i.kind) && idAt(i) === id);
+
+    it('is 6 levels in a row of 9 screens each, the only way to the main boss, with fights in the second and fifth', () => {
+      for (const [i, id] of [...FORT, 'workshop'].entries()) {
+        const there = without(id);
+        for (const other of [...FORT, 'workshop', 'throne'].slice(i)) expect([id, other, there.has(other)]).toEqual([id, other, false]);
+        expect(world.rooms[room(id)]!.theme).toBe('fort');
+      }
+      for (const id of FORT) expect(world.rooms[room(id)]).toMatchObject({ w: 2880, h: 1920 });
+      expect(FORT.map((id) => world.rooms[room(id)]!.waves)).toEqual([0, 3, 0, 0, 4, 0]);
+      expect(without('laser-1', 'blast-1', 'grass-1').has('throne')).toBe(true);
+    });
+
+    it('has 24 to 32 enemies in a level and 36 to 44 in a fight, of all kinds but those of the ice', () => {
+      for (const [i, id] of FORT.entries()) {
+        const n = enemiesIn(id).length;
+        expect([id, n >= (i % 3 === 1 ? 36 : 24), n <= (i % 3 === 1 ? 44 : 32)]).toEqual([id, true, true]);
+        expect([id, [...new Set(enemiesIn(id).map((e) => e.kind))].sort()]).toEqual([id, ['bomber', 'chaser', 'runner', 'sentry', 'shooter']]);
+      }
+    });
+
+    it('can be passed without solving a puzzle, but then no material can be had', () => {
+      for (const id of FORT) {
+        const reached = walkable(id, openAtFirst());
+        expect([id, reached(pad(`${id}/T2`))]).toEqual([id, true]);
+        for (const m of materialsIn(id)) expect([id, m.kind, reached(m)]).toEqual([id, m.kind, false]);
+      }
+    });
+
+    it('has 8 vaults with 2 pieces each, which are exactly enough for everything', () => {
+      // A vault is known by what opens it: two pieces close to each other.
+      expect(FORT.map((id) => materialsIn(id).map((m) => m.kind))).toEqual([['steel', 'steel'], ['crystal', 'feather'], ['steel', 'crystal', 'feather', 'feather'], ['steel', 'crystal'], ['crystal', 'feather'], ['steel', 'crystal', 'steel', 'feather']]);
+      expect(stockOf(world.items)).toEqual({ steel: 6, crystal: 5, feather: 5 });
+      const parts = (id: string) => world.puzzles.filter((p) => p.room === room(id)).map((p) => [p.plates.length, p.targets.length, p.targets.length ? p.seconds : 0, p.spots.length]);
+      expect(FORT.map(parts)).toEqual([[[3, 0, 0, 0]], [[0, 3, 5, 0]], [[5, 0, 0, 0], [0, 0, 0, 1]], [], [[0, 4, 6, 0]], [[0, 2, 5, 2]]]);
+      expect(FORT.map((id) => world.levers.filter((l) => l.room === room(id)).length)).toEqual([0, 0, 0, 3, 0, 4]);
+    });
+
+    it('explains each kind of puzzle with a sign where it first comes', () => {
+      for (const [id, word] of [['fort-1', 'FLOOR PLATES'], ['fort-2', 'TARGETS'], ['fort-3', 'BLOCKS'], ['fort-4', 'LEVERS']]) expect([id, world.signs.some((p) => idAt(p) === id && p.text === word)]).toEqual([id, true]);
+    });
+
+    it("the watchman's note names the plates of level 3 in their order, and the sign of level 1 those there", () => {
+      const note = world.items.find((i) => i.kind === 'letter' && idAt(i) === 'fort-3')!.text;
+      const plates = world.puzzles.find((p) => p.plates.length === 5)!.plates;
+      const names = plates.map((p) => world.signs.filter((w) => idAt(w) === 'fort-3' && /^[A-Z]+$/.test(w.text)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]!.text);
+      expect(note.match(/[A-Z]{4,}/g)).toEqual(names);
+      const [left, right, middle] = world.puzzles.find((p) => p.room === room('fort-1'))!.plates;
+      expect([left!.x < middle!.x, middle!.x < right!.x]).toEqual([true, true]);
+      expect(world.signs.some((p) => idAt(p) === 'fort-1' && p.text.includes('left, right, middle'))).toBe(true);
+    });
+
+    it('ends in the Workshop, without enemies, with the craftsman, a shop and a sign, and hearts lie in levels 3 and 6', () => {
+      expect([enemiesIn('workshop'), world.craftsmen.map(idAt), world.shops.filter((p) => idAt(p) === 'workshop').length]).toEqual([[], ['workshop'], 1]);
+      expect(world.signs.some((p) => idAt(p) === 'workshop' && /steel, crystals and feathers.*\{craft\}/.test(p.text))).toBe(true);
+      expect(FORT.filter((id) => world.items.some((i) => i.kind === 'heart' && idAt(i) === id))).toEqual(['fort-3', 'fort-6']);
+    });
+
+    it.each([['the Throne Room', 'workshop/T1', 'throne'], ['level 6', 'fort-4/T1', 'fort-6']])('who dies in %s continues at %s', (_, checkpoint, id) => {
+      const s = createAdventure(1);
+      const m = s.players[0]!;
+      // On foot through the teleport before it.
+      const before = world.teleports.find((t) => t.to === checkpoint && idAt(t) !== 'throne')!;
+      Object.assign(m, { x: before.x, y: before.y, arrivedOn: null });
+      step(s, input());
+      expect([idAt(m), s.reached]).toEqual([checkpoint.split('/')[0], [room(checkpoint.split('/')[0]!)]]);
+      Object.assign(m, { ...pad(`${id}/T1`), out: true, lives: 0, outTick: 0 });
+      for (let t = 0; t < 40 && (s.phase as string) !== 'lost'; t++) step(s, input());
+      for (let t = 0; t < 40; t++) step(s, input({ action: t === 35 }));
+      expect([s.phase, m.x, m.y, m.lives]).toEqual(['playing', pad(checkpoint).x, pad(checkpoint).y, 2]);
     });
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRoom } from './room';
-import { appears, clearedDoor, cracked, door, enemy, exit, ground, inWave, item, mapProps, roomFile, shop, sign, start, teleport, wall } from './testRooms';
+import { appears, block, clearedDoor, cracked, door, enemy, exit, gate, ground, inWave, item, lever, mapProps, plate, puzzleDoor, roomFile, shop, sign, spot, start, target, teleport, wall } from './testRooms';
 
 const mistakesOf = (text: string, id = 'cellar') => readRoom(id, text).mistakes;
 
@@ -67,8 +67,8 @@ describe('Objects in a room', () => {
 
   it('reports a misspelled class and a missing one, with the classes that exist', () => {
     expect(mistakesOf(roomFile(960, 640, [{ cls: 'tleport', x: 400, y: 300 }, { x: 10, y: 20 }]))).toEqual([
-      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, ground, start, teleport, exit, item, enemy, shop, sign.',
-      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, ground, start, teleport, exit, item, enemy, shop, sign.',
+      'cellar: the object at (400, 300) has the class "tleport". Classes are: wall, door, cracked-wall, gate, block, spot, ground, start, teleport, exit, item, enemy, shop, craftsman, plate, target, lever, sign.',
+      'cellar: the object at (10, 20) has no class. Classes are: wall, door, cracked-wall, gate, block, spot, ground, start, teleport, exit, item, enemy, shop, craftsman, plate, target, lever, sign.',
     ]);
   });
 
@@ -131,8 +131,8 @@ describe('Items in a room', () => {
 
   it('reports an unknown or missing kind with the kinds that exist', () => {
     expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon, dash, ricochet, frost-rounds.',
-      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon, dash, ricochet, frost-rounds.',
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon, dash, ricochet, frost-rounds, steel, crystal, feather.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon, dash, ricochet, frost-rounds, steel, crystal, feather.',
     ]);
   });
 
@@ -154,7 +154,7 @@ describe('Doors and cracked walls in a room', () => {
   });
 
   it('reports a door without a key, and rotated ones', () => {
-    expect(mistakesOf(roomFile(960, 640, [{ ...door(100, 0, 20, 80, ''), props: {} }]))).toEqual(['cellar: the door at (100, 0) needs the property "key" with the name of its key, or "opens" with the value "cleared".']);
+    expect(mistakesOf(roomFile(960, 640, [{ ...door(100, 0, 20, 80, ''), props: {} }]))).toEqual(['cellar: the door at (100, 0) needs the property "key" with the name of its key, "puzzle" with the name of a puzzle in this room, or "opens" with the value "cleared".']);
     expect(mistakesOf(roomFile(960, 640, [{ ...cracked(100, 0, 20, 80), more: { rotation: 10 } }]))[0]).toContain('the cracked wall at (100, 0) must be a rectangle');
   });
 
@@ -277,7 +277,7 @@ describe('Signs in a room file', () => {
     expect(of()).toEqual(['cellar: the sign at (300, 200) needs the property "text" with what it says.']);
     expect(of('x'.repeat(200))).toEqual([]);
     expect(of('x'.repeat(201))[0]).toContain('longer than 200');
-    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {menu}, {dynamite}, {turret}, {blast}, {dash}.']);
+    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {craft}, {menu}, {dynamite}, {turret}, {blast}, {dash}.']);
     expect(of('x', { size: 'huge' })[0]).toContain('only "large" is possible');
     expect(of('x', { color: 'red' })[0]).toContain('must be like #ff8800');
     expect(mistakesOf(roomFile(960, 640, [sign(1200, 200, 'x')]))).toEqual(['cellar: the sign at (1200, 200) is outside the room.']);
@@ -313,7 +313,42 @@ describe('Theme and practice room', () => {
   });
 
   it('reports an unknown theme with those that exist, and another value than true or false', () => {
-    expect(props({ theme: 'ice' }).mistakes).toEqual(['den: the theme "ice" doesn\'t exist. Themes are: laser, blast, grass, frost.']);
+    expect(props({ theme: 'ice' }).mistakes).toEqual(['den: the theme "ice" doesn\'t exist. Themes are: laser, blast, grass, frost, fort.']);
     expect(props({ practice: 'yes' }).mistakes).toEqual(['den: the map property "practice" is "yes", but it must be true or false.']);
+  });
+});
+
+describe('Puzzles in a room file', () => {
+  const read = (...objects: Parameters<typeof roomFile>[2]) => readRoom('yard', roomFile(1920, 1280, objects));
+
+  it('reads plates, targets, blocks, spots, levers, gates and their doors', () => {
+    const { room, mistakes } = read(plate('p', 1, 300, 300), target('p', 500, 300, 7), target('p', 600, 300), block('p', 400, 400), spot('p', 480, 400), puzzleDoor('p', 100, 0, 20, 80), gate('a', 200, 0, 20, 80), gate('b', 300, 0, 20, 80, true), lever('a, b,a', 700, 700));
+    expect(mistakes).toEqual([]);
+    expect(room).toMatchObject({
+      plates: [{ x: 300, y: 300, puzzle: 'p', order: 1 }], targets: [{ x: 500, y: 300, puzzle: 'p', seconds: 7 }, { seconds: null }],
+      blocks: [{ x: 400, y: 400, w: 40, h: 40, puzzle: 'p' }], spots: [{ x: 480, y: 400, puzzle: 'p' }], levers: [{ x: 700, y: 700, gates: ['a', 'b'] }],
+      gates: [{ opens: 'puzzle', puzzle: 'p', key: null }, { opens: 'lever', name: 'a', open: false }, { name: 'b', open: true }],
+    });
+  });
+
+  it('reports everything that is missing or wrong, with its place', () => {
+    expect(read(block('p', 410, 200)).mistakes).toEqual(['yard: the block at (410, 200) must be 40 × 40 and lie on the grid of 40.']);
+    expect(read({ ...spot('p', 400, 200), w: 80 }).mistakes).toHaveLength(1);
+    expect(read(plate('p', 0, 300, 300), plate('p', 'two', 400, 300)).mistakes).toEqual([
+      'yard: the plate at (300, 300) has "order" 0, but it must be a whole number from 1 to 20.',
+      'yard: the plate at (400, 300) has "order" "two", but it must be a whole number from 1 to 20.',
+    ]);
+    expect(read({ cls: 'plate', x: 300, y: 300, props: { puzzle: 'p' } }).mistakes[0]).toContain('has "order" missing');
+    for (const seconds of [1, 21, 'x']) expect(read(target('p', 300, 300, seconds)).mistakes[0]).toContain('must be a whole number from 2 to 20');
+    expect(read(target('p', 300, 300, 2), target('p', 400, 300, 20)).mistakes).toEqual([]);
+    for (const cls of ['plate', 'target', 'block', 'spot']) expect(read({ cls, x: 400, y: 400, w: 40, h: 40, props: { order: '1' } }).mistakes[0]).toContain(`yard: the ${cls} at`);
+    expect(read(lever('', 300, 300)).mistakes[0]).toContain('needs the property "gates"');
+    expect(read(gate('', 300, 0, 20, 80)).mistakes[0]).toContain('needs a name');
+    expect(read(gate('a', 300, 0, 20, 80), gate('a', 400, 0, 20, 80)).mistakes).toEqual(['yard: there are two gates called "a".']);
+  });
+
+  it('allows a door only one way to open', () => {
+    expect(read({ ...door(100, 0, 20, 80, 'K'), props: { key: 'K', puzzle: 'p' } }).mistakes).toEqual(['yard: the door at (100, 0) has both "key" and "puzzle": remove one of them.']);
+    expect(read({ ...door(100, 0, 20, 80, 'K'), props: { opens: 'cleared', puzzle: 'p' } }).mistakes).toEqual(['yard: the door at (100, 0) has both "puzzle" and "opens": remove one of them.']);
   });
 });

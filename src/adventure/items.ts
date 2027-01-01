@@ -8,8 +8,12 @@ import type { DroppedItem, GameState, InputState, Member, Turret, Vec } from '..
 import { distanceToRect } from '../game/walls';
 import { countOf, firstOf, hasKey, isBuff, isSingle, itemOf } from './carried';
 import { gainExtraLife } from './lives';
+import { noStock } from './recipes';
+import { isMaterial } from './room';
 import { theWorld } from './theWorld';
-import { withIceWalls } from './iceWalls';
+import { blockWalls } from './blocks';
+import { withIceWalls, withMoreWalls } from './iceWalls';
+import { openAtFirst } from './puzzles';
 import { DYNAMITE_RADIUS, PICKUP_REACH, type PlacedGate, wallsWith } from './world';
 
 export const FUSE_TICKS = 3 * TICKS_PER_SECOND;
@@ -24,7 +28,10 @@ export const TURRET_TAKE_REACH = 40;
 export function resetItems(state: GameState): void {
   state.taken = [];
   state.dropped = [];
-  state.opened = [];
+  state.opened = openAtFirst();
+  state.stock = noStock();
+  state.puzzles = [];
+  state.levers = [];
   state.fuses = [];
   state.cracks = [];
   state.blasts = [];
@@ -32,14 +39,14 @@ export function resetItems(state: GameState): void {
   state.coins = [];
   state.roundedUp = false;
   state.paid = [];
-  for (const m of state.players) Object.assign(m, { items: [], purse: 0, bought: {} });
+  for (const m of state.players) Object.assign(m, { items: [], purse: 0, crafted: [], bought: {} });
   useWallsOf(state);
 }
 
-/** The walls as they are with the state's doors and cracked walls open, and the ice walls that stand. */
+/** The walls as they are with the state's doors, cracked walls and gates open, its blocks, and the ice walls that stand. */
 export function useWallsOf(state: GameState): void {
   const world = theWorld();
-  state.walls = world ? withIceWalls(wallsWith(world, state.opened), state.iceWalls) : [];
+  state.walls = world ? withIceWalls(withMoreWalls(wallsWith(world, state.opened), blockWalls(state)), state.iceWalls) : [];
 }
 
 export function open(state: GameState, gates: readonly number[]): void {
@@ -74,7 +81,9 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
     if (distance(m, lying) > PICKUP_REACH) continue;
     const kind = itemOf(item)?.kind;
     if (kind && isSingle(kind) && countOf(m, kind) > 0) continue;
-    if (kind === 'life') {
+    // Every piece is there once for each player, now and later.
+    if (isMaterial(kind)) state.stock = { ...state.stock, [kind]: state.stock[kind] + 1 };
+    else if (kind === 'life') {
       if (!decides) continue;
       gainExtraLife(m);
     } else m.items = [...m.items, item];

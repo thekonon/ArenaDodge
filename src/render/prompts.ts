@@ -17,6 +17,7 @@ export interface Prompts {
   mapHint: string;
   /** Next to a shop. */
   openShop: string;
+  openCraft: string;
   playAgain: string;
   /** On the lost screen, with a checkpoint (on touch there are only the buttons). */
   continueOrStartOver: string;
@@ -43,8 +44,8 @@ export interface Prompts {
   placeWallTitle: string;
 }
 
-const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2', dash: 'Q' };
-const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button', dash: 'Dash button' };
+const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', craft: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2', dash: 'Q' };
+const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', craft: 'Craft button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button', dash: 'Dash button' };
 
 const KEYS: Prompts = {
   controls: KEY_CONTROLS,
@@ -56,6 +57,7 @@ const KEYS: Prompts = {
   lightDynamite: `Press ${KEY_CONTROLS.dynamite} to light your dynamite.`,
   mapHint: 'Drag to move  ·  Wheel to zoom  ·  Point at an item: its name  ·  M / Esc: close',
   openShop: `${KEY_CONTROLS.shop}: shop`,
+  openCraft: `${KEY_CONTROLS.craft}: craftsman`,
   playAgain: 'Press Space to play again',
   continueOrStartOver: 'Space: continue  ·  R: start over',
   nextRun: 'Press Space to start next run',
@@ -86,6 +88,7 @@ const TOUCH: Prompts = {
   lightDynamite: 'Tap Dynamite to light it.',
   mapHint: 'Drag to move  ·  + and − to zoom  ·  Tap an item: its name',
   openShop: 'Tap Shop to buy something',
+  openCraft: 'Tap Craft to make something',
   playAgain: 'Tap to play again',
   continueOrStartOver: '',
   nextRun: 'Tap here to start next run',

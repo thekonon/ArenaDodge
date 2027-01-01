@@ -190,7 +190,7 @@
       {
        "name": "to",
        "type": "string",
-       "value": "throne/T1"
+       "value": "fort-1/T1"
       }
      ]
     },
@@ -530,7 +530,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Far stronger than the others. Nobody gets out until it is defeated. The three weapons help."
+       "value": "waits behind the Old Fortress, far stronger than the others. Nobody gets out until it is defeated. Three weapons and the vaults on the way help."
       }
      ]
     }

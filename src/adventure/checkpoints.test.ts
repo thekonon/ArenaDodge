@@ -11,8 +11,9 @@ import { createAdventure } from './adventure';
 import { countOf, hasKey, powerUpNumber } from './carried';
 import { canContinue, checkpointOf, continuesLeft } from './checkpoints';
 import { ARRIVAL_SAFETY_TICKS, gainExtraLife, missingLives } from './lives';
+import { sendTo } from './sendTo';
 import { respawn } from './respawn';
-import { clearedDoor, enemy, exit, inWave, item, marked, roomFile, start, teleport, wall } from './testRooms';
+import { clearedDoor, enemy, exit, inWave, item, mapProps, marked, roomFile, start, teleport, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 import { buildWorld } from './world';
 
@@ -80,10 +81,13 @@ describe('Checkpoint in a room file', () => {
     expect(theWorld()!.rooms.map((r) => [r.id, r.checkpoint])).toEqual([['den', null], ['hall', null], ['laser', 'hall/T5'], ['pit', null], ['wave', 'hall/T2']]);
   });
 
-  it('two in one room, one that stays in the room, one outside of an arena and nonsense are mistakes', () => {
+  it('two in one room, one that stays in the room, one in a fight or practice room and nonsense are mistakes', () => {
     expect(mistakes((f) => (f.laser = arena(marked(teleport('T1', 150, 150, 'hall/T1')), marked(teleport('T2', 150, 600, 'hall/T5')))))).toEqual(['laser: only one teleport can have "checkpoint", but 2 do: "T1", "T2".']);
     expect(mistakes((f) => (f.laser = arena(teleport('T1', 150, 150, 'hall/T1'), marked(teleport('T2', 150, 600, 'laser/T1')))))).toEqual(['laser: the teleport "T2" has "checkpoint", but it doesn\'t lead to another room.']);
-    expect(mistakes((f) => (f.den = roomFile(1920, 1280, [marked(teleport('T1', 150, 150, 'hall/T4')), enemy('boss', 1400, 640, 50)])))).toEqual(['den: the teleport "T1" has "checkpoint", but only one in a room with an arena\'s boss can.']);
+    expect(mistakes((f) => (f.pit = roomFile(1920, 1280, [marked(teleport('T1', 150, 150, 'hall/T3')), inWave(enemy('chaser', 500, 1100), 1)])))).toEqual(['pit: the teleport "T1" has "checkpoint", but none in a fight room can.']);
+    expect(mistakes((f) => (f.pit = roomFile(1920, 1280, [marked(teleport('T1', 150, 150, 'hall/T3')), enemy('chaser', 500, 1100)], mapProps({ practice: true }))))).toEqual(['pit: the teleport "T1" has "checkpoint", but none in a practice room can.']);
+    expect(mistakes((f) => (f.den = roomFile(1920, 1280, [marked(teleport('T1', 150, 150, 'hall/T4')), marked(teleport('T2', 150, 500))])))).toEqual(['den: only one teleport can have "checkpoint", but 2 do: "T1", "T2".']);
+    expect(mistakes((f) => (f.den = roomFile(1920, 1280, [marked(teleport('T1', 150, 150, 'hall/T4')), enemy('boss', 1400, 640, 50)])))).toEqual([]);
     expect(mistakes((f) => (f.laser = arena(marked(teleport('T1', 150, 150, 'hall/T1'), 'maybe'))))[0]).toBe('laser: the teleport "T1" has a property that is wrong: "checkpoint" is "maybe", but it must be true or false.');
     expect(mistakes((f) => (f.laser = arena(marked(teleport('T1', 150, 150, 'hall/T1'), false))))).toEqual([]);
   });
@@ -116,6 +120,75 @@ describe('A checkpoint after each arena', () => {
     defeat(s, 0, 'wave');
     s.beaten = [...s.beaten, 99];
     expect(checkpointOf(s)).toMatchObject({ room: { title: 'Foundry' }, pad: { key: 'hall/T2' } });
+  });
+});
+
+describe('Checkpoints reached by arriving', () => {
+  // The den's teleport is one: it has a plain boss, which makes no arena.
+  beforeEach(() => {
+    useRooms({ ...files(), den: roomFile(1920, 1280, [marked(teleport('T1', 150, 150, 'hall/T4')), teleport('T2', 150, 1000, 'hall/T5')], {}, 'Den') });
+    expect(worldMistakes()).toEqual([]);
+  });
+  const reach = (s: GameState, i = 0) => (put(s, i, at(900, 150)), run(s));
+  const told = (s: GameState, i: number, act: () => void) => {
+    const notices = createPickupNotices();
+    notices.update(s, member(s, i));
+    act();
+    return notices.update(s, member(s, i)).map((n) => n.text);
+  };
+
+  it('the first one to arrive reaches it for everyone, who are told and continue there', () => {
+    const s = createAdventure(1, undefined, 'group');
+    for (const name of ['Ana', 'Ben']) addMember(s, name);
+    put(s, 1, at(500, 900));
+    expect(told(s, 1, () => reach(s))).toEqual(['Checkpoint reached']);
+    expect(checkpointOf(s)).toMatchObject({ room: { title: 'Den' }, pad: { key: 'den/T1' } });
+    kill(s, 0, 1);
+    expect(checkpointLine(s)).toBe('Checkpoint: Den');
+    go(s);
+    expect(s.players.map((m) => [m.x, m.y, m.lives])).toEqual([[at(150, 0, 'den').x, 150, 2], [at(150, 0, 'den').x, 150, 2]]);
+  });
+
+  it('a boss defeated later is the last one, also after arriving there again', () => {
+    const s = createAdventure(1);
+    reach(s);
+    expect(told(s, 0, () => defeat(s, 0, 'wave'))).toContain('Checkpoint reached');
+    expect(checkpointOf(s)).toMatchObject({ room: { title: 'Foundry' } });
+    expect(told(s, 0, () => reach(s))).toEqual([]);
+    expect(member(s, 0).arrivedOn).toBe('den/T1');
+    expect(checkpointOf(s)).toMatchObject({ room: { title: 'Foundry' } });
+  });
+
+  it('one reached after a boss is the last one, and both count as checkpoints', () => {
+    const s = createAdventure(1);
+    defeat(s, 0, 'laser');
+    defeat(s, 0, 'wave');
+    expect(told(s, 0, () => reach(s))).toEqual(['Checkpoint reached']);
+    expect(checkpointOf(s)).toMatchObject({ room: { title: 'Den' } });
+    expect(s.beaten).toHaveLength(2);
+  });
+
+  it('arriving by command counts, the other teleport, the dead and walking over it do not', () => {
+    const s = createAdventure(1);
+    put(s, 0, at(160, 1000, 'den'));
+    run(s);
+    Object.assign(member(s, 0), at(150, 150, 'den'));
+    Object.assign(member(s, 0), { arrivedOn: 'hall/T4', out: true });
+    run(s);
+    expect(checkpointOf(s)).toBeNull();
+    const t = createAdventure(1);
+    sendTo(t, member(t, 0), { room: theWorld()!.rooms.findIndex((r) => r.id === 'den') });
+    run(t);
+    expect(checkpointOf(t)).toMatchObject({ room: { title: 'Den' } });
+  });
+
+  it('starting over forgets it', () => {
+    const s = createAdventure(1);
+    reach(s);
+    kill(s, 0);
+    wait(s);
+    run(s, 1, { reset: true });
+    expect([s.phase, checkpointOf(s), s.reached]).toEqual(['playing', null, []]);
   });
 });
 

@@ -1,7 +1,9 @@
 /** "Ben has the Cellar key", "Ben died": who has just picked up what or died, worked out from how everyone was a frame ago. */
 import { countNumber, isPowerUp, itemOf } from '../adventure/carried';
-import { arenasBeaten } from '../adventure/checkpoints';
+import { checkpoints as checkpointsOf } from '../adventure/checkpoints';
 import { itemPhrase } from '../adventure/itemText';
+import { noStock, type Stock } from '../adventure/recipes';
+import { MATERIALS, type Material } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState, Member } from '../game/types';
@@ -19,7 +21,7 @@ export interface PickupNotice {
 
 export interface PickupNotices {
   /** Once per frame: the notices to show now, newest first. */
-  update(state: Pick<GameState, 'players' | 'runTicks' | 'bosses' | 'beaten' | 'continues'>, me: Member | undefined): PickupNotice[];
+  update(state: Pick<GameState, 'players' | 'runTicks' | 'bosses' | 'beaten' | 'reached' | 'continues' | 'stock' | 'mode'>, me: Member | undefined): PickupNotice[];
 }
 
 export function createPickupNotices(): PickupNotices {
@@ -30,7 +32,9 @@ export function createPickupNotices(): PickupNotices {
   let dead = new Set<number>();
   let lives = new Map<number, Pick<Member, 'lives' | 'fullLives'>>();
   /** `item`: what they picked up, or what happened to them. */
-  let recent: { slot: number; name: string; item: number | 'died' | 'life' | 'reward' | 'restored' | 'checkpoint'; at: number }[] = [];
+  let recent: { slot: number; name: string; item: number | 'died' | 'life' | 'reward' | 'restored' | 'checkpoint' | Material; at: number; count?: number }[] = [];
+  /** The most of each material there has been: the server may be a moment behind, and then there is less for a while. */
+  let stock: Stock | null = null;
   let lastTick = 0;
   let continues = 0;
   /** How many checkpoints there were a frame ago, or null: whatever there are now is no news. */
@@ -48,14 +52,20 @@ export function createPickupNotices(): PickupNotices {
         bossGoneAt = -Infinity;
         lives = new Map();
         checkpoints = null;
+        stock = null;
       }
       lastTick = now;
       continues = state.continues;
       if (state.bosses.length < bosses) bossGoneAt = now;
       bosses = state.bosses.length;
-      const reached = arenasBeaten(state).length;
+      const reached = checkpointsOf(state).length;
       if (me && checkpoints !== null && reached > checkpoints) recent = [{ slot: me.slot, name: me.name, item: 'checkpoint', at: now }, ...recent];
       checkpoints = reached;
+      for (const kind of MATERIALS) {
+        const count = stock ? state.stock[kind] - stock[kind] : 0;
+        if (me && count > 0) recent = [{ slot: me.slot, name: me.name, item: kind, at: now, count: count + (recent.find((r) => r.item === kind)?.count ?? 0) }, ...recent.filter((r) => r.item !== kind)];
+      }
+      stock = stock ? { steel: Math.max(stock.steel, state.stock.steel), crystal: Math.max(stock.crystal, state.stock.crystal), feather: Math.max(stock.feather, state.stock.feather) } : { ...noStock(), ...state.stock };
       const next = new Map<number, readonly number[]>();
       for (const m of state.players) {
         const before = carried.get(m.slot);
@@ -68,7 +78,7 @@ export function createPickupNotices(): PickupNotices {
         if (m.slot === me?.slot && m.lives > had.lives && !dead.has(m.slot)) {
           // Lives from a shop were theirs before; an extra one also raises how many they can have.
           const item = m.fullLives === had.fullLives ? 'restored' : now - bossGoneAt < TICKS_PER_SECOND ? 'reward' : 'life';
-          recent = [{ slot: m.slot, name: m.name, item, at: now }, ...recent];
+          recent = [{ slot: m.slot, name: m.name, item, at: now, count: m.fullLives - had.fullLives }, ...recent];
         }
         for (const item of new Set(m.items)) {
           if (countNumber(m.items, item) <= countNumber(before, item)) continue;
@@ -80,11 +90,15 @@ export function createPickupNotices(): PickupNotices {
       lives = new Map(state.players.map((m) => [m.slot, { lives: m.lives, fullLives: m.fullLives }]));
       dead = new Set(state.players.filter(isDead).map((m) => m.slot));
       recent = recent.filter((r) => now - r.at < SHOW_TICKS);
-      return recent.slice(0, MOST_LINES).flatMap(({ slot, name, item }): PickupNotice[] => {
+      return recent.slice(0, MOST_LINES).flatMap(({ slot, name, item, count = 1 }): PickupNotice[] => {
         const yours = slot === me?.slot;
-        if (item === 'life') return [{ slot, yours, item: false, text: '1 extra life' }];
+        if (item === 'life') return [{ slot, yours, item: false, text: count > 1 ? `${count} extra lives` : '1 extra life' }];
         if (item === 'reward') return [{ slot, yours, item: false, text: 'Boss defeated: 1 extra life' }];
         if (item === 'checkpoint') return [{ slot, yours, item: false, text: 'Checkpoint reached' }];
+        if (item === 'steel' || item === 'crystal' || item === 'feather') {
+          const found = `${count} ${item}${count > 1 && item !== 'steel' ? 's' : ''}`;
+          return [{ slot, yours, item: false, text: state.mode === 'group' ? `Found for everyone: ${found}` : `You found ${found}` }];
+        }
         if (item === 'restored') return [{ slot, yours, item: false, text: 'All lives restored' }];
         if (item === 'died') return [{ slot, yours, item: false, text: yours ? 'You died' : `${name} died` }];
         const what = itemOf(item);

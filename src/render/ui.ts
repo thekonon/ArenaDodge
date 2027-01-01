@@ -21,6 +21,7 @@ import { arenaBoss } from '../adventure/arena';
 import { itemOf } from '../adventure/carried';
 import { rulesOf } from '../adventure/difficulty';
 import { itemsOnGround, turretToTake } from '../adventure/items';
+import { atCraftsman } from '../adventure/crafting';
 import { atShop } from '../adventure/shop';
 import { itemDescription, itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
@@ -347,6 +348,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const hint = me ? adventureHint(state, me, touch) : null;
     if (hint) band(hint, SCREEN_HEIGHT - 66, 18, COLORS.warning);
     else if (atShop(state, me)) band(prompts(touch).openShop, SCREEN_HEIGHT - 66, 18, COLORS.coins);
+    else if (atCraftsman(state, me)) band(prompts(touch).openCraft, SCREEN_HEIGHT - 66, 18, COLORS.coins);
     const bottom = SCREEN_HEIGHT - 30;
     if (me?.placing === 'turret') band(prompts(touch).placeTurret, bottom, 16, COLORS.player);
     else if (me && prompts(touch).takeTurret && turretToTake(state, me)) band(prompts(touch).takeTurret, bottom, 16, COLORS.player);

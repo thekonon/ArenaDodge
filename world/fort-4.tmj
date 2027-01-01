@@ -1,0 +1,1181 @@
+{
+ "compressionlevel": -1,
+ "height": 48,
+ "infinite": false,
+ "layers": [
+  {
+   "color": "#8a94a8",
+   "draworder": "topdown",
+   "id": 1,
+   "name": "walls",
+   "objects": [
+    {
+     "height": 300,
+     "id": 5,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1180,
+     "y": 0
+    },
+    {
+     "height": 300,
+     "id": 6,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1660,
+     "y": 0
+    },
+    {
+     "height": 100,
+     "id": 7,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1420,
+     "y": 0
+    },
+    {
+     "height": 100,
+     "id": 8,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1420,
+     "y": 200
+    },
+    {
+     "height": 20,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 60,
+     "x": 1200,
+     "y": 280
+    },
+    {
+     "height": 20,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 300,
+     "x": 1360,
+     "y": 280
+    },
+    {
+     "height": 400,
+     "id": 20,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 640,
+     "y": 200
+    },
+    {
+     "height": 460,
+     "id": 21,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 640,
+     "y": 1260
+    },
+    {
+     "height": 20,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 360,
+     "x": 960,
+     "y": 700
+    },
+    {
+     "height": 20,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 360,
+     "x": 960,
+     "y": 1200
+    },
+    {
+     "height": 160,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1000,
+     "y": 720
+    },
+    {
+     "height": 300,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1640,
+     "y": 620
+    },
+    {
+     "height": 420,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 1640,
+     "y": 1100
+    },
+    {
+     "height": 20,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 320,
+     "x": 1960,
+     "y": 300
+    },
+    {
+     "height": 20,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 320,
+     "x": 1960,
+     "y": 1540
+    },
+    {
+     "height": 520,
+     "id": 29,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 20,
+     "x": 2240,
+     "y": 700
+    },
+    {
+     "height": 20,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 300,
+     "x": 1180,
+     "y": 1560
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#5ad1ff",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "things",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "T1",
+     "point": true,
+     "properties": [
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "to",
+       "type": "string",
+       "value": "fort-3/T2"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 140,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 2,
+     "name": "T2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "fort-5/T1"
+      }
+     ],
+     "rotation": 0,
+     "type": "teleport",
+     "visible": true,
+     "width": 0,
+     "x": 2740,
+     "y": 960
+    },
+    {
+     "height": 60,
+     "id": 3,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#f0d78c"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "LEVER WORKS"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 420,
+     "x": 40,
+     "y": 660
+    },
+    {
+     "height": 90,
+     "id": 4,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "If everyone dies from here on, you continue from this room."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 420,
+     "x": 40,
+     "y": 720
+    },
+    {
+     "height": 20,
+     "id": 11,
+     "name": "outer",
+     "properties": [
+      {
+       "name": "open",
+       "type": "bool",
+       "value": false
+      }
+     ],
+     "rotation": 0,
+     "type": "gate",
+     "visible": true,
+     "width": 100,
+     "x": 1260,
+     "y": 280
+    },
+    {
+     "height": 100,
+     "id": 12,
+     "name": "inner",
+     "properties": [
+      {
+       "name": "open",
+       "type": "bool",
+       "value": false
+      }
+     ],
+     "rotation": 0,
+     "type": "gate",
+     "visible": true,
+     "width": 20,
+     "x": 1420,
+     "y": 100
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "gates",
+       "type": "string",
+       "value": "outer"
+      }
+     ],
+     "rotation": 0,
+     "type": "lever",
+     "visible": true,
+     "width": 0,
+     "x": 1310,
+     "y": 460
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "gates",
+       "type": "string",
+       "value": "outer, inner"
+      }
+     ],
+     "rotation": 0,
+     "type": "lever",
+     "visible": true,
+     "width": 0,
+     "x": 1250,
+     "y": 60
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "gates",
+       "type": "string",
+       "value": "inner"
+      }
+     ],
+     "rotation": 0,
+     "type": "lever",
+     "visible": true,
+     "width": 0,
+     "x": 1500,
+     "y": 60
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "steel"
+      }
+     ],
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1520,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "crystal"
+      }
+     ],
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1600,
+     "y": 200
+    },
+    {
+     "height": 60,
+     "id": 18,
+     "name": "",
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#dfe6f5"
+      },
+      {
+       "name": "size",
+       "type": "string",
+       "value": "large"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "LEVERS"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 420,
+     "x": 740,
+     "y": 40
+    },
+    {
+     "height": 170,
+     "id": 19,
+     "name": "",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Step on a lever to flip it. It opens the gates it belongs to, and closes them if they are open. One lever can move several gates."
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 420,
+     "x": 740,
+     "y": 100
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 760
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 1160
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 820,
+     "y": 1000
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 820,
+     "y": 480
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 900,
+     "y": 1080
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1160,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1240,
+     "y": 1040
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomber"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1160,
+     "y": 1400
+    },
+    {
+     "height": 0,
+     "id": 40,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 860,
+     "y": 1500
+    },
+    {
+     "height": 0,
+     "id": 41,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1800,
+     "y": 440
+    },
+    {
+     "height": 0,
+     "id": 42,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1560,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 43,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomber"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1760,
+     "y": 780
+    },
+    {
+     "height": 0,
+     "id": 44,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomber"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1780,
+     "y": 1200
+    },
+    {
+     "height": 0,
+     "id": 45,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1900,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 46,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1960,
+     "y": 1060
+    },
+    {
+     "height": 0,
+     "id": 47,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2100,
+     "y": 800
+    },
+    {
+     "height": 0,
+     "id": 48,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2100,
+     "y": 1180
+    },
+    {
+     "height": 0,
+     "id": 49,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2060,
+     "y": 180
+    },
+    {
+     "height": 0,
+     "id": 50,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2120,
+     "y": 160
+    },
+    {
+     "height": 0,
+     "id": 51,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2400,
+     "y": 560
+    },
+    {
+     "height": 0,
+     "id": 52,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2400,
+     "y": 1360
+    },
+    {
+     "height": 0,
+     "id": 53,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomber"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2480,
+     "y": 1180
+    },
+    {
+     "height": 0,
+     "id": 54,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sentry"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2380,
+     "y": 960
+    },
+    {
+     "height": 0,
+     "id": 55,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shooter"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2480,
+     "y": 800
+    },
+    {
+     "height": 0,
+     "id": 56,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2400,
+     "y": 1700
+    },
+    {
+     "height": 0,
+     "id": 57,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 2
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "runner"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 2460,
+     "y": 1720
+    },
+    {
+     "height": 0,
+     "id": 58,
+     "name": "",
+     "point": true,
+     "properties": [
+      {
+       "name": "hits",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "chaser"
+      }
+     ],
+     "rotation": 0,
+     "type": "enemy",
+     "visible": true,
+     "width": 0,
+     "x": 1380,
+     "y": 1760
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 59,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "fort"
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "Lever Works"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 40,
+ "tilesets": [],
+ "tilewidth": 40,
+ "type": "map",
+ "version": "1.10",
+ "width": 72
+}

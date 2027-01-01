@@ -1,5 +1,6 @@
 /** What the touch buttons for the bag, the map, a shop, dynamite, turrets, the blast wave and Dash say in an adventure, or null while they are hidden. */
 import { countOf } from '../adventure/carried';
+import { atCraftsman } from '../adventure/crafting';
 import { turretToTake } from '../adventure/items';
 import { atShop } from '../adventure/shop';
 import { TICKS_PER_SECOND } from '../game/constants';
@@ -26,7 +27,7 @@ export function adventureButtons(touchOn: boolean, state: GameState | undefined,
   return {
     bag: 'Bag',
     map: 'Map',
-    shop: atShop(state, me) ? 'Shop' : null,
+    shop: atShop(state, me) ? 'Shop' : atCraftsman(state, me) ? 'Craft' : null,
     dynamite: dynamite > 0 ? `Dynamite ×${dynamite}` : null,
     turret: turretToTake(state, me) ? 'Take turret' : turrets > 0 ? `Turret ×${turrets}` : null,
     blast: countOf(me, 'blast-wave') === 0 ? null : me.blastTicks > 0 ? `Blast ${Math.ceil(me.blastTicks / TICKS_PER_SECOND)}` : 'Blast',

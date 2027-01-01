@@ -8,11 +8,11 @@ import type { GameState, InputState, Member, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { createAdventure, exitLine, roomTitle } from './adventure';
 import { countOf, itemOf } from './carried';
-import { clearedDoorHint, enemiesLeft } from './enemies';
+import { clearedDoorHint, enemiesLeft, placeFoe } from './enemies';
 import { itemsOnGround } from './items';
 import { isDead, needsHeart } from './lives';
 import type { ItemKind } from './room';
-import { clearedDoor, door, enemy, exit, item, roomFile, start, teleport, type TestObject, wall } from './testRooms';
+import { appears, clearedDoor, door, enemy, exit, item, roomFile, start, teleport, type TestObject, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 
 /**
@@ -311,8 +311,10 @@ describe('Defeated enemies stay defeated', () => {
 
 describe('Nothing to earn', () => {
   it('gives no score, coins or life for 100 kills, and no end of a wave for a boss', () => {
-    rooms([enemy('boss', 1300, 600, 1), ...Array.from({ length: 100 }, (_, i) => enemy('chaser', 500 + (i % 20) * 30, 200 + Math.floor(i / 20) * 30))]);
+    rooms([enemy('boss', 1300, 600, 1), ...Array.from({ length: 100 }, (_, i) => appears(enemy('chaser', 500 + (i % 20) * 30, 200 + Math.floor(i / 20) * 30), 'boss-half'))]);
     const s = ready(createAdventure(1, progressOf({ coins: 900 })));
+    for (const [id, e] of theWorld()!.enemies.entries()) if (e.appears) placeFoe(s, theWorld()!, id, false);
+    s.bosses[0]!.called = true;
     put(s, 0, at(150, 900));
     for (const e of [...s.enemies, s.bosses[0]!]) shootAt(s, { x: e.x - 5, y: e.y }, e);
     run(s, {}, 2);

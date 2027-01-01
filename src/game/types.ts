@@ -1,3 +1,5 @@
+import type { CraftedKind, Material } from '../adventure/room';
+
 /** An adventure ends `complete` when everyone alive has reached the exit, or `lost` when nobody is alive. */
 export type Phase = 'start' | 'playing' | 'shop' | 'complete' | 'lost';
 
@@ -180,6 +182,8 @@ export interface Member extends Player {
   arrivedOn: string | null;
   /** Adventure, in rooms with ice: how fast they move, in units per second, or null while they stand (see `src/adventure/ground.ts`). */
   glide: Vec | null;
+  /** Adventure: the block they walk against (its puzzle and its place there), which way, and for how many ticks already. */
+  pushing?: { puzzle: number; block: number; dx: number; dy: number; ticks: number } | null;
   /** Adventure: the dash they are in, with its direction (length 1), or null; and ticks until the next one. */
   dash: (Vec & { ticks: number }) | null;
   dashWait: number;
@@ -187,6 +191,8 @@ export interface Member extends Player {
   items: number[];
   /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
   purse: number;
+  /** Adventure: what they have made of the group's materials (see `src/adventure/crafting.ts`). */
+  crafted: CraftedKind[];
   /** Adventure: ticks until their laser bot, blast wave and ring cannon are ready again. */
   botTicks: number;
   blastTicks: number;
@@ -250,6 +256,8 @@ export interface Bullet extends Vec {
   /** Adventure: how many walls it still bounces off, and whether it slows down whoever it hits (`adventure/frostPowers.ts`). */
   bounces?: number;
   frost?: boolean;
+  /** Adventure: the fourth shot of someone with a Power core. */
+  strong?: boolean;
 }
 
 /** The boss of a boss wave: a big, slow circle with health points instead of a tier. */
@@ -436,6 +444,25 @@ export interface CoinPile extends Vec {
   from?: number;
 }
 
+/** A block where it counts now. While `ticks` are left it is still on its way there from a square further back: `dx`, `dy` is the way it was pushed. */
+export interface BlockState extends Vec {
+  dx?: number;
+  dy?: number;
+  ticks?: number;
+}
+
+/** What has changed in a puzzle; what isn't there is as at first. */
+export interface PuzzleState {
+  /** Its number in the world's list. */
+  puzzle: number;
+  /** So many of its plates are lit, in their order. */
+  lit?: number;
+  /** For each of its targets the `runTicks` at which it goes out; 0: it hasn't been hit. */
+  until?: number[];
+  /** All its blocks, once one has been moved. */
+  blocks?: BlockState[];
+}
+
 /** A plate of breaking ice that isn't whole: cracked at first, then a hole. */
 export interface Crack {
   /** Its number in the world's list of plates. */
@@ -510,6 +537,8 @@ export interface GameState {
   /** Adventure: the number the next enemy that a boss brings gets, and the arenas and fight rooms (by room number) that are won. */
   nextFoe: number;
   beaten: number[];
+  /** Adventure: the rooms of the checkpoints up to the last one that was reached by arriving, by number, in that order. */
+  reached: number[];
   /** Adventure: how often the group has continued from a checkpoint (see `src/adventure/checkpoints.ts`). */
   continues: number;
   /** Adventure: fights under way in rooms whose enemies come in waves. */
@@ -546,8 +575,14 @@ export interface GameState {
   taken: number[];
   /** Adventure: items left on the ground by players who went away. */
   dropped: DroppedItem[];
-  /** Adventure: the doors and cracked walls that are open, as numbers in the world's list of gates. */
+  /** Adventure: the doors, cracked walls and gates that are open, as numbers in the world's list of gates. */
   opened: number[];
+  /** Adventure: the materials that the group has found. */
+  stock: Record<Material, number>;
+  /** Adventure: puzzles somebody has begun, and the blocks of solved ones (see `src/adventure/puzzles.ts`). */
+  puzzles: PuzzleState[];
+  /** Adventure: the levers that aren't as at first, as numbers in the world's list. */
+  levers: number[];
   /** Adventure: burning dynamite. */
   fuses: Fuse[];
   /** Adventure: the plates of breaking ice that aren't whole. */

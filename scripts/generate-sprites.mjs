@@ -123,6 +123,7 @@ const THEMES = {
   blast: { A: '#1b150f', a: '#221a12', D: '#2c2116', Z: '#694824', z: '#442e18', X: '#8a6030', h: '#b8703a', q: '#865026', x: '#5f371a', k: '#301c0d' },
   grass: { A: '#0f1b14', a: '#132218', D: '#182b1f', Z: '#2f6143', z: '#1d402b', X: '#43815b', h: '#78b48a', q: '#4a8360', x: '#345f45', k: '#14291c' },
   frost: { A: '#16212d', a: '#1c2938', D: '#223142', Z: '#55748c', z: '#34495c', X: '#7496b0', h: '#cfe8f6', q: '#8fb2cb', x: '#64859e', k: '#22323f' },
+  fort: { A: '#1d1a11', a: '#252116', D: '#2f2a1b', Z: '#6e623c', z: '#473f26', X: '#8d7f50', h: '#d9c68e', q: '#a59260', x: '#776842', k: '#322b1a' },
 };
 /** A tile in a theme's colours, each of which gets a character of its own that nobody types. */
 const themed = (grid, theme) => {
@@ -1003,6 +1004,267 @@ function shop() {
   return cells.map((row) => row.join(''));
 }
 
+// Puzzles. A floor plate: a round slab in a dark groove; lit, its whole face glows.
+function floorPlate(lit) {
+  const size = 30;
+  const cells = blank(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot(x - 14.5, y - 14.5);
+      if (r > 14.9) continue;
+      const up = x + y < 29;
+      if (r > 13.4) cells[y][x] = lit ? 'L' : up ? '7' : '6';
+      else if (r > 11.6) cells[y][x] = 'K';
+      else if (r > 10.2) cells[y][x] = lit ? 'W' : up ? '5' : '7';
+      else if (lit) cells[y][x] = r < 4.5 ? 'W' : r < 7.5 ? 'L' : 'C';
+      else cells[y][x] = r < 4.5 && r > 2.8 ? '7' : '6';
+    }
+  }
+  return toStrings(cells);
+}
+// A target: dark rings on a stand, and white-hot in the middle once it is hit.
+function target(lit) {
+  const size = 16;
+  const cells = blank(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot(x - 7.5, y - 7.5);
+      if (r > 7.9) continue;
+      if (lit) cells[y][x] = r > 6.6 ? 'K' : r > 4.6 ? 'U' : 'W';
+      else cells[y][x] = r > 6.6 ? 'K' : r > 4.8 ? 'E' : r > 2.9 ? 'p' : r > 1.2 ? 'E' : 'K';
+    }
+  }
+  return toStrings(cells);
+}
+// A block to push: dressed stone with iron edges and a boss in the middle.
+function block() {
+  const size = 20;
+  const cells = Array.from({ length: size }, () => Array(size).fill('6'));
+  for (let i = 0; i < size; i++) {
+    for (const [x, y] of [[i, 0], [0, i]]) set(cells, x, y, 'W');
+    for (const [x, y] of [[i, size - 1], [size - 1, i]]) set(cells, x, y, 'K');
+  }
+  for (let i = 1; i < size - 1; i++) {
+    for (const [x, y] of [[i, 1], [1, i]]) set(cells, x, y, '5');
+    for (const [x, y] of [[i, size - 2], [size - 2, i]]) set(cells, x, y, '7');
+  }
+  // Arrows to all sides: it can be pushed.
+  for (const [x, y] of [[9, 4], [10, 4], [8, 5], [9, 5], [10, 5], [11, 5]]) {
+    set(cells, x, y, 'E');
+    set(cells, x, 19 - y, 'E');
+    set(cells, y, x, 'E');
+    set(cells, 19 - y, x, 'E');
+  }
+  for (let y = 8; y <= 11; y++) for (let x = 8; x <= 11; x++) set(cells, x, y, '7');
+  return toStrings(cells);
+}
+// The spot where one belongs: a dashed square with a cross.
+function spot() {
+  const size = 20;
+  const cells = blank(size, size);
+  for (let i = 0; i < size; i++) {
+    if (i % 5 === 2) continue;
+    for (const [x, y] of [[i, 0], [0, i], [i, size - 1], [size - 1, i]]) set(cells, x, y, 'E');
+  }
+  for (let i = 5; i < 15; i++) {
+    for (const [x, y] of [[i, i], [i, 19 - i], [i + 1, i], [i + 1, 19 - i]]) set(cells, x, y, 'e');
+  }
+  return toStrings(cells);
+}
+// A lever in its slot, leaning left, or right once it is flipped.
+const lever = [
+  '..RR............',
+  '.RQRR...........',
+  '.RRRR...........',
+  '..RRe...........',
+  '....ee..........',
+  '.....ee.........',
+  '......ee........',
+  '.......ee.......',
+  '..77777777777...',
+  '.7666666666667..',
+  '.76KKKKKKKKK67..',
+  '.7666666666667..',
+  '.7777777777777..',
+  '..KKKKKKKKKKK...',
+  '................',
+  '................',
+];
+const leverOn = lever.map((row) => [...row.slice(0, 15)].reverse().join('').replace(/[RQ]/g, (ch) => (ch === 'R' ? 'S' : 'W')) + '.');
+// A gate of iron bars, and the rail it leaves in the floor when it is open.
+const gateTile = ['5555555555', '7777777777', '..56..56..', '..56..56..', '..56..56..', '..56..56..', '..56..56..', '..56..56..', '5555555555', '7777777777'];
+const gateRail = ['..........', '..........', '..........', '7777777777', '..K....K..', '..K....K..', '7777777777', '..........', '..........', '..........'];
+/** On a door that a puzzle opens: a piece of a jigsaw. */
+const jigsaw = ['..KKKK..', '..KSSK..', 'KKKSSKKK', 'KSSSSSSK', 'KSSSSSKK', 'KSSSSSSK', 'KSSSSSSK', 'KKKKKKKK'];
+/** The fourth shot of someone with a Power core. */
+const bulletStrong = ['.oOOo.', 'oOUUOo', 'OUWWUO', 'OUWWUO', 'oOUUOo', '.oOOo.'];
+
+// Materials and what a craftsman makes of them.
+const itemSteel = [
+  '............',
+  '............',
+  '....55555555',
+  '...5WWWWW56.',
+  '..5WWWWW566.',
+  '.5555555666.',
+  '.5666666667.',
+  '.5666666667.',
+  '.5666666677.',
+  '.777777777..',
+  '............',
+  '............',
+];
+const itemCrystal = [
+  '.....MM.....',
+  '....MWWm....',
+  '....MWMm....',
+  '...MWWMmm...',
+  '...MWMMmm...',
+  '.M.MWMMmm...',
+  'MWmMWMMmm.M.',
+  'MWmMWMMmmMWm',
+  'MMmMMMMmmMMm',
+  '.MmmMMmmmMm.',
+  '..mmmmmmmm..',
+  '............',
+];
+const itemFeather = [
+  '.........EEE',
+  '.......EEWWE',
+  '.....EEWWeWE',
+  '....EWWWeWE.',
+  '...EWWWeWWE.',
+  '..EWWWeWWE..',
+  '..EWWeWWE...',
+  '..EWeWWE....',
+  '..EeWEE.....',
+  '..eEE.......',
+  '.e..........',
+  'e...........',
+];
+const itemMasterRounds = [
+  '............',
+  '.WW..WW..WW.',
+  '.CL..CL..CL.',
+  '.CC..CC..CC.',
+  '.cC..cC..cC.',
+  '.UY..UY..UY.',
+  '.UY..UY..UY.',
+  'KKKKKKKKKKKK',
+  '.YY..YY..YY.',
+  '.YY..YY..YY.',
+  '.yy..yy..yy.',
+  '............',
+];
+const itemPowerCore = [
+  '....5555....',
+  '..55oooo55..',
+  '.5oOOOOOOo5.',
+  '.5OOUUUUOO5.',
+  '5oOUWWWWUOo5',
+  '5oOUWWWWUOo5',
+  '5oOUWWWWUOo5',
+  '5oOUWWWWUOo5',
+  '.5OOUUUUOO5.',
+  '.5oOOOOOOo5.',
+  '..55oooo55..',
+  '....5555....',
+];
+const itemWingedBoots = [
+  '......oooo..',
+  'EEE...oOOo..',
+  'WWWEE.oOOo..',
+  '.EWWWEoOOo..',
+  'EEEWWWOOOo..',
+  '.WWWWWOOOo..',
+  '..EEEWOOOoo.',
+  '.....oOOOOOo',
+  '.....oOOOOOO',
+  '.....ooooooo',
+  '.....KK..KKK',
+  '............',
+];
+const itemSnowshoes = [
+  '...oo....oo.',
+  '..oEEo..oEEo',
+  '.oEeEo.oEeEo',
+  '.oeEeo.oeEeo',
+  '.oEeEo.oEeEo',
+  '.oKKKo.oKKKo',
+  '.oKKKo.oKKKo',
+  '.oEeEo.oEeEo',
+  '..oEo...oEo.',
+  '..oEo...oEo.',
+  '...o.....o..',
+  '...o.....o..',
+];
+const itemPlateArmour = [
+  '.55......55.',
+  '5WW5....5WW5',
+  '5W6555555665',
+  '566WW66W6665',
+  '.56W6666665.',
+  '..5W666665..',
+  '..5W666665..',
+  '..57777775..',
+  '..5W666665..',
+  '..5W666665..',
+  '...566665...',
+  '....5555....',
+];
+const itemGuardianCore = [
+  '.5555555555.',
+  '5cCCCCCCCCc5',
+  '5CCLLLLLLCC5',
+  '5CLWWWWWWLC5',
+  '5CLWKWWKWLC5',
+  '5CLWWWWWWLC5',
+  '5CCLWWWWLCC5',
+  '.5CCLWWLCC5.',
+  '.5cCCLLCCc5.',
+  '..5cCCCCc5..',
+  '...55cc55...',
+  '.....55.....',
+];
+
+/** The craftsman behind his anvil, with a forge at his back. */
+function craftsman() {
+  const cells = Array.from({ length: 28 }, () => Array(28).fill('.'));
+  const fill = (x0, y0, x1, y1, ch) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y][x] = ch;
+  };
+  // The forge: a stone hood with fire under it.
+  fill(1, 3, 10, 25, '6');
+  fill(1, 3, 10, 3, '5');
+  fill(3, 1, 8, 2, '7');
+  fill(2, 12, 9, 20, 'K');
+  for (const [x, h] of [[3, 2], [4, 4], [5, 6], [6, 5], [7, 3], [8, 2]]) fill(x, 21 - h, x, 20, 'F');
+  for (const [x, h] of [[4, 2], [5, 4], [6, 3], [7, 1]]) fill(x, 21 - h, x, 20, 'B');
+  fill(1, 21, 10, 21, '5');
+  // His head with a beard, and a leather apron.
+  fill(15, 3, 21, 9, 'Q');
+  fill(14, 2, 22, 4, 'f');
+  for (const x of [16, 20]) cells[6][x] = 'K';
+  fill(15, 8, 21, 11, 'e');
+  fill(17, 8, 19, 8, 'K');
+  fill(13, 11, 23, 19, 'r');
+  fill(15, 12, 21, 19, 'o');
+  // His hammer.
+  fill(24, 6, 24, 15, 'o');
+  fill(22, 4, 26, 7, '5');
+  fill(22, 7, 26, 7, '7');
+  fill(23, 14, 25, 15, 'Q');
+  // The anvil in front.
+  fill(12, 18, 26, 20, '5');
+  fill(10, 18, 12, 19, '5');
+  fill(12, 20, 26, 20, '6');
+  fill(16, 21, 22, 23, '6');
+  fill(14, 24, 24, 26, '7');
+  fill(16, 17, 20, 17, 'F');
+  fill(1, 26, 10, 26, '7');
+  return cells.map((row) => row.join(''));
+}
+
 const SPRITES = {
   player,
   'enemy-1': enemy(12, 1, 'R', 'r', 'Q'),
@@ -1076,6 +1338,28 @@ const SPRITES = {
   'item-frost-rounds': itemFrostRounds,
   'frost-king': frostKing(),
   'wall-ice': wallIce,
+  'puzzle-plate': floorPlate(false),
+  'puzzle-plate-lit': floorPlate(true),
+  target: target(false),
+  'target-lit': target(true),
+  block: block(),
+  spot: spot(),
+  lever,
+  'lever-on': leverOn,
+  gate: gateTile,
+  'gate-open': gateRail,
+  jigsaw,
+  'bullet-strong': bulletStrong,
+  craftsman: craftsman(),
+  'item-steel': itemSteel,
+  'item-crystal': itemCrystal,
+  'item-feather': itemFeather,
+  'item-master-rounds': itemMasterRounds,
+  'item-power-core': itemPowerCore,
+  'item-winged-boots': itemWingedBoots,
+  'item-snowshoes': itemSnowshoes,
+  'item-plate-armour': itemPlateArmour,
+  'item-guardian-core': itemGuardianCore,
 };
 
 // ---------------------------------------------------------------------------------------------

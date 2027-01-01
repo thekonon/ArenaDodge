@@ -1,5 +1,6 @@
-import { extraDamage, fireRateFactor } from '../adventure/carried';
+import { extraDamage, fireRateFactor, isStrongShot, STRONG_FACTOR } from '../adventure/carried';
 import { bulletPowers } from '../adventure/frostPowers';
+import { TARGET_RADIUS } from '../adventure/puzzlePlan';
 import { creditKill } from './lives';
 import {
   BOSS_RADIUS,
@@ -96,7 +97,7 @@ export function isPiercingShot(pierceLevel: number, shot: number): boolean {
   return every > 0 && shot % every === 0;
 }
 
-export function pushBullet(state: GameState, from: Member, dir: Vec, damage: number): void {
+export function pushBullet(state: GameState, from: Member, dir: Vec, damage: number, strong = false): void {
   state.bullets.push({
     x: from.x,
     y: from.y,
@@ -105,6 +106,7 @@ export function pushBullet(state: GameState, from: Member, dir: Vec, damage: num
     damage,
     owner: from.slot,
     ...(state.game === 'adventure' ? bulletPowers(from) : {}),
+    ...(strong ? { strong } : {}),
   });
 }
 
@@ -119,10 +121,12 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   const { progress } = state;
   const shot = ++m.shotsFired;
   const extra = state.game === 'adventure' ? extraDamage(m) : 0;
-  pushBullet(state, m, m.aimDir, isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE + extra : 1 + extra);
+  const strong = state.game === 'adventure' && isStrongShot(m, shot);
+  const times = strong ? STRONG_FACTOR : 1;
+  pushBullet(state, m, m.aimDir, times * (isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE + extra : 1 + extra), strong);
   const cannonEvery = CANNON_EVERY_SHOTS_BY_LEVEL[progress.cannonSpeedLevel as 0 | 1 | 2 | 3 | 4] ?? 5;
   if (shot % cannonEvery === 0) {
-    for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), 1 + extra);
+    for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), times * (1 + extra), strong);
   }
   // Added, not set: at rank 0 the cooldown is exactly 0 here so this is the same as setting it; with a
   // rank bonus the interval is fractional and what is left of the last tick carries over.
@@ -215,9 +219,9 @@ function bounce(state: GameState, area: Rect, bullet: Bullet, from: Vec, hit: Wa
  * enemy on the path (or min(damage, health) from the boss) and spends that much damage; a bullet
  * with damage left (a piercing bullet that popped a red) searches the same path again. A wall on
  * the path shields what is behind it and ends the bullet, piercing or not; in an adventure some bounce off it first,
- * and a shooter or boss that `stops` a bullet flying like this loses nothing.
+ * a shooter or boss that `stops` a bullet flying like this loses nothing, and the first of the `marks` on its way ends it.
  */
-export function updateBullets(state: GameState, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean): void {
+export function updateBullets(state: GameState, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean, marks: readonly Mark[] = []): void {
   const survivors = [];
   for (const bullet of state.bullets) {
     const area = areaAt(state, bullet);
@@ -228,7 +232,12 @@ export function updateBullets(state: GameState, stops?: (target: Shooter | Boss,
       bullet.y += bullet.vy * time;
       const turn = bullet.bounces ? bounceAt(state, area, from, bullet) : null;
       const tWall = turn?.t ?? wallHitT(state.walls, from, bullet, BULLET_RADIUS);
-      hitTargets(state, bullet, from, tWall, stops);
+      const mark = marks.length > 0 ? firstMark(marks, from, bullet, tWall) : null;
+      hitTargets(state, bullet, from, mark?.t ?? tWall, stops);
+      if (mark && bullet.damage > 0) {
+        mark.hit();
+        bullet.damage = 0;
+      }
       if (bullet.damage <= 0) break;
       if (!turn) {
         if (tWall === Infinity && !isOutside(bullet, area, state.game === 'adventure')) {
@@ -242,6 +251,21 @@ export function updateBullets(state: GameState, stops?: (target: Shooter | Boss,
     }
   }
   state.bullets = survivors;
+}
+
+/** Something else that a bullet can hit: a puzzle's target. */
+export interface Mark {
+  at: Vec;
+  hit: () => void;
+}
+/** The first of these things on the way from a to b before `maxT` of it, or null. */
+function firstMark(marks: readonly Mark[], a: Vec, b: Vec, maxT: number): { t: number; hit: () => void } | null {
+  let best: { t: number; hit: () => void } | null = null;
+  for (const { at, hit } of marks) {
+    const { t, dist } = closestOnSegment(at, a, b);
+    if (dist < BULLET_RADIUS + TARGET_RADIUS && t < (best?.t ?? maxT)) best = { t, hit };
+  }
+  return best;
 }
 
 /** The bullet deals its damage to whoever is on its way, before `tWall` of it. */

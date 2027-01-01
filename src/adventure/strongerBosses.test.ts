@@ -538,12 +538,12 @@ describe('A crowd at half health', () => {
     expect(s.coins).toHaveLength(10);
   });
 
-  it('comes only up to 200 in the whole world', () => {
+  it('comes only up to 200 in the rooms with players', () => {
     for (const [waiting, comes] of [[140, 40], [170, 29], [199, 0]] as const) {
-      rooms('main-boss', undefined, [COVER], [enemy('chaser', 500, 300)]);
+      rooms('main-boss', undefined, [COVER, enemy('chaser', 500, 300)], [enemy('chaser', 500, 300)]);
       const s = solo('hard', at(300, 1000));
       run(s);
-      const one = s.enemies[0]!;
+      const one = s.enemies.find((e) => e.x < theWorld()!.rooms[0]!.w)!;
       s.enemies = Array.from({ length: waiting }, () => ({ ...one }));
       boss(s).hp = 15000;
       run(s);

@@ -4,7 +4,7 @@ import { LIFE_INVULNERABLE_TICKS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { activePlayers, isActive } from '../game/members';
 import type { Boss, GameState, Member } from '../game/types';
-import { countOf, firstOf } from './carried';
+import { countOf, firstOf, hasShieldPower } from './carried';
 import { rulesOf } from './difficulty';
 import { frostStrikes, inFrost } from './frostEnemies';
 import { inBusyRooms, isSpecialBoss } from './enemies';
@@ -18,6 +18,9 @@ export const ADVENTURE_LIVES = 2;
 export const ARRIVAL_SAFETY_TICKS = TICKS_PER_SECOND;
 /** The shield power has its shield ready again this long after it took a hit. */
 export const SHIELD_BACK_TICKS = 30 * TICKS_PER_SECOND;
+/** …and with a Guardian core after this long. */
+const GUARDIAN_BACK_TICKS = 15 * TICKS_PER_SECOND;
+const shieldBackTicks = (m: Member): number => (countOf(m, 'guardian-core') > 0 ? GUARDIAN_BACK_TICKS : SHIELD_BACK_TICKS);
 /** A dead teammate is brought back by a player whose centre is this close to the body's. */
 export const REVIVE_REACH = 30;
 /** A little further away, a player without a heart is told that they need one. */
@@ -29,7 +32,8 @@ export const isDead = (m: Member): boolean => m.inRun && m.out;
 /** Once per tick: the shield of everyone who has the power for it comes back in time. */
 export function updateShields(state: GameState): void {
   for (const m of state.players) {
-    if (m.shielded || countOf(m, 'shield') === 0) continue;
+    if (m.shielded || !hasShieldPower(m)) continue;
+    m.shieldTicks = Math.min(m.shieldTicks, shieldBackTicks(m));
     if (m.shieldTicks > 0) m.shieldTicks--;
     m.shielded = m.shieldTicks === 0;
   }
@@ -43,7 +47,7 @@ export function hurtPlayers(state: GameState): void {
     if (view.room!.practice) return practise(view);
     killed.push(...takeHits(view));
   });
-  for (const m of shielded) if (!m.shielded) m.shieldTicks = SHIELD_BACK_TICKS;
+  for (const m of shielded) if (!m.shielded) m.shieldTicks = shieldBackTicks(m);
   for (const m of killed) {
     if (standUpAgain(state, m)) continue;
     m.lives = 0;

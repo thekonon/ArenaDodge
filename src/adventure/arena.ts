@@ -9,20 +9,22 @@ import { nextRandom } from '../game/rng';
 import type { Boss, GameState, Member, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { type Crowd, rulesOf } from './difficulty';
-import { countOf, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
+import { countOf, hasShieldPower, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
 import { marked } from './frostEnemies';
 import { keepIceWalls } from './frostKing';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
 import { isGreatBoss, isKingdomBoss, type EnemyKind } from './room';
 import { theWorld } from './theWorld';
-import { inRoomArea, MAX_ALIVE, type Room, type Teleport, type World } from './world';
+import { inRoomArea, type Room, type Teleport, type World } from './world';
 
 /** An awake arena boss regains 1 health this often: 5 a second. */
 export const HEAL_EVERY_TICKS = TICKS_PER_SECOND / 5;
 export const BRING_EVERY_TICKS = 10 * TICKS_PER_SECOND;
 /** What a boss brings each time. */
 export const BROUGHT = { chaser: 8, shooter: 2 } as const;
-/** The crowd at half health comes only up to this many enemies in the whole world. */
+/** Bosses bring new enemies only up to this many in the rooms where living players are… */
+export const MAX_ALIVE = 150;
+/** …and the crowd at half health up to this many. */
 export const MAX_ALIVE_WITH_CROWD = 200;
 /** On Easy a power-up comes for this much damage, or a tenth of the boss's health if that is more. */
 export const DAMAGE_PER_POWER_UP = 100;
@@ -142,9 +144,10 @@ function pickPlace(state: GameState, places: readonly Vec[], away: readonly { fr
   return places.reduce<Vec | undefined>((best, p) => (best && lack(best) <= lack(p) ? best : p), undefined);
 }
 
-/** These enemies are marked in the arena, as long as the world has fewer than `most`. */
+/** These enemies are marked in the arena, as long as the rooms with players have fewer than `most`. */
 function bringEnemies(state: GameState, world: World, index: number, players: readonly Member[], crowd: Partial<Crowd>, most: number): void {
-  const alive = state.enemies.length + state.shooters.length + state.bosses.length + state.coming.length;
+  const busy = new Set(activePlayers(state).map((m) => world.rooms.findIndex((room) => inRoomArea(room, m))));
+  const alive = [...state.enemies, ...state.shooters, ...state.bosses, ...state.coming].filter((foe) => busy.has(roomOf(world, foe))).length;
   const kinds = (Object.keys(crowd) as (keyof Crowd)[]).flatMap((kind) => Array.from({ length: crowd[kind]! }, () => kind));
   const away: { from: Vec; by: number }[] = players.map((from) => ({ from, by: BROUGHT_DISTANCE }));
   for (const kind of kinds.slice(0, Math.max(0, most - alive))) {
@@ -160,8 +163,8 @@ function pickKind(state: GameState, players: readonly Member[]): PowerUpKind {
   if (nextRandom(state) < 0.5) return 'damage';
   const others = POWER_UP_KINDS.filter((k) => k !== 'damage');
   const kind = others[Math.floor(nextRandom(state) * others.length)]!;
-  const most = kind === 'life' ? Infinity : kind === 'shield' ? 1 : MAX_BUFFS;
-  return players.some((m) => countOf(m, kind) < most) ? kind : 'damage';
+  const most = kind === 'life' ? Infinity : MAX_BUFFS;
+  return players.some((m) => (kind === 'shield' ? !hasShieldPower(m) : countOf(m, kind) < most)) ? kind : 'damage';
 }
 
 function leavePowerUp(state: GameState, world: World, index: number, boss: Boss, players: readonly Member[]): void {

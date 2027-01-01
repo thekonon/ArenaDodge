@@ -5,6 +5,7 @@ import { createAdventure } from './adventure/adventure';
 import { findGift, give, giveAll, giftList, isEverything } from './adventure/gifts';
 import { respawn } from './adventure/respawn';
 import { findRoom, roomList, sendTo } from './adventure/sendTo';
+import { atCraftsman, craftFrom } from './adventure/crafting';
 import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
 import { inputAim } from './game/maps';
@@ -35,9 +36,10 @@ import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
 import { adventureButtons } from './ui/adventureButtons';
-import { type BuyKey, createAdventureShop, shopRows } from './ui/adventureShop';
+import { createAdventureShop, shopRows } from './ui/adventureShop';
 import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adventureMenu';
 import { createAutoFireButton } from './ui/autoFireButton';
+import { craftView, type CraftKey, createCraftWindow } from './ui/craftWindow';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
 import { createInventory, inventoryLines } from './ui/inventory';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
@@ -133,11 +135,15 @@ function startGame(renderer: Renderer): void {
     },
   });
   const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
-  /** What was clicked in the shop window, for the next tick. */
-  let purchases: Partial<Pick<InputState, BuyKey>> = {};
+  /** What was clicked in the shop's or the craftsman's window, for the next tick. */
+  let purchases: Partial<Pick<InputState, CraftKey>> = {};
   const adventureShop = createAdventureShop(stage, gameCanvas, {
     onClose: () => (panel = null),
     onBuy: (key) => (purchases = { ...purchases, [key]: true }),
+  });
+  const craftWindow = createCraftWindow(stage, gameCanvas, {
+    onClose: () => (panel = null),
+    onCraft: (key) => (purchases = { ...purchases, [key]: true }),
   });
   const adventureMenu = createAdventureMenu(stage, gameCanvas, {
     // On the lost screen it stands for Space, and the other for R.
@@ -423,22 +429,23 @@ function startGame(renderer: Renderer): void {
       if (itemUse === 'light') input.grenade = true;
       if (itemUse === 'place') input[touchMode.on ? 'turretTap' : 'turret'] = true;
       itemUse = null;
-      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory, M and Map the map, E and Shop a shop's window. Esc first ends placing a turret.
+      // In an adventure P, Esc and the Pause button open and close its menu, and B and Bag the inventory, M and Map the map, E and Shop or Craft the window of a shop or craftsman. Esc first ends placing a turret.
       const bag = keyboard.takeInventory();
       const bagTapped = bagButton.takeTap();
       const shopKey = keyboard.takeShop();
       const shopTapped = shopButton.takeTap();
       const mapTapped = mapButton.takeTap();
-      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)));
+      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)), !!view && atCraftsman(view.state, viewer(view.state, view.you)));
       // Only the open window buys: the same keys use items otherwise.
-      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, ...purchases };
+      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, buy6: input.buy6, ...purchases };
       purchases = {};
-      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false });
+      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false, buy6: false });
       if (mode.kind === 'group') {
-        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' ? { ...NO_INPUT, ...buying } : panel ? NO_INPUT : input);
+        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : panel ? NO_INPUT : input);
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
+        else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying }, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
         if (input.action) startSoloAdventure();
       } else if (mode.kind === 'solo') {
@@ -470,6 +477,9 @@ function startGame(renderer: Renderer): void {
       const buyer = panel === 'shop' ? current() : null;
       const buyerMe = buyer && viewer(buyer.state, buyer.you);
       adventureShop.show(buyer && buyerMe ? { coins: buyerMe.purse, rows: shopRows(buyer.state, buyerMe) } : null, inGroup, touchMode.on);
+      const maker = panel === 'craft' ? current() : null;
+      const makerMe = maker && viewer(maker.state, maker.you);
+      craftWindow.show(maker && makerMe ? craftView(maker.state, makerMe) : null, inGroup, touchMode.on);
       const shopMe = current() ? viewer(current()!.state, current()!.you) : null;
       const shopNow = current()?.state.phase === 'shop' && !shopMe?.layoutOpen && !shopMe?.mapMenuOpen;
       accountPanel.setMode(!inGroup && solo.phase === 'start' && mode.kind === 'solo' ? 'full' : shopNow ? 'line' : 'hidden');

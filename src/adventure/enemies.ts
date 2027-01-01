@@ -20,7 +20,9 @@ import { updateLaserBoss } from './laserBoss';
 import { updateChargeBoss } from './chargeBoss';
 import { updateMainBoss } from './mainBoss';
 import { keepIceWalls, updateFrostKing } from './frostKing';
-import { withIceWalls } from './iceWalls';
+import { blockWalls } from './blocks';
+import { withIceWalls, withMoreWalls } from './iceWalls';
+import { targetsIn } from './puzzles';
 import { moveRunners, updateKingdomShooters, wakePacks } from './kingdomEnemies';
 import { facingOnArrival, GUARD_WAITS_FACING, shieldStops } from './frostEnemies';
 import { fullHealth, restoreBoss, stayAwake } from './arena';
@@ -47,9 +49,9 @@ const firstShot = (id: number) => SHOOTER_FIRST_SHOT_MIN_TICKS + ((id * 47) % (S
 /** Numbers of enemies that a boss brings begin here, beyond the world's list. */
 const FIRST_BROUGHT = 1000;
 
-/** Puts an enemy of the world into the state, at its first place and with all its hits. */
-function place(state: GameState, world: World, id: number, awake: boolean): void {
-  const { kind, hits, x, y } = world.enemies[id]!;
+/** Puts an enemy of the world into the state, at its first place and with all its hits, or as many as it has left. */
+export function placeFoe(state: GameState, world: World, id: number, awake: boolean, hits = world.enemies[id]!.hits): void {
+  const { kind, x, y } = world.enemies[id]!;
   const foe = { x, y, id, awake };
   if (kind === 'chaser') state.enemies.push({ ...foe, tier: hits as EnemyTier });
   else if (kind === 'runner' || kind === 'snowball') state.enemies.push({ ...foe, kind, tier: hits as EnemyTier });
@@ -64,7 +66,7 @@ export const comingAt = (world: World, c: ComingFoe): Vec | undefined => (c.x !=
 
 /** A called enemy, or one that a boss brings, is there. */
 function appear(state: GameState, world: World, c: ComingFoe, awake: boolean): void {
-  if (c.kind === undefined) return place(state, world, c.id, awake);
+  if (c.kind === undefined) return placeFoe(state, world, c.id, awake);
   const foe = { ...comingAt(world, c)!, id: c.id, room: c.room, awake };
   const own = c.kind === 'chaser' || c.kind === 'shooter' ? {} : { kind: c.kind };
   if (c.kind === 'chaser' || c.kind === 'runner') state.enemies.push({ ...foe, ...own, tier: 1 } as Enemy);
@@ -88,10 +90,11 @@ export function placeEnemies(state: GameState): void {
   state.coming = [];
   state.nextFoe = FIRST_BROUGHT;
   state.beaten = [];
+  state.reached = [];
   state.fights = [];
   const world = theWorld();
   world?.enemies.forEach(({ appears, wave }, id) => {
-    if (!appears && wave === null) place(state, world, id, false);
+    if (!appears && wave === null) placeFoe(state, world, id, false);
   });
   if (world) for (const boss of state.bosses.filter(isSpecialBoss)) boss.hp = boss.maxHp = fullHealth(state, world, boss);
 }
@@ -108,7 +111,7 @@ export function resetPractice(state: GameState): void {
     const stays = (foe: PlacedFoe) => !ids.includes(foe.id ?? -1);
     state.enemies = state.enemies.filter(stays);
     state.shooters = state.shooters.filter(stays);
-    for (const id of ids) place(state, world, id, false);
+    for (const id of ids) placeFoe(state, world, id, false);
   });
 }
 
@@ -135,9 +138,12 @@ function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attac
   foe.awake = false;
   delete foe.push;
   delete foe.slow;
-  if (home.kind === 'guard') Object.assign(foe, { facing: GUARD_WAITS_FACING, shieldDown: 0 });
   if (foe.shotTicks !== undefined) foe.shotTicks = isBossKind(home.kind) ? BOSS_SHOT_INTERVAL_TICKS : firstShot(foe.id!);
-  if (foe.attack) foe.attack = null;
+  if (home.kind === 'guard') {
+    Object.assign(foe, { facing: GUARD_WAITS_FACING, shotTicks: 0 });
+    delete (foe as Partial<Shooter>).shieldDown;
+  }
+  if (isBossKind(home.kind)) { if (foe.attack) foe.attack = null; } else delete foe.attack;
   if (foe.lasers) foe.lasers = null;
 }
 
@@ -157,7 +163,7 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
     ...state,
     room,
     wave: SPEED_WAVE,
-    walls: withIceWalls(roomWallsWith(world, index, state.opened), state.iceWalls.filter(here)),
+    walls: withIceWalls(withMoreWalls(roomWallsWith(world, index, state.opened), blockWalls(state, index)), state.iceWalls.filter(here)),
     builtWalls: [],
     players,
     turrets: state.turrets.filter(here),
@@ -331,7 +337,7 @@ export function updateRoomBullets(state: GameState): void {
   const rooms = new Set(state.bullets.flatMap((b) => roomAt(world, b) ?? []));
   // Between rooms there is nothing to fly through.
   state.bullets = state.bullets.filter((b) => roomAt(world, b) !== undefined);
-  for (const room of rooms) inRoom(state, world, world.rooms.indexOf(room), [], (view) => updateBullets(view, shieldStops));
+  for (const room of rooms) inRoom(state, world, world.rooms.indexOf(room), [], (view) => updateBullets(view, shieldStops, targetsIn(state, world.rooms.indexOf(room))));
 }
 
 /** The boss of the room p is in, or null. On a map: Survival's boss. */

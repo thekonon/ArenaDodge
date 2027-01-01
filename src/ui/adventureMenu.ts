@@ -7,7 +7,7 @@ import type { Difficulty, GameState } from '../game/types';
 export type MenuView = 'menu' | 'complete' | 'choice' | null;
 
 /** What is open over an adventure: only one of them at a time. */
-export type Panel = 'menu' | 'inventory' | 'map' | 'shop' | null;
+export type Panel = 'menu' | 'inventory' | 'map' | 'shop' | 'craft' | null;
 
 /** The presses of a tick that open and close them: P or Pause, Esc, B or Bag, M or Map, and E or Shop. */
 export interface PanelPresses {
@@ -19,12 +19,14 @@ export interface PanelPresses {
 }
 
 /** What is open after this tick's presses: something only while an adventure is being played, and the shop only `nearShop`. */
-export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameState, 'game' | 'phase'> | null | undefined, nearShop = false): Panel {
+export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameState, 'game' | 'phase'> | null | undefined, nearShop = false, nearCraftsman = false): Panel {
   if (state?.game !== 'adventure' || state.phase !== 'playing') return null;
-  if (open === 'shop' && !nearShop) return pressed.menu ? 'menu' : null;
+  if ((open === 'shop' && !nearShop) || (open === 'craft' && !nearCraftsman)) return pressed.menu ? 'menu' : null;
   if (pressed.menu) return open === 'menu' ? null : 'menu';
   if (pressed.close) return open ? null : 'menu';
-  if (pressed.shop && nearShop && (open === null || open === 'shop')) return open ? null : 'shop';
+  // The same key and button open whichever of the two is here.
+  if (pressed.shop && open === (nearShop ? 'shop' : 'craft')) return null;
+  if (pressed.shop && open === null && (nearShop || nearCraftsman)) return nearShop ? 'shop' : 'craft';
   if (pressed.inventory && (open === null || open === 'inventory')) return open ? null : 'inventory';
   if (pressed.map && (open === null || open === 'map')) return open ? null : 'map';
   return open;

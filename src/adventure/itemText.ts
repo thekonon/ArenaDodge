@@ -20,6 +20,15 @@ const NAMES: Record<ItemKind, string> = {
   dash: 'Dash',
   ricochet: 'Ricochet',
   'frost-rounds': 'Frost rounds',
+  'master-rounds': 'Master rounds',
+  'power-core': 'Power core',
+  'winged-boots': 'Winged boots',
+  snowshoes: 'Snowshoes',
+  'plate-armour': 'Plate armour',
+  'guardian-core': 'Guardian core',
+  steel: 'Steel',
+  crystal: 'Crystal',
+  feather: 'Feather',
 };
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
@@ -41,10 +50,19 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   dash: 'Key Q or the Dash button: you dash 200 units in the direction you walk, or aim if you stand. Nothing can hurt you meanwhile, and you pass through enemies. You can do it every 4 seconds, until the adventure ends.',
   ricochet: 'Your bullets, also those of cannons, bounce off the first wall they hit. So they can reach enemies from behind. It works until the adventure ends.',
   'frost-rounds': 'Whoever your bullets hit walks at 60% of their speed for 2 seconds, and the bosses of arenas at 80%. They work until the adventure ends.',
+  'master-rounds': 'Each of your shots deals 6 more damage.',
+  'power-core': 'Every fourth shot deals three times its damage.',
+  'winged-boots': 'You walk 25% faster, on top of everything else.',
+  snowshoes: 'You walk 10% faster, and deep snow no longer slows you down.',
+  'plate-armour': 'You have 2 more lives at once, and can have 2 more.',
+  'guardian-core': 'Gives you a shield that takes a hit, and is back 15 seconds later.',
+  steel: 'For the craftsman. A piece counts for everyone in the group.',
+  crystal: 'For the craftsman. A piece counts for everyone in the group.',
+  feather: 'For the craftsman. A piece counts for everyone in the group.',
 };
 
-export const itemName = (item: Item): string => item.name || NAMES[item.kind];
-export const itemDescription = (item: Item): string => DESCRIPTIONS[item.kind];
+export const itemName = (item: Pick<Item, 'kind' | 'name'>): string => item.name || NAMES[item.kind];
+export const itemDescription = (item: Pick<Item, 'kind'>): string => DESCRIPTIONS[item.kind];
 
 /** The item in the middle of a sentence: `Ben has …`. */
 export function itemPhrase(item: Item): string {
@@ -85,5 +103,23 @@ export function itemPhrase(item: Item): string {
       return 'Ricochet';
     case 'frost-rounds':
       return 'frost rounds';
+    case 'master-rounds':
+      return 'Master rounds';
+    case 'power-core':
+      return 'a Power core';
+    case 'winged-boots':
+      return 'Winged boots';
+    case 'snowshoes':
+      return 'Snowshoes';
+    case 'plate-armour':
+      return 'Plate armour';
+    case 'guardian-core':
+      return 'a Guardian core';
+    case 'steel':
+      return 'a piece of steel';
+    case 'crystal':
+      return 'a crystal';
+    case 'feather':
+      return 'a feather';
   }
 }

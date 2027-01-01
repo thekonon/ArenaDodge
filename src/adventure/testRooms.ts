@@ -57,7 +57,18 @@ export const appears = (o: TestObject, value: string): TestObject =>
 export const inWave = (o: TestObject, wave: unknown): TestObject => ({
   ...o, more: { ...o.more, properties: [...((o.more?.properties as unknown[] | undefined) ?? []), { name: 'wave', type: 'int', value: wave }] },
 });
+export const plate = (puzzle: string, order: number | string, x: number, y: number): TestObject => ({ cls: 'plate', x, y, more: { properties: [property('puzzle', puzzle), { name: 'order', type: 'int', value: order }] } });
+export const target = (puzzle: string, x: number, y: number, seconds?: number | string): TestObject => ({
+  cls: 'target', x, y, more: { properties: [property('puzzle', puzzle), ...(seconds === undefined ? [] : [{ name: 'seconds', type: 'int', value: seconds }])] },
+});
+/** Blocks and spots are named by their top-left corner. */
+export const block = (puzzle: string, x: number, y: number): TestObject => ({ cls: 'block', x, y, w: 40, h: 40, props: { puzzle } });
+export const spot = (puzzle: string, x: number, y: number): TestObject => ({ cls: 'spot', x, y, w: 40, h: 40, props: { puzzle } });
+export const puzzleDoor = (puzzle: string, x: number, y: number, w: number, h: number): TestObject => ({ cls: 'door', x, y, w, h, props: { puzzle } });
+export const gate = (name: string, x: number, y: number, w: number, h: number, open = false): TestObject => ({ cls: 'gate', name, x, y, w, h, more: { properties: [{ name: 'open', type: 'bool', value: open }] } });
+export const lever = (gates: string, x: number, y: number): TestObject => ({ cls: 'lever', x, y, props: { gates } });
 export const shop = (x: number, y: number): TestObject => ({ cls: 'shop', x, y });
+export const craftsman = (x: number, y: number): TestObject => ({ cls: 'craftsman', x, y });
 export const sign = (x: number, y: number, text?: string, props: Record<string, string> = {}): TestObject => ({ cls: 'sign', x, y, props: { ...(text === undefined ? {} : { text }), ...props } });
 export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y });
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });

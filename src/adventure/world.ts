@@ -5,7 +5,11 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { at, isBossKind, isSpecialKind, makesWaves, readRoom, type EnemyPlan, type Gate, type Ground, type Item, PLATE_SIZE, type RoomPlan, type Sign, type Theme } from './room';
+import { enoughFor, RECIPES, stockOf } from './recipes';
+import { LeverCheck, PuzzleCheck } from './puzzleCheck';
+import { blockRoomOf, type BlockRoom, type Puzzle, puzzleMistakes, puzzlesOf } from './puzzlePlan';
+import { CELL, Walker } from './walker';
+import { at, isBossKind, isSpecialKind, makesWaves, readRoom, type EnemyPlan, type Gate, type Ground, type Item, MATERIALS, PLATE_SIZE, type RoomPlan, type Sign, type Theme } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -23,9 +27,9 @@ export const DYNAMITE_RADIUS = 120;
 export const SHOP_REACH = 60;
 export const MAX_ITEMS = 200;
 /** A world's files may have this many enemies… */
-export const MAX_ENEMIES = 400;
-/** …of which so many are there from the start; bosses bring new ones only up to so many in the whole world. */
-export const MAX_ALIVE = 150;
+export const MAX_ENEMIES = 700;
+/** …of which so many wait in one room from the start. */
+export const MAX_WAITING = 60;
 /** Free space needed around an enemy and around the boss, and how far both are from where players arrive. */
 const ENEMY_CLEARANCE = 20;
 const BOSS_CLEARANCE = 50;
@@ -35,9 +39,6 @@ const TELEPORT_CLEARANCE = 20;
 const START_CLEARANCE = 80;
 /** Least distance between two teleports, or a teleport and the start, the exit or a shop. */
 const PAD_DISTANCE = 100;
-/** Cell size of the grid the check walks on. */
-const CELL = 10;
-
 export interface Room extends Wall {
   id: string;
   title: string;
@@ -50,7 +51,7 @@ export interface Room extends Wall {
   icy: boolean;
   /** Hits cost nothing in it, and its enemies come back when nobody is there. */
   practice: boolean;
-  /** In an arena: the key of the teleport where players continue after its boss. */
+  /** The key of the teleport where players continue: in an arena after its boss, elsewhere after arriving on it. */
   checkpoint: string | null;
 }
 
@@ -76,6 +77,17 @@ export interface PlacedGround extends Ground {
 export interface Plate extends Wall {
   ground: number;
 }
+/** `doors`: the numbers of the gates it opens. `free`: what its blocks can't be pushed onto. */
+export interface PlacedPuzzle extends Puzzle {
+  room: number;
+  doors: number[];
+  free: BlockRoom;
+}
+/** `gates`: the numbers of those it opens and closes. */
+export interface PlacedLever extends Vec {
+  room: number;
+  gates: number[];
+}
 /** `guard`: the number of the boss that has to be defeated before the item is there, or null. */
 export interface PlacedItem extends Item {
   guard: number | null;
@@ -98,6 +110,10 @@ export interface World {
   plates: Plate[];
   enemies: PlacedEnemy[];
   shops: Vec[];
+  craftsmen: Vec[];
+  /** The game state refers to puzzles and levers by their place in these lists. */
+  puzzles: PlacedPuzzle[];
+  levers: PlacedLever[];
   signs: Sign[];
   /** The number of the room that has the exit when that is an arena: it is only there once the boss is defeated. */
   exitGuard: number | null;
@@ -129,7 +145,7 @@ function placementMistakes(room: RoomPlan): string[] {
     ...room.starts.map((p) => ({ p, what: 'the start', needs: START_CLEARANCE })),
     ...room.exits.map((p) => ({ p, what: 'the exit', needs: START_CLEARANCE })),
   ];
-  const shops = room.shops.map((p) => ({ p, what: 'the shop', needs: START_CLEARANCE }));
+  const shops = [...room.shops.map((p) => ({ p, what: 'the shop', needs: START_CLEARANCE })), ...room.craftsmen.map((p) => ({ p, what: 'the craftsman', needs: START_CLEARANCE }))];
   const items = room.items.map((item) => ({ p: item, what: `the ${called(item)}`, needs: TELEPORT_CLEARANCE }));
   const enemies = room.enemies.map((e) => ({ p: e, what: `the ${e.kind}`, needs: isBossKind(e.kind) ? BOSS_CLEARANCE : ENEMY_CLEARANCE }));
   for (const { p, what, needs } of [...pads, ...marks, ...shops, ...items, ...enemies]) {
@@ -150,6 +166,7 @@ function placementMistakes(room: RoomPlan): string[] {
       if (distanceToRect(p, g) < needs) mistakes.push(`${room.id}: ${what} at ${at(p)} must be at least ${needs} away from the thin-ice at ${at(g)}.`);
     }
   });
+  mistakes.push(...puzzleMistakes(room, (p) => clearance(room, p)));
   const bosses = room.enemies.filter((e) => isBossKind(e.kind));
   if (bosses.length > 1) mistakes.push(`${room.id}: a room may have one boss, but has ${bosses.length}: ${bosses.map((b) => `${b.kind} ${at(b)}`).join(', ')}.`);
   const wave = bosses.find((b) => makesWaves(b.kind));
@@ -161,10 +178,11 @@ function placementMistakes(room: RoomPlan): string[] {
   }
   const marked = room.teleports.filter((t) => t.checkpoint);
   for (const t of marked) {
-    if (!special) mistakes.push(`${room.id}: the teleport "${t.name}" has "checkpoint", but only one in a room with an arena's boss can.`);
-    else if (!leadsOut(room, t.to)) mistakes.push(`${room.id}: the teleport "${t.name}" has "checkpoint", but it doesn't lead to another room.`);
+    if (!special) {
+      if (room.practice || wavesOf(room) > 0) mistakes.push(`${room.id}: the teleport "${t.name}" has "checkpoint", but none in a ${room.practice ? 'practice' : 'fight'} room can.`);
+    } else if (!leadsOut(room, t.to)) mistakes.push(`${room.id}: the teleport "${t.name}" has "checkpoint", but it doesn't lead to another room.`);
   }
-  if (special && marked.length > 1) mistakes.push(`${room.id}: only one teleport can have "checkpoint", but ${marked.length} do: ${marked.map((t) => `"${t.name}"`).join(', ')}.`);
+  if (marked.length > 1) mistakes.push(`${room.id}: only one teleport can have "checkpoint", but ${marked.length} do: ${marked.map((t) => `"${t.name}"`).join(', ')}.`);
   const waves = wavesOf(room);
   if (waves > 0) {
     for (const { what, p } of [...marks, ...shops, ...enemies.filter((e) => isBossKind(e.p.kind))]) mistakes.push(`${room.id}: ${what} at ${at(p)} can't be in a room whose enemies come in waves.`);
@@ -185,115 +203,12 @@ function placementMistakes(room: RoomPlan): string[] {
   const apart = [...pads, ...shops];
   apart.forEach((pad, i) => {
     for (const other of [...apart.slice(i + 1), ...marks]) {
-      if (distance(pad.p, other.p) < PAD_DISTANCE) mistakes.push(`${room.id}: ${pad.what} and ${other.what} must be at least ${PAD_DISTANCE} apart.`);
+      // Nobody may stand at a shop and a craftsman at once.
+      const needs = shops.some((s) => s === pad) && shops.some((s) => s === other) ? 2 * SHOP_REACH : PAD_DISTANCE;
+      if (distance(pad.p, other.p) < needs) mistakes.push(`${room.id}: ${pad.what} and ${other.what} must be at least ${needs} apart.`);
     }
   });
   return mistakes;
-}
-
-/** Walks through a room on a grid, remembering where it has been. */
-class Walker {
-  private readonly cols: number;
-  private readonly rows: number;
-  /** 0: free and not visited yet, 1: visited, 2: a player can't stand there, 3: only because of a closed door or cracked wall. */
-  private readonly cells: Uint8Array;
-
-  private closed: readonly Gate[];
-
-  constructor(room: RoomPlan) {
-    this.cols = Math.floor(room.w / CELL);
-    this.rows = Math.floor(room.h / CELL);
-    this.cells = new Uint8Array(this.cols * this.rows);
-    const r = PLAYER_RADIUS;
-    const block = (area: Wall, blocked: (p: Vec) => boolean, as = 2) => {
-      for (const { cell, p } of this.around(area, r)) if (blocked(p)) this.cells[cell] = as;
-    };
-    this.closed = room.gates;
-    for (const gate of room.gates) block(gate, (p) => distanceToRect(p, gate) < r, 3);
-    const outside = (p: Vec) => p.x < r || p.y < r || p.x > room.w - r || p.y > room.h - r;
-    for (const edge of [
-      { x: 0, y: 0, w: room.w, h: 0 },
-      { x: 0, y: room.h, w: room.w, h: 0 },
-      { x: 0, y: 0, w: 0, h: room.h },
-      { x: room.w, y: 0, w: 0, h: room.h },
-    ]) block(edge, outside);
-    for (const wall of room.walls) block(wall, (p) => distanceToRect(p, wall) < r);
-  }
-
-  private centre(col: number, row: number): Vec {
-    return { x: (col + 0.5) * CELL, y: (row + 0.5) * CELL };
-  }
-
-  /** The cells in and up to about `margin` around a rectangle. */
-  private *around(area: Wall, margin: number): Generator<{ cell: number; p: Vec }> {
-    const c0 = Math.max(0, Math.floor((area.x - margin) / CELL));
-    const c1 = Math.min(this.cols - 1, Math.floor((area.x + area.w + margin) / CELL));
-    const r0 = Math.max(0, Math.floor((area.y - margin) / CELL));
-    const r1 = Math.min(this.rows - 1, Math.floor((area.y + area.h + margin) / CELL));
-    for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) yield { cell: row * this.cols + col, p: this.centre(col, row) };
-  }
-
-  /** The cells whose centre is within `radius` of p. */
-  private *near(p: Vec, radius: number): Generator<number> {
-    for (let row = Math.max(0, Math.floor((p.y - radius) / CELL)); row <= Math.min(this.rows - 1, Math.floor((p.y + radius) / CELL)); row++) {
-      for (let col = Math.max(0, Math.floor((p.x - radius) / CELL)); col <= Math.min(this.cols - 1, Math.floor((p.x + radius) / CELL)); col++) {
-        if (distance(this.centre(col, row), p) <= radius) yield row * this.cols + col;
-      }
-    }
-  }
-
-  /** Visits everything that can be reached on foot from p, where a player is standing. */
-  walkFrom(p: Vec): void {
-    this.visitFrom([...this.near(p, PLAYER_RADIUS)]);
-  }
-
-  /** Opens a door or cracked wall, and walks on through it from wherever a player has been. */
-  open(gate: Gate): void {
-    this.closed = this.closed.filter((g) => g !== gate);
-    const freed: number[] = [];
-    for (const { cell, p } of this.around(gate, PLAYER_RADIUS)) {
-      if (this.cells[cell] !== 3 || this.closed.some((g) => distanceToRect(p, g) < PLAYER_RADIUS)) continue;
-      this.cells[cell] = 0;
-      freed.push(cell);
-    }
-    const been = (cell: number) => this.cells[cell] === 1;
-    this.visitFrom(
-      freed.filter((cell) => {
-        const col = cell % this.cols;
-        return (col > 0 && been(cell - 1)) || (col < this.cols - 1 && been(cell + 1)) || been(cell - this.cols) || been(cell + this.cols);
-      }),
-    );
-  }
-
-  private visitFrom(cells: number[]): void {
-    const todo: number[] = [];
-    const visit = (cell: number) => {
-      if (this.cells[cell] !== 0) return;
-      this.cells[cell] = 1;
-      todo.push(cell);
-    };
-    cells.forEach(visit);
-    while (todo.length > 0) {
-      const cell = todo.pop()!;
-      const col = cell % this.cols;
-      if (col > 0) visit(cell - 1);
-      if (col < this.cols - 1) visit(cell + 1);
-      if (cell >= this.cols) visit(cell - this.cols);
-      if (cell < this.cells.length - this.cols) visit(cell + this.cols);
-    }
-  }
-
-  /** Whether a player has come within `radius` of p. */
-  reached(p: Vec, radius: number): boolean {
-    for (const cell of this.near(p, radius)) if (this.cells[cell] === 1) return true;
-    return false;
-  }
-
-  /** The same for the nearest part of a rectangle. */
-  reachedRect(area: Wall, radius: number): boolean {
-    for (const { cell, p } of this.around(area, radius)) if (this.cells[cell] === 1 && distanceToRect(p, area) <= radius) return true;
-    return false;
-  }
 }
 
 /** Whether a player with these items (standing where `walker` has been) can open the gate. `cleared`: they can get to every enemy in the room. */
@@ -312,6 +227,8 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     if (!walker) walkers.set(room, (walker = new Walker(room)));
     walker.walkFrom(p);
   };
+  const levers = new Map<RoomPlan, LeverCheck>();
+  const puzzles = new PuzzleCheck();
   const used = new Set<string>();
   const pads = rooms.flatMap((room) => room.teleports.map((t) => ({ room, t, key: `${room.id}/${t.name}` })));
   const byKey = new Map(pads.map((p) => [p.key, p]));
@@ -335,6 +252,12 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
       more = true;
     }
     for (const [room, walker] of walkers) {
+      if (room.levers.length === 0) continue;
+      let check = levers.get(room);
+      if (!check) levers.set(room, (check = new LeverCheck(room)));
+      if (check.walk(walker)) more = true;
+    }
+    for (const [room, walker] of walkers) {
       for (const item of room.items) {
         if (found.has(item) || !walker.reached(item, PICKUP_REACH)) continue;
         // Whoever can walk up to a boss can also defeat it. (A room without one is a mistake of its own.)
@@ -349,7 +272,7 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
       // Whoever can walk up to an enemy can also shoot it.
       const cleared = room.enemies.every((e) => walker.reached(e, PLAYER_RADIUS));
       for (const gate of room.gates) {
-        if (opened.has(gate) || !canOpen(gate, walker, keys, dynamite, cleared)) continue;
+        if (opened.has(gate) || gate.opens === 'lever' || !(gate.opens === 'puzzle' ? puzzles.solves(room, gate.puzzle!, walker) : canOpen(gate, walker, keys, dynamite, cleared))) continue;
         opened.add(gate);
         walker.open(gate);
         more = true;
@@ -366,6 +289,8 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
     for (const item of room.items) if (!found.has(item)) mistakes.push(`${room.id}: nobody can reach the ${called(item)} at ${at(item)} from the start.`);
     for (const e of room.enemies) if (!walkers.get(room)!.reached(e, PLAYER_RADIUS)) mistakes.push(`${room.id}: nobody can reach the ${e.kind} at ${at(e)} from the start.`);
     for (const p of room.shops) if (!walkers.get(room)!.reached(p, SHOP_REACH)) mistakes.push(`${room.id}: nobody can reach the shop at ${at(p)} from the start.`);
+    for (const p of room.craftsmen) if (!walkers.get(room)!.reached(p, SHOP_REACH)) mistakes.push(`${room.id}: nobody can reach the craftsman at ${at(p)} from the start.`);
+    mistakes.push(...puzzles.mistakes(room, walkers.get(room)!), ...(levers.get(room)?.mistakes(walkers.get(room)!) ?? []));
     const boss = specialBoss(room);
     const exitThere = !boss || walkers.get(room)!.reached(boss, PLAYER_RADIUS);
     if (room.exits[0] && !(exitThere && walkers.get(room)!.reached(room.exits[0], EXIT_RADIUS))) mistakes.push(`${room.id}: nobody can reach the exit from the start.`);
@@ -373,9 +298,12 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
   return mistakes;
 }
 
-/** Where players continue after an arena's boss: where its marked teleport leads, or else the first one that leads out. */
+/** Where players continue after an arena's boss: where its marked teleport leads, or else the first one that leads out. In any other room, the marked teleport itself. */
 function checkpointIn(room: RoomPlan): string | null {
-  if (!specialBoss(room)) return null;
+  if (!specialBoss(room)) {
+    const pad = room.teleports.find((t) => t.checkpoint);
+    return pad ? `${room.id}/${pad.name}` : null;
+  }
   const out = room.teleports.filter((t) => leadsOut(room, t.to));
   return (out.find((t) => t.checkpoint) ?? out[0])?.to ?? null;
 }
@@ -389,7 +317,7 @@ const platesOf = (g: Ground): Wall[] =>
 
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
-  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], ground: [], plates: [], enemies: [], shops: [], signs: [], exitGuard: null };
+  const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], ground: [], plates: [], enemies: [], shops: [], craftsmen: [], puzzles: [], levers: [], signs: [], exitGuard: null };
   let left = 0;
   for (const [room, plan] of rooms.entries()) {
     const x = left;
@@ -401,7 +329,16 @@ function lay(rooms: RoomPlan[]): World {
     const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));
     const guard = boss < 0 ? null : world.enemies.length + boss;
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));
+    const firstGate = world.gates.length;
+    const gatesWith = (test: (gate: Gate) => boolean) => plan.gates.flatMap((gate, i) => (test(gate) ? [firstGate + i] : []));
     world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x, room })));
+    const shifted = <T extends Vec>(list: readonly T[]): T[] => list.map((p) => ({ ...p, x: p.x + x }));
+    world.puzzles.push(...puzzlesOf(plan).map((p) => {
+      const { area, walls: solid, gates, thinIce, marks, others } = blockRoomOf(plan, p.name);
+      const free = { area: { ...area, x }, walls: shifted(solid), gates: shifted(gates), thinIce: shifted(thinIce), marks: shifted(marks), others: shifted(others) };
+      return { ...p, plates: shifted(p.plates), targets: shifted(p.targets), blocks: shifted(p.blocks), spots: shifted(p.spots), room, doors: gatesWith((g) => g.puzzle === p.name), free };
+    }));
+    world.levers.push(...plan.levers.map((lever) => ({ ...moved(lever), room, gates: gatesWith((g) => g.name !== undefined && lever.gates.includes(g.name)) })));
     for (const g of plan.ground) {
       const field = { ...g, x: g.x + x, room };
       if (g.kind === 'thin-ice') world.plates.push(...platesOf(field).map((plate) => ({ ...plate, ground: world.ground.length })));
@@ -409,6 +346,7 @@ function lay(rooms: RoomPlan[]): World {
     }
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     world.shops.push(...plan.shops.map(moved));
+    world.craftsmen.push(...plan.craftsmen.map(moved));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
     world.signs.push(...plan.signs.map((sign) => ({ ...sign, ...moved(sign) })));
     if (plan.exits[0]) {
@@ -449,10 +387,19 @@ export function buildWorld(files: Readonly<Record<string, string>>): { world: Wo
   }
   const items = rooms.flatMap((room) => room.items);
   if (items.length > MAX_ITEMS) mistakes.push(`The world may have ${MAX_ITEMS} items, but has ${items.length}.`);
+  if (unread.size === 0) {
+    const stock = stockOf(items);
+    const some = MATERIALS.filter((m) => stock[m] > 0);
+    const crafts = rooms.some((room) => room.craftsmen.length > 0);
+    if (some.length > 0 && !crafts) mistakes.push(`The world has ${some.join(', ')}, but no craftsman who makes something of it.`);
+    if (crafts && !RECIPES.some((r) => enoughFor(stock, r.needs))) mistakes.push('The world has a craftsman, but not enough steel, crystals and feathers for anything he makes.');
+  }
   const enemies = rooms.flatMap((room) => room.enemies);
   if (enemies.length > MAX_ENEMIES) mistakes.push(`The world may have ${MAX_ENEMIES} enemies, but has ${enemies.length}.`);
-  const waiting = enemies.filter((e) => e.wave === null && !e.appears).length;
-  if (waiting > MAX_ALIVE) mistakes.push(`Only ${MAX_ALIVE} enemies can be there from the start, but the world has ${waiting} that neither come in waves nor are called by a boss.`);
+  for (const room of rooms) {
+    const waiting = room.enemies.filter((e) => e.wave === null && !e.appears).length;
+    if (waiting > MAX_WAITING) mistakes.push(`${room.id}: a room can have only ${MAX_WAITING} enemies from the start, but this one has ${waiting} that neither come in waves nor are called by a boss.`);
+  }
   if (unread.size === 0) {
     const keyNames = new Set(items.filter((i) => i.kind === 'key').map((i) => i.name));
     const dynamite = items.some((i) => i.kind === 'dynamite');

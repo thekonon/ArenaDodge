@@ -3,11 +3,13 @@ import { isDead, missingLives, needsHeart } from '../adventure/lives';
 import { checkpointOf, continuesLeft } from '../adventure/checkpoints';
 import { clearedDoorHint } from '../adventure/enemies';
 import { atClosedTeleport } from '../adventure/arena';
+import { pushesInVain } from '../adventure/blocks';
 import { fightAt } from '../adventure/fights';
+import { atPuzzleDoor } from '../adventure/puzzles';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea } from '../adventure/world';
 import { atCrackedWall, missingKey } from '../adventure/items';
-import { countOf } from '../adventure/carried';
+import { countOf, hasShieldPower } from '../adventure/carried';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState, Member, Vec } from '../game/types';
 import { prompts } from './prompts';
@@ -19,7 +21,7 @@ export const heartsOf = (m: Pick<Member, 'lives' | 'fullLives'>): string =>
 
 /** Whether the shield power has its shield ready, or in how many seconds; null without the power. */
 export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>): string | null =>
-  countOf(m, 'shield') === 0 ? null : m.shielded || m.shieldTicks === 0 ? 'Shield ready' : `Shield in ${Math.ceil(m.shieldTicks / TICKS_PER_SECOND)} s`;
+  !hasShieldPower(m) ? null : m.shielded || m.shieldTicks === 0 ? 'Shield ready' : `Shield in ${Math.ceil(m.shieldTicks / TICKS_PER_SECOND)} s`;
 
 /** Whether the blast wave is ready, or in how many seconds; null without it. */
 export const blastLine = (m: Pick<Member, 'items' | 'blastTicks'>): string | null =>
@@ -80,8 +82,10 @@ export function adventureHint(state: GameState, me: Member, touch = false): stri
   if (atClosedTeleport(state, me)) {
     return isFightRoom(me) ? 'No way out: the teleport opens when all waves are defeated.' : 'No way out: the teleport opens when the boss is defeated.';
   }
+  if (pushesInVain(state, me)) return "It doesn't move. Keep pushing, and the blocks go back to their first places.";
   const key = missingKey(state, me);
   if (key) return `Locked. It needs: ${key}`;
+  if (atPuzzleDoor(state, me)) return 'Locked. A puzzle in this room opens it.';
   const left = clearedDoorHint(state, me);
   if (left !== null) return `Locked. It opens when all enemies in this room are defeated: ${left} left`;
   const teammate = needsHeart(state, me);

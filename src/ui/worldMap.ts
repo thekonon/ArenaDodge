@@ -24,10 +24,10 @@ const BUTTONS: Wall = { x: SIZE.w - 50, y: SIZE.h - 95, w: 50, h: 95 };
 /** A finger that moves less than this has tapped. */
 const TAP_MOVES = 8;
 
-const FLOORS: Record<Theme | 'none', string> = { none: '#232b3d', laser: '#43222a', blast: '#443019', grass: '#20402a', frost: '#2a3d50' };
-const WALLS: Record<Theme | 'none', string> = { none: '#8d9ab8', laser: '#d07078', blast: '#d69a55', grass: '#6fbf7c', frost: '#b9dcf0' };
+const FLOORS: Record<Theme | 'none', string> = { none: '#232b3d', laser: '#43222a', blast: '#443019', grass: '#20402a', frost: '#2a3d50', fort: '#3d3722' };
+const WALLS: Record<Theme | 'none', string> = { none: '#8d9ab8', laser: '#d07078', blast: '#d69a55', grass: '#6fbf7c', frost: '#b9dcf0', fort: '#c9b67c' };
 const GROUND: Record<GroundKind, string> = { snow: '#8494aa', ice: '#2f6ea3', 'thin-ice': '#4f93a8' };
-const COLORS = { door: '#ffd24a', cracked: '#b9a48a', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12', under: 'rgba(11, 13, 18, 0.7)', label: 'rgba(11, 13, 18, 0.94)' };
+const COLORS = { door: '#ffd24a', cracked: '#b9a48a', gate: '#ff9f43', block: '#a8b4cf', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12', under: 'rgba(11, 13, 18, 0.7)', label: 'rgba(11, 13, 18, 0.94)' };
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export interface WorldMap {
@@ -223,13 +223,13 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
       if (t.kind === 'unknown') write('?', { x: p.x, y: p.y + 0.5 }, COLORS.door, Math.max(textSize, mark * 1.7));
     }
     const ready = sheet.complete && sheet.naturalWidth > 0;
-    const shop = atlas.frames.shop.frame;
     ctx.imageSmoothingEnabled = false;
-    for (const s of view.shops) {
-      const p = at(s);
-      const w = mark * 3.2;
-      const h = (w * shop.h) / shop.w;
-      if (ready) ctx.drawImage(sheet, shop.x, shop.y, shop.w, shop.h, p.x - w / 2, p.y - h / 2, w, h);
+    for (const [places, { frame: f }] of [[view.shops, atlas.frames.shop], [view.craftsmen, atlas.frames.craftsman]] as const) {
+      for (const p of places.map(at)) {
+        const w = mark * 3.2;
+        const h = (w * f.h) / f.w;
+        if (ready) ctx.drawImage(sheet, f.x, f.y, f.w, f.h, p.x - w / 2, p.y - h / 2, w, h);
+      }
     }
     const picture = Math.max(SMALLEST_ITEM, mark * 2.4);
     for (const i of view.items) {

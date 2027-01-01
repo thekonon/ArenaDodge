@@ -183,15 +183,15 @@ describe('Skipping fights on Hard', () => {
     expect(s.opened).toContain(doorOf('arena'));
   });
 
-  it("in the game's own world opens all 8 fight rooms and the monster door of grass-3, and no arena or door with a key", () => {
+  it("in the game's own world opens all fight rooms and the monster doors of fort-6 and grass-3, and no arena or door with a key", () => {
     const s = solo('hard');
     run(s);
     const world = theWorld()!;
     const closed = new Set(world.teleports.filter((t) => isClosed(s, t)).map((t) => where(t)));
     expect([...closed].sort()).toEqual(['blast-arena', 'grass-arena', 'ice-arena', 'laser-arena', 'throne']);
-    expect(s.opened.map((g) => world.rooms[world.gates[g]!.room]!.id)).toEqual(['grass-3']);
+    expect(s.opened.map((g) => world.rooms[world.gates[g]!.room]!.id)).toEqual(['fort-6', 'grass-3']);
     const easy = solo('easy');
-    expect(new Set(world.teleports.filter((t) => isClosed(easy, t)).map((t) => where(t))).size).toBe(13);
+    expect(new Set(world.teleports.filter((t) => isClosed(easy, t)).map((t) => where(t))).size).toBe(15);
   });
 
   it.each(['laser', 'blast', 'grass'])('walks from level 1 of the %s kingdom to its boss without winning a fight', (name) => {

@@ -3,11 +3,19 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
-export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'sign'] as const;
+export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'gate', 'block', 'spot', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'craftsman', 'plate', 'target', 'lever', 'sign'] as const;
 /** The kinds an item may have. */
-export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'] as const;
-/** The last two are only found in arenas, never in a room file. */
-export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life';
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'steel', 'crystal', 'feather'] as const;
+/** What a craftsman makes things of: counted for the whole group instead of carried. */
+export const MATERIALS = ['steel', 'crystal', 'feather'] as const;
+export type Material = (typeof MATERIALS)[number];
+export const isMaterial = (kind: ItemKind | undefined): kind is Material => MATERIALS.some((m) => m === kind);
+/** What he makes (`crafting.ts`). */
+export const CRAFTED_KINDS = ['master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core'] as const;
+export type CraftedKind = (typeof CRAFTED_KINDS)[number];
+export const isCrafted = (kind: ItemKind | undefined): kind is CraftedKind => CRAFTED_KINDS.some((c) => c === kind);
+/** Damage and life are only found in arenas, and crafted things only made: never in a room file. */
+export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | CraftedKind;
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
 export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss', 'frost-king'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
@@ -46,16 +54,24 @@ export const SIGN_TEXT_MAX = 200;
 /** As wide as the text of a sign that is drawn as a point. */
 const SIGN_WIDTH = 300;
 /** What a sign can name in braces: it shows that control of the player's device. */
-export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret', 'blast', 'dash'] as const;
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
-export const THEMES = ['laser', 'blast', 'grass', 'frost'] as const;
+export const THEMES = ['laser', 'blast', 'grass', 'frost', 'fort'] as const;
 export type Theme = (typeof THEMES)[number];
 /** What the floor can be made of besides the usual one (`ground.ts`). */
 export const GROUND_KINDS = ['snow', 'ice', 'thin-ice'] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
 /** Breaking ice consists of square plates this wide. */
 export const PLATE_SIZE = 80;
+/** Blocks that players push, and the spots they belong on, are squares this wide, on a grid as wide. */
+export const BLOCK_SIZE = 40;
+/** How long a target stays lit, in seconds: usually, and what else is possible. */
+export const TARGET_SECONDS = { usual: 5, least: 2, most: 20 };
+/** A room has at most this many levers: with more, trying every setting would take too long. */
+export const MAX_LEVERS = 6;
+/** A puzzle has at most this many plates. */
+const MAX_ORDER = 20;
 /** A room's enemies can come in this many waves. */
 export const MAX_WAVES = 5;
 /** A room is at most this many screens wide and high. */
@@ -82,12 +98,36 @@ export interface Item extends Vec {
 }
 
 /**
- * Something that blocks the way like a wall until it is opened: a door that needs a key (`key`: its name) or its
- * room cleared of enemies, or a cracked wall that needs a blast.
+ * Something that blocks the way like a wall until it is opened: a door that needs a key (`key`: its name), its
+ * room cleared of enemies or a puzzle solved (`puzzle`: its name), a cracked wall that needs a blast, or a gate that
+ * levers open and close.
  */
 export interface Gate extends Wall {
-  opens: 'key' | 'cleared' | 'blast';
+  opens: 'key' | 'cleared' | 'blast' | 'puzzle' | 'lever';
   key: string | null;
+  puzzle?: string;
+  /** Only a gate of levers: what they call it, and whether it is open at first. */
+  name?: string;
+  open?: boolean;
+}
+
+/** A floor plate: the plates of a puzzle have to be walked onto in their order, from 1. */
+export interface FloorPlate extends Vec {
+  puzzle: string;
+  order: number;
+}
+/** Something to shoot at, lit for so many seconds (null: the file says nothing). */
+export interface TargetPlan extends Vec {
+  puzzle: string;
+  seconds: number | null;
+}
+/** A block to push, or a spot where one belongs. */
+export interface Square extends Wall {
+  puzzle: string;
+}
+export interface LeverPlan extends Vec {
+  /** The names of the gates it opens and closes. */
+  gates: string[];
 }
 
 export interface EnemyPlan extends Vec {
@@ -130,6 +170,12 @@ export interface RoomPlan {
   items: Item[];
   enemies: EnemyPlan[];
   shops: Vec[];
+  craftsmen: Vec[];
+  plates: FloorPlate[];
+  targets: TargetPlan[];
+  blocks: Square[];
+  spots: Square[];
+  levers: LeverPlan[];
   signs: Sign[];
   theme: Theme | null;
   /** Hits cost nothing in it, and its enemies come back. */
@@ -300,7 +346,7 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   if (themed !== null && !theme) wrong(`the theme "${themed}" doesn't exist. Themes are: ${THEMES.join(', ')}.`);
   const practice = switchedOn(map, 'practice', 'the map property', wrong);
 
-  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], ground: [], items: [], enemies: [], shops: [], signs: [], theme, practice };
+  const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], ground: [], items: [], enemies: [], shops: [], craftsmen: [], plates: [], targets: [], blocks: [], spots: [], levers: [], signs: [], theme, practice };
   /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
   const rectangle = (o: Data, x: number, y: number, what: string): Wall | null => {
     const width = num(o.width);
@@ -317,6 +363,11 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
     if (right > left && bottom > top) return { x: left, y: top, w: right - left, h: bottom - top };
     wrong(`the ${what} at ${at({ x, y })} is outside the room.`);
     return null;
+  };
+  const puzzleOf = (o: Data, what: string): string | null => {
+    const puzzle = textProperty(o, 'puzzle');
+    if (puzzle === null) wrong(`${what} needs the property "puzzle" with the name of its puzzle.`);
+    return puzzle;
   };
   for (const { o, x, y } of objectsOf(map.layers)) {
     const centre = centreOf(o, x, y);
@@ -341,11 +392,55 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
         const rect = rectangle(o, x, y, 'door');
         const key = textProperty(o, 'key');
         const opens = textProperty(o, 'opens');
+        const puzzle = textProperty(o, 'puzzle');
+        const several = [key !== null && '"key"', puzzle !== null && '"puzzle"', opens !== null && '"opens"'].filter(Boolean);
         if (opens !== null && opens !== 'cleared') wrong(`the door at ${at({ x, y })} has "opens" = "${opens}", but only "cleared" is possible.`);
-        else if (opens !== null && key !== null) wrong(`the door at ${at({ x, y })} has both "key" and "opens": remove one of them.`);
-        else if (opens === null && key === null) {
-          wrong(`the door at ${at({ x, y })} needs the property "key" with the name of its key, or "opens" with the value "cleared".`);
-        } else if (rect) room.gates.push({ ...rect, opens: opens === null ? 'key' : 'cleared', key });
+        else if (several.length > 1) wrong(`the door at ${at({ x, y })} has both ${several.slice(0, 2).join(' and ')}: remove one of them.`);
+        else if (several.length === 0) {
+          wrong(`the door at ${at({ x, y })} needs the property "key" with the name of its key, "puzzle" with the name of a puzzle in this room, or "opens" with the value "cleared".`);
+        } else if (rect && puzzle !== null) room.gates.push({ ...rect, opens: 'puzzle', key: null, puzzle });
+        else if (rect) room.gates.push({ ...rect, opens: opens === null ? 'key' : 'cleared', key });
+        break;
+      }
+      case 'gate': {
+        const rect = rectangle(o, x, y, 'gate');
+        const name = typeof o.name === 'string' ? o.name.trim() : '';
+        const open = switchedOn(o, 'open', `the gate at ${at({ x, y })} has a property that is wrong:`, wrong);
+        if (!name) wrong(`the gate at ${at({ x, y })} needs a name, by which levers find it.`);
+        else if (name.includes(',')) wrong(`the name of the gate "${name}" at ${at({ x, y })} can't have a comma.`);
+        else if (room.gates.some((g) => g.name === name)) wrong(`there are two gates called "${name}".`);
+        else if (rect) room.gates.push({ ...rect, opens: 'lever', key: null, name, open });
+        break;
+      }
+      case 'block':
+      case 'spot': {
+        const rect = rectangle(o, x, y, cls);
+        const puzzle = puzzleOf(o, `the ${cls} at ${at({ x, y })}`);
+        if (!rect || puzzle === null) break;
+        if (rect.w !== BLOCK_SIZE || rect.h !== BLOCK_SIZE || rect.x % BLOCK_SIZE !== 0 || rect.y % BLOCK_SIZE !== 0) {
+          wrong(`the ${cls} at ${at({ x, y })} must be ${BLOCK_SIZE} × ${BLOCK_SIZE} and lie on the grid of ${BLOCK_SIZE}.`);
+        } else room[`${cls}s`].push({ ...rect, puzzle });
+        break;
+      }
+      case 'plate': {
+        const puzzle = puzzleOf(o, `the plate at ${at(centre)}`);
+        const { value: order, written } = numberProperty(o, 'order');
+        if (!isWhole(order, MAX_ORDER)) wrong(`the plate at ${at(centre)} has "order" ${JSON.stringify(written) ?? 'missing'}, but it must be a whole number from 1 to ${MAX_ORDER}.`);
+        else if (puzzle !== null) room.plates.push({ ...centre, puzzle, order });
+        break;
+      }
+      case 'target': {
+        const puzzle = puzzleOf(o, `the target at ${at(centre)}`);
+        const { value: seconds = null, written } = numberProperty(o, 'seconds');
+        const { least, most } = TARGET_SECONDS;
+        if (seconds !== null && !(isWhole(seconds, most) && seconds >= least)) wrong(`the target at ${at(centre)} has "seconds" ${JSON.stringify(written)}, but it must be a whole number from ${least} to ${most}.`);
+        else if (puzzle !== null) room.targets.push({ ...centre, puzzle, seconds });
+        break;
+      }
+      case 'lever': {
+        const gates = [...new Set((textProperty(o, 'gates') ?? '').split(',').map((g) => g.trim()).filter(Boolean))];
+        if (gates.length === 0) wrong(`the lever at ${at(centre)} needs the property "gates" with the names of its gates, divided by commas.`);
+        else room.levers.push({ ...centre, gates });
         break;
       }
       case 'ground': {
@@ -371,6 +466,9 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
       }
       case 'shop':
         room.shops.push(centre);
+        break;
+      case 'craftsman':
+        room.craftsmen.push(centre);
         break;
       case 'sign': {
         const sign = readSign(o, centre, wrong);
