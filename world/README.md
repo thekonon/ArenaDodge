@@ -139,10 +139,10 @@ how many hits it takes:
 | `bomber` | Walks up to players, swells for 1 second and explodes into a ring that reaches 160 far. Walls protect. | 1 to 4, or 1 without it |
 | `runner` | Like a chaser, but almost as fast as a player. One that wakes takes along the others within 300. | 1 to 4, or 1 without it |
 | `boss` | Big and slow, shoots three shots at once. | 1 to 500, or 50 without it |
-| `laser-boss` | Marks three strips for 1 second, then fires lasers along them. Walls stop them. | 1 to 5000, or 1000 without it |
+| `laser-boss` | Marks three strips (five on Medium and Hard) for 1 second, then fires lasers along them. Walls stop them. | 1 to 5000, or 1000 without it |
 | `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 5000, or 1000 without it |
-| `charge-boss` | Marks a strip, runs along it up to the first wall, and is stunned there for 2 seconds. | 1 to 5000, or 1000 without it |
-| `main-boss` | Uses the attacks of the three above in turn. With half its health left, each charge ends with a ring. Its room needs walls. | 1 to 50000, or 20000 without it |
+| `charge-boss` | Marks a strip, runs along it up to the first wall, and is stunned there for 2 seconds. On Medium and Hard it charges 2 or 3 times in a row first. | 1 to 5000, or 1000 without it |
+| `main-boss` | Uses the attacks of the three above in turn. With half its health left, each charge ends with a ring, and on Medium and Hard it fires lasers during blast waves and while it is stunned. Its room needs walls. | 1 to 50000, or 20000 without it |
 
 For example, a shooter that takes 2 hits:
 
@@ -164,8 +164,8 @@ power-ups in its arena are lives. So be careful with numbers:
 - For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
   For someone who plays alone, each heart is one more life.
 - The whole world can have 400 enemies, and each room one boss of any kind. At most 150 of them may be there from
-  the start: those with `wave` or `appears` don't count for that. An arena's boss brings new enemies, but never more
-  than 150 are alive at once.
+  the start: those with `wave` or `appears` don't count for that. An arena's boss brings new enemies every 10
+  seconds as long as fewer than 150 are alive. Only the crowd on Medium and Hard goes up to 200.
 - Runners in groups of 3 to 5, near each other. Sentries where players can step aside. Bombers with some space
   around them.
 
@@ -189,9 +189,9 @@ What makes a good boss room:
 - **Size:** 2 × 2 screens, with the boss in the middle and the teleport in a corner. A boss needs ways at least 100
   wide, or it gets stuck.
 - **Laser boss:** some pillars of about 100 × 100, at least 150 apart. Players stand behind them or step out of the
-  strips, so leave room to the side.
+  strips, so leave room to the side. On Medium and Hard five strips cover most of one side of the boss.
 - **Wave boss:** walls of about 20 × 160 on all sides of the boss, 200 to 350 away from it. Its first ring starts 3
-  seconds after it sees a player, and then one comes every 5 seconds. From everywhere in the room the next wall
+  seconds after it sees a player, and then one comes every 5 seconds; on Medium and Hard two, and more often. From everywhere in the room the next wall
   should be at most 400 away. The check only looks whether there is a wall at all.
 - **Charging beast:** a few pillars of about 100 × 100 to stand behind, and free space between them to step aside.
 - **Main boss:** walls as for a wave boss, with gaps of at least 100 for its charges.
@@ -209,18 +209,22 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an aren
   Teammates can still come in.
 - **The boss wakes** as soon as a player arrives, wherever it stands. On Medium and Hard it regains 5 health every second.
 - **New enemies** come every 10 seconds: 8 chasers and 2 shooters that take 1 hit each. They appear anywhere that
-  players can walk to, at least 200 away from them.
-- **Power-ups** appear for every 100 damage, or for every tenth of the boss's health if that is more: more damage, faster shots, faster walking, a shield or a life. Players
-  keep them until the adventure ends, so the next boss is easier.
+  players can walk to, at least 200 away from them. On Medium and Hard a crowd comes on top of that, once, when the
+  boss has half its health left. They take 1 hit each too, and leave no coins. So leave enough free space.
+- **Power-ups** appear for every 100 damage, or for every tenth of the boss's health if that is more: more damage, faster
+  shots, faster walking, a shield or a life. On Medium a fight brings exactly 6, and on Hard 3, spread over the boss's
+  health. Players keep them until the adventure ends, so the next boss is easier.
 - **If everyone in it dies** while a teammate lives elsewhere, the boss gets all its health back.
 - **When the boss is defeated,** all enemies in the room disappear with it, and the teleports open.
 
 **Bosses grow.** Players get stronger with each arena, and can choose their way. So the second `laser-boss`,
 `wave-boss` or `charge-boss` that players come to has 4 times the health you gave it, and the third and all later
-ones 7 times. Write the health it should have as the first one. A `main-boss` always has what you wrote.
+ones 7 times. Write the health it should have as the first one. A `main-boss` always has what you wrote on Easy,
+and 1.5 times that on Medium and Hard.
 
 You choose how long the fight is with `hits`. With 1000, someone alone who hits with half their shots needs about
 1 to 3 minutes. With much less than half, healing takes back most of what they do on Medium and Hard. For a short fight try 300.
+Give a `main-boss` less if your world has fewer than three other arenas: on Hard each of them leaves only 3 power-ups.
 
 **An exit in an arena** appears only when its boss is defeated. That makes a good end of an adventure.
 
@@ -279,9 +283,20 @@ Players choose one in the lobby. Your rooms are the same on all three, and you d
 |---|---|---|---|
 | Bosses with an arena get 5 health back each second | no | yes | yes |
 | Coins from enemies and bosses | all | half | half |
+| Walking speed of a boss with an arena (a player has 240) | 45 | 70 | 95 |
+| Lasers, and how often | 3, every 4 s | 5, every 3 s | 5, every 2.25 s |
+| Rings of a blast wave, and how often | 1, every 5 s | 2, every 4 s | 2, every 3.25 s |
+| Charges in a row, and their speed | 1, at 700 | 2, at 850 | 3, at 1000 |
+| From the end of being stunned to the next charge | 2 s | 1.25 s | 0.75 s |
+| Main boss: from one attack to the next | 2 s | 1.25 s | 0.75 s |
+| Main boss: health | as you wrote | 1.5 times | 1.5 times |
+| How far everyone in an arena walks to a player | 1500 | 4000 | 4000 |
+| Crowd at half health, main boss | none | 20, 30 | 30, 40 |
+| Power-ups in an arena's fight | about 10 | 6 | 3 |
 | Fight rooms and doors for a cleared room | closed until cleared | closed until cleared | open |
 
-An arena stays closed on Hard too, until its boss is defeated, and doors with a key always need it. So put what nobody
+Every attack is marked for 1 second and rings are equally fast on all three, so a room that is fair on Easy is fair on
+Hard. An arena stays closed on Hard too, until its boss is defeated, and doors with a key always need it. So put what nobody
 may skip behind a boss or a key, not behind a fight.
 
 ## Practice rooms

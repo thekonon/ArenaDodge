@@ -1,14 +1,15 @@
 /** The wave boss: sends out blast waves, rings that grow through its whole room and hurt everyone who isn't behind a wall. */
-import { BOSS_RADIUS, BOSS_SPEED, DT, PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
+import { BOSS_RADIUS, DT, PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { nearestTarget } from '../game/members';
 import type { BlastWave, Boss, GameState, Vec, Wall } from '../game/types';
 import { chaseStep, clearLine, wallHitT } from '../game/walls';
+import { rulesOf } from './difficulty';
 import { TURRET_ATTACK_DAMAGE } from './laserBoss';
 
-/** Ticks from one warning to the next. */
-export const WAVE_EVERY_TICKS = 5 * TICKS_PER_SECOND;
 export const WAVE_WARNING_TICKS = TICKS_PER_SECOND;
+/** From one ring of a blast wave to the next. */
+export const RING_GAP_TICKS = 0.75 * TICKS_PER_SECOND;
 /** Units per second. */
 export const WAVE_SPEED = 160;
 const WAVE_STEP = WAVE_SPEED * DT;
@@ -57,23 +58,27 @@ export function sendWave(view: GameState, boss: Boss): void {
 }
 
 /** The boss gathers for a blast wave. */
-export function beginWave(boss: Boss): void {
-  boss.attack = { ticks: WAVE_WARNING_TICKS, angle: 0, what: 'wave' };
+export function beginWave(view: GameState, boss: Boss): void {
+  const { rings } = rulesOf(view).boss;
+  boss.attack = { ticks: WAVE_WARNING_TICKS, angle: 0, what: 'wave', ...(rings > 1 ? { left: rings - 1 } : {}) };
 }
 
-/** One tick of gathering for it. */
+/** One tick of gathering for it. It stays where it is until its last ring is out, so that one wall covers from all of them. */
 export function carryOnWave(view: GameState, boss: Boss): void {
-  if (!boss.attack || --boss.attack.ticks > 0) return;
-  boss.attack = null;
+  const { attack } = boss;
+  if (!attack || --attack.ticks > 0) return;
+  if (attack.left) Object.assign(attack, { ticks: RING_GAP_TICKS, left: attack.left - 1 });
+  else boss.attack = null;
   sendWave(view, boss);
 }
 
 /** One tick of the wave boss of a room. Without `starts` it doesn't begin to charge. */
 export function updateWaveBoss(view: GameState, starts: boolean): void {
   const boss = view.boss!;
+  const { speed, waveEvery } = rulesOf(view).boss;
   carryOnWave(view, boss);
-  if (!boss.attack) chaseStep(view, boss, BOSS_RADIUS, 'boss', nearestTarget(view, boss), BOSS_SPEED * DT);
+  if (!boss.attack) chaseStep(view, boss, BOSS_RADIUS, 'boss', nearestTarget(view, boss), speed * DT);
   if (--boss.shotTicks > 0 || !starts) return;
-  beginWave(boss);
-  boss.shotTicks = WAVE_EVERY_TICKS;
+  beginWave(view, boss);
+  boss.shotTicks = waveEvery;
 }

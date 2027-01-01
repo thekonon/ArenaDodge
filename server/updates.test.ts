@@ -28,6 +28,15 @@ it('sends an update at once when a boss begins an attack, and none more while it
   expect([due(false, false), due(true, false), due(true, false), due(true, true), due(true, true), due(true, true), due(true, true)]).toEqual([true, true, false, true, false, false, true]);
 });
 
+it('sends an update at once for each charge in a row, and for lasers beside another attack', () => {
+  const c = new UpdateClock();
+  const due = (attack: Boss['attack'], lasers: Boss['lasers'] = null) => c.due({ ...run, bosses: [{ id: 1, x: 0, y: 0, hp: 9, maxHp: 9, shotTicks: 9, attack, lasers }] }, 1);
+  const charge = (left?: number, stage: 'marked' | 'stunned' = 'marked') => ({ ticks: 60, angle: 0, what: 'charge', stage, ...(left ? { left } : {}) }) as const;
+  expect([due(null), due(charge(2)), due(charge(2)), due(charge(1)), due(charge(1)), due(charge()), due(charge()), due(charge(0, 'stunned'), charge()), due(charge(0, 'stunned'), charge())]).toEqual([true, true, false, true, false, true, false, true, false]);
+  const wave = (left: number) => ({ ticks: 60, angle: 0, what: 'wave', left }) as const;
+  expect([due(null), due(wave(1)), due(wave(0)), due(wave(0))]).toEqual([false, true, false, false]);
+});
+
 it('sends an update at once when a sentry or bomber begins an attack', () => {
   const sentry = (id: number, attack: boolean): Shooter => ({ id, kind: 'sentry', x: 0, y: 0, hp: 1, shotTicks: 9, attack: attack ? { ticks: 90, angle: 0 } : null });
   const c = new UpdateClock();

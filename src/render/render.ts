@@ -35,7 +35,8 @@ import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/en
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
 import { CHARGE_WARNING_TICKS, STUNNED_TICKS } from '../adventure/chargeBoss';
 import { BOMB_REACH, BOMBER_SWELL_TICKS, sentryFires, sentryStrip } from '../adventure/kingdomEnemies';
-import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, laserStrips, lasersOn, type Strip } from '../adventure/laserBoss';
+import { rulesOf } from '../adventure/difficulty';
+import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, lasersOf, laserStrips, lasersOn, type Strip } from '../adventure/laserBoss';
 import { isSpecialKind, type Gate, type ItemKind, type Theme } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
@@ -474,8 +475,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     glow.circle(foe.x, foe.y, SHOOTER_RADIUS + 16 * done + 3 * Math.sin(foe.attack.ticks)).fill({ color: 0xff8c1a, alpha: 0.35 + 0.4 * done }).stroke({ width: 3, color: 0xffe0a0, alpha: 0.9 });
   };
 
+  /** A boss's `count` marked strips or lasers, also those it fires during another attack. */
+  const drawBossLasers = (boss: Boss, room: Rect, blocks: readonly Wall[], count: number) => {
+    const ticks = lasersOf(boss)?.ticks;
+    if (ticks === undefined) return;
+    const strips = laserStrips(boss, room, blocks, count);
+    if (lasersOn(boss)) return drawLasers(strips, ticks / LASER_FIRE_TICKS);
+    for (const strip of strips) drawMarked(strip, 1 - (ticks - LASER_FIRE_TICKS) / LASER_WARNING_TICKS, 0xff6b6b, BOSS_RADIUS);
+  };
+
   /** A boss's attack: marked strips or lasers, gathering for a wave, or a charge. */
-  const drawAttack = (boss: Boss, room: Rect, blocks: readonly Wall[]) => {
+  const drawAttack = (boss: Boss, room: Rect, blocks: readonly Wall[], lasers: number) => {
+    drawBossLasers(boss, room, blocks, lasers);
     if (!boss.attack) return;
     const { ticks, what, stage, to } = boss.attack;
     if (what === 'charge') {
@@ -491,14 +502,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       return;
     }
     if (what === 'wave') {
-      const left = ticks / WAVE_WARNING_TICKS;
+      const left = Math.min(1, ticks / WAVE_WARNING_TICKS);
       for (const k of [left, (left + 0.5) % 1]) glow.circle(boss.x, boss.y, BOSS_RADIUS + 60 * k).stroke({ width: 5, color: 0xff9f43, alpha: 1 - 0.8 * k });
       glow.circle(boss.x, boss.y, BOSS_RADIUS).fill({ color: 0xffe0a0, alpha: 0.5 * (1 - left) });
-      return;
     }
-    const strips = laserStrips(boss, room, blocks);
-    if (lasersOn(boss)) return drawLasers(strips, ticks / LASER_FIRE_TICKS);
-    for (const strip of strips) drawMarked(strip, 1 - (ticks - LASER_FIRE_TICKS) / LASER_WARNING_TICKS, 0xff6b6b, BOSS_RADIUS);
   };
 
   const drawWorld = (state: GameState, you: number | undefined, camera: { x: number; y: number }) => {
@@ -576,7 +583,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (adventure && room) {
       const blocks = roomWallsWith(adventure, adventure.rooms.indexOf(room), state.opened);
       const inside = (p: Vec) => p.x >= room.x && p.x <= room.x + room.w;
-      if (b) drawAttack(b, room, blocks);
+      if (b) drawAttack(b, room, blocks, rulesOf(state).boss.lasers);
       for (const foe of state.shooters) if (inside(foe)) drawShooterAttack(foe, room, blocks);
       drawWaves(state, [...state.waves, ...state.playerWaves].filter(inside), room, blocks, camera);
       // Where called enemies are about to appear: a ring that closes in, and a cross.

@@ -13,7 +13,7 @@ import { activePlayers, isActive } from '../game/members';
 import { updateShooters } from '../game/shooters';
 import { updateBullets } from '../game/shooting';
 import { updateTurrets } from '../game/turrets';
-import type { Boss, ComingFoe, EnemyTier, GameState, Member, PlacedFoe, Vec } from '../game/types';
+import type { Boss, ComingFoe, Enemy, EnemyTier, GameState, Member, PlacedFoe, Shooter, Vec } from '../game/types';
 import { clearLine, distanceToRect } from '../game/walls';
 import { closedGates, DOOR_HINT_REACH, open } from './items';
 import { updateLaserBoss } from './laserBoss';
@@ -62,8 +62,9 @@ export const comingAt = (world: World, c: ComingFoe): Vec | undefined => (c.x !=
 function appear(state: GameState, world: World, c: ComingFoe, awake: boolean): void {
   if (c.kind === undefined) return place(state, world, c.id, awake);
   const foe = { ...comingAt(world, c)!, id: c.id, room: c.room, awake };
-  if (c.kind === 'chaser') state.enemies.push({ ...foe, tier: 1 });
-  else state.shooters.push({ ...foe, hp: 1, shotTicks: firstShot(c.id) });
+  const own = c.kind === 'chaser' || c.kind === 'shooter' ? {} : { kind: c.kind };
+  if (c.kind === 'chaser' || c.kind === 'runner') state.enemies.push({ ...foe, ...own, tier: 1 } as Enemy);
+  else state.shooters.push({ ...foe, ...own, hp: 1, shotTicks: firstShot(c.id) } as Shooter);
 }
 
 /** Every enemy of the world waiting at its first place, but for those a boss has to call or that come in waves. */
@@ -85,6 +86,7 @@ export function placeEnemies(state: GameState): void {
   world?.enemies.forEach(({ appears, wave }, id) => {
     if (!appears && wave === null) place(state, world, id, false);
   });
+  if (world) for (const boss of state.bosses.filter(isSpecialBoss)) boss.hp = boss.maxHp = fullHealth(state, world, boss);
 }
 
 /** Practice rooms that nobody is in are as new: whoever was defeated there is back. */
@@ -118,7 +120,7 @@ export function enemiesLeft(state: GameState, room: number): number {
 }
 
 /** Back to its place, to wait again. */
-function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attack'>>): void {
+function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attack' | 'lasers'>>): void {
   const home = world.enemies[foe.id ?? -1];
   if (!home) return;
   foe.x = home.x;
@@ -127,6 +129,7 @@ function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attac
   delete foe.push;
   if (home.kind !== 'chaser' && home.kind !== 'runner') foe.shotTicks = isBossKind(home.kind) ? BOSS_SHOT_INTERVAL_TICKS : firstShot(foe.id!);
   if (foe.attack) foe.attack = null;
+  if (foe.lasers) foe.lasers = null;
 }
 
 /** Brought by a boss, or with a wave of a fight. */
@@ -140,6 +143,7 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
   const room = world.rooms[index]!;
   const here = (p: Vec) => inside(room, p);
   const ofRoom = (foe: PlacedFoe) => roomOf(world, foe) === index;
+  const boss = state.bosses.find(ofRoom) ?? null;
   const view: GameState = {
     ...state,
     room,
@@ -150,7 +154,8 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
     turrets: state.turrets.filter(here),
     enemies: state.enemies.filter(ofRoom),
     shooters: state.shooters.filter(ofRoom),
-    boss: state.bosses.find(ofRoom) ?? null,
+    boss,
+    walkFar: boss !== null && isSpecialBoss(boss) && rulesOf(state).boss.walkFar,
     shooterShots: state.shooterShots.filter(here),
     bossShots: state.bossShots.filter(here),
     waves: state.waves.filter(here),

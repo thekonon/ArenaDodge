@@ -9,7 +9,7 @@ import { distanceToRect } from '../game/walls';
 import { createAdventure, exitLine, exitThere } from './adventure';
 import { arenaBoss } from './arena';
 import { isPowerUp } from './carried';
-import { beginCharge, CHARGE_SPEED, carryOnCharge } from './chargeBoss';
+import { beginCharge, carryOnCharge } from './chargeBoss';
 import { enemy, exit, roomFile, start, teleport, type TestObject, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 
@@ -61,7 +61,7 @@ describe('Charging beast', () => {
     expect(b).toMatchObject({ ...from, attack: { stage: 'marked' } });
     run(s);
     expect(b.attack!.stage).toBe('running');
-    const ticks = Math.ceil(distance(from, to!) / (CHARGE_SPEED / 60));
+    const ticks = Math.ceil(distance(from, to!) / (700 / 60));
     run(s, {}, ticks);
     expect(b).toMatchObject({ x: to!.x, y: to!.y, attack: { stage: 'stunned' } });
     run(s, {}, 119);
@@ -141,7 +141,7 @@ describe('Charging beast', () => {
       beginCharge(view, b);
       const { to } = b.attack!;
       for (let t = 0; t < 600 && b.attack!.stage !== 'stunned'; t++) {
-        carryOnCharge(view, b);
+        carryOnCharge(view, b, true);
         expect(Math.min(...room.walls.map((w) => distanceToRect(b, w)), b.x - room.x, b.y, room.x + room.w - b.x, room.h - b.y)).toBeGreaterThan(BOSS_RADIUS - 2.01);
       }
       expect([b.x, b.y]).toEqual([to!.x, to!.y]);

@@ -8,7 +8,7 @@ import { activePlayers } from '../game/members';
 import { nextRandom } from '../game/rng';
 import type { Boss, GameState, Member, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { rulesOf } from './difficulty';
+import { type Crowd, rulesOf } from './difficulty';
 import { countOf, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
 import { isKingdomBoss, type EnemyKind } from './room';
@@ -20,7 +20,9 @@ export const HEAL_EVERY_TICKS = TICKS_PER_SECOND / 5;
 export const BRING_EVERY_TICKS = 10 * TICKS_PER_SECOND;
 /** What a boss brings each time. */
 export const BROUGHT = { chaser: 8, shooter: 2 } as const;
-/** A power-up comes for this much damage, or a tenth of the boss's health if that is more. */
+/** The crowd at half health comes only up to this many enemies in the whole world. */
+export const MAX_ALIVE_WITH_CROWD = 200;
+/** On Easy a power-up comes for this much damage, or a tenth of the boss's health if that is more. */
 export const DAMAGE_PER_POWER_UP = 100;
 /** How many times more health a kingdom's boss has when none, one, or two others are defeated: power-ups are kept, so players are far stronger by then. */
 export const GROWTH = [1, 4, 7] as const;
@@ -62,8 +64,9 @@ export function stayAwake(boss: Boss, heals: boolean): void {
 }
 
 /** The health an arena's boss begins a fight with now. */
-export function fullHealth(state: Pick<GameState, 'beaten'>, world: World, boss: Boss): number {
+export function fullHealth(state: Pick<GameState, 'beaten' | 'difficulty'>, world: World, boss: Boss): number {
   const { kind, hits } = world.enemies[boss.id!]!;
+  if (kind === 'main-boss') return Math.round(hits * rulesOf(state).boss.mainHealth);
   if (!isKingdomBoss(kind)) return hits;
   const defeated = world.enemies.filter((e) => isKingdomBoss(e.kind) && state.beaten.includes(e.room)).length;
   return hits * GROWTH[Math.min(defeated, GROWTH.length - 1)]!;
@@ -77,6 +80,7 @@ export function restoreBoss(boss: Boss, health: number): void {
   boss.awakeTicks = 0;
   boss.dealt = 0;
   boss.given = 0;
+  delete boss.crowded;
 }
 
 const placesOf = new WeakMap<Room, Vec[]>();
@@ -133,11 +137,12 @@ function pickPlace(state: GameState, places: readonly Vec[], away: readonly { fr
   return places.reduce<Vec | undefined>((best, p) => (best && lack(best) <= lack(p) ? best : p), undefined);
 }
 
-function bringEnemies(state: GameState, world: World, index: number, players: readonly Member[]): void {
+/** These enemies are marked in the arena, as long as the world has fewer than `most`. */
+function bringEnemies(state: GameState, world: World, index: number, players: readonly Member[], crowd: Partial<Crowd>, most: number): void {
   const alive = state.enemies.length + state.shooters.length + state.bosses.length + state.coming.length;
-  const kinds = (['chaser', 'shooter'] as const).flatMap((kind) => Array.from({ length: BROUGHT[kind] }, () => kind));
+  const kinds = (Object.keys(crowd) as (keyof Crowd)[]).flatMap((kind) => Array.from({ length: crowd[kind]! }, () => kind));
   const away: { from: Vec; by: number }[] = players.map((from) => ({ from, by: BROUGHT_DISTANCE }));
-  for (const kind of kinds.slice(0, Math.max(0, MAX_ALIVE - alive))) {
+  for (const kind of kinds.slice(0, Math.max(0, most - alive))) {
     const p = pickPlace(state, arenaPlaces(world, index), away);
     if (!p) return;
     away.push({ from: p, by: BROUGHT_APART });
@@ -164,10 +169,22 @@ function leavePowerUp(state: GameState, world: World, index: number, boss: Boss,
   if (p) state.dropped = [...state.dropped, { item: powerUpNumber(pickKind(state, players)), x: p.x, y: p.y }];
 }
 
+/** How many power-ups the boss has to have left by now for the damage dealt to it. */
+function powerUpsDue(state: GameState, boss: Boss): number {
+  const { powerUps } = rulesOf(state).boss;
+  const dealt = boss.dealt ?? 0;
+  return powerUps === null ? Math.floor(dealt / Math.max(DAMAGE_PER_POWER_UP, boss.maxHp / 10)) : Math.min(powerUps, Math.floor((dealt * powerUps) / boss.maxHp));
+}
+
 /** Only on the server, once per tick after everything has moved: what the arenas' bosses bring and leave, and the end of a fight. */
 export function updateArenas(state: GameState, defeated: readonly Boss[]): void {
   const world = theWorld();
   if (!world) return;
+  const { crowd, mainCrowd, powerUps } = rulesOf(state).boss;
+  const leaveUpTo = (boss: Boss, index: number, players: readonly Member[], count: number) => {
+    for (; (boss.given ?? 0) < count; boss.given = (boss.given ?? 0) + 1) leavePowerUp(state, world, index, boss, players);
+  };
+  const playersIn = (index: number) => activePlayers(state).filter((m) => inRoomArea(world.rooms[index]!, m));
   for (const boss of defeated.filter(isSpecialBoss)) {
     const index = roomOf(world, boss);
     const room = world.rooms[index]!;
@@ -177,17 +194,19 @@ export function updateArenas(state: GameState, defeated: readonly Boss[]): void 
     state.shooters = state.shooters.filter(elsewhere);
     state.coming = state.coming.filter(elsewhere);
     state.shooterShots = state.shooterShots.filter((s) => !inRoomArea(room, s));
+    if (powerUps !== null) leaveUpTo(boss, index, playersIn(index), powerUps);
   }
   for (const boss of state.bosses) {
     if (!boss.awake || !isSpecialBoss(boss)) continue;
     const index = roomOf(world, boss);
-    const players = activePlayers(state).filter((m) => inRoomArea(world.rooms[index]!, m));
+    const players = playersIn(index);
     if (players.length === 0) continue;
-    if (boss.awakeTicks && boss.awakeTicks % BRING_EVERY_TICKS === 0) bringEnemies(state, world, index, players);
-    const each = Math.max(DAMAGE_PER_POWER_UP, boss.maxHp / 10);
-    while (Math.floor((boss.dealt ?? 0) / each) > (boss.given ?? 0)) {
-      boss.given = (boss.given ?? 0) + 1;
-      leavePowerUp(state, world, index, boss, players);
+    if (boss.awakeTicks && boss.awakeTicks % BRING_EVERY_TICKS === 0) bringEnemies(state, world, index, players, BROUGHT, MAX_ALIVE);
+    const now = world.enemies[boss.id!]!.kind === 'main-boss' ? mainCrowd : crowd;
+    if (now && !boss.crowded && boss.hp <= boss.maxHp / 2) {
+      boss.crowded = true;
+      bringEnemies(state, world, index, players, now, MAX_ALIVE_WITH_CROWD);
     }
+    leaveUpTo(boss, index, players, powerUpsDue(state, boss));
   }
 }

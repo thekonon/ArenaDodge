@@ -5,6 +5,7 @@ import { distance } from '../game/math';
 import { activePlayers, isActive } from '../game/members';
 import type { Boss, GameState, Member } from '../game/types';
 import { countOf, firstOf } from './carried';
+import { rulesOf } from './difficulty';
 import { inBusyRooms, isSpecialBoss } from './enemies';
 import { leaveItems, without } from './items';
 import { sentryFires, sentryStrip } from './kingdomEnemies';
@@ -68,7 +69,7 @@ function takeHits(view: GameState): Member[] {
   const killed = resolveHits(view);
   const { boss, waves, walls, room } = view;
   const strips = [
-    ...(boss && lasersOn(boss) ? laserStrips(boss, room!, walls) : []),
+    ...(boss && lasersOn(boss) ? laserStrips(boss, room!, walls, rulesOf(view).boss.lasers) : []),
     ...view.shooters.filter(sentryFires).map((e) => sentryStrip(e, room!, walls)!),
   ];
   for (const m of view.players) {

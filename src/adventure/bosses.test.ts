@@ -52,7 +52,7 @@ const fight = (kind: 'laser-boss' | 'wave-boss', p: [number, number], ...more: T
   put(s, 0, at(...p));
   return s;
 };
-const strips = (s: GameState): Strip[] => laserStrips(boss(s), arena(), s.walls);
+const strips = (s: GameState): Strip[] => laserStrips(boss(s), arena(), s.walls, 3);
 /** A point `away` units from the boss along the laser that was turned by `turn` degrees. */
 const along = (s: GameState, away: number, turn = 0, aside = 0): Vec => {
   const a = boss(s).attack!.angle + (turn * Math.PI) / 180;
@@ -145,7 +145,7 @@ describe('Laser warning', () => {
     boss(s).attack!.angle = Math.PI;
     run(s, {}, 90);
     expect(member(s, 0).lives).toBe(2);
-    expect(inStrips(laserStrips({ ...boss(s), attack: { ticks: 1, angle: Math.PI } }, arena(), []), at(700, 640))).toBe(true);
+    expect(inStrips(laserStrips({ ...boss(s), attack: { ticks: 1, angle: Math.PI } }, arena(), [], 3), at(700, 640))).toBe(true);
   });
 
   it('hurts exactly where the strips are, in 600 places', () => {

@@ -13,17 +13,20 @@ export const BEHIND_UPDATE_MS = 1000;
 export class UpdateClock {
   private sinceSent = Infinity;
   private wasShop: boolean | null = null;
-  private attacking: (number | undefined)[] = [];
+  private attacking: string[] = [];
 
   /**
    * After `ticks` more ticks: whether to send the state now. In the shop always, since nothing there runs
    * ahead in the browser; during a run every third tick, and at once when the shop
-   * opens or closes, or a boss, sentry or bomber begins an attack, so that players see its warning for as long as possible.
+   * opens or closes, or a boss, sentry or bomber begins an attack or marks the next charge in a row, so that players see its warning for as long as possible.
    */
   due(state: Pick<GameState, 'phase' | 'paused' | 'bosses' | 'shooters'>, ticks: number): boolean {
     const shop = inShopScreen(state);
-    const attacking = [...state.bosses, ...state.shooters].filter((b) => b.attack).map((b) => b.id);
-    const begins = attacking.some((id) => !this.attacking.includes(id));
+    const attacking = [
+      ...[...state.bosses, ...state.shooters].filter((b) => b.attack).map((b) => `${b.id}`),
+      ...state.bosses.flatMap(({ id, attack, lasers }) => [...(attack?.what === 'charge' ? [`${id} charge ${attack.left ?? 0}`] : []), ...(lasers ? [`${id} lasers`] : [])]),
+    ];
+    const begins = attacking.some((what) => !this.attacking.includes(what));
     this.attacking = attacking;
     this.sinceSent += ticks;
     if (!begins && !shop && shop === this.wasShop && this.sinceSent < UPDATE_EVERY_TICKS) return false;

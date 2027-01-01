@@ -450,9 +450,9 @@ const REMEMBERED_NEAREST = 16;
 const REMEMBERED_CELLS = 2_000_000;
 /** In a room of an adventure nobody walks further than this to a target: it bounds the work however large the room is. */
 export const ROOM_WALK_LIMIT = 1500;
-/** Further in a fight room: whoever stays away would never have to face its enemies, and could never leave either. */
+/** Further in a fight room, and in arenas on Medium and Hard: whoever stays away would never have to face its enemies, and could never leave either. */
 export const FIGHT_WALK_LIMIT = 4000;
-const walkLimit = (room: NonNullable<GameState['room']>): number => (room.waves ? FIGHT_WALK_LIMIT : ROOM_WALK_LIMIT);
+const walkLimit = ({ room, walkFar }: GameState): number => (!room ? Infinity : room.waves || walkFar ? FIGHT_WALK_LIMIT : ROOM_WALK_LIMIT);
 let targetFields = new WeakMap<readonly Wall[], Map<string, FieldMemory>>();
 let replaying = false;
 
@@ -508,14 +508,15 @@ export function pathField(state: GameState, cls: SizeClass): Float64Array {
   const open = openCells(walls, cls, g);
   const sources = [...activePlayers(state), ...state.turrets].map((p) => nearestOpenCell(open, p, g));
   const key = sources.join(',');
-  const slot = `${g.cols}x${g.rows}:${cls}`;
+  // Groups of different difficulties can be in the same room.
+  const slot = `${g.cols}x${g.rows}:${cls}:${walkLimit(state)}`;
   // Groups in the same room share its wall list, so one remembered field would be theirs in turn.
   if (replaying || state.room) {
     let bySlot = targetFields.get(walls);
     if (!bySlot) targetFields.set(walls, (bySlot = new Map()));
     let memory = bySlot.get(slot);
     if (!memory) bySlot.set(slot, (memory = { single: new Map(), nearest: new Map() }));
-    return rememberedField(memory, sources, g, open, state.room ? walkLimit(state.room) / PATH_CELL : Infinity);
+    return rememberedField(memory, sources, g, open, walkLimit(state) / PATH_CELL);
   }
   let byKey = fieldCache.get(walls);
   if (!byKey) fieldCache.set(walls, (byKey = new Map()));
@@ -606,7 +607,7 @@ function stepToward(p: Vec, to: Vec, step: number): void {
 export function chaseStep(state: GameState, mover: Vec, r: number, cls: SizeClass, target: Vec, step: number): void {
   const walls = blockers(state);
   if (walls.length === 0 || clearLine(walls, mover, target, r)) {
-    if (state.room && Math.hypot(target.x - mover.x, target.y - mover.y) > walkLimit(state.room)) return;
+    if (Math.hypot(target.x - mover.x, target.y - mover.y) > walkLimit(state)) return;
     stepToward(mover, target, step);
   } else {
     const next = nextWaypoint(state, mover, r, cls);

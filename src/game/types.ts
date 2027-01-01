@@ -246,10 +246,14 @@ export interface Boss extends Vec, PlacedFoe {
   shotTicks: number;
   /** An arena's boss: the attack it is making. */
   attack?: BossAttack | null;
+  /** The main boss: lasers that it fires during another attack. */
+  lasers?: BossAttack | null;
   /** The main boss: which of its attacks comes next. */
   next?: number;
   /** Adventure: it has called its room's other enemies. */
   called?: boolean;
+  /** An arena's boss: the crowd of this fight has come. */
+  crowded?: boolean;
   /** An arena's boss: how long it has been awake, all the damage dealt to it in this fight, and the power-ups left for that. */
   awakeTicks?: number;
   dealt?: number;
@@ -266,6 +270,8 @@ export interface BossAttack {
   /** A charge: how far it has got, and where it ends. */
   stage?: 'marked' | 'running' | 'stunned';
   to?: Vec;
+  /** How many more charges or rings follow. */
+  left?: number;
 }
 
 /** A blast wave: a ring growing from where it began. */
@@ -296,7 +302,7 @@ export interface ComingFoe {
   /** Its number in the world's list of enemies, or a new one with everything else about it: a boss brings it. */
   id: number;
   ticks: number;
-  kind?: 'chaser' | 'shooter';
+  kind?: 'chaser' | 'runner' | 'shooter' | 'bomber' | 'sentry';
   room?: number;
   x?: number;
   y?: number;
@@ -490,6 +496,8 @@ export interface GameState {
   shopTicks: number;
   /** Only in one room's part of an adventure (see `src/adventure/enemies.ts`): the room, which paths then stay in. */
   room?: Wall & { waves?: number; practice?: boolean };
+  /** …and whether its enemies walk as far as those of a fight room. */
+  walkFar?: boolean;
 }
 
 export const NO_INPUT: Readonly<InputState> = Object.freeze({
