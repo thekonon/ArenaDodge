@@ -82,7 +82,7 @@ If the game server can't be reached, or the connection drops, the lobby SHALL sa
 - **THEN** the group list appears within a few seconds without reloading
 
 ### Requirement: Groups are saved on the server
-Each group's name, mode, map, teleport mode, wallet and upgrades, including cannons and their layout, SHALL be saved to a file on the server whenever they change, and loaded when the server starts. Older saves load as Survival, on Divide, with teleport mode off. A group with no one connected is kept only for a short time (see "Empty groups are removed"); until then it can be joined. A save file that can't be read is set aside, never overwritten, and the server starts with no groups.
+Each group's name, mode, difficulty, map, teleport mode, wallet and upgrades, including cannons and their layout, SHALL be saved to a file on the server whenever they change, and loaded when the server starts. Older saves load as Survival, on Divide, with teleport mode off and on Easy. An empty group is kept for a short time (see "Empty groups are removed"). An unreadable save file is set aside, never overwritten, and the server starts with no groups.
 
 #### Scenario: Next evening
 - **WHEN** group "Friday" has 900 coins, Attack Speed level 2 and plays on Fortress, and the server is stopped and started again while its players are still on the page
@@ -112,8 +112,16 @@ Each group's name, mode, map, teleport mode, wallet and upgrades, including cann
 - **WHEN** a save file without a mode is loaded
 - **THEN** its groups are Survival groups
 
+#### Scenario: Difficulty is saved
+- **WHEN** an Adventure group on Hard is loaded after a server restart
+- **THEN** it is still on Hard
+
+#### Scenario: Adventure group from before the difficulties
+- **WHEN** a save file with an Adventure group without a difficulty is loaded
+- **THEN** the group is on Easy
+
 ### Requirement: Maps in the lobby
-The lobby SHALL show the map cards (see `game-maps`) above Play solo while Survival is selected, and each entry in the group list SHALL show the map that group chose, or "Adventure" for an Adventure group.
+The lobby SHALL show the map cards (see `game-maps`) above Play solo while Survival is selected, and each entry in the group list SHALL show the map that group chose, or "Adventure" and its difficulty for an Adventure group.
 
 #### Scenario: Map in the group list
 - **WHEN** group "Friday" plays on Canyon
@@ -128,8 +136,8 @@ The lobby SHALL show the map cards (see `game-maps`) above Play solo while Survi
 - **THEN** its entry in the group list still says Canyon
 
 #### Scenario: Adventure group in the list
-- **WHEN** "Quest" is an Adventure group
-- **THEN** its entry in the group list says Adventure instead of a map
+- **WHEN** "Quest" is an Adventure group on Hard
+- **THEN** its entry in the group list says "Adventure · Hard" instead of a map
 
 ### Requirement: Empty groups are removed
 A group SHALL be removed, together with its saved progress, once no one has been connected to it for 5 minutes. The 5 minutes start when the last player leaves or disconnects; anyone joining before they are over keeps the group, and they start again the next time it becomes empty. Until then an empty group is listed and can be joined. Removing a group updates everyone's group list and the save file.

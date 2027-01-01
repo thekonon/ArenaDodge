@@ -141,15 +141,19 @@ When no player is alive, the adventure SHALL be lost. Everyone sees "Adventure l
 - **THEN** the adventure is lost
 
 ### Requirement: Doors that open when a room is cleared
-A door can be made to open when every enemy in its room is defeated. It SHALL then open at once for everyone and stay open. No key opens it. A living player within 20 units of touching it while it is closed sees how many enemies are left.
+A door can be made to open when every enemy in its room is defeated. It SHALL then open at once for everyone and stay open. No key opens it. On Hard it is open from the start, unless it is in an arena (see `adventure-difficulty`). A living player within 20 units of touching it while it is closed sees how many enemies are left.
 
 #### Scenario: Last enemy
 - **WHEN** the last of 4 enemies in the room is defeated
 - **THEN** the door is gone for the whole group
 
 #### Scenario: Still closed
-- **WHEN** a player stands at the door while 2 enemies are left in the room
+- **WHEN** on Easy or Medium a player stands at the door while 2 enemies are left in the room
 - **THEN** they see that 2 enemies are left
+
+#### Scenario: Hard
+- **WHEN** an adventure on Hard starts
+- **THEN** the door is open although 4 enemies are in the room
 
 ### Requirement: Fighting in a group reacts at once
 In a group, enemies, lasers and blast waves SHALL move smoothly on your screen, and your own bullets hit enemies as quickly as in solo. The server alone decides who is hurt, who dies or is brought back, when a boss, sentry or bomber attacks, when a boss calls or brings enemies, gives its reward or leaves a power-up, when an arena opens, when a wave of a fight comes and the fight is won, where coins appear, and when a cleared room's door opens.

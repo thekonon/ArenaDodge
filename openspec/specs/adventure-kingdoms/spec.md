@@ -44,7 +44,7 @@ Each kingdom SHALL have 4 levels one after another and then the arena of its bos
 
 #### Scenario: The way to a boss
 - **WHEN** a player goes from the crossroads to a kingdom's boss by the shortest way
-- **THEN** they pass its 4 levels and win both of its fight rooms
+- **THEN** they pass its 4 levels and, on Easy and Medium, win both of its fight rooms; on Hard they may walk through those
 
 #### Scenario: Different kingdoms
 - **WHEN** screenshots of the three kingdoms' first levels lie side by side
@@ -81,12 +81,12 @@ The main boss SHALL wait in an arena of its own that also has the exit. The exit
 - **THEN** she can go there with a heart, bring him back, and finish with him
 
 ### Requirement: A fair way for one player
-A player alone SHALL be able to complete the adventure in any order of the kingdoms with what they find, earn and buy in it. Before the shop in level 3 of any kingdom, the enemies on the way there leave at least 300 coins. A dead player's teammates find at least one heart in each kingdom.
+A player alone SHALL be able to complete the adventure in any order of the kingdoms with what they find, earn and buy in it. Before the shop in level 3 of any kingdom, the enemies on the way there leave at least 300 coins on Easy, and 150 on Medium and Hard. A dead player's teammates find at least one heart in each kingdom.
 
 #### Scenario: Any kingdom first
 - **WHEN** a solo player takes the coins of all enemies in levels 1 and 2 and before the shop in level 3 of the kingdom they chose first
-- **THEN** they have at least 300 coins at that shop
+- **THEN** they have at least 300 coins at that shop on Easy, and at least 150 on Medium and Hard
 
 #### Scenario: Length of the boss fights
-- **WHEN** a player who hits with half of their shots defeats the four bosses one after another
+- **WHEN** on Medium a player who hits with half of their shots defeats the four bosses one after another
 - **THEN** none of the fights takes less than 30 seconds, as measured in at least 10 tries per boss

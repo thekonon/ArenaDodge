@@ -7,15 +7,15 @@ Defines the fight rooms of an adventure: rooms that close behind the players and
 ## Requirements
 
 ### Requirement: Fight rooms
-A room whose enemies come in waves is a fight room. From the moment a living player is in it until its last wave is defeated, its teleports SHALL NOT take anyone to another room, and they look closed. A player next to one sees that all waves have to be defeated first. Teleports from other rooms still lead in. Once it is won, all of them work for everyone until the adventure starts again. Leaving from the menu is always possible, and so is being taken out by the host (see `teleport-command`).
+A room whose enemies come in waves is a fight room. While a living player is in it and its last wave isn't defeated, its teleports SHALL NOT take anyone to another room, and look closed. A player next to one sees that all waves must be defeated first. Teleports from other rooms still lead in. Once it is won, all work until the adventure starts again. On Hard they always work (see `adventure-difficulty`). Leaving from the menu, or by the host's `teleport-command`, is always possible.
 
 #### Scenario: Trying to flee
-- **WHEN** a player in a fight room walks away from the teleport they came through and returns to it during the first wave
+- **WHEN** on Easy or Medium a player in a fight room walks away from the teleport they came through and returns to it during the first wave
 - **THEN** they stay in the room, and see that all waves have to be defeated first
 
 #### Scenario: A teammate comes to help
 - **WHEN** Ana fights in the room, and Ben walks onto a teleport that leads there
-- **THEN** he arrives in it, and can't leave it either
+- **THEN** he arrives in it, and on Easy or Medium can't leave it either
 
 #### Scenario: Won
 - **WHEN** the last enemy of the last wave is defeated and a player walks onto a teleport
@@ -24,6 +24,10 @@ A room whose enemies come in waves is a fight room. From the moment a living pla
 #### Scenario: Coming back
 - **WHEN** a player returns to the room 5 minutes after it was won
 - **THEN** no enemies come, and the teleports work
+
+#### Scenario: Leaving on Hard
+- **WHEN** the only player in a fight room on Hard walks out during the second wave, and comes back
+- **THEN** the fight has started over with the first wave
 
 ### Requirement: Waves of a fight
 The first wave SHALL come as soon as a living player is in the room, and each later one when the wave before it is defeated. A mark shows the place of each of its enemies for 1 second, then they stand there, awake, wherever the players are. An enemy that disappears by touching a player or turret counts as defeated.
@@ -63,8 +67,8 @@ When no living player is left in a fight room that isn't won, and someone in the
 - **THEN** the adventure is lost, as everywhere else
 
 ### Requirement: Cleared door in a fight room
-A door that opens when its room is cleared SHALL open in a fight room when the last wave is defeated, not between waves. A player next to it sees how many enemies are left, with those of waves that haven't come yet.
+A door that opens when its room is cleared SHALL open in a fight room when the last wave is defeated, not between waves; on Hard it is open from the start. A player next to it sees how many enemies are left, with those of waves that haven't come yet.
 
 #### Scenario: Between two waves
-- **WHEN** the first of 2 waves is defeated and the second has 8 enemies
+- **WHEN** on Easy or Medium the first of 2 waves is defeated and the second has 8 enemies
 - **THEN** the door stays closed, and a player next to it sees that 8 enemies are left
