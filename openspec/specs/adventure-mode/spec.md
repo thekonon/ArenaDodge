@@ -254,7 +254,7 @@ A sign SHALL show its text on the floor of its room, under everything that moves
 - **THEN** the enemy is drawn above the text, and isn't slowed down
 
 ### Requirement: Colours of a room
-A room SHALL be drawn in the colours of its theme: red for `laser`, orange for `blast`, green for `grass`, pale blue for `frost`, sand for `fort`, dark red with glowing cracks for `lava`, and today's for a room without one. That changes only its floor, walls and edges. Everything that players have to see in a fight stands out clearly in every theme.
+A room SHALL be drawn in the colours of its theme: red for `laser`, orange for `blast`, green for `grass`, pale blue for `frost`, sand for `fort`, dark red with glowing cracks for `lava`, and slate for a room without one. The theme changes only how a room looks: its floor, walls, edges and scenery (see `adventure-scenery`). Everything that players have to see in a fight stands out clearly in every theme.
 
 #### Scenario: Entering a kingdom
 - **WHEN** a player goes through the portal to the Grasslands
