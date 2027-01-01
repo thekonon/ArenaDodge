@@ -34,7 +34,9 @@ import { countOf, itemOf } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
 import { enemyRadius } from '../game/enemies';
 import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
-import { CRACK_TICKS, HOLE_TICKS, isHole } from '../adventure/ground';
+import { shardsOf } from '../adventure/frostKing';
+import { CRACK_TICKS, groundThere, HOLE_TICKS, isHole, plateThere } from '../adventure/ground';
+import { ICE_WALL_GLOW_TICKS, ICE_WALL_MARK_TICKS, ICE_WALL_TICKS, wallGlows, wallStands, withIceWalls } from '../adventure/iceWalls';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
 import { CHARGE_WARNING_TICKS, STUNNED_TICKS } from '../adventure/chargeBoss';
 import { DASH_TICKS } from '../adventure/frostPowers';
@@ -53,7 +55,7 @@ import { shotTail } from '../game/shooters';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
+import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, ShooterShot, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -313,14 +315,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // What the floor of a room is made of besides the usual one, in tiles. Rebuilt only when it changes.
   const ground = new Container();
   let groundKey = '';
-  const drawGround = (area: Rect | null) => {
-    const key = area ? `${area.x}` : '';
+  const drawGround = (state: GameState, area: Rect | null) => {
+    const there = area ? groundThere(state).filter(({ x }) => x >= area.x && x <= area.x + area.w) : [];
+    // What appears in a fight comes first in the list, and is drawn last.
+    const key = area ? `${area.x} ${there.length}` : '';
     if (key === groundKey) return;
     groundKey = key;
     for (const child of ground.removeChildren()) child.destroy();
     if (!area) return;
-    for (const { kind, x, y, w, h } of theWorld()?.ground ?? []) {
-      if (x < area.x || x > area.x + area.w) continue;
+    for (const { kind, x, y, w, h } of [...there].reverse()) {
       const texture = frames[kind === 'snow' ? 'ground-snow' : kind === 'ice' ? 'ground-ice' : 'ground-plate'];
       ground.addChild(new TilingSprite({ texture, x: Math.round(x / UNITS_PER_PIXEL), y: Math.round(y / UNITS_PER_PIXEL), width: Math.round(w / UNITS_PER_PIXEL), height: Math.round(h / UNITS_PER_PIXEL) }));
     }
@@ -331,7 +334,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     const { g } = cracks;
     for (const c of state.cracks) {
       const plate = theWorld()?.plates[c.plate];
-      if (!plate || plate.x > camera.x + SCREEN_WIDTH || plate.x + plate.w < camera.x || plate.y > camera.y + SCREEN_HEIGHT || plate.y + plate.h < camera.y) continue;
+      if (!plate || !plateThere(state, c.plate) || plate.x > camera.x + SCREEN_WIDTH || plate.x + plate.w < camera.x || plate.y > camera.y + SCREEN_HEIGHT || plate.y + plate.h < camera.y) continue;
       const middle = { x: plate.x + plate.w / 2, y: plate.y + plate.h / 2 };
       if (isHole(c)) {
         cracks.sprite('ground-hole', middle.x, middle.y);
@@ -373,10 +376,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
     world.g.stroke({ width: 2, color: 0xe0f8ff, alpha: 0.9 });
   };
-  /** A guard's shield: a broad bow of ice in front of it, or its two halves hanging down at its sides while it is down. */
-  const drawShield = (foe: Shooter) => {
+  /** The shield of a guard or the Frost King: a broad bow of ice in front of it, or its two halves hanging down at its sides while it is down. */
+  const drawShield = (foe: Shooter | Boss, radius: number) => {
+    // The king's is as much bigger as he is.
+    const size = radius > SHOOTER_RADIUS ? 1.8 : 1;
     const facing = foe.facing ?? GUARD_WAITS_FACING;
-    const r = SHOOTER_RADIUS + 7;
+    const r = radius + 7 * size;
     const bow = (from: number, to: number, look: { width: number; color: number; alpha: number }) =>
       world.g.moveTo(foe.x + r * Math.cos(from), foe.y + r * Math.sin(from)).arc(foe.x, foe.y, r, from, to).stroke(look);
     const waits = foe.awake === false;
@@ -385,14 +390,47 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const aside = 1.5 * Math.min(1, foe.shieldDown / (SHIELD_DOWN_TICKS / 4));
       for (const side of [-1, 1]) {
         const [a, b] = [facing + side * aside, facing + side * (aside + SHIELD_ANGLE * 0.6)];
-        bow(Math.min(a, b), Math.max(a, b), { width: 4, color: 0x4b8199, alpha: 0.8 });
+        bow(Math.min(a, b), Math.max(a, b), { width: 4 * size, color: 0x4b8199, alpha: 0.8 });
       }
       return;
     }
-    bow(facing - SHIELD_ANGLE, facing + SHIELD_ANGLE, { width: 8, color: waits ? 0x2b5a70 : 0x2f9fd0, alpha: 1 });
-    bow(facing - SHIELD_ANGLE, facing + SHIELD_ANGLE, { width: 3, color: waits ? 0x6f8794 : 0xe0f8ff, alpha: 1 });
+    bow(facing - SHIELD_ANGLE, facing + SHIELD_ANGLE, { width: 8 * size, color: waits ? 0x2b5a70 : 0x2f9fd0, alpha: 1 });
+    bow(facing - SHIELD_ANGLE, facing + SHIELD_ANGLE, { width: 3 * size, color: waits ? 0x6f8794 : 0xe0f8ff, alpha: 1 });
   };
-  /** Frost mages' circles: marked with a ring that closes in, a flash when they strike, and the snow they leave. */
+  /** The Frost King's walls: marked by a frame that fills up, and glowing with cracks of light just before they shatter. */
+  const drawIceWalls = (state: GameState) => {
+    for (const w of state.iceWalls) {
+      if (!wallStands(w)) {
+        const done = w.ticks / ICE_WALL_MARK_TICKS;
+        const upright = w.h > w.w;
+        glow.rect(w.x, w.y, w.w, w.h).fill({ color: 0x5ad1ff, alpha: 0.2 }).stroke({ width: 4, color: 0xa8ecff, alpha: 1 });
+        // From the middle to both ends.
+        if (upright) glow.rect(w.x, w.y + (w.h / 2) * (1 - done), w.w, w.h * done).fill({ color: 0xc9f3ff, alpha: 0.6 });
+        else glow.rect(w.x + (w.w / 2) * (1 - done), w.y, w.w * done, w.h).fill({ color: 0xc9f3ff, alpha: 0.6 });
+        continue;
+      }
+      if (!wallGlows(w)) continue;
+      const done = 1 - (ICE_WALL_TICKS - w.ticks) / ICE_WALL_GLOW_TICKS;
+      const beat = 0.5 + 0.5 * Math.sin(done * done * 40);
+      glow.rect(w.x - 6, w.y - 6, w.w + 12, w.h + 12).stroke({ width: 6, color: 0xff6b8a, alpha: 0.4 + 0.5 * beat });
+      glow.rect(w.x, w.y, w.w, w.h).fill({ color: 0xff8fa8, alpha: 0.25 + 0.45 * done * beat });
+      // The ways its shards will fly.
+      for (const { x, y, vx, vy } of shardsOf(w)) {
+        const speed = Math.hypot(vx, vy);
+        glow.moveTo(x, y).lineTo(x + (vx / speed) * 22 * done, y + (vy / speed) * 22 * done).stroke({ width: 3, color: 0xffc2d0, alpha: 0.8 });
+      }
+    }
+  };
+  /** A shard: a splinter of ice pointing where it flies, in a light that shows it is dangerous. */
+  const drawShard = (shot: ShooterShot) => {
+    const speed = Math.hypot(shot.vx, shot.vy) || 1;
+    const [x, y] = [shot.vx / speed, shot.vy / speed];
+    const tail = shotTail(shot);
+    glow.moveTo(tail.x, tail.y).lineTo(shot.x, shot.y).stroke({ width: 16, color: 0xff4f7a, alpha: 0.4, cap: 'round' });
+    const back = { x: tail.x + x * 5, y: tail.y + y * 5 };
+    world.g.poly([shot.x + x * 3, shot.y + y * 3, back.x - y * 6, back.y + x * 6, tail.x - x * 3, tail.y - y * 3, back.x + y * 6, back.y - x * 6]).fill(0xe0f8ff).stroke({ width: 2, color: 0x1f7fae });
+  };
+  /** Circles of frost mages and the Frost King: marked with a ring that closes in, a flash when they strike, and the snow they leave. */
   const drawFrost = (state: GameState) => {
     const { g } = cracks;
     for (const c of state.frost) {
@@ -444,9 +482,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // stay crisp). Rebuilt only when the layout changes, not every frame.
   const walls = new Container();
   let wallsKey = '';
-  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], gates: readonly Gate[], theme: Theme | null) => {
+  const drawWalls = (list: readonly Wall[], built: readonly BuiltWall[], ice: readonly Wall[], gates: readonly Gate[], theme: Theme | null) => {
     const keyOf = (l: readonly Wall[]) => l.map((w) => `${w.x},${w.y},${w.w},${w.h}`).join(';');
-    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(gates)}|${theme}`;
+    const key = `${keyOf(list)}|${keyOf(built)}|${keyOf(ice)}|${keyOf(gates)}|${theme}`;
     if (key === wallsKey) return;
     wallsKey = key;
     for (const child of walls.removeChildren()) child.destroy();
@@ -454,6 +492,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     for (const [w, tile] of [
       ...list.map((w) => [w, frames[tileFrame('wall', theme)]] as const),
       ...built.map((w) => [w, frames['wall-built']] as const),
+      ...ice.map((w) => [w, frames['wall-ice']] as const),
       ...gates.map((w) => [w, w.opens === 'blast' ? frames['wall-cracked'] : frames.door] as const),
     ]) {
       const x = Math.round(w.x / UNITS_PER_PIXEL);
@@ -547,7 +586,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   const drawWaves = (state: GameState, waves: readonly (BlastWave | PlayerWave)[], room: Rect, blocks: readonly Wall[], camera: Vec) => {
     const used = new Map<string, Float64Array>();
     for (const wave of waves) {
-      const key = `${wave.x},${wave.y},${state.opened.length}`;
+      const key = `${wave.x},${wave.y},${state.opened.length},${state.iceWalls.filter(wallStands).map((w) => w.x).join()}`;
       const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
       used.set(key, reach);
       const gone = 'owner' in wave ? undefined : wave.gone;
@@ -745,7 +784,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     for (const sh of state.shooters) {
       const own = sh.kind === 'sentry' || sh.kind === 'bomber' || sh.kind === 'guard' || sh.kind === 'mage';
       world.sprite(own ? (sh.kind as 'sentry' | 'bomber' | 'guard' | 'mage') : 'shooter', sh.x, sh.y, 1, tintOf(sh));
-      if (sh.kind === 'guard') drawShield(sh);
+      if (sh.kind === 'guard') drawShield(sh, SHOOTER_RADIUS);
       drawFrosty(sh, SHOOTER_RADIUS);
       if (sh.hp < 2) continue;
       const left = sh.x - ((sh.hp - 1) * PIP_SPACING) / 2;
@@ -757,7 +796,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     const room = adventure && focus && roomAt(adventure, focus);
     const b = focus ? bossNear(state, focus) : state.boss;
     if (adventure && room) {
-      const blocks = roomWallsWith(adventure, adventure.rooms.indexOf(room), state.opened);
+      const blocks = withIceWalls(roomWallsWith(adventure, adventure.rooms.indexOf(room), state.opened), state.iceWalls);
+      drawIceWalls(state);
       const inside = (p: Vec) => p.x >= room.x && p.x <= room.x + room.w;
       if (b) drawAttack(b, room, blocks, rulesOf(state).boss.lasers);
       for (const foe of state.shooters) if (inside(foe)) drawShooterAttack(foe, room, blocks);
@@ -774,6 +814,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (b) {
       const kind = adventure?.enemies[b.id ?? -1]?.kind;
       world.sprite(isSpecialKind(kind) ? kind : 'boss', b.x, b.y, 1, tintOf(b));
+      if (b.facing !== undefined) drawShield(b, BOSS_RADIUS);
       drawFrosty(b, BOSS_RADIUS);
       if (b.attack?.stage === 'stunned') {
         // Stars going round its head.
@@ -824,6 +865,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
     // Each shooter shot: a short segment of light from tail to head, a wide faint glow around a bright core.
     for (const shot of state.shooterShots) {
+      if (shot.shard) {
+        drawShard(shot);
+        continue;
+      }
       const tail = shotTail(shot);
       for (const { width, color, alpha } of SHOT_GLOW) {
         glow.moveTo(tail.x, tail.y).lineTo(shot.x, shot.y).stroke({ width, color, alpha, cap: 'round' });
@@ -901,7 +946,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const room = world && roomAt(world, focus);
       const theme = room?.theme ?? null;
       drawFloor(area, theme);
-      drawGround(room && state.phase !== 'start' ? room : null);
+      drawGround(state, room && state.phase !== 'start' ? room : null);
       drawSigns(room && state.phase !== 'start' ? room : null, touch ?? false);
       pads.visible = world !== null;
       if (world) drawPads(state, area);
@@ -913,7 +958,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
       const gates = (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && !state.opened.includes(i));
-      drawWalls(state.phase === 'start' ? [] : (room?.walls ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, gates, theme);
+      drawWalls(state.phase === 'start' ? [] : (room?.walls ?? state.walls), state.phase === 'start' ? [] : state.builtWalls, state.iceWalls.filter((w) => wallStands(w) && w.x >= area.x && w.x < area.x + area.w), gates, theme);
       if (state.phase !== 'start') drawWorld(state, you, camera);
       for (const l of layers) l.end();
       app.render();

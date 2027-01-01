@@ -169,7 +169,7 @@ describe('Ice guard', () => {
     const guard = { kind: 'guard', facing: Math.PI, hp: 2, shotTicks: 0, x: 0, y: 0 } as Shooter;
     const from = (degrees: number) => shieldStops(guard, -Math.cos(Math.PI + (degrees * Math.PI) / 180), -Math.sin(Math.PI + (degrees * Math.PI) / 180));
     expect([-61, -59, 0, 59, 61, 180].map(from)).toEqual([false, true, true, true, false, false]);
-    expect(shieldStops({ ...guard, kind: 'mage' }, 1, 0)).toBe(false);
+    expect(shieldStops({ kind: 'mage', hp: 2, shotTicks: 0, x: 0, y: 0 }, 1, 0)).toBe(false);
   });
 
   it('a turret, the laser bot, cannons and the ring cannon do nothing from the front either', () => {

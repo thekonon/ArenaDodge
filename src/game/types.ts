@@ -266,6 +266,11 @@ export interface Boss extends Vec, PlacedFoe {
   next?: number;
   /** Adventure: it has called its room's other enemies. */
   called?: boolean;
+  /** It has had half its health or less in this fight: ground that waited for that is there. */
+  weakened?: boolean;
+  /** The Frost King, once he is weakened: where his shield looks, and for how many ticks it is down. */
+  facing?: number;
+  shieldDown?: number;
   /** An arena's boss: the crowd of this fight has come. */
   crowded?: boolean;
   /** An arena's boss: how long it has been awake, all the damage dealt to it in this fight, and the power-ups left for that. */
@@ -280,7 +285,7 @@ export interface BossAttack {
   ticks: number;
   /** Where the middle laser or the charge points. */
   angle: number;
-  what?: 'wave' | 'charge';
+  what?: 'wave' | 'charge' | 'ice-walls' | 'blizzard';
   /** A charge: how far it has got, and where it ends. */
   stage?: 'marked' | 'running' | 'stunned';
   to?: Vec;
@@ -362,6 +367,8 @@ export interface Shooter extends Vec, PlacedFoe {
 export interface ShooterShot extends Vec {
   vx: number;
   vy: number;
+  /** A splinter of one of the Frost King's walls; only drawn differently. */
+  shard?: true;
 }
 
 export type PickupKind = 'shield' | 'rapidFire' | 'speed' | 'grenade' | 'laser';
@@ -437,7 +444,13 @@ export interface Crack {
   ticks: number;
 }
 
-/** A frost mage's circle: marked at first, then snow. */
+/** One of the Frost King's walls: marked at first, then it stands, then it shatters. */
+export interface IceWall extends Wall {
+  /** Since it was marked. */
+  ticks: number;
+}
+
+/** A circle of a frost mage or the Frost King: marked at first, then snow. */
 export interface FrostCircle extends Vec {
   /** Since it was marked. */
   ticks: number;
@@ -489,6 +502,8 @@ export interface GameState {
   thrown: ThrownRing[];
   /** Adventure: the circles of frost mages (see `src/adventure/frostEnemies.ts`). */
   frost: FrostCircle[];
+  /** Adventure: the Frost King's walls, marked or standing (see `src/adventure/iceWalls.ts`). */
+  iceWalls: IceWall[];
   botShots: BotShot[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];

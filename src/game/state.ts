@@ -75,6 +75,7 @@ export function createInitialState(
     fuses: [],
     cracks: [],
     frost: [],
+    iceWalls: [],
     bullets: [],
     hits: 0,
     progress: { ...progress, cannons: [...progress.cannons] },

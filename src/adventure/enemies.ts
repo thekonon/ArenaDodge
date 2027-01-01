@@ -19,6 +19,8 @@ import { closedGates, DOOR_HINT_REACH, open } from './items';
 import { updateLaserBoss } from './laserBoss';
 import { updateChargeBoss } from './chargeBoss';
 import { updateMainBoss } from './mainBoss';
+import { keepIceWalls, updateFrostKing } from './frostKing';
+import { withIceWalls } from './iceWalls';
 import { moveRunners, updateKingdomShooters, wakePacks } from './kingdomEnemies';
 import { facingOnArrival, GUARD_WAITS_FACING, shieldStops } from './frostEnemies';
 import { fullHealth, restoreBoss, stayAwake } from './arena';
@@ -81,6 +83,7 @@ export function placeEnemies(state: GameState): void {
   state.playerWaves = [];
   state.thrown = [];
   state.frost = [];
+  keepIceWalls(state, () => false);
   state.botShots = [];
   state.coming = [];
   state.nextFoe = FIRST_BROUGHT;
@@ -154,7 +157,7 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
     ...state,
     room,
     wave: SPEED_WAVE,
-    walls: roomWallsWith(world, index, state.opened),
+    walls: withIceWalls(roomWallsWith(world, index, state.opened), state.iceWalls.filter(here)),
     builtWalls: [],
     players,
     turrets: state.turrets.filter(here),
@@ -167,12 +170,13 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
     waves: state.waves.filter(here),
     thrown: state.thrown.filter(here),
     frost: state.frost.filter(here),
+    iceWalls: state.iceWalls.filter(here),
     bullets: state.bullets.filter(here),
   };
   // Copies: some of that code takes things out of the lists themselves.
   const before = {
     enemies: [...view.enemies], shooters: [...view.shooters], turrets: [...view.turrets], shooterShots: [...view.shooterShots],
-    bossShots: [...view.bossShots], bullets: [...view.bullets], waves: [...view.waves], thrown: [...view.thrown], frost: [...view.frost], boss: view.boss,
+    bossShots: [...view.bossShots], bullets: [...view.bullets], waves: [...view.waves], thrown: [...view.thrown], frost: [...view.frost], iceWalls: [...view.iceWalls], boss: view.boss,
   };
   run(view);
   state.rng = view.rng;
@@ -198,6 +202,7 @@ function inRoom(state: GameState, world: World, index: number, players: Member[]
   state.waves = merged(state.waves, before.waves, view.waves);
   state.thrown = merged(state.thrown, before.thrown, view.thrown);
   state.frost = merged(state.frost, before.frost, view.frost);
+  state.iceWalls = merged(state.iceWalls, before.iceWalls, view.iceWalls);
 }
 
 /** The rooms with a living player, by number, and who is there. */
@@ -252,6 +257,7 @@ export function updateEnemies(state: GameState, starts: boolean): void {
   state.bossShots = state.bossShots.filter(inBusyRoom);
   state.waves = state.waves.filter(inBusyRoom);
   state.thrown = state.thrown.filter(inBusyRoom);
+  keepIceWalls(state, inBusyRoom);
   for (const [index, players] of busy) {
     inRoom(state, world, index, players, (view) => {
       const turrets = [...view.turrets];
@@ -273,7 +279,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   }
   for (const foe of [...enemies, ...shooters, ...(boss ? [boss] : [])]) if (foe.slow && --foe.slow <= 0) delete foe.slow;
   for (const e of enemies) if (e.harmless && --e.harmless <= 0) delete e.harmless;
-  for (const e of shooters) if (e.shieldDown) e.shieldDown--;
+  for (const e of [...shooters, ...(boss ? [boss] : [])]) if (e.shieldDown) e.shieldDown--;
   wakePacks(enemies);
   const kind = boss ? world.enemies[boss.id ?? -1]?.kind : undefined;
   // Nobody can hide from an arena's boss: they can't leave either.
@@ -302,6 +308,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   if (awake && kind === 'wave-boss') updateWaveBoss(view, starts);
   if (awake && kind === 'charge-boss') updateChargeBoss(view, starts);
   if (awake && kind === 'main-boss') updateMainBoss(view, starts);
+  if (awake && kind === 'frost-king') updateFrostKing(view, starts);
   view.turrets = view.turrets.filter((t) => t.hp > 0);
   // Pressed against a wall next to the room's edge, an enemy could be pushed out over it.
   const keepIn = (foe: Vec, r: number) => {
@@ -335,10 +342,11 @@ export function bossNear(state: GameState, p: Vec): Boss | null {
   return (room && state.bosses.find((b) => roomOf(world, b) === world.rooms.indexOf(room))) ?? null;
 }
 
-/** A boss with half its health or less, or a plain one just defeated, calls the enemies of its room that wait for that, once. */
+/** A boss with half its health or less is weakened from now on. It, or a plain one just defeated, calls the enemies of its room that wait for that, once. */
 export function callEnemies(state: GameState, defeated: readonly Boss[]): void {
   const world = theWorld();
   if (!world) return;
+  for (const b of state.bosses) if (b.hp <= b.maxHp / 2) b.weakened = true;
   for (const boss of [...state.bosses.filter((b) => b.hp <= b.maxHp / 2), ...defeated.filter((b) => !isSpecialBoss(b))]) {
     if (boss.called) continue;
     boss.called = true;

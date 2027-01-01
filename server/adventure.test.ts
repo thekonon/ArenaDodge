@@ -15,6 +15,7 @@ import { laserStrips, lasersOn } from '../src/adventure/laserBoss';
 import { appears, clearedDoor, cracked, door, enemy, exit, ground, inWave, item, mapProps, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { respawn } from '../src/adventure/respawn';
+import { PLAYER_RADIUS } from '../src/game/constants';
 import { addMember } from '../src/game/group';
 import { noise } from '../src/game/recordedRun';
 import { spawnWave } from '../src/game/enemies';
@@ -149,7 +150,7 @@ describe('A group shares its map', () => {
     expect(n.players[0]!.prediction.state!.explored[index('hall')]).not.toBe('');
   });
 
-  it('adds less than 600 bytes to an update with the whole world explored', () => {
+  it('adds less than 700 bytes to an update with the whole world explored', () => {
     useRooms(null);
     const s = quest();
     s.addMember('Ana');
@@ -165,7 +166,7 @@ describe('A group shares its map', () => {
     expect(s.state.explored.every((seen) => /^f+[137f]?$/.test(seen))).toBe(true);
     const bytes = JSON.stringify(s.state.explored).length;
     console.log(`the whole world explored: ${bytes} bytes`);
-    expect(bytes).toBeLessThan(600);
+    expect(bytes).toBeLessThan(700);
   });
 });
 
@@ -1609,7 +1610,7 @@ describe('The frozen kingdom in groups, 200 ms from the server', () => {
     const times: number[] = [];
     let [size, most, circles] = [0, 0, 0];
     for (let t = 0; t < 900; t++) {
-      for (const e of state.enemies) if (e.kind !== 'small-snowball' && t > 100) e.tier = 4;
+      for (const e of state.enemies) if (e.kind !== 'small-snowball') e.tier = 4;
       for (const e of state.shooters) e.hp = 4;
       for (const m of state.players) {
         Object.assign(m, { invulnerableTicks: 100 });
@@ -1654,5 +1655,115 @@ describe('The frozen kingdom in groups, 200 ms from the server', () => {
     expect(step).toBeGreaterThan(8);
     expect(step).toBeLessThan(25);
     expect(way).toBeGreaterThan(2000);
+  });
+});
+
+describe('The Frost King in groups, 200 ms from the server', () => {
+  const inArena = (ana: Vec, ben: Vec) => {
+    useRooms({
+      arena: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), enemy('frost-king', 960, 640)]),
+      hall: roomFile(960, 640, [startAt(200, 500), exit(860, 500), teleport('T1', 150, 150, 'arena/T1')]),
+    });
+    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure');
+    n.run(30);
+    const { x } = theWorld()!.rooms.find((r) => r.id === 'arena')!;
+    for (const [i, p] of [ana, ben].entries()) Object.assign(n.server.players[i]!, { x: x + p.x, y: p.y, arrivedOn: null, lives: 50, fullLives: 50, invulnerableTicks: 0, glide: null });
+    // Everyone is there, and the king does nothing by himself.
+    n.server.bosses[0]!.shotTicks = 1e6;
+    n.run(30);
+    for (const p of n.players) p.worst = 0;
+    return { n, left: x };
+  };
+
+  it('an ice wall stops you and your bullets on your own screen at once, and you are not moved back', () => {
+    const { n, left } = inArena({ x: 300, y: 1000 }, { x: 1700, y: 1100 });
+    n.server.iceWalls = [{ x: left + 500, y: 940, w: 20, h: 120, ticks: 0 }];
+    n.run(90);
+    expect(n.players[0]!.prediction.state!.iceWalls).toHaveLength(1);
+    let fired = 0;
+    for (let t = 0; t < 120; t++) {
+      n.tick((i) => ({ right: i === 0, fire: i === 0, aimDir: { x: 1, y: 0 } }));
+      const own = n.players[0]!;
+      expect(own.me().x).toBeLessThanOrEqual(left + 500 - PLAYER_RADIUS + 1e-6);
+      const bullets = own.prediction.state!.bullets;
+      fired = Math.max(fired, bullets.length);
+      for (const b of bullets) expect(b.x).toBeLessThan(left + 520);
+    }
+    expect(n.players[0]!.me().x).toBeCloseTo(left + 500 - PLAYER_RADIUS, 1);
+    expect(fired).toBeGreaterThan(0);
+    expect(n.players[0]!.worst).toBeLessThan(0.1);
+  });
+
+  it.each([0, 1].flatMap((next) => [40, 41, 42].map((wait) => [next ? 'circle' : 'wall', next, wait] as const)))('a marked %s is on the screen for 0.8 seconds before it is there (%i, after %i ticks)', (_what, next, wait) => {
+    const { n } = inArena({ x: 500, y: 1000 }, { x: 1500, y: 300 });
+    Object.assign(n.server.bosses[0]!, { shotTicks: wait, next });
+    const own = () => n.players[0]!.prediction.state!;
+    let seen = -1;
+    let there = -1;
+    for (let t = 0; t < 200 && there < 0; t++) {
+      n.tick();
+      const marks = next ? own().frost : own().iceWalls;
+      if (seen < 0 && marks.length > 0) seen = t;
+      if (marks.some((c) => c.ticks >= 60)) there = t;
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(there - seen).toBeGreaterThanOrEqual(48);
+  });
+
+  it('both see the same walls, shards and circles as the server, and the shield once he is at half his health', () => {
+    const { n } = inArena({ x: 500, y: 1000 }, { x: 1500, y: 300 });
+    Object.assign(n.server.bosses[0]!, { shotTicks: 10, next: 0, hp: n.server.bosses[0]!.maxHp / 2 });
+    let [walls, shards, circles] = [0, 0, 0];
+    for (let t = 0; t < 900; t++) {
+      n.tick();
+      for (const p of n.players) {
+        const s = p.prediction.state!;
+        walls = Math.max(walls, s.iceWalls.length);
+        shards = Math.max(shards, s.shooterShots.filter((b) => b.shard).length);
+        circles = Math.max(circles, s.frost.length);
+      }
+    }
+    expect(walls).toBe(4);
+    expect(shards).toBe(32);
+    expect(circles).toBeGreaterThanOrEqual(8);
+    for (const p of n.players) expect(p.prediction.state!.bosses[0]).toMatchObject({ weakened: true, facing: expect.any(Number) });
+  });
+
+  it("updates stay small and quick with four in the king's second half on Hard, with his crowd", () => {
+    useRooms(Object.fromEntries(readdirSync('world').filter((f) => f.endsWith('.tmj')).map((f) => [f.slice(0, -4), readFileSync(join('world', f), 'utf8')])));
+    const s = new GroupSession('g', 'Net', { ...DEFAULT_PROGRESS, cannons: [90], lifeLevel: 3 }, 7, 'divide', false, 'adventure', 'hard');
+    for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) s.addMember(name);
+    const { state } = s;
+    const index = theWorld()!.rooms.findIndex((r) => r.id === 'ice-arena');
+    const room = theWorld()!.rooms[index]!;
+    const there = (p: Vec) => p.x > room.x && p.x < room.x + room.w;
+    const powers = (['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'heavy-rounds', 'shield'] as const).map(powerUpNumber);
+    state.players.forEach((m, i) => Object.assign(m, { x: room.x + 300 + i * 400, y: 200, arrivedOn: null, items: [...powers] }));
+    const king = state.bosses.find(there)!;
+    const times: number[] = [];
+    let [size, most, walls, circles, shards, cracks] = [0, 0, 0, 0, 0, 0];
+    for (let t = 0; t < 1800; t++) {
+      king.hp = king.maxHp * 0.4;
+      for (const e of state.enemies) e.tier = 4;
+      for (const e of state.shooters) e.hp = 4;
+      for (const m of state.players) {
+        m.invulnerableTicks = 100;
+        s.setInput(m.slot, { ...NO_INPUT, fire: true, laser: true, dash: true, aimDir: { x: Math.cos(t / 20 + m.slot), y: Math.sin(t / 20 + m.slot) }, right: (t >> 6) % 4 === 0, down: (t >> 6) % 4 === 1, left: (t >> 6) % 4 === 2, up: (t >> 6) % 4 === 3 });
+      }
+      const before = performance.now();
+      s.tick();
+      times.push(performance.now() - before);
+      size = Math.max(size, JSON.stringify(toSnapshot(state)).length);
+      most = Math.max(most, state.enemies.filter(there).length + state.shooters.filter(there).length);
+      [walls, circles, shards, cracks] = [Math.max(walls, state.iceWalls.length), Math.max(circles, state.frost.length), Math.max(shards, state.shooterShots.filter((b) => b.shard).length), Math.max(cracks, state.cracks.length)];
+    }
+    const average = times.reduce((a, b) => a + b) / times.length;
+    console.log(`[frost king] up to ${most} enemies there, ${walls} walls, ${circles} circles, ${shards} shards, ${cracks} cracks; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    expect(walls).toBe(6);
+    expect(circles).toBeGreaterThanOrEqual(12);
+    expect(shards).toBeGreaterThan(30);
+    expect(most).toBeGreaterThan(10);
+    expect(average).toBeLessThan(5);
+    expect(size).toBeLessThan(32 * 1024);
   });
 });

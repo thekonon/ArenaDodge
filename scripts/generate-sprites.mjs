@@ -437,6 +437,44 @@ function mainBoss() {
   return toStrings(cells);
 }
 
+/** The Frost King: a face of dark ice with cold eyes, a crown of icicles and a beard of them. His shield and shards are drawn by the game, since they turn. */
+function frostKing() {
+  const cells = disc(40, '{', 'c', null);
+  // Facets of lighter and darker ice.
+  for (let y = 0; y < 40; y++) {
+    for (let x = 0; x < 40; x++) {
+      if (cells[y][x] !== '{') continue;
+      if ((x + 2 * y) % 17 === 0) cells[y][x] = '}';
+      else if ((2 * x - y + 80) % 23 < 2) cells[y][x] = ']';
+    }
+  }
+  // The crown: a silver band with violet stones, and icicles pointing up from it.
+  for (const [x, top] of [[7, 5], [13, 2], [19, 0], [25, 2], [31, 5]]) {
+    for (let y = top; y <= 11; y++) {
+      const half = Math.min(2, Math.floor((y - top) / 2));
+      for (let i = -half; i <= half + 1; i++) set(cells, x + i, y, i <= 0 ? 'W' : 'C');
+    }
+  }
+  for (let x = 5; x <= 34; x++) for (let y = 10; y <= 13; y++) set(cells, x, y, y === 10 ? 'W' : y === 13 ? '6' : '5');
+  for (const x of [10, 19, 28]) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) set(cells, x + dx, 11 + dy, 'M');
+  // Cold eyes under slanting brows.
+  for (const [ex, side] of [[9, 1], [24, -1]]) {
+    for (let y = 18; y < 23; y++) for (let x = ex; x < ex + 7; x++) set(cells, x, y, 'K');
+    for (let i = 0; i < 7; i++) {
+      const slant = Math.floor((side > 0 ? i : 6 - i) / 2);
+      for (let y = 16; y <= 16 + slant; y++) set(cells, ex + i, y, y === 16 + slant ? 'W' : 'c');
+    }
+    for (let y = 20; y < 22; y++) for (let x = ex + 2; x < ex + 5; x++) set(cells, x, y, x === ex + 3 ? 'W' : 'C');
+  }
+  // A mouth, and the beard of icicles around it.
+  for (const [i, long] of [5, 8, 6, 10, 8, 11, 8, 10, 6, 8, 5].entries()) {
+    const x = 9 + i * 2;
+    for (let y = 26; y < 27 + long; y++) for (const dx of [0, 1]) if (cells[y]?.[x + dx] && cells[y][x + dx] !== '.') set(cells, x + dx, y, dx === 0 ? 'L' : y > 24 + long ? 'c' : 'C');
+  }
+  for (let x = 15; x <= 24; x++) for (let y = 26; y <= 28; y++) set(cells, x, y, y === 26 || x === 15 || x === 24 ? 'W' : 'K');
+  return toStrings(cells);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Hand-drawn sprites.
 
@@ -646,6 +684,10 @@ function groundHole() {
 /** A built wall's tile: the wall tile's bricks in the built-wall colours. */
 const BUILT = { h: '1', q: '2', x: '3', k: '4' };
 const wallBuilt = wall.map((row) => [...row].map((ch) => BUILT[ch] ?? ch).join(''));
+/** The Frost King's walls: clear ice with slanting lights, lit at the top left. */
+const wallIce = Array.from({ length: 10 }, (_, y) =>
+  Array.from({ length: 10 }, (_, x) => (x === 0 || y === 0 ? 'W' : x === 9 || y === 9 ? 'c' : (x + y) % 10 === 4 ? 'W' : (x + y) % 10 === 5 || (x + y) % 10 === 8 ? 'L' : 'C')).join(''),
+);
 
 /** A turret: a steel disc with a dark ring and a glowing cyan eye (it's on your side). */
 function turret() {
@@ -1032,6 +1074,8 @@ const SPRITES = {
   'item-dash': itemDash,
   'item-ricochet': itemRicochet,
   'item-frost-rounds': itemFrostRounds,
+  'frost-king': frostKing(),
+  'wall-ice': wallIce,
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -9,6 +9,7 @@ import { distanceToRect } from '../game/walls';
 import { countOf, firstOf, hasKey, isBuff, isSingle, itemOf } from './carried';
 import { gainExtraLife } from './lives';
 import { theWorld } from './theWorld';
+import { withIceWalls } from './iceWalls';
 import { DYNAMITE_RADIUS, PICKUP_REACH, type PlacedGate, wallsWith } from './world';
 
 export const FUSE_TICKS = 3 * TICKS_PER_SECOND;
@@ -35,10 +36,10 @@ export function resetItems(state: GameState): void {
   useWallsOf(state);
 }
 
-/** The walls as they are with the state's doors and cracked walls open. */
+/** The walls as they are with the state's doors and cracked walls open, and the ice walls that stand. */
 export function useWallsOf(state: GameState): void {
   const world = theWorld();
-  state.walls = world ? wallsWith(world, state.opened) : [];
+  state.walls = world ? withIceWalls(wallsWith(world, state.opened), state.iceWalls) : [];
 }
 
 export function open(state: GameState, gates: readonly number[]): void {

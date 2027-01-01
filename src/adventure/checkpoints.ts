@@ -3,6 +3,7 @@ import type { GameState } from '../game/types';
 import { arrive } from './adventure';
 import { countOf } from './carried';
 import { rulesOf } from './difficulty';
+import { keepIceWalls } from './frostKing';
 import { giveBack } from './items';
 import { ADVENTURE_LIVES, revive } from './lives';
 import { theWorld } from './theWorld';
@@ -45,6 +46,7 @@ export function continueAdventure(state: GameState): void {
     Object.assign(m, { shieldTicks: 0, sparedTick: null, savedTick: null, placing: null, fireCooldownTicks: 0, botTicks: 0, blastTicks: 0, ringTicks: 0, dashWait: 0 });
   }
   Object.assign(state, { bullets: [], shooterShots: [], bossShots: [], waves: [], playerWaves: [], thrown: [], frost: [], botShots: [] });
+  keepIceWalls(state, () => false);
   state.phase = 'playing';
   state.shopTicks = 0;
   state.continues++;

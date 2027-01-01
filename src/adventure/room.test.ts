@@ -185,8 +185,8 @@ describe('Enemies in a room', () => {
 
   it('reports an unknown or missing kind', () => {
     expect(inRoom(enemy('dragon', 100, 200), { cls: 'enemy', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss.',
-      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss.',
+      'cellar: the enemy at (100, 200) has the kind "dragon". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss, frost-king.',
+      'cellar: the enemy at (10, 20) has no property "kind". Kinds are: chaser, shooter, sentry, bomber, runner, snowball, guard, mage, boss, laser-boss, wave-boss, charge-boss, main-boss, frost-king.',
     ]);
   });
 
@@ -240,7 +240,7 @@ describe('The kingdoms\' enemies in a room file', () => {
   it('allows each kind its own numbers of hits, and gives the usual one without them', () => {
     const limits: [string, number, number][] = [
       ...['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage'].map((k): [string, number, number] => [k, 4, 1]),
-      ['boss', 500, 50], ['laser-boss', 5000, 1000], ['wave-boss', 5000, 1000], ['charge-boss', 5000, 1000], ['main-boss', 50000, 20000],
+      ['boss', 500, 50], ['laser-boss', 5000, 1000], ['wave-boss', 5000, 1000], ['charge-boss', 5000, 1000], ['main-boss', 50000, 20000], ['frost-king', 50000, 20000],
     ];
     for (const [kind, most, usual] of limits) {
       const hits = (n?: number) => readRoom('den', roomFile(960, 640, [enemy(kind, 300, 300, n)]));
@@ -292,6 +292,8 @@ describe('Ground in a room file', () => {
   });
 
   it('reports a wrong size of breaking ice, an unknown or missing kind, a point, and one that sticks out', () => {
+    expect(read(appears(ground('thin-ice', 400, 200, 240, 160), 'boss-half'))).toMatchObject({ mistakes: [], room: { ground: [{ kind: 'thin-ice', appears: true }] } });
+    expect(read(appears(ground('ice', 400, 200, 240, 160), 'later')).mistakes).toEqual(['den: the ice at (400, 200) has "appears" = "later", but only "boss-half" is possible.']);
     expect(read(ground('thin-ice', 400, 200, 250, 160)).mistakes).toEqual(['den: the thin-ice at (400, 200) is 250 × 160, but both must be multiples of 80, the size of a plate.']);
     expect(read(ground('lava', 400, 200, 80, 80)).mistakes).toEqual(['den: the ground at (400, 200) has the kind "lava". Kinds are: snow, ice, thin-ice.']);
     expect(read({ cls: 'ground', x: 400, y: 200, w: 80, h: 80 }).mistakes).toEqual(['den: the ground at (400, 200) has no property "kind". Kinds are: snow, ice, thin-ice.']);

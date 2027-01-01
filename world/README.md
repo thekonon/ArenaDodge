@@ -151,6 +151,7 @@ how many hits it takes:
 | `wave-boss` | Sends out slow rings that hurt everyone who isn't behind a wall. Its room needs walls. | 1 to 5000, or 1000 without it |
 | `charge-boss` | Marks a strip, runs along it up to the first wall, and is stunned there for 2 seconds. On Medium and Hard it charges 2 or 3 times in a row first. | 1 to 5000, or 1000 without it |
 | `main-boss` | Uses the attacks of the three above in turn. With half its health left, each charge ends with a ring, and on Medium and Hard it fires lasers during blast waves and while it is stunned. Its room needs walls. | 1 to 50000, or 20000 without it |
+| `frost-king` | Raises four ice walls (five on Medium, six on Hard) that shatter into shards after 5 seconds, then marks rounds of circles that leave deep snow. With half his health left he has a shield like a `guard`. | 1 to 50000, or 20000 without it |
 
 For example, a shooter that takes 2 hits:
 
@@ -160,7 +161,7 @@ For example, a shooter that takes 2 hits:
 
 Enemies stand still until a player comes within 400 with no wall in between, or shoots them. They never leave
 their room. When the last player leaves the room, they go back to their places. Once defeated, they are gone until
-the adventure starts again. The last four kinds are different: see [Arenas](#arenas).
+the adventure starts again. The last five kinds are different: see [Arenas](#arenas).
 So are enemies that come in waves: see [Fight rooms](#fight-rooms).
 
 Players have 2 lives. Defeating an arena's boss gives a new one to everyone alive, and some of the
@@ -181,12 +182,13 @@ power-ups in its arena are lives. So be careful with numbers:
 
 ## Boss rooms
 
-In a room with a boss, enemies and items can wait for the fight. Give them the string property `appears`:
+In a room with a boss, enemies, items and ground can wait for the fight. Give them the string property `appears`:
 
 | On | Value | What happens |
 |---|---|---|
 | an enemy that isn't a boss | `boss-half` | It comes when the boss has half its health left. Its place is marked for 1 second first. |
 | an `item` of any kind | `boss-defeated` | It lies there once the boss is defeated. Until then nobody sees it. |
+| a `ground` of any kind | `boss-half` | The floor turns into it when the boss has half its health left, and stays. It may lie over other ground, and hides it. |
 
 For example, a key that the boss leaves behind:
 
@@ -206,6 +208,9 @@ What makes a good boss room:
 - **Charging beast:** a few pillars of about 100 × 100 to stand behind, and free space between them to step aside.
 - **Main boss:** walls as for a wave boss, with gaps of at least 100 for its charges. Players with the blast wave can
   deflect its rings, but not everyone has it, and only every 5 seconds: don't leave out walls for that.
+- **Frost King:** a few walls of about 20 × 160 to hide from his shards, and much free space: his own walls need 100 to
+  every other wall. Snow with usual floor between, and `thin-ice` around the middle that appears at half his health. See
+  `ice-arena.tmj`.
 - **Called enemies:** 2 or 3, at least 300 away from where players fight, not next to the teleport. When an arena's
   boss is defeated, they disappear with it, even if it hasn't called them yet.
 - **Reward:** a power or a key next to the boss's place. A heart near the teleport helps groups to try again.
@@ -214,7 +219,7 @@ What makes a good boss room:
 
 ## Arenas
 
-A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an arena. You don't have to set anything for that. In an arena:
+A room with a `laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-king` is an arena. You don't have to set anything for that. In an arena:
 
 - **Nobody gets out** before the boss is defeated. Teleports that lead to other rooms are closed and look red.
   Teammates can still come in.
@@ -231,12 +236,12 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an aren
 
 **Bosses grow.** Players get stronger with each arena, and can choose their way. So the second `laser-boss`,
 `wave-boss` or `charge-boss` that players come to has 4 times the health you gave it, and the third and all later
-ones 7 times. Write the health it should have as the first one. A `main-boss` always has what you wrote on Easy,
-and 1.5 times that on Medium and Hard.
+ones 7 times. Write the health it should have as the first one. A `main-boss` or `frost-king` always has what you
+wrote on Easy, and 1.5 times that on Medium and Hard.
 
 You choose how long the fight is with `hits`. With 1000, someone alone who hits with half their shots needs about
 1 to 3 minutes. With much less than half, healing takes back most of what they do on Medium and Hard. For a short fight try 300.
-Give a `main-boss` less if your world has fewer than three other arenas: on Hard each of them leaves only 3 power-ups.
+Give a `main-boss` or `frost-king` less if your world has fewer than three other arenas: on Hard each of them leaves only 3 power-ups.
 
 **An exit in an arena** appears only when its boss is defeated. That makes a good end of an adventure.
 
@@ -315,10 +320,12 @@ Players choose one in the lobby. Your rooms are the same on all three, and you d
 | Rings of a blast wave, and how often | 1, every 5 s | 2, every 4 s | 2, every 3.25 s |
 | Charges in a row, and their speed | 1, at 700 | 2, at 850 | 3, at 1000 |
 | From the end of being stunned to the next charge | 2 s | 1.25 s | 0.75 s |
-| Main boss: from one attack to the next | 2 s | 1.25 s | 0.75 s |
-| Main boss: health | as you wrote | 1.5 times | 1.5 times |
+| Main boss and Frost King: from one attack to the next | 2 s | 1.25 s | 0.75 s |
+| Main boss and Frost King: health | as you wrote | 1.5 times | 1.5 times |
+| Frost King: ice walls | 4 | 5 | 6 |
+| Frost King: rounds of circles, and circles in each | 2, 8 | 3, 10 | 4, 12 |
 | How far everyone in an arena walks to a player | 1500 | 4000 | 4000 |
-| Crowd at half health, main boss | none | 20, 30 | 30, 40 |
+| Crowd at half health, main boss and Frost King | none | 20, 30 | 30, 40 |
 | Power-ups in an arena's fight | about 10 | 6 | 3 |
 | How often a group can continue from a checkpoint | any number of times | 3 times | once |
 | A player's laser bot shoots | every second | every 3 s | every 3 s |
@@ -343,7 +350,8 @@ A `ground` is a part of the floor that changes how players walk. Enemies, shots 
 
 For example, a field of breaking ice with 3 × 2 plates: a rectangle of 240 × 160 with the `kind` `thin-ice`.
 
-- It must be inside the room. Two of them may touch, but not overlap.
+- It must be inside the room. Two of them may touch, but not overlap, unless one of them waits for the fight in a
+  [boss room](#boss-rooms).
 - Width and height of `thin-ice` must be multiples of 80. Turn on **View > Snapping > Snap to Grid** and make it a number of whole tiles:
   one plate is 2 × 2 tiles of 40. It must be 20 away from every teleport, and 80 from the start, the exit and a shop.
 - Walls, signs, items and enemies may be on all three.

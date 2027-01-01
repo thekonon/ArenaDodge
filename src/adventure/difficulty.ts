@@ -18,14 +18,18 @@ export interface BossRules {
   charges: number;
   chargeSpeed: number;
   chargePause: number;
-  /** The main boss: ticks from the end of an attack to the next warning, and how many times the health its room gives it. */
+  /** The main boss and the Frost King: ticks from the end of an attack to the next warning, and how many times the health its room gives it. */
   mainPause: number;
   mainHealth: number;
-  /** With half its health it fires lasers during blast waves and while it is stunned. */
+  /** The Frost King: how many walls he raises, how many rounds a blizzard has, and how many circles a round. */
+  iceWalls: number;
+  rounds: number;
+  circles: number;
+  /** The main boss: with half its health it fires lasers during blast waves and while it is stunned. */
   doubleAttacks: boolean;
   /** In its arena everyone comes to players from as far away as in a fight room, so that nobody can hide in a corner. */
   walkFar: boolean;
-  /** What comes at once at half health, also for the main boss. */
+  /** What comes at once at half health, also for the main boss and the Frost King. */
   crowd: Crowd | null;
   mainCrowd: Crowd | null;
   /** How many power-ups a fight brings, or null: one for each 100 damage or tenth of the health. */
@@ -55,15 +59,15 @@ const CROWD_30: Crowd = { chaser: 15, runner: 7, shooter: 4, bomber: 2, sentry: 
 const CROWD_40: Crowd = { chaser: 20, runner: 9, shooter: 6, bomber: 3, sentry: 2 };
 const EASY_BOSS: BossRules = {
   speed: BOSS_SPEED, lasers: 3, laserEvery: seconds(4), rings: 1, waveEvery: seconds(5), charges: 1, chargeSpeed: 700, chargePause: seconds(2),
-  mainPause: seconds(2), mainHealth: 1, doubleAttacks: false, walkFar: false, crowd: null, mainCrowd: null, powerUps: null,
+  mainPause: seconds(2), mainHealth: 1, iceWalls: 4, rounds: 2, circles: 8, doubleAttacks: false, walkFar: false, crowd: null, mainCrowd: null, powerUps: null,
 };
 const MEDIUM_BOSS: BossRules = {
   speed: 70, lasers: 5, laserEvery: seconds(3), rings: 2, waveEvery: seconds(4), charges: 2, chargeSpeed: 850, chargePause: seconds(1.25),
-  mainPause: seconds(1.25), mainHealth: 1.5, doubleAttacks: true, walkFar: true, crowd: CROWD_20, mainCrowd: CROWD_30, powerUps: 6,
+  mainPause: seconds(1.25), mainHealth: 1.5, iceWalls: 5, rounds: 3, circles: 10, doubleAttacks: true, walkFar: true, crowd: CROWD_20, mainCrowd: CROWD_30, powerUps: 6,
 };
 const HARD_BOSS: BossRules = {
   speed: 95, lasers: 5, laserEvery: seconds(2.25), rings: 2, waveEvery: seconds(3.25), charges: 3, chargeSpeed: 1000, chargePause: seconds(0.75),
-  mainPause: seconds(0.75), mainHealth: 1.5, doubleAttacks: true, walkFar: true, crowd: CROWD_30, mainCrowd: CROWD_40, powerUps: 3,
+  mainPause: seconds(0.75), mainHealth: 1.5, iceWalls: 6, rounds: 4, circles: 12, doubleAttacks: true, walkFar: true, crowd: CROWD_30, mainCrowd: CROWD_40, powerUps: 3,
 };
 
 export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyRules>> = {

@@ -9,14 +9,16 @@ export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret',
 /** The last two are only found in arenas, never in a room file. */
 export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life';
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
-export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss'] as const;
+export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss', 'frost-king'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** The bosses of kingdoms: each has more health the more of them were defeated before it (`arena.ts`). */
 const KINGDOM_BOSSES = ['laser-boss', 'wave-boss', 'charge-boss'] as const;
 type KingdomBoss = (typeof KINGDOM_BOSSES)[number];
 export const isKingdomBoss = (kind: EnemyKind | undefined): kind is KingdomBoss => KINGDOM_BOSSES.some((k) => k === kind);
+/** The two great bosses: on Medium and Hard they have more health, and a crowd of their own. */
+export const isGreatBoss = (kind: EnemyKind | undefined): kind is 'main-boss' | 'frost-king' => kind === 'main-boss' || kind === 'frost-king';
 /** The bosses whose rooms are arenas (`arena.ts`). */
-export const isSpecialKind = (kind: EnemyKind | undefined): kind is KingdomBoss | 'main-boss' => kind === 'main-boss' || isKingdomBoss(kind);
+export const isSpecialKind = (kind: EnemyKind | undefined): kind is KingdomBoss | 'main-boss' | 'frost-king' => isGreatBoss(kind) || isKingdomBoss(kind);
 export const isBossKind = (kind: EnemyKind): boolean => kind === 'boss' || isSpecialKind(kind);
 /** The bosses that send out blast waves, from which only walls protect. */
 export const makesWaves = (kind: EnemyKind): boolean => kind === 'wave-boss' || kind === 'main-boss';
@@ -36,6 +38,7 @@ const ENEMY_HITS: Record<EnemyKind, { most: number; usual: number }> = {
   'wave-boss': SPECIAL_HITS,
   'charge-boss': SPECIAL_HITS,
   'main-boss': { most: 50000, usual: 20000 },
+  'frost-king': { most: 50000, usual: 20000 },
 };
 export const ITEM_NAME_MAX = 24;
 export const LETTER_TEXT_MAX = 1000;
@@ -99,6 +102,8 @@ export interface EnemyPlan extends Vec {
 /** A part of the floor that changes how players walk. */
 export interface Ground extends Wall {
   kind: GroundKind;
+  /** It is only there once its room's boss has half its health, and then covers what was there before. */
+  appears: boolean;
 }
 
 /** Text on the floor: its centre, and how wide its lines may be. */
@@ -351,7 +356,7 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
         else if (rect && (rect.w < num(o.width) || rect.h < num(o.height))) wrong(`the ${kind} at ${at({ x, y })} must be inside the room.`);
         else if (rect && kind === 'thin-ice' && (rect.w % PLATE_SIZE || rect.h % PLATE_SIZE)) {
           wrong(`the thin-ice at ${at({ x, y })} is ${rect.w} × ${rect.h}, but both must be multiples of ${PLATE_SIZE}, the size of a plate.`);
-        } else if (rect) room.ground.push({ ...rect, kind });
+        } else if (rect) room.ground.push({ ...rect, kind, appears: readAppears(o, `the ${kind} at ${at({ x, y })}`, 'boss-half', wrong) });
         break;
       }
       case 'item': {

@@ -162,9 +162,10 @@ describe('The world can be completed', () => {
   });
 
   it('reports what waits for a boss in a room without one, and a wave boss without walls', () => {
-    expect(mistakesOf(one(appears(item('key', 500, 200, 'K'), 'boss-defeated'), appears(enemy('chaser', 600, 900), 'boss-half')))).toEqual([
+    expect(mistakesOf(one(appears(item('key', 500, 200, 'K'), 'boss-defeated'), appears(enemy('chaser', 600, 900), 'boss-half'), appears(ground('ice', 600, 300, 80, 80), 'boss-half')))).toEqual([
       'hall: the key "K" at (500, 200) has "appears", but the room has no boss.',
       'hall: the chaser at (600, 900) has "appears", but the room has no boss.',
+      'hall: the ice at (600, 300) has "appears", but the room has no boss.',
     ]);
     expect(mistakesOf(arena(enemy('wave-boss', 1200, 900)))).toEqual(['den: the room of the wave-boss at (1200, 900) has no walls, but players need walls to hide behind.']);
     expect(mistakesOf(arena(enemy('wave-boss', 1200, 900), wall(900, 0, 20, 200)))).toEqual([]);
@@ -192,6 +193,8 @@ describe('The world can be completed', () => {
     expect(built!.exitGuard).toBe(0);
     expect(buildWorld(one()).world!.exitGuard).toBeNull();
     expect(mistakesOf(world(enemy('main-boss', 1600, 640), wall(1400, 0, 20, 1280)))).toContain('den: nobody can reach the exit from the start.');
+    expect(mistakesOf(world(enemy('frost-king', 1200, 640), ground('snow', 500, 200, 400, 400), appears(ground('thin-ice', 600, 300, 400, 400), 'boss-half')))).toEqual([]);
+    expect(mistakesOf(world(enemy('frost-king', 1600, 640), wall(1400, 0, 20, 1280)))).toContain('den: nobody can reach the exit from the start.');
   });
 
   it('knows that nobody leaves an arena before they can reach its boss', () => {
@@ -364,7 +367,7 @@ describe('Ground', () => {
     expect(world!.rooms.map((r) => r.icy)).toEqual([true, false]);
     expect(world!.ground.map((g) => [g.kind, g.x - (g.kind === 'ice' ? 0 : hall.x)])).toEqual([['ice', 300], ['thin-ice', 600], ['snow', 840]]);
     expect(world!.plates).toHaveLength(6);
-    expect(world!.plates[4]).toEqual({ x: hall.x + 680, y: 280, w: 80, h: 80 });
+    expect(world!.plates[4]).toMatchObject({ x: hall.x + 680, y: 280, w: 80, h: 80 });
   });
 
   it('reports two that overlap with both places, and breaking ice near a teleport, the start, the exit or a shop', () => {

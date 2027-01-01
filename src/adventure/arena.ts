@@ -10,8 +10,10 @@ import type { Boss, GameState, Member, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { type Crowd, rulesOf } from './difficulty';
 import { countOf, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
+import { marked } from './frostEnemies';
+import { keepIceWalls } from './frostKing';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
-import { isKingdomBoss, type EnemyKind } from './room';
+import { isGreatBoss, isKingdomBoss, type EnemyKind } from './room';
 import { theWorld } from './theWorld';
 import { inRoomArea, MAX_ALIVE, type Room, type Teleport, type World } from './world';
 
@@ -26,7 +28,7 @@ export const MAX_ALIVE_WITH_CROWD = 200;
 export const DAMAGE_PER_POWER_UP = 100;
 /** How many times more health a kingdom's boss has when none, one, or two others are defeated: power-ups are kept, so players are far stronger by then. */
 export const GROWTH = [1, 4, 7] as const;
-const BOSS_NAMES: Partial<Record<EnemyKind, string>> = { 'laser-boss': 'Laser boss', 'wave-boss': 'Wave boss', 'charge-boss': 'Charging beast', 'main-boss': 'Main boss' };
+const BOSS_NAMES: Partial<Record<EnemyKind, string>> = { 'laser-boss': 'Laser boss', 'wave-boss': 'Wave boss', 'charge-boss': 'Charging beast', 'main-boss': 'Main boss', 'frost-king': 'Frost King' };
 /** New enemies appear at least this far from living players and from each other, where there is room. */
 export const BROUGHT_DISTANCE = 200;
 const BROUGHT_APART = 60;
@@ -66,7 +68,7 @@ export function stayAwake(boss: Boss, heals: boolean): void {
 /** The health an arena's boss begins a fight with now. */
 export function fullHealth(state: Pick<GameState, 'beaten' | 'difficulty'>, world: World, boss: Boss): number {
   const { kind, hits } = world.enemies[boss.id!]!;
-  if (kind === 'main-boss') return Math.round(hits * rulesOf(state).boss.mainHealth);
+  if (isGreatBoss(kind)) return Math.round(hits * rulesOf(state).boss.mainHealth);
   if (!isKingdomBoss(kind)) return hits;
   const defeated = world.enemies.filter((e) => isKingdomBoss(e.kind) && state.beaten.includes(e.room)).length;
   return hits * GROWTH[Math.min(defeated, GROWTH.length - 1)]!;
@@ -81,6 +83,9 @@ export function restoreBoss(boss: Boss, health: number): void {
   boss.dealt = 0;
   boss.given = 0;
   delete boss.crowded;
+  delete boss.weakened;
+  delete boss.facing;
+  delete boss.shieldDown;
 }
 
 const placesOf = new WeakMap<Room, Vec[]>();
@@ -194,6 +199,8 @@ export function updateArenas(state: GameState, defeated: readonly Boss[]): void 
     state.shooters = state.shooters.filter(elsewhere);
     state.coming = state.coming.filter(elsewhere);
     state.shooterShots = state.shooterShots.filter((s) => !inRoomArea(room, s));
+    state.frost = state.frost.filter((c) => !marked(c) || !inRoomArea(room, c));
+    keepIceWalls(state, (w) => !inRoomArea(room, w));
     if (powerUps !== null) leaveUpTo(boss, index, playersIn(index), powerUps);
   }
   for (const boss of state.bosses) {
@@ -202,7 +209,7 @@ export function updateArenas(state: GameState, defeated: readonly Boss[]): void 
     const players = playersIn(index);
     if (players.length === 0) continue;
     if (boss.awakeTicks && boss.awakeTicks % BRING_EVERY_TICKS === 0) bringEnemies(state, world, index, players, BROUGHT, MAX_ALIVE);
-    const now = world.enemies[boss.id!]!.kind === 'main-boss' ? mainCrowd : crowd;
+    const now = isGreatBoss(world.enemies[boss.id!]!.kind) ? mainCrowd : crowd;
     if (now && !boss.crowded && boss.hp <= boss.maxHp / 2) {
       boss.crowded = true;
       bringEnemies(state, world, index, players, now, MAX_ALIVE_WITH_CROWD);

@@ -12,6 +12,7 @@ import { canContinue, continueAdventure } from './checkpoints';
 import { explore } from './explored';
 import { updateFights } from './fights';
 import { splitSnowballs, updateFrost } from './frostEnemies';
+import { updateIceWalls } from './frostKing';
 import { closeHolesUnder, updateCracks } from './ground';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
@@ -154,6 +155,7 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
   updateCracks(state);
   state.runTicks++;
   updateFrost(state);
+  updateIceWalls(state);
   updateEnemies(state, starts);
   const enemies = [...state.enemies];
   const before = [...enemies, ...state.shooters, ...state.bosses];

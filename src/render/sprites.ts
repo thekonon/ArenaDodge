@@ -35,6 +35,7 @@ export const FRAME_SIZES = {
   'wave-boss': px(BOSS_RADIUS),
   'charge-boss': px(BOSS_RADIUS),
   'main-boss': px(BOSS_RADIUS),
+  'frost-king': px(BOSS_RADIUS),
   shooter: px(SHOOTER_RADIUS),
   sentry: px(SHOOTER_RADIUS),
   bomber: px(SHOOTER_RADIUS),
@@ -79,6 +80,8 @@ export const FRAME_SIZES = {
   wall: 10,
   /** The same for a wall a player built. */
   'wall-built': 10,
+  /** The same for a wall of the Frost King. */
+  'wall-ice': 10,
   turret: px(TURRET_RADIUS),
   /** An adventure's items, on the ground and in the inventory. */
   'item-speed': 12,

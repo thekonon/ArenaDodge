@@ -69,6 +69,13 @@ export interface PlacedGate extends Gate {
 export interface PlacedEnemy extends EnemyPlan {
   room: number;
 }
+export interface PlacedGround extends Ground {
+  room: number;
+}
+/** `ground`: the number of the field it belongs to. */
+export interface Plate extends Wall {
+  ground: number;
+}
 /** `guard`: the number of the boss that has to be defeated before the item is there, or null. */
 export interface PlacedItem extends Item {
   guard: number | null;
@@ -86,9 +93,9 @@ export interface World {
   /** Every item, door, cracked wall and enemy; the game state refers to them by their place in these lists. */
   items: PlacedItem[];
   gates: PlacedGate[];
-  ground: Ground[];
+  ground: PlacedGround[];
   /** The plates that breaking ice consists of; the game state refers to them by their place in this list. */
-  plates: Wall[];
+  plates: Plate[];
   enemies: PlacedEnemy[];
   shops: Vec[];
   signs: Sign[];
@@ -135,7 +142,8 @@ function placementMistakes(room: RoomPlan): string[] {
   }
   room.ground.forEach((g, i) => {
     for (const o of room.ground.slice(i + 1)) {
-      if (g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h) mistakes.push(`${room.id}: the ${g.kind} at ${at(g)} and the ${o.kind} at ${at(o)} overlap.`);
+      // One that appears later may cover others.
+      if (!g.appears && !o.appears && g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h) mistakes.push(`${room.id}: the ${g.kind} at ${at(g)} and the ${o.kind} at ${at(o)} overlap.`);
     }
     if (g.kind !== 'thin-ice') return;
     for (const { p, what, needs } of [...pads, ...marks, ...shops]) {
@@ -172,6 +180,7 @@ function placementMistakes(room: RoomPlan): string[] {
     for (const { p, what } of [...items.filter((i) => i.p.appears), ...enemies.filter((e) => e.p.appears)]) {
       mistakes.push(`${room.id}: ${what} at ${at(p)} has "appears", but the room has no boss.`);
     }
+    for (const g of room.ground) if (g.appears) mistakes.push(`${room.id}: the ${g.kind} at ${at(g)} has "appears", but the room has no boss.`);
   }
   const apart = [...pads, ...shops];
   apart.forEach((pad, i) => {
@@ -393,9 +402,11 @@ function lay(rooms: RoomPlan[]): World {
     const guard = boss < 0 ? null : world.enemies.length + boss;
     world.items.push(...plan.items.map((item) => ({ ...item, ...moved(item), guard: item.appears ? guard : null })));
     world.gates.push(...plan.gates.map((gate) => ({ ...gate, x: gate.x + x, room })));
-    const ground = plan.ground.map((g) => ({ ...g, x: g.x + x }));
-    world.ground.push(...ground);
-    world.plates.push(...ground.filter((g) => g.kind === 'thin-ice').flatMap(platesOf));
+    for (const g of plan.ground) {
+      const field = { ...g, x: g.x + x, room };
+      if (g.kind === 'thin-ice') world.plates.push(...platesOf(field).map((plate) => ({ ...plate, ground: world.ground.length })));
+      world.ground.push(field);
+    }
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     world.shops.push(...plan.shops.map(moved));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);

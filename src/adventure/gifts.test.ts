@@ -116,12 +116,12 @@ describe('Giving everything at once', () => {
     const me = member(s, 0);
     const before = structuredClone([s.taken, s.dropped, s.opened, s.bosses]);
     const answer = giveAll(s, me);
-    expect(answer).toMatch(/^You now have everything\. New: Movement speed x5, .*Extra life x4, .*Laser key.*, 1000 coins\.$/);
+    expect(answer).toMatch(/^You now have everything\. New: Movement speed x5, .*Extra life x5, .*Laser key.*, 1000 coins\.$/);
     for (const { item } of gifts()) expect(answer).toContain(itemName(item));
     const kinds = { speed: 5, 'attack-speed': 5, damage: 2, piercing: 1, 'heavy-rounds': 1, shield: 1, heart: 1, dynamite: 1, turret: 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, life: 0 };
     expect(counts(s)).toMatchObject(kinds);
     for (const { kind, name } of theWorld()!.items) if (kind === 'key' || kind === 'letter') expect(me.items.filter((i) => itemOf(i)!.name === name)).toHaveLength(1);
-    expect([me.lives, me.fullLives, me.purse, extraDamage(me)]).toEqual([6, 6, 1000, 6]);
+    expect([me.lives, me.fullLives, me.purse, extraDamage(me)]).toEqual([7, 7, 1000, 6]);
     expect([s.taken, s.dropped, s.opened, s.bosses]).toEqual(before);
     const carried = me.items;
     run(s, { fire: true, aim: { x: me.x + 100, y: me.y } }, 300);
@@ -141,7 +141,7 @@ describe('Giving everything at once', () => {
     me.lives = 1;
     const { items } = me;
     expect(giveAll(s, me, 'Ana')).toBe('Ana already has everything.');
-    expect([me.items, me.lives, me.fullLives]).toEqual([items, 1, 6]);
+    expect([me.items, me.lives, me.fullLives]).toEqual([items, 1, 7]);
   });
 
   it('not to the dead, nor when the adventure is over, nor in Survival', () => {

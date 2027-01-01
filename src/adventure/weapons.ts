@@ -170,7 +170,10 @@ export function updateWeapons(view: GameState, starts = true): void {
     view.waves = view.waves.filter(({ gone }) => !(gone?.[0]?.[0] === 0 && gone[0][1] === RING_DIRECTIONS - 1));
     view.shooterShots = deflectShots(view, w, view.shooterShots);
     view.bossShots = deflectShots(view, w, view.bossShots);
-    if (view.boss && first(view.boss, BOSS_RADIUS)) damageBoss(view, PLAYER_WAVE_DAMAGE, w.owner);
+    if (view.boss && first(view.boss, BOSS_RADIUS)) {
+      if (view.boss.facing !== undefined) view.boss.shieldDown = SHIELD_DOWN_TICKS;
+      damageBoss(view, PLAYER_WAVE_DAMAGE, w.owner);
+    }
   }
   view.thrown = view.thrown.filter((part) => {
     if (!view.boss || !closeIn(part, view.boss)) return true;
@@ -191,9 +194,10 @@ function fireBot(view: GameState, m: Member): void {
   m.botTicks = rulesOf(view).botEvery;
   view.botShots.push({ from: botAt(m, view.runTicks), to: { x: target.x, y: target.y }, ageTicks: 0 });
   const damage = BOT_DAMAGE + extraDamage(m);
-  if (target === view.boss) damageBoss(view, damage, m.slot);
-  else if ('tier' in target) hurtEnemy(view, target, damage);
-  else if (!shieldStops(target as Shooter, target.x - m.x, target.y - m.y)) hurtShooter(view, target as Shooter, damage);
+  if ('tier' in target) hurtEnemy(view, target, damage);
+  else if (shieldStops(target, target.x - m.x, target.y - m.y)) return;
+  else if (target === view.boss) damageBoss(view, damage, m.slot);
+  else hurtShooter(view, target as Shooter, damage);
 }
 
 /** One tick of an enemy's way after it was pushed. It stops where a wall, a closed door or the room's edge is. */

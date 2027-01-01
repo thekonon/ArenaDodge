@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Boss, Shooter } from '../src/game/types';
 import { noteSeen, shouldSend, UpdateClock, type Received } from './updates';
 
-const run = { phase: 'playing', paused: false, bosses: [], shooters: [], frost: [] } satisfies Parameters<UpdateClock['due']>[0];
+const run = { phase: 'playing', paused: false, bosses: [], shooters: [], frost: [], iceWalls: [] } satisfies Parameters<UpdateClock['due']>[0];
 const pause = { ...run, paused: true };
 const shop = { ...run, phase: 'shop' as const };
 

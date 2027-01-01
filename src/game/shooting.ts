@@ -17,7 +17,7 @@ import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
 import { rankFactor } from './ranks';
-import type { Bullet, GameState, InputState, Member, Shooter, Vec } from './types';
+import type { Boss, Bullet, GameState, InputState, Member, Shooter, Vec } from './types';
 import { areaAt, inView, type Rect, viewOf } from './maps';
 import { type WallHit, wallHit, wallHitT } from './walls';
 
@@ -215,9 +215,9 @@ function bounce(state: GameState, area: Rect, bullet: Bullet, from: Vec, hit: Wa
  * enemy on the path (or min(damage, health) from the boss) and spends that much damage; a bullet
  * with damage left (a piercing bullet that popped a red) searches the same path again. A wall on
  * the path shields what is behind it and ends the bullet, piercing or not; in an adventure some bounce off it first,
- * and a shooter that `stops` a bullet flying like this loses nothing.
+ * and a shooter or boss that `stops` a bullet flying like this loses nothing.
  */
-export function updateBullets(state: GameState, stops?: (target: Shooter, vx: number, vy: number) => boolean): void {
+export function updateBullets(state: GameState, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean): void {
   const survivors = [];
   for (const bullet of state.bullets) {
     const area = areaAt(state, bullet);
@@ -245,11 +245,15 @@ export function updateBullets(state: GameState, stops?: (target: Shooter, vx: nu
 }
 
 /** The bullet deals its damage to whoever is on its way, before `tWall` of it. */
-function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, stops?: (target: Shooter, vx: number, vy: number) => boolean): void {
+function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean): void {
   while (bullet.damage > 0) {
     const target = firstTargetOnPath(state, from, bullet, tWall);
     if (!target) return;
     if (target.kind === 'boss') {
+      if (state.boss && stops?.(state.boss, bullet.vx, bullet.vy)) {
+        bullet.damage = 0;
+        return;
+      }
       bullet.damage -= damageBoss(state, bullet.damage, bullet.owner);
       if (bullet.frost && state.boss) state.boss.slow = SLOW_TICKS;
       continue;

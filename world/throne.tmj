@@ -227,18 +227,6 @@
     },
     {
      "height": 0,
-     "id": 14,
-     "name": "",
-     "point": true,
-     "rotation": 0,
-     "type": "exit",
-     "visible": true,
-     "width": 0,
-     "x": 960,
-     "y": 820
-    },
-    {
-     "height": 0,
      "id": 15,
      "name": "",
      "point": true,
@@ -370,7 +358,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "opens when the main boss is defeated. For now it is an extra: the exit ends the adventure. Dash: {dash}"
+       "value": "opens when the main boss is defeated. The way goes on through the ice: the Frost King at its end guards the exit. Dash: {dash}"
       }
      ]
     }

@@ -2,7 +2,7 @@
 import { BULLET_RADIUS, DT, SHOOTER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { activePlayers, nearestActive, nearestTarget } from '../game/members';
-import type { Enemy, FrostCircle, GameState, Shooter, Vec } from '../game/types';
+import type { Boss, Enemy, FrostCircle, GameState, Shooter, Vec } from '../game/types';
 import { chaseStep, clearLine } from '../game/walls';
 import { roomOf } from './enemies';
 import { theWorld } from './theWorld';
@@ -50,32 +50,38 @@ const turnBetween = (a: number, b: number): number => Math.atan2(Math.sin(b - a)
 /** One that comes in the middle of a fight looks at the nearest player at once. */
 export const facingOnArrival = (state: GameState, p: Vec): number => angleTo(p, nearestActive(state, p));
 
-/** Whether a guard's shield stops what comes at it along (vx, vy). */
-export const shieldStops = (foe: Shooter, vx: number, vy: number): boolean =>
-  foe.kind === 'guard' && !foe.shieldDown && Math.abs(turnBetween(foe.facing ?? GUARD_WAITS_FACING, Math.atan2(-vy, -vx))) <= SHIELD_ANGLE;
+/** Whether the shield of a guard, or of the Frost King once he has one, stops what comes at it along (vx, vy). */
+export const shieldStops = (foe: Shooter | Boss, vx: number, vy: number): boolean =>
+  foe.facing !== undefined && !foe.shieldDown && Math.abs(turnBetween(foe.facing, Math.atan2(-vy, -vx))) <= SHIELD_ANGLE;
+
+/** Its shield turns a little towards the nearest player it sees. */
+export function turnShield(view: GameState, foe: Shooter | Boss): void {
+  const seen = nearestPlayerSeen(view, foe);
+  if (!seen) return;
+  const facing = foe.facing ?? GUARD_WAITS_FACING;
+  const turn = turnBetween(facing, angleTo(foe, seen));
+  foe.facing = facing + Math.max(-GUARD_TURN, Math.min(GUARD_TURN, turn));
+}
 
 /** One tick of a guard. */
 export function updateGuard(view: GameState, guard: Shooter): void {
   chaseStep(view, guard, SHOOTER_RADIUS, 'small', nearestTarget(view, guard), GUARD_SPEED * DT);
-  const seen = nearestPlayerSeen(view, guard);
-  if (!seen) return;
-  const facing = guard.facing ?? GUARD_WAITS_FACING;
-  const turn = turnBetween(facing, angleTo(guard, seen));
-  guard.facing = facing + Math.max(-GUARD_TURN, Math.min(GUARD_TURN, turn));
+  turnShield(view, guard);
 }
 
 /** One tick of a mage. */
 export function updateMage(view: GameState, mage: Shooter, starts: boolean): void {
   if (!nearestPlayerSeen(view, mage, MAGE_STOPS)) chaseStep(view, mage, SHOOTER_RADIUS, 'small', nearestTarget(view, mage), MAGE_SPEED * DT);
   if (mage.shotTicks > 0) mage.shotTicks--;
-  if (mage.shotTicks > 0 || !starts) return;
+  // A blizzard leaves a way out of every circle, which one more could block.
+  if (mage.shotTicks > 0 || !starts || view.bosses.some((b) => b.attack?.what === 'blizzard' && inRoomArea(view.room!, b))) return;
   const target = nearestPlayerSeen(view, mage, MAGE_REACH);
   if (!target) return;
   view.frost = [...view.frost, { x: target.x, y: target.y, ticks: 0 }];
   mage.shotTicks = MAGE_EVERY_TICKS;
 }
 
-const marked = (c: FrostCircle): boolean => c.ticks < FROST_MARK_TICKS;
+export const marked = (c: FrostCircle): boolean => c.ticks < FROST_MARK_TICKS;
 export const frostStrikes = (c: FrostCircle): boolean => c.ticks === FROST_MARK_TICKS;
 export const inFrost = (c: FrostCircle, p: Vec): boolean => distance(c, p) <= FROST_RADIUS;
 /** Whether a circle has left snow at p. */

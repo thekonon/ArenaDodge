@@ -5,6 +5,7 @@
 import { exitThere } from '../adventure/adventure';
 import { cellExplored, cellsAcross, cellsDown, EXPLORE_CELL, placeExplored, roomExplored } from '../adventure/explored';
 import { itemOf } from '../adventure/carried';
+import { groundThere } from '../adventure/ground';
 import { itemsOnGround } from '../adventure/items';
 import { itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
@@ -112,7 +113,8 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     ];
     for (const part of parts) {
       view.floors.push({ ...part, ...placed(part, index), theme });
-      for (const g of world.ground) {
+      // What appeared in a fight lies on the others.
+      for (const g of [...groundThere(state)].sort((a, b) => Number(a.appears) - Number(b.appears))) {
         const piece = common(part, g);
         if (piece) view.ground.push({ ...piece, ...placed(piece, index), kind: g.kind });
       }
