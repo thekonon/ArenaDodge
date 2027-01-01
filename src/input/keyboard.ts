@@ -33,6 +33,8 @@ const PAUSE_KEYS = new Set(['KeyP']);
 const INVENTORY_KEYS = new Set(['KeyB']);
 const SHOP_KEYS = new Set(['KeyE']);
 const DASH_KEYS = new Set(['KeyQ']);
+/** An adventure's keys for gear (see `src/adventure/gear.ts`): all upgrades into the weapon, and the next weapon. */
+const GEAR_KEYS: Readonly<Record<string, string>> = { KeyU: 'fit', KeyX: 'next' };
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
@@ -86,12 +88,15 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let dashPressed = false;
   let inventoryPressed = false;
   let shopPressed = false;
+  let gear: string[] = [];
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return;
     if (NO_SCROLL_KEYS.has(e.code)) e.preventDefault();
     if (!e.repeat) {
       if (ACTION_KEYS.has(e.code)) actionPressed = true;
+      const use = GEAR_KEYS[e.code];
+      if (use) gear.push(use);
       // Key 1 buys Extra Life in the shop and throws a grenade during a run.
       if (BUY1_KEYS.has(e.code)) buy1Pressed = grenadePressed = true;
       // Key 2 likewise buys in the shop and fires the laser during a run.
@@ -164,7 +169,9 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         laser: laserPressed,
         pause: pausePressed,
         dash: dashPressed,
+        ...(gear.length > 0 ? { gear } : {}),
       };
+      gear = [];
       actionPressed = false;
       dashPressed = false;
       buy1Pressed = false;

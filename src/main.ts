@@ -8,6 +8,7 @@ import { respawn } from './adventure/respawn';
 import { resume } from './adventure/save';
 import { findRoom, roomList, sendTo } from './adventure/sendTo';
 import { atCraftsman, craftFrom } from './adventure/crafting';
+import { useGear } from './adventure/gear';
 import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
 import { inputAim } from './game/maps';
@@ -45,7 +46,7 @@ import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adve
 import { createAutoFireButton } from './ui/autoFireButton';
 import { craftView, type CraftKey, createCraftWindow } from './ui/craftWindow';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
-import { createInventory, inventoryLines, purseLine } from './ui/inventory';
+import { createInventory, inventoryLines, purseLine, slotLines } from './ui/inventory';
 import { createLaserButton, laserButtonCount } from './ui/laserButton';
 import { createPauseButton, pauseButtonShown } from './ui/pauseButton';
 import { createTapButton } from './ui/tapButton';
@@ -123,7 +124,7 @@ function startGame(renderer: Renderer): void {
   /** Play solo with Adventure selected: only from the start screen, and only a world without mistakes. */
   const startSoloAdventure = (replaces: boolean) => {
     if (mode.kind !== 'solo' || solo.phase !== 'start' || !theWorld()) return;
-    const state = createAdventure(Date.now(), solo.progress, 'solo', lobby.selectedDifficulty);
+    const state = createAdventure(Date.now(), solo.progress, 'solo', lobby.selectedDifficulty, lobby.selectedRole);
     state.players[0]!.rank = soloRank;
     saver.begin(signedIn(), replaces);
     mode = { kind: 'adventure', state };
@@ -181,12 +182,15 @@ function startGame(renderer: Renderer): void {
   let itemUse: 'light' | 'place' | null = null;
   /** What was dropped in it since the last tick. */
   let drops: Drop[] = [];
+  /** What was done with gear in it. */
+  let gearUse: string[] = [];
   const inventory = createInventory(stage, gameCanvas, {
     onClose: () => (panel = null),
     onUse: (use) => {
       itemUse = use;
       panel = null;
     },
+    onGear: (action) => gearUse.push(action),
     onDrop: (what) => drops.push(what),
   });
   const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
@@ -250,6 +254,7 @@ function startGame(renderer: Renderer): void {
   const mapButton = createTapButton(stage, gameCanvas, 'map', () => 'Map');
   const shopButton = createTapButton(stage, gameCanvas, 'shop', () => 'Shop');
   const dashButton = createTapButton(stage, gameCanvas, 'dash', () => 'Dash');
+  const upgradeButton = createTapButton(stage, gameCanvas, 'upgrade', () => 'Upgrade');
   const turretButton = createTurretButton(stage, gameCanvas);
   const wallButtons = createWallButtons(stage, gameCanvas);
 
@@ -296,7 +301,7 @@ function startGame(renderer: Renderer): void {
       if (mode.kind === 'group') prediction.receive(update);
     },
     account: (account) => accountPanel.apply({ kind: 'ok', account }),
-  }, () => accountApi.token, browserKey(storage));
+  }, () => accountApi.token, browserKey(storage), () => lobby.selectedRole);
 
   /** One tick of group play: sends the input and works out what this screen shows now. */
   const groupTick = (input: InputState) => {
@@ -487,6 +492,8 @@ function startGame(renderer: Renderer): void {
       if (laserButton.takeTap()) input.laser = true;
       // And one on the Dash button dashes, like Q.
       if (dashButton.takeTap()) input.dash = true;
+      // And one on the Upgrade button puts all upgrades into the weapon, like U.
+      if (upgradeButton.takeTap()) gearUse.push('fit');
       // And one on the Pause button pauses into the shop, like P.
       if (pauseButton.takeTap()) input.pause = true;
       // The Turret button places one ahead along the aim; Rotate and Cancel work like R and Esc.
@@ -506,16 +513,21 @@ function startGame(renderer: Renderer): void {
       const mapTapped = mapButton.takeTap();
       panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)), !!view && atCraftsman(view.state, viewer(view.state, view.you)));
       // Only the open window buys: the same keys use items otherwise.
-      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, buy6: input.buy6, ...purchases };
+      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, buy6: input.buy6, buy7: input.buy7, buy8: input.buy8, ...purchases };
       purchases = {};
-      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false, buy6: false });
+      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false, buy6: false, buy7: false, buy8: false });
       // Dropping goes on under the open inventory.
       const drop = drops;
       drops = [];
+      // So does everything with gear.
+      const gear = [...(input.gear ?? []), ...gearUse];
+      gearUse = [];
+      input.gear = gear;
       if (mode.kind === 'group') {
-        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : { ...(panel ? NO_INPUT : input), drop });
+        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : { ...(panel ? NO_INPUT : input), drop, gear });
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
+        else if (panel === 'inventory') useGear(mode.state.players[0]!, gear);
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
         else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying }, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
@@ -545,7 +557,7 @@ function startGame(renderer: Renderer): void {
       const saving = inGroup ? groupSaveNote(groups.find((g) => g.id === yourGroup)?.savedFor) : saver.note;
       adventureMenu.show(menu, inGroup, current()?.state.difficulty, saving);
       const carrier = panel === 'inventory' ? current() : null;
-      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), carrier && purseLine(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
+      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), slotLines(carrier ? viewer(carrier.state, carrier.you) : undefined), carrier && purseLine(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
       const explorer = panel === 'map' ? current() : null;
       worldMap.show(explorer && mapView(explorer.state, viewer(explorer.state, explorer.you)), inGroup, touchMode.on);
       const buyer = panel === 'shop' ? current() : null;
@@ -567,6 +579,7 @@ function startGame(renderer: Renderer): void {
       mapButton.show(inAdventure.map);
       shopButton.show(inAdventure.shop);
       dashButton.show(inAdventure.dash);
+      upgradeButton.show(inAdventure.upgrade);
       grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(inAdventure.blast ?? laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));

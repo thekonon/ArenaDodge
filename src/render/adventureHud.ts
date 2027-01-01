@@ -10,7 +10,9 @@ import { MAX_HEAT, WARM } from '../adventure/heat';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea, roomAt } from '../adventure/world';
 import { atCrackedWall, missingKey } from '../adventure/items';
-import { countOf, hasShieldPower } from '../adventure/carried';
+import { countOf, hasShieldPower, weaponLevel } from '../adventure/carried';
+import { upgradesWaiting } from '../adventure/gear';
+import { itemName } from '../adventure/itemText';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState, Member, Vec } from '../game/types';
 import { prompts } from './prompts';
@@ -21,12 +23,24 @@ export const heartsOf = (m: Pick<Member, 'lives' | 'fullLives'>): string =>
   m.fullLives > 6 ? `♥ ${m.lives}/${m.fullLives}` : '♥'.repeat(m.lives) + '♡'.repeat(missingLives(m));
 
 /** Whether the shield power has its shield ready, or in how many seconds; null without the power. */
-export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>): string | null =>
+export const shieldLine = (m: Pick<Member, 'items' | 'worn' | 'shielded' | 'shieldTicks'>): string | null =>
   !hasShieldPower(m) ? null : m.shielded || m.shieldTicks === 0 ? 'Shield ready' : `Shield in ${Math.ceil(m.shieldTicks / TICKS_PER_SECOND)} s`;
 
 /** Whether the blast wave is ready, or in how many seconds; null without it. */
 export const blastLine = (m: Pick<Member, 'items' | 'blastTicks'>): string | null =>
   countOf(m, 'blast-wave') === 0 ? null : m.blastTicks > 0 ? `Blast wave in ${Math.ceil(m.blastTicks / TICKS_PER_SECOND)} s` : 'Blast wave ready';
+
+/** The weapon in the member's hands with its level: "Pistol +5". */
+export const weaponLine = (m: Pick<Member, 'weapon' | 'fitted' | 'worn'>): string => {
+  const level = weaponLevel(m, m.weapon);
+  return itemName({ kind: m.weapon, name: '' }) + (level > 0 ? ` +${level}` : '');
+};
+
+/** That upgrades are waiting to be used, and how; null without any. */
+export const upgradeLine = (m: Pick<Member, 'items'>, touch: boolean): string | null => {
+  const waiting = upgradesWaiting(m);
+  return waiting === 0 ? null : `${prompts(touch).controls.upgrade}: use ${waiting} ${waiting === 1 ? 'upgrade' : 'upgrades'}`;
+};
 
 /** The same for Dash. */
 export const dashLine = (m: Pick<Member, 'items' | 'dashWait'>): string | null =>

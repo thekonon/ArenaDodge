@@ -87,6 +87,8 @@ whoever reads it:
 | `{turret}` | 3 | Turret button |
 | `{blast}` | 2 | Blast button |
 | `{dash}` | Q | Dash button |
+| `{upgrade}` | U | Upgrade button |
+| `{swap}` | X | Bag button |
 
 For example, `Move: {move}`.
 
@@ -124,15 +126,23 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `key` | Opens every door that needs it. It is never used up. | a **Name**, such as `Cellar key` |
 | `dynamite` | Blows up cracked walls within 120 of it. It comes back to its place afterwards. | |
 | `turret` | Players can place it and take it back. | |
-| `piercing` | A power: every shot does 1 more damage until the adventure ends. | |
+| `piercing` | An upgrade: once a player has put it into a weapon, its level is 1 higher. | |
 | `shield` | A power: takes one hit, and is back 30 seconds later, until the adventure ends. | |
-| `heavy-rounds` | Ammunition: every shot does 3 more damage until the adventure ends, and flies on through what it defeats. A second box adds nothing. | the property `appears` = `boss-defeated`: only bosses leave them |
+| `heavy-rounds` | An upgrade: once a player has put it into a weapon, its level is 3 higher. A second box adds nothing. | the property `appears` = `boss-defeated`: only bosses leave them |
 | `laser-bot` | A weapon: flies around its owner, and every 3 seconds, or every second on Easy, shoots the nearest enemy for 5 damage and the owner's extra damage. | |
 | `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. Where it meets the ring of a wave boss, that part flies back and costs the boss 20 health, and 4 more for each extra damage of the owner. It also ends the rings of bombers and turns shots round. | |
 | `ring-cannon` | A weapon: while its owner shoots, it fires 12 bullets in all directions every 2 seconds. | |
 | `dash` | A power: key Q dashes 200 far in the direction the player walks, or aims, every 4 seconds. Nothing can hurt them meanwhile. It stays there for the others, so everyone in a group can take it once. | |
-| `ricochet` | A power: its owner's shots bounce off the first wall they hit, so they can hit an ice guard from behind. | |
+| `ricochet` | A power: its owner's shots bounce off the first wall they hit, so they can hit an ice guard from behind. Stabs and balls that burst don't bounce. | |
 | `frost-rounds` | A power: whoever its owner's shots hit walks at 60% of their speed for 2 seconds, and bosses in arenas at 80%. | |
+| `shotgun`, `sniper-rifle` | Weapons for hunters. Like every weapon and piece of gear, it stays there for the others, and everyone can take it once. | |
+| `storm-staff`, `fire-staff` | Weapons for mages. | |
+| `sword`, `spear` | Weapons for warriors. | |
+| `google-blaster` | A weapon for everyone: a big green ball every 2 seconds, for 500 damage and 100 to everyone around. Put it behind a great boss. | |
+| `leather-cap` | Gear for the head: attack 10% more often. | |
+| `shoulder-pads` | Gear for the shoulders: the weapon in hand is 1 level higher. | |
+| `leather-vest` | Gear for the body: 1 more life. | |
+| `leather-boots` | Gear for the feet: walk 10% faster. | |
 | `steel`, `crystal`, `feather` | Material for the craftsman. Nobody carries it: each piece counts for everyone in the group. | a `craftsman` somewhere in the world |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
@@ -140,6 +150,10 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
 group, everything but their buffs and powers stays where they stood, their coins too. A second weapon or power-up like `dash` of the same kind adds nothing,
 so put at most one of each into the world: in a small room locked with a boss's key, for example, as at the crossroads.
+
+Players choose a class in the lobby: hunter, mage or warrior. They can only use the weapons of their class, so put one
+for each class next to each other, as in `laser-3.tmj`. Upgrades work only in a weapon: each level adds as much damage
+as the weapon does without any. Gear works only while it is worn, one piece for each part of the body.
 
 ### Write a letter
 
@@ -486,14 +500,17 @@ someone who joins later. A `craftsman` makes eight things of them, one of each f
 
 | | Needs | What it does |
 |---|---|---|
-| Master rounds | 2 steel, 1 crystal | every shot does 6 more damage |
-| Power core | 1 steel, 2 crystals | every fourth shot does three times its damage |
+| Master rounds | 2 steel, 1 crystal | an upgrade: the weapon's level is 6 higher |
+| Power core | 1 steel, 2 crystals | an upgrade: every fourth attack does three times its damage |
 | Winged boots | 1 steel, 2 feathers | 25% faster, on top of all buffs |
 | Snowshoes | 1 crystal, 1 feather | 10% faster, and deep snow doesn't slow |
 | Plate armour | 2 steel, 1 feather | 2 more lives |
-| Guardian core | 1 crystal, 1 feather | a shield that is back after 15 seconds |
+| Guardian helmet | 1 crystal, 1 feather | a shield that is back after 15 seconds |
 | Heat cloak | 1 steel, 1 crystal, 1 feather | everything heats up only half as fast |
 | Obsidian boots | 1 steel, 1 crystal, 1 feather | lava is like usual floor |
+
+All boots share one place, and so do Plate armour and the leather vest, and the Guardian helmet and the leather cap. The
+Heat cloak is worn on the shoulders.
 
 8 steel, 7 crystals and 7 feathers are enough for everything. With all eight, a player deals about twice the damage,
 so put the pieces where they have to be earned.
@@ -586,7 +603,7 @@ has an id. These are always the same:
 |---|---|
 | `speed` | Movement speed, at most 5 |
 | `attack-speed` | Attack speed, at most 5 |
-| `damage` | 1 more damage, any number |
+| `damage` | An upgrade for 1 level, any number |
 | `piercing` | Piercing power |
 | `heavy-rounds` | Heavy rounds |
 | `shield` | Shield power |
@@ -600,7 +617,10 @@ has an id. These are always the same:
 | `dash` | Dash |
 | `ricochet` | Ricochet |
 | `frost-rounds` | Frost rounds |
-| `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-core`, `heat-cloak`, `obsidian-boots` | What a craftsman makes. It uses no material |
+| `shotgun`, `sniper-rifle`, `storm-staff`, `fire-staff`, `sword`, `spear` | A weapon, only for players of its class |
+| `google-blaster` | Google blaster, for everyone |
+| `leather-cap`, `shoulder-pads`, `leather-vest`, `leather-boots` | Gear. It is put on at once if nothing else is worn there |
+| `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-helmet`, `heat-cloak`, `obsidian-boots` | What a craftsman makes. It uses no material |
 | `steel`, `crystal`, `feather` | One piece, for everyone in the group |
 
 Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is
@@ -622,7 +642,7 @@ Keys and letters get their id from their name: `Laser key` is `laser-key`. A sec
 This doesn't work in a group: there only the host can give items.
 
 **Everything at once** is for trying out whether all rewards work. `all` tops the player up to 5 of each speed buff,
-2 more damage, one of every other item and of what a craftsman makes, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
+2 upgrades for damage, one of every other item, of the weapons of their class and of what a craftsman makes, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
 what is missing, so lost lives stay lost, and typing it twice changes nothing. Bosses and doors stay as they are.
 
 ## Move a player

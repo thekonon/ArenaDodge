@@ -2,10 +2,11 @@
 import { adventureTime } from '../adventure/adventure';
 import { isUsable, type SaveSummary } from '../adventure/save';
 import type { SavedAdventures } from '../net/adventureMessages';
+import { parseRole } from '../adventure/arms';
 import { DIFFICULTIES, parseDifficulty } from '../adventure/difficulty';
 import { MAX_GROUP_PLAYERS } from '../game/constants';
 import { DEFAULT_MAP_ID, isMapId, MAPS } from '../game/maps';
-import type { Difficulty, GameKind, MapId } from '../game/types';
+import type { Difficulty, GameKind, MapId, PlayerRole } from '../game/types';
 import { cleanName, GROUP_NAME_MAX, parseGameKind, PLAYER_NAME_MAX, type GroupInfo } from '../net/messages';
 import type { ProgressStorage } from '../storage/progressStore';
 
@@ -64,6 +65,25 @@ export function loadDifficulty(storage: ProgressStorage | null): Difficulty {
 export function saveDifficulty(storage: ProgressStorage | null, difficulty: Difficulty): void {
   try {
     storage?.setItem(DIFFICULTY_KEY, difficulty);
+  } catch {
+    // Blocked storage only means the choice isn't remembered.
+  }
+}
+
+/** The class to play adventures as, as last selected in the lobby. */
+export const ROLE_KEY = 'arena-dodge.class.v1';
+
+export function loadRole(storage: ProgressStorage | null): PlayerRole {
+  try {
+    return parseRole(storage?.getItem(ROLE_KEY));
+  } catch {
+    return 'hunter';
+  }
+}
+
+export function saveRole(storage: ProgressStorage | null, role: PlayerRole): void {
+  try {
+    storage?.setItem(ROLE_KEY, role);
   } catch {
     // Blocked storage only means the choice isn't remembered.
   }

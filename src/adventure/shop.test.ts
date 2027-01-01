@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { BOSS_RADIUS, PLAYER_RADIUS } from '../game/constants';
 import { addMember, removeMember, returnMember } from '../game/group';
 import { distance } from '../game/math';
@@ -198,6 +199,7 @@ describe('What a shop sells', () => {
     }
     expect(purses).toEqual([480, 360, 360, 320, 240, 240, 160, 0, 0]);
     const m = member(s, 0);
+    useGear(m, ['fit']);
     expect([fireRateFactor(m), walkFactor(m), extraDamage(m)]).toEqual([1.4, 1.2, 2]);
     expect(GOODS.map((g) => g.kind)).toEqual(['attack-speed', 'speed', 'damage', 'heart', 'lives']);
   });
@@ -206,9 +208,9 @@ describe('What a shop sells', () => {
     const s = group('Ana', 'Ben');
     for (const i of [0, 1]) Object.assign(put(s, i, at(900, 1000)), { purse: 1000 });
     for (let i = 0; i < 2; i++) step(s, [input({ buy3: true }), input()]);
-    expect([extraDamage(member(s, 0)), extraDamage(member(s, 1))]).toEqual([2, 0]);
+    expect([countOf(member(s, 0), 'damage'), countOf(member(s, 1), 'damage')]).toEqual([2, 0]);
     for (let i = 0; i < 2; i++) step(s, [input(), input({ buy3: true })]);
-    expect(extraDamage(member(s, 1))).toBe(2);
+    expect(countOf(member(s, 1), 'damage')).toBe(2);
     const speeds = theWorld()!.items.flatMap((x, i) => (x.kind === 'speed' ? [i] : []));
     member(s, 0).items = speeds;
     for (let i = 0; i < 3; i++) step(s, [input({ buy2: true }), input()]);
@@ -293,12 +295,12 @@ describe('Keeping what was bought', () => {
     Object.assign(put(s, 0, at(900, 1000)), { purse: 360 });
     put(s, 1, at(700, 1100));
     for (const key of ['buy3', 'buy3', 'buy4', 'buy4'] as const) step(s, [input({ [key]: true }), input()]);
-    expect([member(s, 0).purse, countOf(member(s, 0), 'heart'), extraDamage(member(s, 0))]).toEqual([0, 2, 2]);
+    expect([member(s, 0).purse, countOf(member(s, 0), 'heart'), countOf(member(s, 0), 'damage')]).toEqual([0, 2, 2]);
     Object.assign(member(s, 1), { out: true, lives: 0, bought: { damage: 2 }, items: [powerUpNumber('damage'), powerUpNumber('damage')] });
     put(s, 0, at(700, 1100));
     run(s, {}, 5);
     expect([member(s, 1).out, countOf(member(s, 0), 'heart')]).toEqual([false, 1]);
-    expect([extraDamage(member(s, 1)), member(s, 1).bought]).toEqual([2, { damage: 2 }]);
+    expect([countOf(member(s, 1), 'damage'), member(s, 1).bought]).toEqual([2, { damage: 2 }]);
   });
 
   it('stays with its owner who leaves and joins again, who can\'t buy it a second time', () => {
@@ -325,11 +327,13 @@ describe('Heavy rounds', () => {
   it('add 3 damage once, to the piercing power and damage levels, and only for their owner', () => {
     const s = group('Ana', 'Ben');
     member(s, 0).items = [heavy()];
+    useGear(member(s, 0), ['fit']);
     expect(extraDamage(member(s, 0))).toBe(3);
     expect(fire(s, 0, at(200, 1200))).toBe(4);
     s.bullets = [];
     expect(fire(s, 1, at(200, 1200))).toBe(1);
-    member(s, 0).items = [heavy(), heavy(), powerUpNumber('damage'), powerUpNumber('damage')];
+    member(s, 0).items = [heavy(), powerUpNumber('damage'), powerUpNumber('damage')];
+    useGear(member(s, 0), ['fit']);
     expect(extraDamage(member(s, 0))).toBe(5);
     s.bullets = [];
     expect(fire(s, 0, at(200, 1200))).toBe(6);
@@ -338,6 +342,7 @@ describe('Heavy rounds', () => {
   it("add to Survival's Piercing in solo", () => {
     const s = createAdventure(1, progressOf({ pierceLevel: 3 }));
     member(s, 0).items = [heavy()];
+    useGear(member(s, 0), ['fit']);
     expect(fire(s, 0, at(200, 1200))).toBe(5);
   });
 

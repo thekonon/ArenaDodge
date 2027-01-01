@@ -5,17 +5,26 @@ import type { Vec, Wall } from '../game/types';
 /** The classes an object in a room may have. */
 export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'gate', 'block', 'spot', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'craftsman', 'plate', 'target', 'lever', 'volcano', 'sign'] as const;
 /** The kinds an item may have. */
-export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'steel', 'crystal', 'feather'] as const;
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'steel', 'crystal', 'feather', 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster', 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const;
 /** What a craftsman makes things of: counted for the whole group instead of carried. */
 export const MATERIALS = ['steel', 'crystal', 'feather'] as const;
 export type Material = (typeof MATERIALS)[number];
 export const isMaterial = (kind: ItemKind | undefined): kind is Material => MATERIALS.some((m) => m === kind);
 /** What he makes (`crafting.ts`). */
-export const CRAFTED_KINDS = ['master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core', 'heat-cloak', 'obsidian-boots'] as const;
+export const CRAFTED_KINDS = ['master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots'] as const;
 export type CraftedKind = (typeof CRAFTED_KINDS)[number];
+/** The weapons of the classes (`arms.ts`): the first of each is always there, the others lie in rooms. */
+export const FIRST_WEAPONS = ['pistol', 'wand', 'knife'] as const;
+export const FOUND_WEAPONS = ['shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster'] as const;
+export type WeaponKind = (typeof FIRST_WEAPONS)[number] | (typeof FOUND_WEAPONS)[number];
+/** Where things are worn. */
+export const GEAR_SLOTS = ['head', 'shoulders', 'body', 'boots'] as const;
+export type GearSlot = (typeof GEAR_SLOTS)[number];
+/** The gear of the first levels (`gear.ts`). */
+export const LEATHER_KINDS = ['leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const;
 export const isCrafted = (kind: ItemKind | undefined): kind is CraftedKind => CRAFTED_KINDS.some((c) => c === kind);
-/** Damage and life are only found in arenas, and crafted things only made: never in a room file. */
-export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | CraftedKind;
+/** Damage and life are only found in arenas, crafted things only made, and first weapons always there: never in a room file. */
+export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | CraftedKind | WeaponKind;
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
 export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'hound', 'spitter', 'golem', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss', 'frost-king', 'volcano-king'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
@@ -60,7 +69,7 @@ export const SIGN_TEXT_MAX = 200;
 /** As wide as the text of a sign that is drawn as a point. */
 const SIGN_WIDTH = 300;
 /** What a sign can name in braces: it shows that control of the player's device. */
-export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash'] as const;
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash', 'upgrade', 'swap'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
 export const THEMES = ['laser', 'blast', 'grass', 'frost', 'fort', 'lava'] as const;

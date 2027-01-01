@@ -88,6 +88,7 @@ export function placeEnemies(state: GameState): void {
   state.frost = [];
   keepIceWalls(state, () => false);
   state.botShots = [];
+  state.stabs = [];
   state.coming = [];
   state.nextFoe = FIRST_BROUGHT;
   state.beaten = [];

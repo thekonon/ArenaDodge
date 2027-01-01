@@ -1,6 +1,7 @@
 /** What a player carries in an adventure: numbers of items in the world's list. */
 import type { Member } from '../game/types';
-import { CRAFTED_KINDS, type Item, type ItemKind, MATERIALS } from './room';
+import { isWeapon } from './arms';
+import { CRAFTED_KINDS, FOUND_WEAPONS, type Item, type ItemKind, LEATHER_KINDS, MATERIALS, type WeaponKind } from './room';
 import { theWorld } from './theWorld';
 
 /** More buffs of one kind than this change nothing. */
@@ -14,7 +15,7 @@ export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 /** Power-ups, what shops sell and gifts aren't in the world's list: each kind has one number of its own beyond it, so several may be the same. */
 const FIRST_POWER_UP = 1000;
 /** Those, what shops sell, and what else can be given (`gifts.ts`). New kinds only at the end: the place gives the number. */
-const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...MATERIALS] as const;
+const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...MATERIALS, ...FOUND_WEAPONS, ...LEATHER_KINDS] as const;
 export type NumberedKind = (typeof NUMBERED)[number];
 const POWER_UPS: Item[] = NUMBERED.map((kind) => ({ kind, name: '', text: '', appears: false, x: 0, y: 0 }));
 export const powerUpNumber = (kind: NumberedKind): number => FIRST_POWER_UP + NUMBERED.indexOf(kind);
@@ -26,17 +27,17 @@ export const itemOf = (index: number): Item | undefined => (isPowerUp(index) ? P
 
 /** A buff or power belongs to whoever found it; everything else can change hands. (An item that isn't in the world can't.) */
 export const isBuff = (index: number): boolean => BUFFS.includes(itemOf(index)?.kind ?? 'speed');
-const BUFFS: readonly ItemKind[] = ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS];
+const BUFFS: readonly ItemKind[] = ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...FOUND_WEAPONS, ...LEATHER_KINDS];
 
 /** Whether its owner can drop it for a teammate: all but what every player can get for themselves. */
 export const isDroppable = (index: number): boolean => {
   const kind = itemOf(index)?.kind;
   return kind !== undefined && !NOT_DROPPED.includes(kind);
 };
-const NOT_DROPPED: readonly ItemKind[] = ['dash', ...CRAFTED_KINDS];
+const NOT_DROPPED: readonly ItemKind[] = ['dash', ...CRAFTED_KINDS, ...FOUND_WEAPONS, ...LEATHER_KINDS];
 
-const SINGLES: readonly (ItemKind | undefined)[] = ['heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds'];
-/** Weapons that exist once, ammunition, and the frozen kingdom's power-ups: a second one would do nothing, so it stays for a teammate. */
+const SINGLES: readonly (ItemKind | undefined)[] = ['heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...FOUND_WEAPONS, ...LEATHER_KINDS];
+/** Weapons, gear, ammunition, and the frozen kingdom's power-ups: a second one would do nothing, so it stays for a teammate. */
 export const isSingle = (kind: ItemKind | undefined): boolean => SINGLES.includes(kind);
 
 /** The first of these items that is of this kind, or undefined. */
@@ -44,23 +45,43 @@ export const firstOf = (items: readonly number[], kind: ItemKind): number | unde
 
 export const countOf = (m: Pick<Member, 'items'>, kind: ItemKind): number => m.items.reduce((n, i) => n + (itemOf(i)?.kind === kind ? 1 : 0), 0);
 
+/** What lies there for everyone: each player can take one of their own. */
+export const staysThere = (kind: ItemKind): boolean => kind === 'dash' || isWeapon(kind) || LEATHER_KINDS.some((k) => k === kind);
+
+/** The same with those inside their weapons. */
+export const ownedOf = (m: Pick<Member, 'items' | 'fitted'>, kind: ItemKind): number =>
+  countOf(m, kind) + Object.values(m.fitted).reduce((n, upgrades) => n + countOf({ items: upgrades }, kind), 0);
+
+/** Whether they have it on. */
+export const wears = (m: Pick<Member, 'worn'>, kind: ItemKind): boolean => Object.values(m.worn).includes(kind);
+
 export const hasKey = (m: Pick<Member, 'items'>, name: string): boolean => m.items.some((i) => itemOf(i)?.kind === 'key' && itemOf(i)?.name === name);
 
-const HEAVY_ROUNDS_DAMAGE = 3;
-const MASTER_ROUNDS_DAMAGE = 6;
-/** Damage each of the member's bullets deals on top. */
-export const extraDamage = (m: Pick<Member, 'items'>): number => (countOf(m, 'piercing') > 0 ? 1 : 0) + (countOf(m, 'heavy-rounds') > 0 ? HEAVY_ROUNDS_DAMAGE : 0) + (countOf(m, 'master-rounds') > 0 ? MASTER_ROUNDS_DAMAGE : 0) + countOf(m, 'damage');
+/** What can be put into a weapon, and by how much each raises its level. Of all but damage only the first counts. */
+const UPGRADES: Partial<Record<ItemKind, number>> = { damage: 1, piercing: 1, 'heavy-rounds': 3, 'master-rounds': 6, 'power-core': 0 };
+export const isUpgrade = (kind: ItemKind | undefined): boolean => kind !== undefined && kind in UPGRADES;
+const PADS_LEVEL = 1;
+/** The level of one of the member's weapons: what its upgrades add, and their shoulder pads. */
+export function weaponLevel(m: Pick<Member, 'fitted' | 'worn'>, weapon: WeaponKind): number {
+  const inside = { items: m.fitted[weapon] ?? [] };
+  const levels = Object.entries(UPGRADES).reduce((sum, [kind, level]) => sum + level * (kind === 'damage' ? countOf(inside, kind) : Math.min(1, countOf(inside, kind as ItemKind))), 0);
+  return levels + (wears(m, 'shoulder-pads') ? PADS_LEVEL : 0);
+}
+/** The level of the weapon in the member's hands. Everything else that hurts enemies grows with it too. */
+export const extraDamage = (m: Pick<Member, 'fitted' | 'worn' | 'weapon'>): number => weaponLevel(m, m.weapon);
 
-/** With a Power core every shot with a number that this divides is so many times as strong. */
+/** With a Power core in the weapon every shot with a number that this divides is so many times as strong. */
 const STRONG_EVERY = 4;
 export const STRONG_FACTOR = 3;
-export const isStrongShot = (m: Pick<Member, 'items'>, shot: number): boolean => shot % STRONG_EVERY === 0 && countOf(m, 'power-core') > 0;
+export const isStrongShot = (m: Pick<Member, 'fitted' | 'weapon'>, shot: number): boolean => shot % STRONG_EVERY === 0 && countOf({ items: m.fitted[m.weapon] ?? [] }, 'power-core') > 0;
 
 /** Whether the member has a shield that comes back. */
-export const hasShieldPower = (m: Pick<Member, 'items'>): boolean => countOf(m, 'shield') > 0 || countOf(m, 'guardian-core') > 0;
+export const hasShieldPower = (m: Pick<Member, 'items' | 'worn'>): boolean => countOf(m, 'shield') > 0 || wears(m, 'guardian-helmet');
 
 const BOOTS_SPEED = 0.25;
-const SNOWSHOES_SPEED = 0.1;
+const SIMPLE_BOOTS_SPEED = 0.1;
+const CAP_FIRE_RATE = 0.1;
 /** How many times faster the member walks, and how many times more often they shoot, with the buffs they found. */
-export const walkFactor = (m: Pick<Member, 'items'>): number => 1 + SPEED_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'speed')) + (countOf(m, 'winged-boots') > 0 ? BOOTS_SPEED : 0) + (countOf(m, 'snowshoes') > 0 ? SNOWSHOES_SPEED : 0);
-export const fireRateFactor = (m: Pick<Member, 'items'>): number => 1 + FIRE_RATE_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'attack-speed'));
+export const walkFactor = (m: Pick<Member, 'items' | 'worn'>): number =>
+  1 + SPEED_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'speed')) + (wears(m, 'winged-boots') ? BOOTS_SPEED : wears(m, 'snowshoes') || wears(m, 'leather-boots') ? SIMPLE_BOOTS_SPEED : 0);
+export const fireRateFactor = (m: Pick<Member, 'items' | 'worn'>): number => 1 + FIRE_RATE_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'attack-speed')) + (wears(m, 'leather-cap') ? CAP_FIRE_RATE : 0);

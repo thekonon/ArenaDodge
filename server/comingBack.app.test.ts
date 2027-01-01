@@ -45,7 +45,7 @@ const until = async (test: () => unknown) => {
 };
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
-type Hello = { token?: string; browser?: string };
+type Hello = { token?: string; browser?: string; role?: string };
 const connect = async (name: string, hello: Hello = {}, options = {}) => {
   const ws = new WebSocket(`ws://127.0.0.1:${server.port}/ws`, options);
   const messages: ServerMessage[] = [];
@@ -85,6 +85,21 @@ describe('Coming back', () => {
     await joinQuest('Ana', { browser: A });
     expect(memberOf('Ana')).toMatchObject({ purse: 77, fullLives: 4, crafted: ['winged-boots'], items: [powerUpNumber('speed')] });
     expect(quest().state.away).toEqual([]);
+  });
+
+  it('plays the class from the lobby, and comes back with the class and gear they had', async () => {
+    const ana = await connect('Ana', { browser: A, role: 'mage' });
+    ana.send(create);
+    await ana.joined();
+    const ben = await joinQuest('Ben', { browser: B, role: 'warrior' });
+    await joinQuest('Cy', { role: 'wizard' });
+    await joinQuest('Dee', {});
+    expect(quest().state.players.map((m) => [m.role, m.weapon, m.fullLives])).toEqual([['mage', 'wand', 2], ['warrior', 'knife', 4], ['hunter', 'pistol', 2], ['hunter', 'pistol', 2]]);
+    const gear = { items: (['sword', 'damage', 'leather-cap'] as const).map(powerUpNumber), weapon: 'sword', worn: { head: 'leather-cap' }, fitted: { sword: ['damage'] } } as const;
+    Object.assign(memberOf('Ben')!, gear);
+    await gone(ben, 3);
+    await joinQuest('Ben', { browser: B, role: 'mage' });
+    expect(memberOf('Ben')).toMatchObject({ role: 'warrior', ...gear });
   });
 
   it('someone in another browser with the same name is somebody else', async () => {

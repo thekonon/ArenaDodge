@@ -4,7 +4,7 @@ import { distance } from '../game/math';
 import { activePlayers } from '../game/members';
 import type { GameState, Member, Vec } from '../game/types';
 import { arenaPlaces } from './arena';
-import { countOf } from './carried';
+import { wears } from './carried';
 import { rulesOf } from './difficulty';
 import { roomOf } from './enemies';
 import { markCircles } from './frostKing';
@@ -41,8 +41,8 @@ function change(state: GameState, m: Member): number {
   const index = world.rooms.indexOf(room);
   const awakened = state.bosses.some((b) => b.weakened && world.enemies[b.id ?? -1]?.kind === 'volcano-king' && roomOf(world, b) === index);
   const air = (MAX_HEAT / rulesOf(state).heatTicks) * (awakened ? AWAKENED_FACTOR : 1);
-  const lava = ground === 'lava' && countOf(m, 'obsidian-boots') === 0 ? LAVA : 0;
-  return (air + lava) * (countOf(m, 'heat-cloak') > 0 ? CLOAK_FACTOR : 1);
+  const lava = ground === 'lava' && !wears(m, 'obsidian-boots') ? LAVA : 0;
+  return (air + lava) * (wears(m, 'heat-cloak') ? CLOAK_FACTOR : 1);
 }
 
 /** Once per tick, after the member has moved. */

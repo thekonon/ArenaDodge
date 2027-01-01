@@ -172,7 +172,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "The main boss guards the way into the ice, the Frost King the way into the volcano, the Volcano King the exit. You have 2 lives."
+       "value": "The main boss guards the way into the ice, the Frost King the way into the volcano, the Volcano King the exit."
       }
      ]
     },
@@ -704,6 +704,43 @@
        "value": "Volcano's Heart"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 660,
+     "y": 400,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "leather-boots"
+      }
+     ]
+    },
+    {
+     "height": 56,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 260,
+     "x": 480,
+     "y": 300,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Upgrade weapon: {upgrade}\nNext weapon: {swap}"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -714,7 +751,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 33,
+ "nextobjectid": 35,
  "orientation": "orthogonal",
  "properties": [
   {

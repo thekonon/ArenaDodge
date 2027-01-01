@@ -25,44 +25,72 @@ const NAMES: Record<ItemKind, string> = {
   'winged-boots': 'Winged boots',
   snowshoes: 'Snowshoes',
   'plate-armour': 'Plate armour',
-  'guardian-core': 'Guardian core',
+  'guardian-helmet': 'Guardian helmet',
   'heat-cloak': 'Heat cloak',
   'obsidian-boots': 'Obsidian boots',
   steel: 'Steel',
   crystal: 'Crystal',
   feather: 'Feather',
+  pistol: 'Pistol',
+  shotgun: 'Shotgun',
+  'sniper-rifle': 'Sniper rifle',
+  wand: 'Magic wand',
+  'storm-staff': 'Storm staff',
+  'fire-staff': 'Fire staff',
+  knife: 'Knife',
+  sword: 'Sword',
+  spear: 'Spear',
+  'google-blaster': 'Google blaster',
+  'leather-cap': 'Leather cap',
+  'shoulder-pads': 'Shoulder pads',
+  'leather-vest': 'Leather vest',
+  'leather-boots': 'Leather boots',
 };
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
   speed: 'You walk 10% faster. It works all the time, and up to 5 add up.',
-  'attack-speed': 'You shoot 20% more often. It works all the time, and up to 5 add up.',
+  'attack-speed': 'You attack 20% more often. It works all the time, and up to 5 add up.',
   key: 'Opens every door that needs it. Walk up to the door; you keep the key.',
   dynamite: 'Blows up cracked walls nearby, 3 seconds after you light it. One found in a room then lies at its first place again.',
   turret: 'Place it anywhere in the room, and take it back when you stand next to it. It waits for something to shoot at.',
   letter: 'A piece of paper with something written on it.',
   heart: 'If you play alone, it brings you back with 1 life when you lose your last one. In a group, walk up to a dead teammate with it to bring them back. It works once.',
-  piercing: 'Each of your bullets deals 1 more damage. It works until the adventure ends.',
+  piercing: 'An upgrade: it raises the level of the weapon you put it into by 1. A second one adds nothing.',
   shield: 'Takes a hit for you, and is back 30 seconds later. It works until the adventure ends.',
-  damage: 'Each of your bullets deals 1 more damage until the adventure ends. Any number of them add up.',
+  damage: 'An upgrade: each one raises the level of the weapon you put it into by 1. Any number of them add up.',
   life: 'You have 1 more life at once.',
-  'heavy-rounds': 'Each of your bullets deals 3 more damage, and flies on through what it defeats while it has damage left. They work until the adventure ends; a second box adds nothing.',
-  'laser-bot': 'Flies around you. Every 3 seconds, or every second on Easy, it shoots the nearest enemy you can see, for 5 damage and your extra damage on top.',
+  'heavy-rounds': 'An upgrade: they raise the level of the weapon you put them into by 3. A second box adds nothing.',
+  'laser-bot': 'Flies around you. Every 3 seconds, or every second on Easy, it shoots the nearest enemy you can see, for 5 damage and 1 more for each level of your weapon.',
   'blast-wave': 'Sends a ring out from you that deals 1 damage to every enemy near you and pushes it away. It also throws rings back at bosses, and shots at whoever fired them. Key 2 or the Blast button sends it, once every 5 seconds.',
-  'ring-cannon': 'While you shoot, it fires 12 bullets in all directions every 2 seconds. They hit as hard as those of your gun.',
+  'ring-cannon': 'While you attack, it fires 12 bullets in all directions every 2 seconds. Each deals 1 damage, and 1 more for each level of your weapon.',
   dash: 'Key Q or the Dash button: you dash 200 units in the direction you walk, or aim if you stand. Nothing can hurt you meanwhile, and you pass through enemies. You can do it every 4 seconds, until the adventure ends.',
-  ricochet: 'Your bullets, also those of cannons, bounce off the first wall they hit. So they can reach enemies from behind. It works until the adventure ends.',
-  'frost-rounds': 'Whoever your bullets hit walks at 60% of their speed for 2 seconds, and the bosses of arenas at 80%. They work until the adventure ends.',
-  'master-rounds': 'Each of your shots deals 6 more damage.',
-  'power-core': 'Every fourth shot deals three times its damage.',
-  'winged-boots': 'You walk 25% faster, on top of everything else.',
-  snowshoes: 'You walk 10% faster, and deep snow no longer slows you down.',
-  'plate-armour': 'You have 2 more lives at once, and can have 2 more.',
-  'guardian-core': 'Gives you a shield that takes a hit, and is back 15 seconds later.',
-  'heat-cloak': 'You heat up half as fast in the hot rooms of the volcano.',
-  'obsidian-boots': 'Lava heats you no more than the air around it.',
+  ricochet: 'Your bullets and balls, also those of cannons, bounce off the first wall they hit, so they can reach enemies from behind. Balls that burst and stabs don\'t.',
+  'frost-rounds': 'Whoever your attacks hit walks at 60% of their speed for 2 seconds, and the bosses of arenas at 80%. They work until the adventure ends.',
+  'master-rounds': 'An upgrade: they raise the level of the weapon you put them into by 6.',
+  'power-core': 'An upgrade: every fourth attack with the weapon you put it into deals three times its damage.',
+  'winged-boots': 'Worn on your feet: you walk 25% faster, on top of buffs.',
+  snowshoes: 'Worn on your feet: you walk 10% faster, and deep snow doesn\'t slow you down.',
+  'plate-armour': 'Worn on your body: you have 2 more lives.',
+  'guardian-helmet': 'Worn on your head: you have a shield that takes a hit, and is back 15 seconds later.',
+  'heat-cloak': 'Worn on your shoulders: you heat up half as fast in the hot rooms of the volcano.',
+  'obsidian-boots': 'Worn on your feet: lava heats you no more than the air around it.',
   steel: 'For the craftsman. A piece counts for everyone in the group.',
   crystal: 'For the craftsman. A piece counts for everyone in the group.',
   feather: 'For the craftsman. A piece counts for everyone in the group.',
+  pistol: 'For hunters. A fast gun: 1 damage per bullet.',
+  shotgun: 'For hunters. Once a second it fires 5 bullets in a fan, 2 damage each.',
+  'sniper-rifle': 'For hunters. 10 damage per bullet, which is twice as fast and flies on through what it defeats.',
+  wand: 'For mages. Magic balls of 4 damage, twice a second. They fly on through what they defeat.',
+  'storm-staff': 'For mages. Three magic balls in a fan, 3 damage each.',
+  'fire-staff': 'For mages. Fireballs of 7 damage that burst where they hit, for 2 damage to every enemy around.',
+  knife: 'For warriors. Stabs everyone close in front of you for 8 damage, three times a second, and stops their shots.',
+  sword: 'For warriors. Hits everyone close to you in a wide half circle for 14 damage, twice a second.',
+  spear: 'For warriors. Reaches twice as far as a knife: 18 damage, twice a second, but only straight ahead.',
+  'google-blaster': 'For everyone. Every 2 seconds it shoots a big green ball that deals 500 damage. Where it hits, a blast wave deals 100 damage to every enemy around.',
+  'leather-cap': 'Worn on your head: you attack 10% more often.',
+  'shoulder-pads': 'Worn on your shoulders: any weapon you hold is 1 level higher.',
+  'leather-vest': 'Worn on your body: you have 1 more life.',
+  'leather-boots': 'Worn on your feet: you walk 10% faster.',
 };
 
 export const itemName = (item: Pick<Item, 'kind' | 'name'>): string => item.name || NAMES[item.kind];
@@ -90,7 +118,7 @@ export function itemPhrase(item: Item): string {
     case 'shield':
       return 'the shield power';
     case 'damage':
-      return '1 more damage';
+      return 'a damage upgrade';
     case 'life':
       return '1 more life';
     case 'heavy-rounds':
@@ -117,8 +145,8 @@ export function itemPhrase(item: Item): string {
       return 'Snowshoes';
     case 'plate-armour':
       return 'Plate armour';
-    case 'guardian-core':
-      return 'a Guardian core';
+    case 'guardian-helmet':
+      return 'a Guardian helmet';
     case 'heat-cloak':
       return 'a Heat cloak';
     case 'obsidian-boots':
@@ -129,5 +157,33 @@ export function itemPhrase(item: Item): string {
       return 'a crystal';
     case 'feather':
       return 'a feather';
+    case 'pistol':
+      return 'the Pistol';
+    case 'shotgun':
+      return 'a Shotgun';
+    case 'sniper-rifle':
+      return 'a Sniper rifle';
+    case 'wand':
+      return 'the Magic wand';
+    case 'storm-staff':
+      return 'a Storm staff';
+    case 'fire-staff':
+      return 'a Fire staff';
+    case 'knife':
+      return 'the Knife';
+    case 'sword':
+      return 'a Sword';
+    case 'spear':
+      return 'a Spear';
+    case 'google-blaster':
+      return 'the Google blaster';
+    case 'leather-cap':
+      return 'a leather cap';
+    case 'shoulder-pads':
+      return 'shoulder pads';
+    case 'leather-vest':
+      return 'a leather vest';
+    case 'leather-boots':
+      return 'leather boots';
   }
 }

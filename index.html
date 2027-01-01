@@ -42,8 +42,12 @@
       .lobby-adventure p { margin: 0; font-size: 0.95em; color: #8a94a8; }
       .lobby-adventure p:first-child { font-weight: 600; color: #e8ecf4; }
       .lobby-difficulty { display: flex; justify-content: center; gap: 0.5em; }
-      #lobby .lobby-difficulty button { min-width: 8.5em; padding: 0.3em 0.9em; border-color: #3a4560; color: #8a94a8; }
+      /* The class on the left, the difficulty on the right. */
+      .lobby-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; }
+      .lobby-choices > div { display: flex; flex-direction: column; gap: 0.3em; }
+      #lobby .lobby-difficulty button { min-width: 7em; padding: 0.3em 0.7em; border-color: #3a4560; color: #8a94a8; }
       #lobby .lobby-difficulty button[aria-pressed="true"] { border-color: #ffb347; color: #0b0d12; background: #ffb347; }
+      #lobby .lobby-class button[aria-pressed="true"] { border-color: #7cff9b; background: #7cff9b; }
       .lobby-adventure .lobby-about { color: #e8ecf4; }
       .lobby-adventure .lobby-saves { color: #ffb347; }
       /* One more line in the same height, so that nothing below moves. */
@@ -132,9 +136,9 @@
         color: #e8ecf4; cursor: pointer; }
       .map-zooms button { width: 2.2em; height: 2.2em; padding: 0; }
       #world-map .map-close { padding: 0.3em 1.1em; }
-      /* The adventure's inventory: items on the left, the chosen one on the right. */
+      /* The adventure's inventory: the slots on the left, then the items, the chosen one on the right. */
       #inventory { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 0.6em;
-        width: 46em; box-sizing: border-box; padding: 1em 1.3em; background: rgba(11, 13, 18, 0.95); border: 2px solid #3a4560; border-radius: 0.6em;
+        width: 56em; box-sizing: border-box; padding: 1em 1.3em; background: rgba(11, 13, 18, 0.95); border: 2px solid #3a4560; border-radius: 0.6em;
         color: #e8ecf4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
       #inventory[hidden], #inventory [hidden] { display: none; }
       #inventory h2 { margin: 0; font-size: 1.4em; text-align: center; }
@@ -143,12 +147,19 @@
       #inventory .inv-note { text-align: center; font-size: 0.8em; color: #8a94a8; }
       #inventory .inv-hint { color: #8a94a8; }
       /* Five rows of items; more scroll, with room for the scrollbar next to them. */
-      .inv-body { display: grid; grid-template-columns: calc(16.9em + 12px) 1fr; gap: 1em; height: 21.2em; }
+      .inv-body { display: grid; grid-template-columns: 9.6em calc(16.9em + 12px) 1fr; gap: 1em; height: 21.2em; }
       .inv-grid { display: grid; grid-template-columns: repeat(4, 4em); grid-auto-rows: 4em; gap: 0.3em; align-content: start; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #3a4560 transparent; }
       #inventory .inv-item { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; background: #141824;
         border: 2px solid #3a4560; border-radius: 0.4em; cursor: pointer; font: inherit; }
       #inventory .inv-item:hover { border-color: #8a94a8; }
       #inventory .inv-item.selected { border-color: #5ad1ff; }
+      .inv-slots { display: grid; grid-auto-rows: 4em; gap: 0.3em; align-content: start; }
+      .inv-slot { display: grid; grid-template-columns: 4em 1fr; gap: 0.6em; align-items: center; height: 4em; font-size: 1em; color: #8a94a8; }
+      .inv-slot > span { font-size: 0.85em; }
+      #inventory .inv-slot .inv-item { height: 4em; border-color: #5f7a1e; }
+      #inventory .inv-slot .inv-item.selected { border-color: #5ad1ff; }
+      .inv-empty { box-sizing: border-box; height: 4em; border: 2px dashed #3a4560; border-radius: 0.4em; }
+      #inventory .inv-details p { white-space: pre-line; }
       .inv-icon { image-rendering: pixelated; image-rendering: crisp-edges; background-repeat: no-repeat; }
       .inv-count { position: absolute; right: 0.25em; bottom: 0.1em; font-size: 0.85em; font-weight: 600; color: #e8ecf4; text-shadow: 0 0 3px #000, 0 0 3px #000; }
       .inv-details { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6em; min-width: 0; min-height: 0; }
@@ -224,6 +235,11 @@
         padding: 0.4em 1em; border-radius: 0.35em; border: 2px solid #5ad1ff; background: rgba(11, 13, 18, 0.6); color: #5ad1ff;
         cursor: pointer; touch-action: none; }
       #dash[hidden] { display: none; }
+      /* Upgrade: above Dash, while upgrades are waiting to go into the weapon. */
+      #upgrade { position: absolute; right: 1.25em; top: 46%; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 0.4em 1em; border-radius: 0.35em; border: 2px solid #ffc93c; background: rgba(11, 13, 18, 0.6); color: #ffc93c;
+        cursor: pointer; touch-action: none; }
+      #upgrade[hidden] { display: none; }
       /* Rotate and Cancel: while placing a wall (touch mode), at the bottom centre above the hint line. */
       #rotate-wall, #cancel-wall { position: absolute; top: 80%; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 0.4em 1.2em; border-radius: 0.35em; border: 2px solid #5ad1ff; background: rgba(11, 13, 18, 0.6); color: #5ad1ff;

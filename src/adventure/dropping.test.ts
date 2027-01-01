@@ -173,9 +173,9 @@ describe('Dropped buffs and powers', () => {
     expect(ana.shieldTicks).toBeGreaterThan(SHIELD_BACK_TICKS - 700);
   });
 
-  it('with a second shield or a Guardian core the shield stays', () => {
-    for (const other of ['shield', 'guardian-core'] as const) {
-      Object.assign(ana, { items: [n('shield'), n(other)], shielded: true });
+  it('with a second shield or a Guardian helmet the shield stays', () => {
+    for (const other of ['shield', 'guardian-helmet'] as const) {
+      Object.assign(ana, { items: [n('shield'), n(other)], worn: other === 'shield' ? {} : { head: other }, shielded: true });
       drop(n('shield'));
       expect([other, ana.shielded]).toEqual([other, true]);
     }

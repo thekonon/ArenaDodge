@@ -1,11 +1,13 @@
 /** Items as gifts, from the server's window or in a solo player's own browser console: their ids, the list of them, and giving one. */
 import { isActive } from '../game/members';
 import type { GameState, Member } from '../game/types';
-import { countOf, hasKey, itemOf, MAX_BUFFS, powerUpNumber, type NumberedKind } from './carried';
-import { ARMOUR_LIVES, gainCrafted } from './crafting';
+import { ARMS, canUse, isWeapon, ROLES } from './arms';
+import { hasKey, itemOf, MAX_BUFFS, ownedOf, powerUpNumber, type NumberedKind } from './carried';
+import { gainCrafted } from './crafting';
+import { armourLives, wearNew } from './gear';
 import { itemDescription, itemName, itemPhrase } from './itemText';
-import { ADVENTURE_LIVES, gainExtraLife } from './lives';
-import { CRAFTED_KINDS, isCrafted, isMaterial, isSpecialKind, type Item, type ItemKind, MATERIALS } from './room';
+import { gainExtraLife, livesOf } from './lives';
+import { CRAFTED_KINDS, FOUND_WEAPONS, isCrafted, isMaterial, isSpecialKind, type Item, type ItemKind, LEATHER_KINDS, MATERIALS } from './room';
 import { GOODS } from './shop';
 import { theWorld } from './theWorld';
 
@@ -17,9 +19,9 @@ export interface Gift {
 }
 
 /** The kinds that are all alike: their ids are what room files call them. */
-const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...MATERIALS];
+const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...FOUND_WEAPONS, ...LEATHER_KINDS, ...CRAFTED_KINDS, ...MATERIALS];
 /** More of these would do nothing. */
-const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, dash: 1, ricochet: 1, 'frost-rounds': 1, ...Object.fromEntries(CRAFTED_KINDS.map((kind) => [kind, 1])) };
+const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, dash: 1, ricochet: 1, 'frost-rounds': 1, ...Object.fromEntries([...CRAFTED_KINDS, ...FOUND_WEAPONS, ...LEATHER_KINDS].map((kind) => [kind, 1])) };
 
 /** What to type instead of an id to give everything. No item has it as its id. */
 export const EVERYTHING = 'all';
@@ -72,8 +74,10 @@ export function unavailable(state: GameState, m: Member, who: string, only: stri
 function reason(state: GameState, m: Member, gift: Gift, who: string): string | null {
   const why = unavailable(state, m, who, 'items are only for adventures.');
   if (why) return why;
+  const { kind } = gift.item;
+  if (isWeapon(kind) && !canUse(m.role, kind)) return `${who || 'You'} ${who ? 'is' : 'are'} a ${ROLES[m.role].name}: only ${ROLES[ARMS[kind].role!].plural} can use ${itemPhrase(gift.item)}.`;
   const enough = ENOUGH[gift.item.kind];
-  if (enough !== undefined && countOf(m, gift.item.kind) >= enough) return `${who || 'You'} already ${who ? 'has' : 'have'} ${enough > 1 ? `${enough} of them` : itemPhrase(gift.item)}: another would do nothing.`;
+  if (enough !== undefined && ownedOf(m, kind) >= enough) return `${who || 'You'} already ${who ? 'has' : 'have'} ${enough > 1 ? `${enough} of them` : itemPhrase(gift.item)}: another would do nothing.`;
   return null;
 }
 
@@ -81,7 +85,10 @@ function reason(state: GameState, m: Member, gift: Gift, who: string): string | 
 function gain(m: Member, { item: { kind }, number }: Gift): void {
   if (kind === 'life') gainExtraLife(m);
   else if (isCrafted(kind)) gainCrafted(m, kind);
-  else m.items = [...m.items, number];
+  else {
+    m.items = [...m.items, number];
+    wearNew(m, kind, false);
+  }
 }
 
 /** Gives the member one, as if they had just found it. Returns what to tell whoever typed it. */
@@ -104,15 +111,16 @@ function missing(m: Member, { item, number }: Gift): number {
   const upTo = (most: number, now: number) => Math.max(0, most - now);
   switch (item.kind) {
     case 'life':
-      return upTo(ADVENTURE_LIVES + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length + (countOf(m, 'plate-armour') > 0 ? ARMOUR_LIVES : 0), m.fullLives);
+      return upTo(livesOf(m) + armourLives(m) + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length, m.fullLives);
     case 'damage':
-      return upTo(GOODS.find((g) => g.kind === 'damage')!.prices.length, countOf(m, 'damage'));
+      return upTo(GOODS.find((g) => g.kind === 'damage')!.prices.length, ownedOf(m, 'damage'));
     case 'key':
       return hasKey(m, item.name) ? 0 : 1;
     case 'letter':
       return m.items.includes(number) ? 0 : 1;
     default:
-      return upTo(ENOUGH[item.kind] ?? 1, countOf(m, item.kind));
+      if (isWeapon(item.kind) && !canUse(m.role, item.kind)) return 0;
+      return upTo(ENOUGH[item.kind] ?? 1, ownedOf(m, item.kind));
   }
 }
 

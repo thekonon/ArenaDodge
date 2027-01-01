@@ -2,6 +2,7 @@
 /**
  * The game server: serves the built game, and runs every group's game over a WebSocket.
  */
+import type { PlayerRole } from '../src/game/types';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -96,6 +97,8 @@ export interface RunningServer {
 interface Client {
   ws: WebSocket;
   name: string | null;
+  /** The class they play adventures as, from the hello. */
+  role: PlayerRole;
   /** The signed-in account, from the hello's token; null for a guest. */
   accountId: string | null;
   /** What a group knows them by; null for a page that sent no key. */
@@ -298,7 +301,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   };
 
   const joinGroup = (client: Client, group: GroupSession) => {
-    const slot = group.addMember(client.name!, client.identity);
+    const slot = group.addMember(client.name!, client.identity, client.role);
     if (slot === null) {
       send(client, { t: 'error', message: 'That group is full.' });
       return;
@@ -322,6 +325,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         const account = msg.token ? accounts.byToken(msg.token) : null;
         client.accountId = account?.id ?? null;
         client.name = account?.nickname ?? msg.name;
+        client.role = msg.role ?? 'hunter';
         // Only a hash of the browser's key is kept, since it is saved with the adventure.
         client.identity = account ? identityOfAccount(account.id) : msg.browser ? `guest:${createHash('sha256').update(`${msg.browser}\n${msg.name}`).digest('hex')}` : null;
         if (msg.token && !account) send(client, { t: 'error', message: SIGN_IN_EXPIRED });
@@ -389,7 +393,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
   const wss = new WebSocketServer({ server: http, path: WS_PATH, maxPayload: MAX_MESSAGE_BYTES });
 
   wss.on('connection', (ws) => {
-    const client: Client = { ws, name: null, accountId: null, identity: null, joining: false, group: null, slot: 0, received: { sentAt: 0, seen: null }, windowStart: Date.now(), windowCount: 0 };
+    const client: Client = { ws, name: null, role: 'hunter', accountId: null, identity: null, joining: false, group: null, slot: 0, received: { sentAt: 0, seen: null }, windowStart: Date.now(), windowCount: 0 };
     clients.add(client);
     sendText(ws, lobbyJson || JSON.stringify({ t: 'lobby', groups: [] }));
     ws.on('message', (data, isBinary) => {

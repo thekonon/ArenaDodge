@@ -2,15 +2,12 @@
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import type { GameState, InputState, Member } from '../game/types';
-import { countOf, powerUpNumber } from './carried';
-import { gainExtraLife } from './lives';
+import { ownedOf, powerUpNumber } from './carried';
+import { wearNew } from './gear';
 import { enoughFor, leftAfter, RECIPES, type Recipe, type Stock } from './recipes';
 import type { CraftedKind } from './room';
 import { theWorld } from './theWorld';
 import { SHOP_REACH } from './world';
-
-/** So many lives come with the Plate armour. */
-export const ARMOUR_LIVES = 2;
 
 /** Whether the member stands at a craftsman. */
 export const atCraftsman = (state: Pick<GameState, 'game' | 'phase'>, m: Member | undefined): m is Member =>
@@ -20,15 +17,15 @@ export const atCraftsman = (state: Pick<GameState, 'game' | 'phase'>, m: Member 
 export const materialsLeft = (state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted'>): Stock => leftAfter(state.stock, m.crafted);
 
 /** How a recipe is for the member now. */
-export function craftState(state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted' | 'items'>, recipe: Recipe): 'made' | 'possible' | 'missing' {
-  if (countOf(m, recipe.kind) > 0) return 'made';
+export function craftState(state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted' | 'items' | 'fitted'>, recipe: Recipe): 'made' | 'possible' | 'missing' {
+  if (ownedOf(m, recipe.kind) > 0) return 'made';
   return enoughFor(materialsLeft(state, m), recipe.needs) ? 'possible' : 'missing';
 }
 
-/** The member has it from now on. */
+/** The member has it from now on, and wears it if it can be worn. */
 export function gainCrafted(m: Member, kind: CraftedKind): void {
   m.items = [...m.items, powerUpNumber(kind)];
-  if (kind === 'plate-armour') for (let i = 0; i < ARMOUR_LIVES; i++) gainExtraLife(m);
+  wearNew(m, kind, true);
 }
 
 /** Makes what the input asks for, if the member stands at a craftsman and can. */

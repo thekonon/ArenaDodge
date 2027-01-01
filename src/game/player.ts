@@ -1,4 +1,4 @@
-import { countOf, walkFactor } from '../adventure/carried';
+import { walkFactor, wears } from '../adventure/carried';
 import { updateDash } from '../adventure/frostPowers';
 import { glideTowards, groundAt, holesIn, rememberSpeed, SNOW_FACTOR } from '../adventure/ground';
 import {
@@ -55,7 +55,7 @@ export function movePlayer(state: GameState, input: InputState, p: Member = stat
   }
 
   const length = stands ? 1 : Math.hypot(dx, dy);
-  const speed = currentPlayerSpeed(state, p) * strength * (ground === 'snow' && countOf(p, 'snowshoes') === 0 ? SNOW_FACTOR : 1);
+  const speed = currentPlayerSpeed(state, p) * strength * (ground === 'snow' && !wears(p, 'snowshoes') ? SNOW_FACTOR : 1);
   const step = speed * DT;
   const glide = ground === 'ice' ? glideTowards(p.glide, { x: (dx / length) * speed, y: (dy / length) * speed }) : null;
   // Each axis is clamped on its own, so pushing into a wall still lets you slide along it.

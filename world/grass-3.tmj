@@ -733,6 +733,63 @@
        "value": "Light all three: each stays lit for 6 seconds."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 40,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 760,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shotgun"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 41,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 660,
+     "y": 760,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "storm-staff"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 42,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 760,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sword"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -743,7 +800,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 40,
+ "nextobjectid": 43,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -1,14 +1,15 @@
 /** The lobby panel on the start screen: the map cards, your name, Play solo, creating a group and the group list. */
+import { ROLE_ORDER, ROLES } from '../adventure/arms';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../adventure/difficulty';
 import { theWorld, worldMistakes } from '../adventure/theWorld';
 import { SCREEN_WIDTH } from '../game/constants';
 import { MAP_ORDER, MAPS, mapSizeLabel } from '../game/maps';
-import type { Difficulty, GameKind, MapId } from '../game/types';
+import type { Difficulty, GameKind, MapId, PlayerRole } from '../game/types';
 import { drawMapCard } from '../render/mapCard';
 import { GROUP_NAME_MAX, PLAYER_NAME_MAX, REPLACES_SAVED_GROUP, type GroupInfo } from '../net/messages';
 import type { ProgressStorage } from '../storage/progressStore';
 import type { SavedAdventures } from '../net/adventureMessages';
-import { adventureLines, canJoin, groupStatus, loadDifficulty, loadGame, loadMap, loadName, REPLACES_SAVED_SOLO, savedLines, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { adventureLines, canJoin, groupStatus, loadDifficulty, loadGame, loadMap, loadName, loadRole, REPLACES_SAVED_SOLO, savedLines, saveDifficulty, saveGame, saveMap, saveName, saveRole, validGroupName, validPlayerName } from './lobbyModel';
 
 export interface LobbyActions {
   /** `replaces`: a new adventure, and the player knows that the saved one will be lost. */
@@ -41,6 +42,8 @@ export interface Lobby {
   readonly selectedGame: GameKind;
   /** Easy, Medium or Hard (remembered in the browser): for adventures, solo and of new groups. */
   readonly selectedDifficulty: Difficulty;
+  /** Hunter, Mage or Warrior (remembered in the browser): in adventures, solo and in groups. */
+  readonly selectedRole: PlayerRole;
   /** Selects (and remembers) a map, as when its card is clicked. */
   selectMap(id: MapId): void;
 }
@@ -131,6 +134,12 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     difficulty,
     button: choice(DIFFICULTIES[difficulty].name, () => saveDifficulty(storage, (selectedDifficulty = difficulty))),
   }));
+  let selectedRole = loadRole(storage);
+  const roleButtons = ROLE_ORDER.map((role) => ({
+    role,
+    button: choice(ROLES[role].name, () => saveRole(storage, (selectedRole = role))),
+  }));
+  const aboutRole = el('p', { className: 'lobby-about' });
   const aboutDifficulty = el('p', { className: 'lobby-about' });
   const aboutSaves = el('p', { className: 'lobby-saves' });
   const maps = el('div', { className: 'lobby-maps' }, ...cards.map((c) => c.button));
@@ -138,7 +147,15 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     'div',
     { className: worldOk ? 'lobby-adventure' : 'lobby-adventure broken' },
     ...adventureLines(theWorld()?.rooms.length ?? 0, mistakes).map((line) => el('p', { textContent: line })),
-    ...(worldOk ? [el('div', { className: 'lobby-difficulty' }, ...difficultyButtons.map((b) => b.button)), aboutDifficulty, aboutSaves] : []),
+    ...(worldOk ? [
+          el(
+            'div',
+            { className: 'lobby-choices' },
+            el('div', { className: 'lobby-class' }, el('div', { className: 'lobby-difficulty' }, ...roleButtons.map((b) => b.button)), aboutRole),
+            el('div', {}, el('div', { className: 'lobby-difficulty' }, ...difficultyButtons.map((b) => b.button)), aboutDifficulty),
+          ),
+          aboutSaves,
+        ] : []),
   );
 
   const createForm = el('form', { className: 'lobby-create' }, groupInput, createButton);
@@ -183,6 +200,8 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     const playable = selectedGame === 'survival' || worldOk;
     for (const { game, button } of gameButtons) button.setAttribute('aria-pressed', String(game === selectedGame));
     for (const { difficulty, button } of difficultyButtons) button.setAttribute('aria-pressed', String(difficulty === selectedDifficulty));
+    for (const { role, button } of roleButtons) button.setAttribute('aria-pressed', String(role === selectedRole));
+    aboutRole.textContent = ROLES[selectedRole].about;
     aboutDifficulty.textContent = DIFFICULTIES[selectedDifficulty].about;
     maps.hidden = selectedGame !== 'survival';
     adventure.hidden = selectedGame !== 'adventure';
@@ -283,6 +302,9 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     },
     get selectedDifficulty() {
       return selectedDifficulty;
+    },
+    get selectedRole() {
+      return selectedRole;
     },
     selectMap,
     setAccountName(nickname) {

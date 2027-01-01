@@ -7,7 +7,9 @@ import { turretFits, turretTapPoint } from '../game/turrets';
 import type { CoinPile, Drop, DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { everyone } from './away';
-import { countOf, firstOf, hasKey, hasShieldPower, isBuff, isDroppable, isSingle, itemOf } from './carried';
+import { countOf, firstOf, hasKey, hasShieldPower, isBuff, isDroppable, isSingle, itemOf, ownedOf, staysThere } from './carried';
+import { canUse, isWeapon, ROLES } from './arms';
+import { useGear, wearNew } from './gear';
 import { gainExtraLife } from './lives';
 import { noStock } from './recipes';
 import { isMaterial, type ItemKind } from './room';
@@ -42,7 +44,7 @@ export function resetItems(state: GameState): void {
   state.coins = [];
   state.roundedUp = false;
   state.paid = [];
-  for (const m of state.players) Object.assign(m, { items: [], purse: 0, crafted: [], bought: {} });
+  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], bought: {} });
   useWallsOf(state);
 }
 
@@ -73,6 +75,7 @@ export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'boss
 /** What one player does with items in a tick, after they have moved. `decides`: not in a browser running ahead, which gives no lives. */
 export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
   forgetDropped(state, m);
+  useGear(m, input.gear ?? []);
   for (const what of input.drop ?? []) drop(state, m, what);
   pickUp(state, m, decides);
   open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && hasKey(m, g.key)));
@@ -119,15 +122,19 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
     const { item } = lying;
     if (lying.by === m.slot || distance(m, lying) > PICKUP_REACH) continue;
     const kind = itemOf(item)?.kind;
-    if (kind && isSingle(kind) && countOf(m, kind) > 0) continue;
+    if (kind && isSingle(kind) && ownedOf(m, kind) > 0) continue;
+    if (isWeapon(kind) && !canUse(m.role, kind)) continue;
     // Every piece is there once for each player, now and later.
     if (isMaterial(kind)) state.stock = { ...state.stock, [kind]: state.stock[kind] + 1 };
     else if (kind === 'life') {
       if (!decides) continue;
       gainExtraLife(m);
-    } else m.items = [...m.items, item];
+    } else {
+      m.items = [...m.items, item];
+      if (kind) wearNew(m, kind, false);
+    }
     // It stays there for everyone else.
-    if (kind === 'dash') continue;
+    if (kind && staysThere(kind)) continue;
     // Only this one: power-ups of a kind all have the same number.
     if (state.dropped.includes(lying)) state.dropped = state.dropped.filter((d) => d !== lying);
     else state.taken = [...state.taken, item];
@@ -249,7 +256,7 @@ export function giveBack(state: GameState): void {
   for (const m of everyone(state)) {
     for (const lying of state.dropped.filter((d) => d.from === m.slot)) {
       const kind = itemOf(lying.item)?.kind;
-      if (isSingle(kind) && countOf(m, kind!) > 0) continue;
+      if (isSingle(kind) && ownedOf(m, kind!) > 0) continue;
       m.items = [...m.items, lying.item];
       state.dropped = state.dropped.filter((d) => d !== lying);
     }

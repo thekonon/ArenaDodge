@@ -4,7 +4,7 @@ import { LIFE_INVULNERABLE_TICKS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
 import { activePlayers, isActive } from '../game/members';
 import type { Boss, GameState, Member } from '../game/types';
-import { countOf, firstOf, hasShieldPower } from './carried';
+import { firstOf, hasShieldPower, wears } from './carried';
 import { rulesOf } from './difficulty';
 import { frostStrikes, inFrost } from './frostEnemies';
 import { inBusyRooms, isSpecialBoss } from './enemies';
@@ -15,13 +15,15 @@ import { inStrips, laserStrips, lasersOn } from './laserBoss';
 import { waveHits } from './waveBoss';
 
 export const ADVENTURE_LIVES = 2;
+/** A warrior has two more: they have to go near everything. */
+export const livesOf = (m: Pick<Member, 'role'>): number => ADVENTURE_LIVES + (m.role === 'warrior' ? 2 : 0);
 /** Nothing can hurt a player for this long after they arrive somewhere. */
 export const ARRIVAL_SAFETY_TICKS = TICKS_PER_SECOND;
 /** The shield power has its shield ready again this long after it took a hit. */
 export const SHIELD_BACK_TICKS = 30 * TICKS_PER_SECOND;
-/** …and with a Guardian core after this long. */
+/** …and with a Guardian helmet after this long. */
 const GUARDIAN_BACK_TICKS = 15 * TICKS_PER_SECOND;
-const shieldBackTicks = (m: Member): number => (countOf(m, 'guardian-core') > 0 ? GUARDIAN_BACK_TICKS : SHIELD_BACK_TICKS);
+const shieldBackTicks = (m: Member): number => (wears(m, 'guardian-helmet') ? GUARDIAN_BACK_TICKS : SHIELD_BACK_TICKS);
 /** A dead teammate is brought back by a player whose centre is this close to the body's. */
 export const REVIVE_REACH = 30;
 /** A little further away, a player without a heart is told that they need one. */
@@ -134,7 +136,7 @@ export function bringBack(state: GameState): void {
       if (heart === undefined) break;
       if (distance(m, dead) > REVIVE_REACH) continue;
       without(m, heart);
-      revive(dead, ADVENTURE_LIVES);
+      revive(dead, livesOf(dead));
     }
   }
 }

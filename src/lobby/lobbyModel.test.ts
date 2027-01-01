@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SAVE_VERSION } from '../adventure/save';
 import { worldPrint } from '../adventure/theWorld';
-import { adventureLines, canJoin, groupSaveNote, OTHER_VERSION, savedLines, DIFFICULTY_KEY, GAME_KEY, groupStatus, loadDifficulty, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { adventureLines, canJoin, groupSaveNote, OTHER_VERSION, savedLines, DIFFICULTY_KEY, GAME_KEY, groupStatus, loadDifficulty, loadRole, ROLE_KEY, saveRole, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
 const info = { id: 'g', name: 'Friday', members: 2, full: false, inRun: false, map: 'divide' as const, game: 'survival' as const, difficulty: 'easy' as const };
 
@@ -75,6 +75,18 @@ describe('lobby rules', () => {
     const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
     expect(loadDifficulty(blocked)).toBe('easy');
     expect(() => saveDifficulty(blocked, 'hard')).not.toThrow();
+  });
+
+  it('remembers the class, with Hunter at first', () => {
+    const storage = memoryStorage();
+    expect(loadRole(storage)).toBe('hunter');
+    saveRole(storage, 'mage');
+    expect(loadRole(storage)).toBe('mage');
+    storage.setItem(ROLE_KEY, 'wizard');
+    expect([loadRole(storage), loadRole(null)]).toEqual(['hunter', 'hunter']);
+    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+    expect(loadRole(blocked)).toBe('hunter');
+    expect(() => saveRole(blocked, 'mage')).not.toThrow();
   });
 
   it('remembers Survival or Adventure, with Survival at first', () => {

@@ -1,5 +1,7 @@
+import { ARMS, hitDamage } from '../adventure/arms';
 import { extraDamage, fireRateFactor, isStrongShot, STRONG_FACTOR } from '../adventure/carried';
 import { bulletPowers } from '../adventure/frostPowers';
+import { hasTargets } from '../adventure/puzzles';
 import { TARGET_RADIUS } from '../adventure/puzzlePlan';
 import { creditKill } from './lives';
 import {
@@ -18,7 +20,7 @@ import { damageBoss } from './boss';
 import { enemyRadius } from './enemies';
 import { closestOnSegment } from './math';
 import { rankFactor } from './ranks';
-import type { Boss, Bullet, GameState, InputState, Member, Shooter, Vec } from './types';
+import type { Boss, Bullet, GameState, InputState, Member, Shooter, ShooterShot, Vec } from './types';
 import { areaAt, inView, type Rect, viewOf } from './maps';
 import { type WallHit, wallHit, wallHitT } from './walls';
 
@@ -97,21 +99,45 @@ export function isPiercingShot(pierceLevel: number, shot: number): boolean {
   return every > 0 && shot % every === 0;
 }
 
-export function pushBullet(state: GameState, from: Member, dir: Vec, damage: number, strong = false): void {
+/** How near to an enemy a ball hits it. */
+const radiusOf = ({ arm }: Bullet): number => (arm && arm !== 'gust' ? ARMS[arm].radius : undefined) ?? BULLET_RADIUS;
+/** The wave that a ball leaves where it ends, or undefined. */
+const burstOf = ({ arm }: Bullet) => (arm && arm !== 'gust' ? ARMS[arm].burst : undefined);
+
+export function pushBullet(state: GameState, from: Member, dir: Vec, damage: number, strong = false, arm?: Bullet['arm']): void {
+  const weapon = arm && arm !== 'gust' ? ARMS[arm] : undefined;
+  const speed = BULLET_SPEED * (weapon?.speed ?? 1);
   state.bullets.push({
     x: from.x,
     y: from.y,
-    vx: dir.x * BULLET_SPEED,
-    vy: dir.y * BULLET_SPEED,
+    vx: dir.x * speed,
+    vy: dir.y * speed,
     damage,
     owner: from.slot,
     ...(state.game === 'adventure' ? bulletPowers(from) : {}),
     ...(strong ? { strong } : {}),
+    // Only these, so that updates stay small.
+    ...(arm && weapon?.attack !== 'bullet' ? { arm } : {}),
   });
+  // It bursts where a bullet would bounce.
+  if (weapon?.burst) delete state.bullets.at(-1)!.bounces;
+}
+
+/** One attack with the weapon in the member's hands. `base`: what one of Survival's shots deals without anything else. */
+function attack(state: GameState, m: Member, base: number, strong: boolean): void {
+  const weapon = ARMS[m.weapon];
+  const { count = 1, fan = 0, reach } = weapon;
+  const damage = (strong ? STRONG_FACTOR : 1) * hitDamage(weapon, extraDamage(m), base);
+  if (reach !== undefined) {
+    state.stabs.push({ x: m.x, y: m.y, dx: m.aimDir.x, dy: m.aimDir.y, arm: m.weapon, damage, owner: m.slot, ageTicks: 0, ...(strong ? { strong } : {}) });
+    if (hasTargets(state, m)) pushBullet(state, m, m.aimDir, 0, false, 'gust');
+    return;
+  }
+  for (let i = 0; i < count; i++) pushBullet(state, m, count === 1 ? m.aimDir : cannonDir(m.aimDir, (i / (count - 1) - 0.5) * fan), damage, strong, m.weapon);
 }
 
 /**
- * Fires along the aim while Space is held, limited by the tick cooldown. Every Nth main-gun shot is
+ * Attacks along the aim while Space is held, limited by the tick cooldown. Every Nth main-gun shot is
  * piercing (by Piercing level), and every Nth (by Cannon Speed level: 5th down to every shot) also
  * fires one normal bullet from each owned cannon.
  */
@@ -120,17 +146,20 @@ export function fire(state: GameState, input: InputState, m: Member = state.play
   if (!input.fire || m.fireCooldownTicks > 0) return;
   const { progress } = state;
   const shot = ++m.shotsFired;
-  const extra = state.game === 'adventure' ? extraDamage(m) : 0;
-  const strong = state.game === 'adventure' && isStrongShot(m, shot);
+  const inAdventure = state.game === 'adventure';
+  const extra = inAdventure ? extraDamage(m) : 0;
+  const strong = inAdventure && isStrongShot(m, shot);
   const times = strong ? STRONG_FACTOR : 1;
-  pushBullet(state, m, m.aimDir, times * (isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE + extra : 1 + extra), strong);
+  const base = isPiercingShot(progress.pierceLevel, shot) ? PIERCE_DAMAGE : 1;
+  if (inAdventure) attack(state, m, base, strong);
+  else pushBullet(state, m, m.aimDir, base);
   const cannonEvery = CANNON_EVERY_SHOTS_BY_LEVEL[progress.cannonSpeedLevel as 0 | 1 | 2 | 3 | 4] ?? 5;
   if (shot % cannonEvery === 0) {
     for (const angle of progress.cannons) pushBullet(state, m, cannonDir(m.aimDir, angle), times * (1 + extra), strong);
   }
   // Added, not set: at rank 0 the cooldown is exactly 0 here so this is the same as setting it; with a
   // rank bonus the interval is fractional and what is left of the last tick carries over.
-  const interval = state.game === 'adventure' ? currentFireInterval(state, m) / fireRateFactor(m) : currentFireInterval(state, m);
+  const interval = inAdventure ? (currentFireInterval(state, m) * (ARMS[m.weapon].every / FIRE_INTERVAL_TICKS)) / fireRateFactor(m) : currentFireInterval(state, m);
   m.fireCooldownTicks += m.rank > 0 ? interval / rankFactor(m.rank) : interval;
 }
 
@@ -140,35 +169,36 @@ function isOutside(b: Vec, area: Rect, room: boolean): boolean {
   return b.x < area.x - margin || b.y < area.y - margin || b.x > area.x + area.w + margin || b.y > area.y + area.h + margin;
 }
 
-type Target = { kind: 'enemy'; index: number } | { kind: 'shooter'; index: number } | { kind: 'boss' };
+/** `t`: how far along the way the bullet is then. */
+type Target = ({ kind: 'enemy'; index: number } | { kind: 'shooter'; index: number } | { kind: 'boss' }) & { t: number };
 
 /** The enemy, shooter or boss hit first along a→b (smallest t, and before maxT), or null. */
-function firstTargetOnPath(state: GameState, a: Vec, b: Vec, maxT = Infinity): Target | null {
+function firstTargetOnPath(state: GameState, a: Vec, b: Vec, maxT: number, radius: number): Target | null {
   let best: Target | null = null;
   let bestT = maxT;
   state.enemies.forEach((enemy, i) => {
     const { t, dist } = closestOnSegment(enemy, a, b);
-    if (dist < BULLET_RADIUS + enemyRadius(enemy.tier) && t < bestT) {
-      best = { kind: 'enemy', index: i };
+    if (dist < radius + enemyRadius(enemy.tier) && t < bestT) {
+      best = { kind: 'enemy', index: i, t };
       bestT = t;
     }
   });
   state.shooters.forEach((sh, i) => {
     const { t, dist } = closestOnSegment(sh, a, b);
-    if (dist < BULLET_RADIUS + SHOOTER_RADIUS && t < bestT) {
-      best = { kind: 'shooter', index: i };
+    if (dist < radius + SHOOTER_RADIUS && t < bestT) {
+      best = { kind: 'shooter', index: i, t };
       bestT = t;
     }
   });
   if (state.boss) {
     const { t, dist } = closestOnSegment(state.boss, a, b);
-    if (dist < BULLET_RADIUS + BOSS_RADIUS && t < bestT) best = { kind: 'boss' };
+    if (dist < radius + BOSS_RADIUS && t < bestT) best = { kind: 'boss', t };
   }
   return best;
 }
 
 /** How long enemies stay slow after a bullet of someone with Frost rounds. */
-const SLOW_TICKS = 2 * TICKS_PER_SECOND;
+export const SLOW_TICKS = 2 * TICKS_PER_SECOND;
 /** A bullet that hits a second wall this soon after the first has hit a corner: it turns back on both axes at once. */
 const CORNER = 4 * BULLET_RADIUS;
 /** Kept between a bullet and the wall it bounced off, so that rounding doesn't put it back into it. */
@@ -189,10 +219,10 @@ function bounceAt(state: GameState, area: Rect, a: Vec, b: Vec): WallHit | null 
 }
 
 /**
- * Cuts a bullet's numbers to two decimals. With Ricochet and ring cannons a group has well over 100 bullets in the air,
- * which would make an update too big. Done here and not in the message, so that browsers compute exactly the same ones.
+ * Cuts the numbers of a bullet, or of an enemy's shot, to two decimals. In an adventure there can be well over 100 of
+ * them in the air, which would make an update too big. Done here and not in the message, so that browsers compute exactly the same ones.
  */
-function shorten(bullet: Bullet): void {
+export function shorten(bullet: Bullet | ShooterShot): void {
   for (const k of ['x', 'y', 'vx', 'vy'] as const) bullet[k] = Math.round(bullet[k] * 100) / 100;
 }
 
@@ -220,6 +250,7 @@ function bounce(state: GameState, area: Rect, bullet: Bullet, from: Vec, hit: Wa
  * with damage left (a piercing bullet that popped a red) searches the same path again. A wall on
  * the path shields what is behind it and ends the bullet, piercing or not; in an adventure some bounce off it first,
  * a shooter or boss that `stops` a bullet flying like this loses nothing, and the first of the `marks` on its way ends it.
+ * Some balls leave a wave where they end, and a gust meets only marks and walls.
  */
 export function updateBullets(state: GameState, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean, marks: readonly Mark[] = []): void {
   const survivors = [];
@@ -232,14 +263,25 @@ export function updateBullets(state: GameState, stops?: (target: Shooter | Boss,
       bullet.y += bullet.vy * time;
       const turn = bullet.bounces ? bounceAt(state, area, from, bullet) : null;
       const tWall = turn?.t ?? wallHitT(state.walls, from, bullet, BULLET_RADIUS);
-      const mark = marks.length > 0 ? firstMark(marks, from, bullet, tWall) : null;
-      hitTargets(state, bullet, from, mark?.t ?? tWall, stops);
-      if (mark && bullet.damage > 0) {
-        mark.hit();
-        bullet.damage = 0;
+      const radius = radiusOf(bullet);
+      const mark = marks.length > 0 ? firstMark(marks, from, bullet, tWall, radius) : null;
+      const gust = bullet.arm === 'gust';
+      const way = { x: bullet.x - from.x, y: bullet.y - from.y };
+      const { damage } = bullet;
+      const endsAt = (t: number) => burst(state, bullet, damage, { x: from.x + way.x * t, y: from.y + way.y * t });
+      const last = gust ? null : hitTargets(state, bullet, from, mark?.t ?? tWall, radius, stops);
+      if (last !== null && (bullet.damage <= 0 || burstOf(bullet))) {
+        endsAt(last);
+        break;
       }
-      if (bullet.damage <= 0) break;
+      if (mark) {
+        mark.hit();
+        endsAt(mark.t);
+        break;
+      }
       if (!turn) {
+        if (tWall !== Infinity) endsAt(tWall);
+        else if (isOutside(bullet, area, state.game === 'adventure')) endsAt(bounceAt(state, area, from, bullet)?.t ?? 1);
         if (tWall === Infinity && !isOutside(bullet, area, state.game === 'adventure')) {
           if (state.game === 'adventure') shorten(bullet);
           survivors.push(bullet);
@@ -253,30 +295,43 @@ export function updateBullets(state: GameState, stops?: (target: Shooter | Boss,
   state.bullets = survivors;
 }
 
+/** Where a ball that dealt `damage` has ended: some leave a wave that hurts everyone around. */
+function burst(state: GameState, bullet: Bullet, damage: number, at: Vec): void {
+  if (!bullet.arm || bullet.arm === 'gust') return;
+  const { burst: wave, flat = 0, times } = ARMS[bullet.arm];
+  if (!wave) return;
+  // The weapon's level when it was fired. A Power core makes only the ball stronger.
+  const level = (damage / (bullet.strong ? STRONG_FACTOR : 1) - flat) / times - 1;
+  state.playerWaves.push({ x: at.x, y: at.y, radius: radiusOf(bullet), owner: bullet.owner ?? 0, hit: [], burst: { reach: wave.reach, damage: hitDamage(wave, level), arm: bullet.arm } });
+}
+
 /** Something else that a bullet can hit: a puzzle's target. */
 export interface Mark {
   at: Vec;
   hit: () => void;
 }
 /** The first of these things on the way from a to b before `maxT` of it, or null. */
-function firstMark(marks: readonly Mark[], a: Vec, b: Vec, maxT: number): { t: number; hit: () => void } | null {
+function firstMark(marks: readonly Mark[], a: Vec, b: Vec, maxT: number, radius: number): { t: number; hit: () => void } | null {
   let best: { t: number; hit: () => void } | null = null;
   for (const { at, hit } of marks) {
     const { t, dist } = closestOnSegment(at, a, b);
-    if (dist < BULLET_RADIUS + TARGET_RADIUS && t < (best?.t ?? maxT)) best = { t, hit };
+    if (dist < radius + TARGET_RADIUS && t < (best?.t ?? maxT)) best = { t, hit };
   }
   return best;
 }
 
-/** The bullet deals its damage to whoever is on its way, before `tWall` of it. */
-function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean): void {
-  while (bullet.damage > 0) {
-    const target = firstTargetOnPath(state, from, bullet, tWall);
-    if (!target) return;
+/** The bullet deals its damage to whoever is on its way, before `tWall` of it. Returns where it hit the last one, or null. */
+function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, radius: number, stops?: (target: Shooter | Boss, vx: number, vy: number) => boolean): number | null {
+  let last: number | null = null;
+  // A ball that bursts hits only one.
+  while (bullet.damage > 0 && !(last !== null && burstOf(bullet))) {
+    const target = firstTargetOnPath(state, from, bullet, tWall, radius);
+    if (!target) return last;
+    last = target.t;
     if (target.kind === 'boss') {
       if (state.boss && stops?.(state.boss, bullet.vx, bullet.vy)) {
         bullet.damage = 0;
-        return;
+        return last;
       }
       bullet.damage -= damageBoss(state, bullet.damage, bullet.owner);
       if (bullet.frost && state.boss) state.boss.slow = SLOW_TICKS;
@@ -287,7 +342,7 @@ function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, 
       if (stops?.(sh, bullet.vx, bullet.vy)) {
         bullet.damage = 0;
         sh.awake = true;
-        return;
+        return last;
       }
       const applied = Math.min(bullet.damage, sh.hp);
       bullet.damage -= applied;
@@ -314,4 +369,5 @@ function hitTargets(state: GameState, bullet: Bullet, from: Vec, tWall: number, 
       if (bullet.frost) enemy.slow = SLOW_TICKS;
     }
   }
+  return last;
 }

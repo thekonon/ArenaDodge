@@ -169,6 +169,63 @@
      "width": 560,
      "x": 200,
      "y": 450
+    },
+    {
+     "height": 0,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 380,
+     "y": 590,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sniper-rifle"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 480,
+     "y": 590,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "fire-staff"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 580,
+     "y": 590,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "spear"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -179,7 +236,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 9,
+ "nextobjectid": 12,
  "orientation": "orthogonal",
  "properties": [
   {

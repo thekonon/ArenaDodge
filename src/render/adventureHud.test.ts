@@ -179,13 +179,13 @@ it('you see each power-up you take, also a second one of the same kind, and a li
   n.update(s, ana());
   ana().items = [damage];
   ben().items = [damage];
-  expect(n.update(s, ana()).map((x) => x.text).sort()).toEqual(['Ben has 1 more damage', 'You have 1 more damage']);
+  expect(n.update(s, ana()).map((x) => x.text).sort()).toEqual(['Ben has a damage upgrade', 'You have a damage upgrade']);
   s.runTicks += 170;
   n.update(s, ana());
   ana().items = [damage, damage];
   n.update(s, ana());
   s.runTicks += 100;
-  expect(n.update(s, ana()).map((x) => x.text)).toEqual(['You have 1 more damage']);
+  expect(n.update(s, ana()).map((x) => x.text)).toEqual(['You have a damage upgrade']);
   gainExtraLife(ana());
   expect(n.update(s, ana())[0]!.text).toBe('1 extra life');
 });
@@ -208,8 +208,8 @@ it('you see that a shop gave your lives back, and an extra life right after it a
 it('the shield says whether it is ready', () => {
   expect(shieldLine(ana())).toBeNull();
   const items = [theWorld()!.items.findIndex((i) => i.kind === 'shield')];
-  expect(shieldLine({ items, shielded: true, shieldTicks: 0 })).toBe('Shield ready');
-  expect(shieldLine({ items, shielded: false, shieldTicks: 61 })).toBe('Shield in 2 s');
+  expect(shieldLine({ items, shielded: true, shieldTicks: 0, worn: {} })).toBe('Shield ready');
+  expect(shieldLine({ items, shielded: false, shieldTicks: 61, worn: {} })).toBe('Shield in 2 s');
 });
 
 it('a tap on the lost screen starts again', () => {

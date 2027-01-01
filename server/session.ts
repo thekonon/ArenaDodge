@@ -9,7 +9,7 @@ import { addMember, removeMember, returnMember } from '../src/game/group';
 import { createInitialState } from '../src/game/state';
 import { step } from '../src/game/step';
 import { DEFAULT_MAP_ID } from '../src/game/maps';
-import type { Difficulty, GameKind, GameState, InputState, MapId, Progress } from '../src/game/types';
+import type { Difficulty, GameKind, GameState, InputState, MapId, PlayerRole, Progress } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import { followInput, heldInput, mergeInputs } from '../src/net/inputs';
@@ -123,10 +123,10 @@ export class GroupSession {
   }
 
   /** Adds a member and returns their slot, or null when the group is full. In an adventure, whoever was in it before (by `identity`) is as they were. */
-  addMember(name: string, identity: string | null = null): number | null {
+  addMember(name: string, identity: string | null = null, role: PlayerRole = 'hunter'): number | null {
     // Whoever went last comes back first: two windows of one player have the same identity.
     const mark = identity === null ? undefined : this.state.away.filter((a) => this.who.get(a.member.slot) === identity).at(-1)?.member.slot;
-    const m = (mark === undefined ? null : returnMember(this.state, mark, name)) ?? addMember(this.state, name);
+    const m = (mark === undefined ? null : returnMember(this.state, mark, name)) ?? addMember(this.state, name, role);
     if (!m) return null;
     if (mark !== undefined) this.who.delete(mark);
     if (identity === null) this.who.delete(m.slot);

@@ -2,10 +2,11 @@
  * Messages between the browser and the game server, as JSON text over one WebSocket, and the checks
  * that turn untrusted text into them. Shared by the client and the server.
  */
+import { parseRole } from '../adventure/arms';
 import { parseDifficulty } from '../adventure/difficulty';
 import { packWaiting, type Waiting } from '../adventure/waiting';
 import { DEFAULT_MAP_ID, isMapId, maxMapSize } from '../game/maps';
-import type { Difficulty, Drop, GameKind, GameState, InputState, MapId } from '../game/types';
+import type { Difficulty, Drop, GameKind, GameState, InputState, MapId, PlayerRole } from '../game/types';
 import { NO_INPUT } from '../game/types';
 import type { AccountView } from './accountMessages';
 
@@ -28,7 +29,8 @@ export const SIGN_IN_EXPIRED = 'Your sign-in has expired. Please sign in again.'
 export type ClientMessage =
   /** `token`: the browser's sign-in, if any; the server then uses the account's nickname as the name. */
   /** `browser`: a random key that only this browser has (see `browserKey.ts`), by which a group knows a guest who comes back. */
-  | { t: 'hello'; name: string; token?: string; browser?: string }
+  /** `role`: the class they play adventures as, hunter unless it says another. */
+  | { t: 'hello'; name: string; token?: string; browser?: string; role?: PlayerRole }
   /** `map`: the map the group starts on (anything unknown gives Divide). `game`: Survival unless it says adventure. `difficulty`: of an adventure, Easy unless it says another. */
   /** `replace`: the player knows that their saved group adventure will be lost. */
   | { t: 'create'; name: string; map: MapId; game: GameKind; difficulty: Difficulty; replace?: true }
@@ -127,8 +129,11 @@ const INPUT_FLAGS = [
   'reset',
 ] as const satisfies readonly (keyof InputState)[];
 
-/** More drops than this in one input are ignored. */
+/** More drops, or uses of gear, than this in one input are ignored. */
 const MAX_DROPS = 8;
+/** Like `wear:leather-cap` (see `src/adventure/gear.ts`). */
+const GEAR_PATTERN = /^[a-z]{2,4}(:[a-z-]{1,20})?$/;
+const isGear = (raw: unknown): raw is string => typeof raw === 'string' && GEAR_PATTERN.test(raw);
 const isDrop = (raw: unknown): raw is Drop => raw === 'coins' || (Number.isSafeInteger(raw) && (raw as number) >= 0);
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -167,6 +172,8 @@ export function sanitizeInput(raw: unknown): InputState {
   // Whether the player has it and may drop it, the game decides.
   const drop = Array.isArray(r.drop) ? r.drop.slice(0, MAX_DROPS).filter(isDrop) : [];
   if (drop.length > 0) input.drop = drop;
+  const gear = Array.isArray(r.gear) ? r.gear.slice(0, MAX_DROPS).filter(isGear) : [];
+  if (gear.length > 0) input.gear = gear;
   return input;
 }
 
@@ -188,6 +195,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
       const msg: ClientMessage = { t: 'hello', name };
       if (typeof r.token === 'string' && TOKEN_PATTERN.test(r.token)) msg.token = r.token;
       if (typeof r.browser === 'string' && BROWSER_KEY_PATTERN.test(r.browser)) msg.browser = r.browser;
+      if (r.role !== undefined) msg.role = parseRole(r.role);
       return msg;
     }
     case 'create': {

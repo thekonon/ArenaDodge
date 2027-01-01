@@ -1,3 +1,5 @@
+import { ARMS, canUse, isWeapon } from '../adventure/arms';
+import { STAB_SHOW_TICKS } from '../adventure/weapons';
 import {
   Application,
   Assets,
@@ -26,11 +28,12 @@ import {
   TICKS_PER_SECOND,
   TURRET_HP,
   TURRET_RADIUS,
+  BULLET_RADIUS,
 } from '../game/constants';
 import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine, exitThere } from '../adventure/adventure';
-import { countOf, itemOf } from '../adventure/carried';
+import { countOf, itemOf, staysThere } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
 import { blockWalls } from '../adventure/blocks';
 import { enemyRadius } from '../game/enemies';
@@ -47,7 +50,7 @@ import { rulesOf } from '../adventure/difficulty';
 import { FAN_HALF, isFireKind, SPITTER_SWELL_TICKS } from '../adventure/fireEnemies';
 import { VOLCANO_THROWS_TICKS } from '../adventure/fireballs';
 import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, lasersOf, laserStrips, lasersOn, type Strip } from '../adventure/laserBoss';
-import { isSpecialKind, PLATE_SIZE, type Gate, type ItemKind, type Theme } from '../adventure/room';
+import { isSpecialKind, PLATE_SIZE, type Gate, type ItemKind, type Theme, type WeaponKind } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
 import { BOT_SHOT_SHOW_TICKS, botAt } from '../adventure/weapons';
@@ -58,7 +61,7 @@ import { shotTail } from '../game/shooters';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, FrostCircle, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, ShooterShot, Vec, Wall } from '../game/types';
+import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, FrostCircle, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, ShooterShot, Vec, Wall, Bullet, Stab } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -132,9 +135,23 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   'winged-boots': '#ff9f43',
   snowshoes: '#c9f3ff',
   'plate-armour': '#b4c0d8',
-  'guardian-core': '#5ad1ff',
+  'guardian-helmet': '#5ad1ff',
   'heat-cloak': '#5ad1ff',
   'obsidian-boots': '#c38bff',
+  pistol: '#b4c0d8',
+  shotgun: '#ff9f43',
+  'sniper-rifle': '#7cff9b',
+  wand: '#ffe66d',
+  'storm-staff': '#5ad1ff',
+  'fire-staff': '#ff8c1a',
+  knife: '#b4c0d8',
+  sword: '#ffc93c',
+  spear: '#f2f4f8',
+  'google-blaster': '#7cff9b',
+  'leather-cap': '#ff9f43',
+  'shoulder-pads': '#ff9f43',
+  'leather-vest': '#ff9f43',
+  'leather-boots': '#ff9f43',
 };
 /** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
 const ENEMY_RING = [
@@ -142,11 +159,29 @@ const ENEMY_RING = [
   { width: 12, color: 0xff9f43, alpha: 0.6, back: 6 },
   { width: 4, color: 0xfff0b0, alpha: 1, back: 0 },
 ] as const;
+/** How far from the middle of a player their weapon is drawn. */
+const WEAPON_AT = 17;
 const PLAYER_RING = [
   { width: 26, color: 0x1f9fe0, alpha: 0.2, back: 13 },
   { width: 8, color: 0x5ad1ff, alpha: 0.6, back: 4 },
   { width: 3, color: 0xe0f8ff, alpha: 1, back: 0 },
 ] as const;
+/** The waves of the Google blaster's and the Fire staff's balls. */
+const GOO_RING = [
+  { width: 30, color: 0x2fbf71, alpha: 0.35, back: 15 },
+  { width: 10, color: 0x35c94a, alpha: 0.8, back: 5 },
+  { width: 3, color: 0xd8ffd0, alpha: 1, back: 0 },
+] as const;
+const FIRE_RING = [
+  { width: 16, color: 0xff3b3b, alpha: 0.3, back: 8 },
+  { width: 3, color: 0xffc93c, alpha: 0.9, back: 0 },
+] as const;
+const BALLS: Partial<Record<WeaponKind, { color: number; core: number }>> = {
+  wand: { color: 0xc38bff, core: 0xffffff },
+  'storm-staff': { color: 0x5ad1ff, core: 0xffffff },
+  'fire-staff': { color: 0xff8c1a, core: 0xfff0b0 },
+  'google-blaster': { color: 0x35c94a, core: 0xd8ffd0 },
+};
 /** A sign's letters, in game pixels. Bold ones stay readable in so few pixels. */
 const SIGN_FONT = { fontFamily: ['Trebuchet MS', 'Verdana', 'sans-serif'], fontWeight: 'bold' } as const;
 const SIGN_PX = 10;
@@ -205,8 +240,8 @@ class Layer {
     this.sprites.children.forEach((s, i) => (s.visible = i < this.spriteCount));
   }
 
-  /** A sprite centred on (x, y) in arena units, at one texture pixel per game pixel. */
-  sprite(frame: FrameName | Texture, x: number, y: number, alpha = 1, tint = 0xffffff): void {
+  /** A sprite centred on (x, y) in arena units, at one texture pixel per game pixel, turned by `turn`; one that looks to the left is mirrored instead of upside down. */
+  sprite(frame: FrameName | Texture, x: number, y: number, alpha = 1, tint = 0xffffff, turn = 0): void {
     let s = this.sprites.children[this.spriteCount] as Sprite | undefined;
     if (!s) {
       s = new Sprite({ anchor: 0.5, roundPixels: true });
@@ -217,6 +252,8 @@ class Layer {
     s.position.set(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL);
     s.alpha = alpha;
     s.tint = tint;
+    s.rotation = turn;
+    s.scale.y = Math.cos(turn) < 0 ? -1 : 1;
   }
 
   /** A health bar: a faint full-width back with the filled share in boss violet, or `color` (arena units). */
@@ -489,6 +526,34 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (lies < 15) glow.circle(c.x, c.y, FROST_RADIUS).fill({ color: 0xffc46b, alpha: 0.8 * (1 - lies / 15) });
   };
   /** A fireball: round, with a tail, and brighter than lava. */
+  /** A mage's or the Google blaster's ball, and a faint streak for a warrior's gust. */
+  const drawBall = (b: Bullet) => {
+    if (!b.arm || b.arm === 'gust') {
+      glow.moveTo(b.x - b.vx * 0.05, b.y - b.vy * 0.05).lineTo(b.x, b.y).stroke({ width: 4, color: 0xc9f3ff, alpha: 0.35, cap: 'round' });
+      return;
+    }
+    const r = ARMS[b.arm].radius ?? BULLET_RADIUS;
+    const { color, core } = BALLS[b.arm] ?? BALLS.wand!;
+    glow.circle(b.x, b.y, r * (b.strong ? 1.9 : 1.4)).fill({ color, alpha: 0.35 });
+    world.g.circle(b.x, b.y, r).fill(color).stroke({ width: 2, color: 0x0b0d12 });
+    world.g.circle(b.x - r * 0.25, b.y - r * 0.3, r * 0.4).fill({ color: core, alpha: 0.85 });
+  };
+  /** A stab: blades that fan out over all it reaches, and fade. */
+  const drawStab = (s: Stab) => {
+    const { reach = 0, arc = 0 } = ARMS[s.arm];
+    const fade = 1 - s.ageTicks / STAB_SHOW_TICKS;
+    const middle = Math.atan2(s.dy, s.dx);
+    const half = (arc / 360) * Math.PI;
+    const color = s.strong ? 0xff9f43 : 0x3b6fe0;
+    glow.moveTo(s.x, s.y).arc(s.x, s.y, reach, middle - half, middle + half).lineTo(s.x, s.y).fill({ color, alpha: 0.16 * fade });
+    for (let i = -2; i <= 2; i++) {
+      const a = middle + (i / 2.4) * half;
+      const [near, far] = [PLAYER_RADIUS + 6, reach * (1 - 0.06 * Math.abs(i))];
+      const at = (r: number) => [s.x + r * Math.cos(a), s.y + r * Math.sin(a)] as const;
+      glow.moveTo(...at(near)).lineTo(...at(far)).stroke({ width: 7, color, alpha: 0.7 * fade, cap: 'round' });
+      glow.moveTo(...at(near)).lineTo(...at(far)).stroke({ width: 2, color: 0xe0f0ff, alpha: fade, cap: 'round' });
+    }
+  };
   const drawFireball = (shot: ShooterShot) => {
     const tail = shotTail(shot);
     glow.moveTo(tail.x, tail.y).lineTo(shot.x, shot.y).stroke({ width: 16, color: 0xff5a1a, alpha: 0.5, cap: 'round' });
@@ -670,7 +735,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
       used.set(key, reach);
       const gone = 'owner' in wave ? undefined : wave.gone;
-      drawRing(wave, 'owner' in wave ? PLAYER_RING : ENEMY_RING, (i) => reach[i]! >= wave.radius && !inParts(gone, ringDirection(i)), camera);
+      drawRing(wave, !('owner' in wave) ? ENEMY_RING : wave.burst?.arm === 'google-blaster' ? GOO_RING : wave.burst ? FIRE_RING : PLAYER_RING, (i) => reach[i]! >= wave.radius && !inParts(gone, ringDirection(i)), camera);
     }
     reaches = used;
   };
@@ -678,7 +743,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   /** Which of a ring's parts one of the drawn directions belongs to. */
   const ringDirection = (i: number) => Math.floor((i / WAVE_DIRECTIONS) * RING_DIRECTIONS);
   /** A ring where `shows` says so of each drawn direction. */
-  const drawRing = (wave: Vec & { radius: number }, look: typeof PLAYER_RING | typeof ENEMY_RING, shows: (i: number) => boolean, camera: Vec) => {
+  const drawRing = (wave: Vec & { radius: number }, look: typeof PLAYER_RING | typeof ENEMY_RING | typeof GOO_RING | typeof FIRE_RING, shows: (i: number) => boolean, camera: Vec) => {
     for (const { width, color, alpha, back } of look) {
       const r = Math.max(1, wave.radius - back);
       let drawing = false;
@@ -818,7 +883,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         const kind = itemOf(item)?.kind;
         if (!kind || !inView({ x, y })) continue;
         // It stays there for the others.
-        const taken = kind === 'dash' && me !== undefined && countOf(me, 'dash') > 0;
+        const taken = staysThere(kind) && me !== undefined && (countOf(me, kind) > 0 || (isWeapon(kind) && !canUse(me.role, kind)));
         world.sprite(itemFrame(kind), x, y, taken ? 0.35 : 1);
         if (!taken) g.circle(x, y, 21 * pulse).stroke({ width: 2, color: ITEM_COLORS[kind], alpha: 0.55 });
       }
@@ -861,7 +926,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
 
     // Piercing bullets (2 damage) use the bigger pink sprite; the hit radius is the same for all bullets.
-    for (const b of state.bullets) world.sprite(b.strong ? 'bullet-strong' : b.damage > 1 ? 'bullet-piercing' : 'bullet', b.x, b.y);
+    for (const b of state.bullets) if (b.arm) drawBall(b);
+    else world.sprite(b.strong ? 'bullet-strong' : b.damage > 1 ? 'bullet-piercing' : 'bullet', b.x, b.y);
 
     // Highest tier first, so a small enemy overlapping a big one stays visible.
     const byTier = [...state.enemies].sort((a, b) => b.tier - a.tier);
@@ -953,6 +1019,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       }
     }
 
+    for (const s of state.stabs) drawStab(s);
+
     // Laser bots' shots: a thin beam in the players' colour that fades.
     for (const { from, to, ageTicks } of state.botShots) {
       const fade = 1 - ageTicks / BOT_SHOT_SHOW_TICKS;
@@ -1015,6 +1083,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       drawDash(p);
       const flicker = !p.dash && p.invulnerableTicks > 0 && Math.floor(p.invulnerableTicks / 4) % 2 === 0;
       playerLayer.sprite(playerFrames.get(p.slot) ?? frames.player, p.x, p.y, flicker ? 0.35 : 1);
+      if (state.game === 'adventure') playerLayer.sprite(itemFrame(p.weapon), p.x + p.aimDir.x * WEAPON_AT, p.y + p.aimDir.y * WEAPON_AT, flicker ? 0.35 : 1, 0xffffff, Math.atan2(p.aimDir.y, p.aimDir.x));
       if (p.shielded) {
         playerLayer.g.circle(p.x, p.y, PLAYER_RADIUS + 6).stroke({ width: 4, color: COLORS.shield });
       }

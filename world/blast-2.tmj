@@ -769,6 +769,25 @@
        "value": "Win first. Then light all three: each stays lit for 6 seconds."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 360,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shoulder-pads"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -779,7 +798,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 36,
+ "nextobjectid": 37,
  "orientation": "orthogonal",
  "properties": [
   {

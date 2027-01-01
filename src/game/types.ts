@@ -1,4 +1,4 @@
-import type { CraftedKind, Material } from '../adventure/room';
+import type { CraftedKind, GearSlot, ItemKind, Material, WeaponKind } from '../adventure/room';
 
 /** An adventure ends `complete` when everyone alive has reached the exit, or `lost` when nobody is alive. */
 export type Phase = 'start' | 'playing' | 'shop' | 'complete' | 'lost';
@@ -10,6 +10,8 @@ export type GameMode = 'solo' | 'group';
 export type GameKind = 'survival' | 'adventure';
 /** How hard an adventure is (see `src/adventure/difficulty.ts`). */
 export type Difficulty = 'easy' | 'medium' | 'hard';
+/** A player's class in an adventure (see `src/adventure/arms.ts`). */
+export type PlayerRole = 'hunter' | 'mage' | 'warrior';
 
 /** Which map a run is played on (see `maps.ts`). */
 export type MapId = 'classic' | 'divide' | 'ruins' | 'canyon' | 'fortress';
@@ -94,6 +96,8 @@ export interface InputState {
   pause: boolean;
   /** What to drop in a group's adventure, in order. Absent: nothing. */
   drop?: Drop[];
+  /** What to do with gear and weapons in an adventure, in order (see `src/adventure/gear.ts`). Absent: nothing. */
+  gear?: string[];
 }
 
 /** The number of an item (see `src/adventure/carried.ts`) to drop, or some coins. */
@@ -203,6 +207,12 @@ export interface Member extends Player {
   heat: number;
   /** Adventure: what they carry, as numbers in the world's list of items. */
   items: number[];
+  /** Adventure: their class, and the weapon in their hands. */
+  role: PlayerRole;
+  weapon: WeaponKind;
+  /** Adventure: what they wear in each slot (it is also in `items`), and the numbers of the upgrades in each weapon (these aren't). */
+  worn: Partial<Record<GearSlot, ItemKind>>;
+  fitted: Partial<Record<WeaponKind, number[]>>;
   /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
   purse: number;
   /** Adventure: what they have made of the group's materials (see `src/adventure/crafting.ts`). */
@@ -272,6 +282,8 @@ export interface Bullet extends Vec {
   frost?: boolean;
   /** Adventure: the fourth shot of someone with a Power core. */
   strong?: boolean;
+  /** Adventure: a ball of this weapon, or the gust of a stab, which only hits targets. */
+  arm?: WeaponKind | 'gust';
 }
 
 /** The boss of a boss wave: a big, slow circle with health points instead of a tier. */
@@ -346,6 +358,20 @@ export interface PlayerWave extends Vec {
   hit: number[];
   /** Its owner's extra damage, for what it deflects. */
   extra?: number;
+  /** The wave of a ball that has hit something: how far it grows and what it deals. It pushes and deflects nothing. */
+  burst?: { reach: number; damage: number; arm: WeaponKind };
+}
+
+/** A warrior's stab. It hits in the tick in which it is made, and is seen for a moment. */
+export interface Stab extends Vec {
+  /** The direction, length 1. */
+  dx: number;
+  dy: number;
+  arm: WeaponKind;
+  damage: number;
+  owner: number;
+  ageTicks: number;
+  strong?: boolean;
 }
 
 /** A laser bot's shot, for drawing. */
@@ -559,6 +585,8 @@ export interface GameState {
   /** Adventure: the Frost King's walls, marked or standing (see `src/adventure/iceWalls.ts`). */
   iceWalls: IceWall[];
   botShots: BotShot[];
+  /** Adventure: warriors' stabs, for a moment. */
+  stabs: Stab[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];
   /** Adventure: the number the next enemy that a boss brings gets, and the arenas and fight rooms (by room number) that are won. */

@@ -123,6 +123,18 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect([m.lives, idAt(m)]).toEqual([2, 'training']);
   });
 
+  it('has two weapons for every class where nobody can miss them, gear for each slot, and the Google blaster behind the Frost King', () => {
+    const places = (kind: string) => world.items.filter((i) => i.kind === kind).map(idAt);
+    const weapons = { shotgun: 0, 'storm-staff': 0, sword: 0 };
+    for (const kind of Object.keys(weapons)) expect(places(kind).sort(), kind).toEqual(['blast-3', 'grass-3', 'laser-3']);
+    for (const kind of ['sniper-rifle', 'fire-staff', 'spear']) expect(places(kind), kind).toEqual(['workshop']);
+    expect(['leather-boots', 'leather-cap', 'shoulder-pads', 'leather-vest'].map(places)).toEqual([['start'], ['laser-2'], ['blast-2'], ['grass-2']]);
+    expect(places('google-blaster')).toEqual(['ice-arena']);
+    expect(world.items.find((i) => i.kind === 'google-blaster')!.guard).not.toBeNull();
+    const signs = world.signs.filter((p) => idAt(p) === 'start').map((p) => p.text).join(' ');
+    for (const control of ['upgrade', 'swap']) expect(signs).toContain(`{${control}}`);
+  });
+
   it('has a crossroads without enemies, with a shop, and all three kingdoms open from the start', () => {
     expect(enemiesIn('crossroads')).toEqual([]);
     expect(world.shops.map(idAt).sort()).toEqual(['blast-3', 'crossroads', 'grass-3', 'ice-3', 'laser-3', 'lava-3', 'workshop']);

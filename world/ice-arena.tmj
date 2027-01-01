@@ -518,6 +518,30 @@
        "value": "start/ice"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1620,
+     "y": 560,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "google-blaster"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -528,7 +552,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 27,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "properties": [
   {

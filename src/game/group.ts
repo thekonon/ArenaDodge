@@ -1,19 +1,21 @@
 import { joinAdventure, loseIfNobodyAlive } from '../adventure/adventure';
+import { ROLES } from '../adventure/arms';
 import { comeBack, goAway } from '../adventure/away';
 import { endRunIfEveryoneOut } from './collisions';
 import { MAX_GROUP_PLAYERS } from './constants';
 import { mapOf } from './maps';
 import { cancelWall } from './builtWalls';
 import { createMember } from './members';
-import type { GameState, Member } from './types';
+import type { GameState, Member, PlayerRole } from './types';
 
 /**
  * Adds a member to a group's game, in the lowest free slot. During a run they watch until the next
- * one; an adventure they play at once. Returns null when the group already has 4 members.
+ * one; an adventure they play at once, as the class `role`. Returns null when the group already has 4 members.
  */
-export function addMember(state: GameState, name: string): Member | null {
+export function addMember(state: GameState, name: string, role: PlayerRole = 'hunter'): Member | null {
   if (state.players.length >= MAX_GROUP_PLAYERS) return null;
   const member = createMember(freeSlot(state), name, mapOf(state).start);
+  Object.assign(member, { role, weapon: ROLES[role].first });
   state.players.push(member);
   if (state.game === 'adventure') joinAdventure(state, member);
   return member;

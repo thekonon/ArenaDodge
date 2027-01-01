@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
-import { countOf, extraDamage, itemOf, powerUpNumber } from '../src/adventure/carried';
+import { ARMS, WEAPON_KINDS } from '../src/adventure/arms';
+import { countOf, extraDamage, itemOf, type NumberedKind, powerUpNumber } from '../src/adventure/carried';
 import { EXPLORE_CELL, explore } from '../src/adventure/explored';
+import { useGear } from '../src/adventure/gear';
 import { isHole } from '../src/adventure/ground';
 import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear, placeFoe } from '../src/adventure/enemies';
@@ -999,12 +1001,41 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
     n.run(20);
     n.tick(() => ({ buy3: true }));
     const mine = () => copy(n).players[0]!;
-    expect([mine().purse, extraDamage(mine()), n.server.players[0]!.purse]).toEqual([20, 1, 100]);
+    expect([mine().purse, countOf(mine(), 'damage'), n.server.players[0]!.purse]).toEqual([20, 1, 100]);
     for (let t = 0; t < 40; t++) {
       n.tick();
-      expect([mine().purse, extraDamage(mine()), mine().bought]).toEqual([20, 1, { damage: 1 }]);
+      expect([mine().purse, countOf(mine(), 'damage'), mine().bought]).toEqual([20, 1, { damage: 1 }]);
     }
     expect(n.server.players[0]).toMatchObject({ purse: 20, bought: { damage: 1 } });
+  });
+
+  it('using gear shows at once, and stays when the server replies', () => {
+    const n = net(1);
+    place(n, 0, at(700, 300));
+    n.server.players[0]!.items = (['leather-cap', 'shotgun', 'damage', 'damage'] as const).map(powerUpNumber);
+    n.run(20);
+    n.tick(() => ({ gear: ['hold:shotgun', 'fit', 'wear:leather-cap'] }));
+    const seen = (m: Member) => [m.weapon, extraDamage(m), m.worn];
+    for (let t = 0; t < 40; t++) {
+      expect(seen(copy(n).players[0]!)).toEqual(['shotgun', 2, { head: 'leather-cap' }]);
+      n.tick();
+    }
+    expect(seen(n.server.players[0]!)).toEqual(['shotgun', 2, { head: 'leather-cap' }]);
+  });
+
+  it.each(['wand', 'fire-staff', 'spear', 'google-blaster', 'sniper-rifle'] as const)('attacking with the %s while walking is never corrected', (weapon) => {
+    const n = net(1);
+    place(n, 0, at(700, 300));
+    Object.assign(n.server.players[0]!, { role: ARMS[weapon].role ?? 'hunter', weapon, items: weapon === 'wand' ? [] : [powerUpNumber(weapon)] });
+    n.run(40);
+    n.players[0]!.worst = 0;
+    let most = 0;
+    for (let t = 0; t < 400; t++) {
+      n.tick(() => ({ fire: true, aimDir: { x: 1, y: 0 }, right: t % 60 < 30, left: t % 60 >= 30 }));
+      most = Math.max(most, copy(n).bullets.length + copy(n).stabs.length);
+    }
+    expect(most).toBeGreaterThan(0);
+    expect(n.players[0]!.worst).toBeLessThan(1e-6);
   });
 
   it('restoring lives shows at once, stays, and two quick presses pay once', () => {
@@ -1047,7 +1078,7 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
     copy(n).coins = [{ ...at(700, 300), value: 10 }];
     n.tick((i) => (i === 0 ? { buy3: true } : {}));
     // As her screen had it, also when an update has just put it right.
-    expect(extraDamage((n.players[0]!.last!.corrected ?? copy(n)).players[0]!)).toBe(1);
+    expect(countOf((n.players[0]!.last!.corrected ?? copy(n)).players[0]!, 'damage')).toBe(1);
     n.run(30);
     expect([copy(n).players[0]!.purse, copy(n).players[0]!.items, n.server.players[0]!.purse]).toEqual([70, [], 70]);
   });
@@ -1753,7 +1784,7 @@ describe('The Frost King in groups, 200 ms from the server', () => {
     const index = theWorld()!.rooms.findIndex((r) => r.id === 'fort-5');
     const room = theWorld()!.rooms[index]!;
     const there = (p: Vec) => p.x > room.x && p.x < room.x + room.w;
-    const powers = (['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'heavy-rounds', 'shield', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core'] as const).map(powerUpNumber);
+    const powers = (['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'heavy-rounds', 'shield', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet'] as const).map(powerUpNumber);
     state.players.forEach((m, i) => Object.assign(m, { x: room.x + 600 + i * 500, y: 300, arrivedOn: null, items: [...powers] }));
     knowEverything(state);
     state.fights = [{ room: index, wave: 3 }];
@@ -1870,7 +1901,7 @@ describe('The volcano kingdom in groups, 200 ms from the server', () => {
     expect([ana.lives, n.players[0]!.prediction.state!.players[0]!.lives]).toEqual([19, 19]);
   });
 
-  it("updates stay small and quick with four in the Volcano King's second half on Hard, with his crowd", () => {
+  it.each(['pistol', 'shotgun', 'storm-staff', 'fire-staff', 'spear', 'google-blaster'] as const)("updates stay small and quick with four in the Volcano King's second half on Hard, with his crowd and the %s", (weapon) => {
     useRooms(Object.fromEntries(readdirSync('world').filter((f) => f.endsWith('.tmj')).map((f) => [f.slice(0, -4), readFileSync(join('world', f), 'utf8')])));
     const s = new GroupSession('g', 'Net', { ...DEFAULT_PROGRESS, cannons: [90], lifeLevel: 3 }, 7, 'divide', false, 'adventure', 'hard');
     for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) s.addMember(name);
@@ -1878,8 +1909,12 @@ describe('The volcano kingdom in groups, 200 ms from the server', () => {
     const index = theWorld()!.rooms.findIndex((r) => r.id === 'lava-arena');
     const room = theWorld()!.rooms[index]!;
     const there = (p: Vec) => p.x > room.x && p.x < room.x + room.w;
-    const powers = (['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'heavy-rounds', 'shield', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core', 'heat-cloak', 'obsidian-boots'] as const).map(powerUpNumber);
-    state.players.forEach((m, i) => Object.assign(m, { x: room.x + 300 + i * 400, y: 200, arrivedOn: null, items: [...powers] }));
+    const powers = (['laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'heavy-rounds', 'shield', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots', ...WEAPON_KINDS.filter((k) => k !== 'pistol' && k !== 'wand' && k !== 'knife'), 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const).map((k) => powerUpNumber(k as NumberedKind));
+    state.players.forEach((m, i) => {
+      Object.assign(m, { x: room.x + 300 + i * 400, y: 200, arrivedOn: null, role: ARMS[weapon].role ?? 'mage', items: [...powers] });
+      useGear(m, [`hold:${weapon}`, 'fit', 'wear:guardian-helmet', 'wear:shoulder-pads', 'wear:plate-armour', 'wear:obsidian-boots']);
+      expect([m.weapon, Object.keys(m.worn).length]).toEqual([weapon, 4]);
+    });
     knowEverything(state);
     const king = state.bosses.find(there)!;
     const times: number[] = [];
@@ -1900,7 +1935,7 @@ describe('The volcano kingdom in groups, 200 ms from the server', () => {
       [circles, fireballs] = [Math.max(circles, state.frost.length), Math.max(fireballs, state.shooterShots.filter((b) => b.fire).length)];
     }
     const average = times.reduce((a, b) => a + b) / times.length;
-    console.log(`[volcano king] up to ${most} enemies there, ${circles} circles, ${fireballs} fireballs; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
+    console.log(`[volcano king, ${weapon}] up to ${most} enemies there, ${circles} circles, ${fireballs} fireballs; update up to ${size} bytes; tick ${average.toFixed(2)} ms on average, worst ${Math.max(...times).toFixed(1)} ms`);
     expect(circles).toBeGreaterThanOrEqual(12);
     expect(fireballs).toBeGreaterThan(30);
     expect(most).toBeGreaterThan(10);

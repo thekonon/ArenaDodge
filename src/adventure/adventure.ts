@@ -5,7 +5,7 @@ import { activePlayers, isActive, startPosition } from '../game/members';
 import { movePlayer } from '../game/player';
 import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
-import type { Difficulty, GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
+import type { Difficulty, GameMode, GameState, InputState, Member, PlayerRole, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
 import { someoneMayReturn, updateAway } from './away';
 import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
@@ -19,7 +19,7 @@ import { updateIceWalls } from './frostKing';
 import { closeHolesUnder, updateCracks } from './ground';
 import { updateHeat, updateVolcanoes } from './heat';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
-import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
+import { ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, livesOf, rewardLives, updateShields } from './lives';
 import { buyFrom, leaveCoins, takeCoins } from './shop';
 import { updatePuzzles, usePuzzles } from './puzzles';
 import { theWorld } from './theWorld';
@@ -34,11 +34,12 @@ const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
  * An adventure. Solo: under way, with a copy of the player's progress for their gun. A group's has no
  * players yet and begins when the first one joins.
  */
-export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo', difficulty: Difficulty = 'easy'): GameState {
+export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo', difficulty: Difficulty = 'easy', role: PlayerRole = 'hunter'): GameState {
   const state = createInitialState(seed, { ...progress, turrets: 0 }, mode);
   state.game = 'adventure';
   state.difficulty = difficulty;
   state.mapId = 'world';
+  for (const m of state.players) m.role = role;
   resetItems(state);
   placeEnemies(state);
   if (mode === 'solo') startAdventure(state);
@@ -51,8 +52,7 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.inRun = true;
   m.out = false;
   m.outTick = null;
-  m.lives = ADVENTURE_LIVES;
-  m.fullLives = ADVENTURE_LIVES;
+  m.lives = m.fullLives = livesOf(m);
   m.invulnerableTicks = ARRIVAL_SAFETY_TICKS;
   m.shielded = false;
   m.shieldTicks = 0;

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { BOSS_RADIUS } from '../game/constants';
 import { addMember, removeMember } from '../game/group';
 import { distance } from '../game/math';
@@ -401,6 +402,7 @@ describe('Arena power-ups', () => {
     const s = group('Ana', 'Ben');
     give(s, 0, 'damage', 'damage', 'damage');
     member(s, 0).items = [...member(s, 0).items, 0];
+    useGear(member(s, 0), ['fit']);
     put(s, 0, at(900, 640));
     put(s, 1, at(900, 1000));
     step(s, [input({ fire: true, aimDir: { x: 1, y: 0 } }), input({ fire: true, aimDir: { x: 1, y: 0 } })]);
@@ -411,6 +413,7 @@ describe('Arena power-ups', () => {
     expect(boss(s).dealt).toBe(5);
     const solo = inArena(progressOf({ pierceLevel: 3 }), at(900, 1000));
     give(solo, 0, 'damage');
+    useGear(member(solo, 0), ['fit']);
     run(solo, { fire: true, aimDir: { x: 1, y: 0 } });
     expect(solo.bullets.map((b) => b.damage)).toEqual([3]);
   });
@@ -421,16 +424,16 @@ describe('Arena power-ups', () => {
     lay(s, 'damage', at(300, 1000));
     lay(s, 'damage', at(500, 1000));
     run(s);
-    expect(extraDamage(member(s, 0))).toBe(1);
+    expect(countOf(member(s, 0), 'damage')).toBe(1);
     expect(powerUps(s)).toMatchObject([at(500, 1000)]);
     put(s, 0, at(500, 1000));
     run(s);
-    expect(extraDamage(member(s, 0))).toBe(2);
+    expect(countOf(member(s, 0), 'damage')).toBe(2);
     expect(powerUps(s)).toEqual([]);
     give(s, 0, 'damage');
     const [line] = inventoryLines(s, member(s, 0));
-    expect(line).toMatchObject({ name: 'Damage', count: 3, use: null });
-    expect(line!.description).toContain('1 more damage');
+    expect(line).toMatchObject({ name: 'Damage', count: 3, use: { label: 'Put into your Pistol' } });
+    expect(line!.description).toContain('by 1');
   });
 
   it('a life is used at once, and the others are the buffs and the shield there already are', () => {
@@ -453,6 +456,7 @@ describe('Arena power-ups', () => {
     rooms();
     const s = group('Ana', 'Ben');
     give(s, 1, 'damage', 'damage');
+    useGear(member(s, 1), ['fit']);
     put(s, 1, at(300, 1000));
     Object.assign(member(s, 1), { invulnerableTicks: 0, lives: 1 });
     s.shooterShots.push({ x: member(s, 1).x, y: member(s, 1).y, vx: 0.01, vy: 0 });

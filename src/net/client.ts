@@ -1,5 +1,5 @@
 /** The browser's connection to the game server: lobby updates, joining groups, inputs and snapshots. */
-import type { Difficulty, GameKind, InputState, MapId } from '../game/types';
+import type { PlayerRole, Difficulty, GameKind, InputState, MapId } from '../game/types';
 import type { AccountView } from './accountMessages';
 import { parseServerMessage, WS_PATH, type ClientMessage, type GroupInfo } from './messages';
 import type { Update } from './prediction';
@@ -38,7 +38,7 @@ export function serverUrl(location: Pick<Location, 'protocol' | 'host'>): string
 }
 
 /** Connects, and keeps trying again every few seconds while the server can't be reached. */
-export function createNetClient(url: string, events: NetEvents, token: () => string | null = () => null, browser?: string): NetClient {
+export function createNetClient(url: string, events: NetEvents, token: () => string | null = () => null, browser?: string, role: () => PlayerRole = () => 'hunter'): NetClient {
   let socket: WebSocket | null = null;
   let connected = false;
 
@@ -79,7 +79,7 @@ export function createNetClient(url: string, events: NetEvents, token: () => str
   // With a sign-in, the server plays you under your account's nickname and credits your runs.
   const hello = (name: string) => {
     const t = token();
-    send({ t: 'hello', name, ...(t ? { token: t } : {}), ...(browser ? { browser } : {}) });
+    send({ t: 'hello', name, ...(t ? { token: t } : {}), ...(browser ? { browser } : {}), role: role() });
   };
 
   connect();

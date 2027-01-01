@@ -7,7 +7,7 @@ import { hasShieldPower } from './carried';
 import { rulesOf } from './difficulty';
 import { keepIceWalls } from './frostKing';
 import { giveBack } from './items';
-import { ADVENTURE_LIVES, revive } from './lives';
+import { livesOf, revive } from './lives';
 import { updatePuzzles } from './puzzles';
 import { theWorld } from './theWorld';
 import type { Room, Teleport } from './world';
@@ -58,14 +58,14 @@ export function continueAdventure(state: GameState): void {
   // While nobody lives: what isn't solved is as at first, also in the room where they go on.
   updatePuzzles(state);
   for (const m of everyone(state)) {
-    revive(m, ADVENTURE_LIVES);
+    revive(m, livesOf(m));
     // Safe for as long as after any teleport.
     m.invulnerableTicks = 0;
     arrive(m, pad, pad);
     m.shielded = hasShieldPower(m);
     Object.assign(m, { shieldTicks: 0, sparedTick: null, savedTick: null, placing: null, fireCooldownTicks: 0, botTicks: 0, blastTicks: 0, ringTicks: 0, dashWait: 0, heat: 0 });
   }
-  Object.assign(state, { bullets: [], shooterShots: [], bossShots: [], waves: [], playerWaves: [], thrown: [], frost: [], botShots: [] });
+  Object.assign(state, { bullets: [], shooterShots: [], bossShots: [], waves: [], playerWaves: [], thrown: [], frost: [], botShots: [], stabs: [] });
   keepIceWalls(state, () => false);
   state.phase = 'playing';
   state.shopTicks = 0;

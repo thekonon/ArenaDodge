@@ -801,6 +801,25 @@
        "value": "Win first. Then step on them in this order: middle, bottom, top."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "leather-vest"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -811,7 +830,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 37,
+ "nextobjectid": 38,
  "orientation": "orthogonal",
  "properties": [
   {

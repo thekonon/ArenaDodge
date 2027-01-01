@@ -1,5 +1,6 @@
 /** What a player's blast wave does to the rings and shots of enemies. */
 import { afterAll, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { BOSS_RADIUS, PLAYER_RADIUS, TURRET_HP } from '../game/constants';
 import { addMember } from '../game/group';
 import { distance } from '../game/math';
@@ -26,7 +27,10 @@ function rooms(...den: TestObject[]): void {
 }
 const at = (x: number, y: number, id = 'den'): Vec => ({ x: theWorld()!.rooms.find((r) => r.id === id)!.x + x, y });
 const put = (s: GameState, i: number, p: Vec): Member => Object.assign(member(s, i), { x: p.x, y: p.y, arrivedOn: null, invulnerableTicks: 0 });
-const give = (s: GameState, i: number, ...kinds: NumberedKind[]) => (member(s, i).items = [...member(s, i).items, ...kinds.map(powerUpNumber)]);
+const give = (s: GameState, i: number, ...kinds: NumberedKind[]) => {
+  member(s, i).items = [...member(s, i).items, ...kinds.map(powerUpNumber)];
+  useGear(member(s, i), ['fit']);
+};
 const boss = (s: GameState) => s.bosses[0]!;
 /** The boss stays where it is and begins no attack; only player `who` has the keys. */
 const run = (s: GameState, keys: Partial<InputState> = {}, ticks = 1, who = 0) => {

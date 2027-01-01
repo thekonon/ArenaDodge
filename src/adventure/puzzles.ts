@@ -9,7 +9,7 @@ import { blocksOf, bringBlocksBack, finishBlocks, isSolved, progressIn, pushBloc
 import { closedGates, DOOR_HINT_REACH, open, useWallsOf } from './items';
 import { PRESS_RADIUS } from './puzzlePlan';
 import { theWorld } from './theWorld';
-import { inRoomArea, type PlacedPuzzle } from './world';
+import { inRoomArea, type PlacedPuzzle, roomAt } from './world';
 
 /** The doors and gates that are open before anyone has done anything. */
 export const openAtFirst = (): number[] => (theWorld()?.gates ?? []).flatMap((g, i) => (g.open ? [i] : []));
@@ -38,6 +38,13 @@ function pressPlate(state: GameState, puzzle: number, plate: number): void {
 /** The targets of a room, for its bullets: where they are, and what happens when one is hit. */
 export function targetsIn(state: GameState, room: number): { at: Vec; hit: () => void }[] {
   return (theWorld()?.puzzles ?? []).flatMap((puzzle, id) => (puzzle.room === room ? puzzle.targets.map((at, i) => ({ at, hit: () => hitTarget(state, puzzle, id, i) })) : []));
+}
+
+/** Whether there are targets in the room p is in. */
+export function hasTargets(state: GameState, p: Vec): boolean {
+  const world = theWorld();
+  const room = world && roomAt(world, p);
+  return !!room && targetsIn(state, world.rooms.indexOf(room)).length > 0;
 }
 
 function hitTarget(state: GameState, puzzle: PlacedPuzzle, id: number, target: number): void {

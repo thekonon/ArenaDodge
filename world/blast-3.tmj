@@ -629,6 +629,63 @@
        "value": "Right, left, middle: in this order they open the vault."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 660,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shotgun"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "storm-staff"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 860,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sword"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -639,7 +696,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 34,
+ "nextobjectid": 37,
  "orientation": "orthogonal",
  "properties": [
   {

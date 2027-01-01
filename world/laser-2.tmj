@@ -721,6 +721,25 @@
        "value": "Win first. Then step on them in this order: middle, left, right."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1440,
+     "y": 360,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "leather-cap"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -731,7 +750,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 34,
+ "nextobjectid": 35,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -666,6 +666,63 @@
        "value": "Step on a lever to flip it. The one out here opens the first gate, but closes the second. Another one waits behind it."
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1080,
+     "y": 1120,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "shotgun"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1180,
+     "y": 1120,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "storm-staff"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 40,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1280,
+     "y": 1120,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "sword"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -676,7 +733,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 38,
+ "nextobjectid": 41,
  "orientation": "orthogonal",
  "properties": [
   {

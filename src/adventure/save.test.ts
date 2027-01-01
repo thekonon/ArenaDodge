@@ -6,6 +6,7 @@ import { step } from '../game/step';
 import { input, member } from '../game/testUtils';
 import type { GameState } from '../game/types';
 import { createAdventure } from './adventure';
+import { powerUpNumber } from './carried';
 import { giveAll } from './gifts';
 import { isUsable, packAdventure, parseSummary, SAVE_VERSION, summaryOf, unpackAdventure } from './save';
 import { sendTo } from './sendTo';
@@ -22,13 +23,13 @@ const sorted = (s: GameState) => {
   return JSON.parse(JSON.stringify({ ...s, enemies: byId(s.enemies), shooters: byId(s.shooters) })) as GameState;
 };
 
-it('the saved fields are those of version 2', () => {
+it('the saved fields are those of version 3', () => {
   // When this fails: saved adventures have other fields now. Raise SAVE_VERSION and change the lists.
   const s = createAdventure(1);
   const names = (o: object) => Object.keys(o).sort().join(' ');
-  expect(SAVE_VERSION).toBe(2);
-  expect(names(s)).toMatchInlineSnapshot(`"away bankedScore beaten blasts boss bossBonus bossShots bosses botShots builtWalls bullets chosenMapId coins coming continues cracks difficulty dropped enemies explored fights frost fuses game grenades hits iceWalls laserBeams lastRunCoins levers mapId mode nextFoe opened paid paused phase pickup pickupTimerTicks playerWaves players progress progressRevision puzzles reached rng roundedUp runPlayerCount runTicks score shooterShots shooters shopTicks stock taken teleportMode teleportTo thrown turrets walls wave waveTicks waves"`);
-  expect(names(member(s, 0))).toMatchInlineSnapshot(`"aimDir arrivedOn blastTicks botTicks bought crafted dash dashWait dragCannon dragChanged fireCooldownTicks fullLives glide grenades heat inRun invulnerableTicks items killsTowardLife lasers layoutOpen lives mapMenuOpen name out outTick placing pointerWasDown purse pushing rank rapidFireTicks ready resetArmed ringTicks savedTick shieldTicks shielded shotsFired slot sparedTick speedBoostTicks turrets wallVertical wavesTowardLife x y"`);
+  expect(SAVE_VERSION).toBe(3);
+  expect(names(s)).toMatchInlineSnapshot(`"away bankedScore beaten blasts boss bossBonus bossShots bosses botShots builtWalls bullets chosenMapId coins coming continues cracks difficulty dropped enemies explored fights frost fuses game grenades hits iceWalls laserBeams lastRunCoins levers mapId mode nextFoe opened paid paused phase pickup pickupTimerTicks playerWaves players progress progressRevision puzzles reached rng roundedUp runPlayerCount runTicks score shooterShots shooters shopTicks stabs stock taken teleportMode teleportTo thrown turrets walls wave waveTicks waves"`);
+  expect(names(member(s, 0))).toMatchInlineSnapshot(`"aimDir arrivedOn blastTicks botTicks bought crafted dash dashWait dragCannon dragChanged fireCooldownTicks fitted fullLives glide grenades heat inRun invulnerableTicks items killsTowardLife lasers layoutOpen lives mapMenuOpen name out outTick placing pointerWasDown purse pushing rank rapidFireTicks ready resetArmed ringTicks role savedTick shieldTicks shielded shotsFired slot sparedTick speedBoostTicks turrets wallVertical wavesTowardLife weapon worn x y"`);
 });
 
 describe('A saved adventure', () => {
@@ -68,10 +69,12 @@ describe('A saved adventure', () => {
     const s = createAdventure(1, undefined, 'group', 'medium');
     for (const name of ['Ana', 'Ben']) addMember(s, name);
     member(s, 0).purse = 70;
+    const gear = { role: 'mage', items: (['fire-staff', 'damage', 'leather-cap'] as const).map(powerUpNumber), weapon: 'fire-staff', worn: { head: 'leather-cap' }, fitted: { 'fire-staff': ['damage'] } } as const;
+    Object.assign(member(s, 0), structuredClone(gear));
     const mark = removeMember(s, 1, true)!;
     const other = unpackAdventure(saved(s))!;
     expect(other.players.map((m) => m.name)).toEqual(['Ben']);
-    expect(returnMember(other, mark, 'Ana')).toMatchObject({ name: 'Ana', purse: 70 });
+    expect(returnMember(other, mark, 'Ana')).toMatchObject({ name: 'Ana', purse: 70, ...gear });
   });
 
   it('is summed up by its difficulty, room and time', () => {

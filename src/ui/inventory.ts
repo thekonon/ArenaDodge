@@ -1,17 +1,20 @@
 /** The adventure's inventory: what you carry, what it does, and buttons to use it. Like the menu, it belongs to this browser. */
-import { isDroppable, itemOf } from '../adventure/carried';
+import { ARMS, hitDamage, isWeapon, ROLES } from '../adventure/arms';
+import { isDroppable, isUpgrade, itemOf, weaponLevel, wears } from '../adventure/carried';
 import { materialsLeft } from '../adventure/crafting';
+import { slotOf, weaponsOf } from '../adventure/gear';
 import { COINS_DROPPED, turretToTake } from '../adventure/items';
 import { itemDescription, itemName } from '../adventure/itemText';
 import { noStock } from '../adventure/recipes';
-import { CRAFTED_KINDS, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
+import { CRAFTED_KINDS, FIRST_WEAPONS, GEAR_SLOTS, type GearSlot, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { Drop, GameState, Member } from '../game/types';
 import atlas from '../render/assets/sprites.json';
 import sheetUrl from '../render/assets/sprites.png';
 import { itemFrame } from '../render/sprites';
 
-export type ItemUse = 'read' | 'light' | 'place';
+/** What a button does: read a letter, use an item as its key does, or something with gear (see `useGear`), which leaves the inventory open. */
+export type ItemUse = 'read' | 'light' | 'place' | `gear ${string}`;
 
 /** Equal items as one line. */
 export interface InventoryLine {
@@ -39,39 +42,78 @@ export function purseLine(state: Pick<GameState, 'mode'>, me: Member | undefined
   return { coins: `${me.purse} coins`, drop: me.purse > 0 ? `Drop ${Math.min(COINS_DROPPED, me.purse)}` : null };
 }
 
-/** What the member carries: kinds in a fixed order, equal items together, each letter on its own. */
+/** One of the five places on the player, with what is there. */
+export interface SlotLine {
+  slot: GearSlot | 'weapon';
+  label: string;
+  /** A line as in the list of items, or null: empty. */
+  line: InventoryLine | null;
+}
+
+const SLOT_LABELS: Record<GearSlot, string> = { head: 'Head', shoulders: 'Shoulders', body: 'Body', boots: 'Boots' };
+
+/** What the member wears and holds. */
+export function slotLines(me: Member | undefined): SlotLine[] {
+  if (!me) return [];
+  const line = (kind: ItemKind, use: InventoryLine['use'], more = ''): InventoryLine => ({
+    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: itemDescription({ kind }) + more, count: 1, text: '', use, drop: null,
+  });
+  const arm = ARMS[me.weapon];
+  const level = weaponLevel(me, me.weapon);
+  const inside = me.fitted[me.weapon]?.length ?? 0;
+  const now = `\n\nLevel ${level}: ${hitDamage(arm, level)} damage per hit${arm.burst ? `, ${hitDamage(arm.burst, level)} around it` : ''}.${inside > 0 ? ` ${inside} ${inside === 1 ? 'upgrade' : 'upgrades'} inside.` : ''}`;
+  return [
+    ...GEAR_SLOTS.map((slot): SlotLine => ({ slot, label: SLOT_LABELS[slot], line: me.worn[slot] ? line(me.worn[slot], { kind: `gear off:${slot}`, label: 'Take off' }) : null })),
+    { slot: 'weapon', label: 'Weapon', line: line(me.weapon, inside > 0 ? { kind: `gear out:${me.weapon}`, label: 'Take upgrades out' } : null, now) },
+  ];
+}
+
+/** What the button of an item does, if it has one. */
+function useOf(state: Pick<GameState, 'turrets'>, me: Member, kind: ItemKind): InventoryLine['use'] {
+  if (kind === 'letter') return { kind: 'read', label: 'Read' };
+  if (kind === 'dynamite') return { kind: 'light', label: 'Light it here' };
+  // Next to a standing turret the same key takes that one back.
+  if (kind === 'turret') return { kind: 'place', label: turretToTake(state, me) ? 'Take back the one here' : 'Place it' };
+  if (isUpgrade(kind)) return { kind: `gear fit:${kind}`, label: `Put into your ${itemName({ kind: me.weapon, name: '' })}` };
+  if (isWeapon(kind)) return { kind: `gear hold:${kind}`, label: 'Take in hand' };
+  if (slotOf(kind)) return { kind: `gear wear:${kind}`, label: 'Put on' };
+  return null;
+}
+
+/** What the member carries and neither wears nor holds: kinds in a fixed order, equal items together, each letter on its own. */
 export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mode'>, me: Member | undefined): InventoryLine[] {
   const lines = new Map<string, InventoryLine>();
   for (const index of me?.items ?? []) {
     const item = itemOf(index);
-    if (!me || !item) continue;
+    if (!me || !item || wears(me, item.kind) || item.kind === me.weapon) continue;
     const id = item.kind === 'letter' ? `letter ${index}` : `${item.kind} ${item.name}`;
     const line = lines.get(id);
     if (line) {
       line.count++;
       continue;
     }
-    const use: InventoryLine['use'] =
-      item.kind === 'letter'
-        ? { kind: 'read', label: 'Read' }
-        : item.kind === 'dynamite'
-          ? { kind: 'light', label: 'Light it here' }
-          : item.kind === 'turret'
-            ? // Next to a standing turret the same key takes that one back.
-              { kind: 'place', label: turretToTake(state, me) ? 'Take back the one here' : 'Place it' }
-            : null;
+    const use = useOf(state, me, item.kind);
     lines.set(id, { id, kind: item.kind, name: itemName(item), description: itemDescription(item), count: 1, text: item.text, use, drop: state.mode === 'group' && isDroppable(index) ? index : null });
+  }
+  // The first weapon of a class isn't an item, but it is theirs.
+  const first = me && ROLES[me.role].first;
+  if (me && first && me.weapon !== first) lines.set(first, { id: first, kind: first, name: itemName({ kind: first, name: '' }), description: itemDescription({ kind: first }), count: 1, text: '', use: useOf(state, me, first), drop: null });
+  // Upgrades that are still inside a weapon which isn't in use.
+  for (const weapon of me ? weaponsOf(me) : []) {
+    const inside = me!.fitted[weapon]?.length ?? 0;
+    const line = [...lines.values()].find((l) => l.kind === weapon);
+    if (line && inside > 0) line.description += ` ${inside} ${inside === 1 ? 'upgrade is' : 'upgrades are'} inside.`;
   }
   // What is left for the craftsman isn't carried, but this is where players look for it.
   const left = me ? materialsLeft(state, me) : noStock();
   for (const kind of MATERIALS) if (left[kind] > 0) lines.set(kind, { id: kind, kind, name: itemName({ kind, name: '' }), description: itemDescription({ kind }), count: left[kind], text: '', use: null, drop: null });
-  const order: readonly ItemKind[] = ['damage', ...CRAFTED_KINDS, ...ITEM_KINDS];
+  const order: readonly ItemKind[] = [...FIRST_WEAPONS, 'damage', ...CRAFTED_KINDS, ...ITEM_KINDS];
   return [...lines.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 }
 
 export interface Inventory {
   /** Shows the inventory with these lines and coins, or hides it (null). `group`: says that the others play on. */
-  show(lines: InventoryLine[] | null, purse: PurseLine | null, group: boolean, touch: boolean): void;
+  show(lines: InventoryLine[] | null, slots: SlotLine[], purse: PurseLine | null, group: boolean, touch: boolean): void;
 }
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] =>
@@ -91,7 +133,7 @@ export function icon(kind: ItemKind, scale: number): HTMLElement {
 }
 
 /** Builds the inventory in `stage`, sized with the game canvas like the menu (1em = 16 arena units). */
-export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onClose(): void; onUse(use: 'light' | 'place'): void; onDrop(what: Drop): void }): Inventory {
+export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onClose(): void; onUse(use: 'light' | 'place'): void; onGear(action: string): void; onDrop(what: Drop): void }): Inventory {
   const root = Object.assign(document.createElement('div'), { id: 'inventory', hidden: true });
   const title = el('h2', '', 'Inventory');
   const note = el('p', 'inv-note', 'The others play on while you are here.');
@@ -113,11 +155,15 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   const foot = el('div', 'inv-foot');
   foot.append(purseBox, close);
   const body = el('div', 'inv-body');
-  body.append(grid, details);
+  const slotBox = el('div', 'inv-slots');
+  body.append(slotBox, grid, details);
   root.append(title, note, body, foot);
   stage.append(root);
 
   let lines: InventoryLine[] = [];
+  let slots: SlotLine[] = [];
+  /** Everything that can be chosen. */
+  const all = () => [...slots.flatMap((s) => s.line ?? []), ...lines];
   let hovered: string | null = null;
   let selected: string | null = null;
   /** The selected letter is being read. */
@@ -128,8 +174,7 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   const cells = new Map<string, HTMLButtonElement>();
   const drawGrid = () => {
     cells.clear();
-    grid.replaceChildren(
-      ...lines.map((line) => {
+    const cellOf = (line: InventoryLine) => {
         const cell = Object.assign(el('button', 'inv-item'), { type: 'button' });
         cell.setAttribute('aria-label', line.count > 1 ? `${line.name} ×${line.count}` : line.name);
         cell.append(icon(line.kind, 0.22));
@@ -150,6 +195,13 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
         });
         cells.set(line.id, cell);
         return cell;
+    };
+    grid.replaceChildren(...lines.map(cellOf));
+    slotBox.replaceChildren(
+      ...slots.map(({ label, line }) => {
+        const box = el('div', 'inv-slot');
+        box.append(line ? cellOf(line) : el('div', 'inv-empty'), el('span', '', label));
+        return box;
       }),
     );
   };
@@ -157,7 +209,7 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   let drawn = '';
   const drawDetails = () => {
     for (const [id, cell] of cells) cell.classList.toggle('selected', id === selected);
-    const line = lines.find((l) => l.id === hovered) ?? lines.find((l) => l.id === selected);
+    const line = all().find((l) => l.id === hovered) ?? all().find((l) => l.id === selected);
     // Only when it changes: a button replaced under the mouse would miss its click.
     const key = JSON.stringify([line, line?.id === selected, reading, lines.length === 0, touchWords]);
     if (key === drawn) return;
@@ -182,7 +234,8 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
           if (use.kind === 'read') {
             reading = true;
             drawDetails();
-          } else actions.onUse(use.kind);
+          } else if (use.kind === 'light' || use.kind === 'place') actions.onUse(use.kind);
+          else actions.onGear(use.kind.slice('gear '.length));
         });
         buttons.append(button);
       } else if (use || drop !== null) {
@@ -208,8 +261,8 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   fit();
 
   return {
-    show(next, purse, group, touch) {
-      const key = next === null ? '' : JSON.stringify([next, purse, group, touch]);
+    show(next, nextSlots, purse, group, touch) {
+      const key = next === null ? '' : JSON.stringify([next, nextSlots, purse, group, touch]);
       if (key === shown) return;
       if (next !== null && shown === '') {
         // Freshly opened: nothing chosen yet.
@@ -225,10 +278,11 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
       coins.textContent = purse?.coins ?? '';
       dropCoins.hidden = !purse?.drop;
       dropCoins.textContent = purse?.drop ?? '';
-      const before = JSON.stringify(lines);
+      const before = JSON.stringify([lines, slots]);
       lines = next;
-      if (JSON.stringify(lines) !== before || cells.size === 0) drawGrid();
-      if (!lines.some((l) => l.id === selected)) {
+      slots = nextSlots;
+      if (JSON.stringify([lines, slots]) !== before || cells.size === 0) drawGrid();
+      if (!all().some((l) => l.id === selected)) {
         selected = null;
         reading = false;
       }

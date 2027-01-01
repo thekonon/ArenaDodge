@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { addMember } from '../game/group';
 import { distance } from '../game/math';
 import { step } from '../game/step';
@@ -151,6 +152,7 @@ describe('Water and lava', () => {
     const after = (x: number, kinds: ('heat-cloak' | 'obsidian-boots')[]) => {
       const s = inDen([x, 600]);
       member(s, 0).items = kinds.map(powerUpNumber);
+      useGear(member(s, 0), kinds.map((k) => `wear:${k}`));
       run(s, 60);
       return heat(s);
     };

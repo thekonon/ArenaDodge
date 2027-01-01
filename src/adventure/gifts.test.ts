@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { DEFAULT_PROGRESS } from '../game/state';
 import { step } from '../game/step';
 import { addMember } from '../game/group';
 import { input, member } from '../game/testUtils';
 import type { GameState } from '../game/types';
+import { ARMS, canUse, isWeapon } from './arms';
 import { createPickupNotices } from '../render/pickupNotices';
 import { createAdventure } from './adventure';
 import { materialsLeft } from './crafting';
@@ -25,14 +27,14 @@ const get = (s: GameState, id: string, i = 0, who = '') => give(s, member(s, i),
 describe('Item ids', () => {
   it('kinds that are all alike have theirs whatever is in the world, and keys and letters get one from their name', () => {
     useRooms(testRooms());
-    expect(gifts().map((g) => g.id)).toEqual(['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-core', 'heat-cloak', 'obsidian-boots', 'steel', 'crystal', 'feather']);
+    expect(gifts().map((g) => g.id)).toEqual(['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster', 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots', 'steel', 'crystal', 'feather']);
     room(item('key', 300, 100, 'Laser key'), item('letter', 400, 100, "Ána's note!", 'x'), item('speed', 500, 100));
-    expect(gifts().slice(27).map((g) => g.id)).toEqual(['laser-key', 'ána-s-note']);
+    expect(gifts().slice(38).map((g) => g.id)).toEqual(['laser-key', 'ána-s-note']);
   });
 
   it('the same id is never given twice, except to keys of one name', () => {
     room(item('letter', 300, 100, 'Torn note', 'a'), item('letter', 400, 100, 'Torn note', 'b'), item('key', 500, 100, 'Turret'), item('key', 600, 100, 'Turret'), item('letter', 700, 100, 'Turret-2', 'c'), item('letter', 800, 100, '!?', 'd'));
-    expect(gifts().slice(27).map((g) => g.id)).toEqual(['torn-note', 'torn-note-2', 'turret-2', 'turret-2-2', 'letter']);
+    expect(gifts().slice(38).map((g) => g.id)).toEqual(['torn-note', 'torn-note-2', 'turret-2', 'turret-2-2', 'letter']);
     expect(findGift('torn-note-2')!.item.text).toBe('b');
     expect(findGift('turret')!.item.kind).toBe('turret');
     expect(findGift(' TURRET-2 ')!.item.kind).toBe('key');
@@ -55,13 +57,14 @@ describe('Giving', () => {
 
   it("each item of the game's own world can be given, is carried, and shows its message", () => {
     for (const gift of gifts().filter((g) => !isMaterial(g.item.kind))) {
-      const s = createAdventure(1);
+      const { kind } = gift.item;
+      const s = createAdventure(1, undefined, 'solo', 'easy', (isWeapon(kind) && ARMS[kind].role) || 'hunter');
       const me = member(s, 0);
       const notices = createPickupNotices();
       notices.update(s, me);
       expect(give(s, me, gift)).toBe(`You now have ${itemPhrase(gift.item)}.`);
       const texts = notices.update(s, me).map((n) => n.text);
-      const text = texts[gift.id === 'plate-armour' ? 0 : texts.length - 1];
+      const text = texts.find((x) => x === `You have ${itemPhrase(gift.item)}`) ?? texts.at(-1);
       if (gift.id === 'life') expect([me.lives, me.fullLives, me.items, text]).toEqual([3, 3, [], '1 extra life']);
       else expect([countOf(me, gift.item.kind), text]).toEqual([1, `You have ${itemPhrase(gift.item)}`]);
       run(s, {}, 5);
@@ -79,7 +82,8 @@ describe('Giving', () => {
       expect(get(s, id)).toMatch(/^You already have .*: another would do nothing\.$/);
       expect(me.items).toBe(items);
     }
-    expect([materialsLeft(s, me), me.crafted, me.fullLives, walkFactor(me), extraDamage(me)]).toEqual([{ steel: 1, crystal: 0, feather: 2 }, [], 4, 1.35, 6]);
+    useGear(me, ['fit', 'wear:winged-boots']);
+    expect([materialsLeft(s, me), me.crafted, me.fullLives, walkFactor(me), extraDamage(me)]).toEqual([{ steel: 1, crystal: 0, feather: 2 }, [], 4, 1.25, 6]);
   });
 
   it('material is for the whole group', () => {
@@ -99,6 +103,7 @@ describe('Giving', () => {
     const s = createAdventure(1);
     const me = member(s, 0);
     for (const id of ['speed', 'attack-speed', 'damage', 'damage', 'piercing', 'heavy-rounds', 'shield']) get(s, id);
+    useGear(me, ['fit']);
     expect([walkFactor(me), fireRateFactor(me), extraDamage(me)]).toEqual([1.1, 1.2, 6]);
     run(s, { right: true }, 120);
     expect(me.x).toBeLessThan(400);
@@ -145,11 +150,13 @@ describe('Giving everything at once', () => {
     const before = structuredClone([s.taken, s.dropped, s.opened, s.bosses]);
     const answer = giveAll(s, me);
     expect(answer).toMatch(/^You now have everything\. New: Movement speed x5, .*Extra life x6, .*Laser key.*, 1000 coins\.$/);
-    for (const { item } of gifts()) expect(answer.includes(itemName(item)), item.kind).toBe(!isMaterial(item.kind));
+    for (const { item } of gifts()) expect(answer.includes(itemName(item)), item.kind).toBe(!isMaterial(item.kind) && !(isWeapon(item.kind) && !canUse('hunter', item.kind)));
     for (const kind of CRAFTED_KINDS) expect(countOf(me, kind)).toBe(1);
     const kinds = { speed: 5, 'attack-speed': 5, damage: 2, piercing: 1, 'heavy-rounds': 1, shield: 1, heart: 1, dynamite: 1, turret: 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, life: 0 };
     expect(counts(s)).toMatchObject(kinds);
     for (const { kind, name } of theWorld()!.items) if (kind === 'key' || kind === 'letter') expect(me.items.filter((i) => itemOf(i)!.name === name)).toHaveLength(1);
+    expect(me.worn).toMatchObject({ head: 'guardian-helmet', body: 'plate-armour' });
+    useGear(me, ['fit']);
     expect([me.lives, me.fullLives, me.purse, extraDamage(me)]).toEqual([10, 10, 1000, 12]);
     expect([s.taken, s.dropped, s.opened, s.bosses]).toEqual(before);
     const carried = me.items;

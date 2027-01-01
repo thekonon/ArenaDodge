@@ -3,9 +3,10 @@ import { BOSS_RADIUS, BULLET_SPEED, DT, PLAYER_RADIUS, SHOOTER_RADIUS, TICKS_PER
 import { damageBoss } from '../game/boss';
 import { enemyRadius } from '../game/enemies';
 import { distance } from '../game/math';
-import { cannonDir, pushBullet } from '../game/shooting';
-import type { BlastWave, Boss, Enemy, GameState, InputState, Member, PlayerWave, Shooter, ThrownRing, Vec, Wall } from '../game/types';
+import { cannonDir, pushBullet, SLOW_TICKS } from '../game/shooting';
+import type { BlastWave, Boss, Enemy, GameState, InputState, Member, PlayerWave, Shooter, Stab, ThrownRing, Vec, Wall } from '../game/types';
 import { clearLine, distanceToRect } from '../game/walls';
+import { ARMS } from './arms';
 import { countOf, extraDamage } from './carried';
 import { rulesOf } from './difficulty';
 import { SHIELD_DOWN_TICKS, shieldStops } from './frostEnemies';
@@ -24,6 +25,10 @@ export const PLAYER_WAVE_REACH = 250;
 export const PLAYER_WAVE_EVERY_TICKS = 5 * TICKS_PER_SECOND;
 const PLAYER_WAVE_STEP = (PLAYER_WAVE_REACH - PLAYER_RADIUS) / (TICKS_PER_SECOND / 2);
 const PLAYER_WAVE_DAMAGE = 1;
+/** The wave of a ball has grown in this time. */
+const BURST_TICKS = TICKS_PER_SECOND / 4;
+/** How long a stab is seen. */
+export const STAB_SHOW_TICKS = TICKS_PER_SECOND / 6;
 
 /** What a boss loses to its own ring: so much, and more for each point of the player's extra damage. */
 const THROWN_DAMAGE = 20;
@@ -57,13 +62,15 @@ export function useWeapons(state: GameState, input: InputState, m: Member): void
   }
 }
 
-/** Once per tick: the players' rings grow, and the bots' lasers fade. */
+/** Once per tick: the players' rings grow, and the bots' lasers and the stabs fade. */
 export function growPlayerWaves(state: GameState): void {
   if (state.playerWaves.length > 0) {
-    for (const w of state.playerWaves) w.radius += PLAYER_WAVE_STEP;
+    const step = (w: PlayerWave) => (w.burst ? w.burst.reach / BURST_TICKS : PLAYER_WAVE_STEP);
+    for (const w of state.playerWaves) w.radius += step(w);
     // Half a step for rounding.
-    state.playerWaves = state.playerWaves.filter((w) => w.radius < PLAYER_WAVE_REACH + PLAYER_WAVE_STEP / 2);
+    state.playerWaves = state.playerWaves.filter((w) => w.radius < (w.burst?.reach ?? PLAYER_WAVE_REACH) + step(w) / 2);
   }
+  if (state.stabs.length > 0) state.stabs = state.stabs.map((s) => ({ ...s, ageTicks: s.ageTicks + 1 })).filter((s) => s.ageTicks < STAB_SHOW_TICKS);
   if (state.botShots.length > 0) {
     state.botShots = state.botShots.map((s) => ({ ...s, ageTicks: s.ageTicks + 1 })).filter((s) => s.ageTicks < BOT_SHOT_SHOW_TICKS);
   }
@@ -90,6 +97,57 @@ const reaches = (w: PlayerWave, p: Vec, r: number, walls: readonly Wall[]): bool
   const d = distance(w, p);
   return d - r <= w.radius && d + r >= w.radius - PLAYER_WAVE_STEP && clearLine(walls, w, p);
 };
+
+/** The wave of a ball hurts everyone it has come to, each once. */
+function hurtByBurst(view: GameState, w: PlayerWave, damage: number): void {
+  const met = (foe: Vec & { id?: number }, r: number) => {
+    if (foe.id === undefined || w.hit.includes(foe.id) || distance(w, foe) - r > Math.min(w.radius, w.burst!.reach) || !clearLine(view.walls, w, foe)) return false;
+    w.hit.push(foe.id);
+    return true;
+  };
+  for (const e of view.enemies) if (met(e, enemyRadius(e.tier))) hurtEnemy(view, e, damage);
+  for (const e of view.shooters) if (met(e, SHOOTER_RADIUS)) hurtShooter(view, e, damage);
+  if (view.boss && met(view.boss, BOSS_RADIUS)) damageBoss(view, damage, w.owner);
+}
+
+/** Whether a stab reaches something of radius r at p: near enough, in front, and with no wall in between. */
+function stabReaches(stab: Stab, p: Vec, r: number, walls: readonly Wall[]): boolean {
+  const { reach = 0, arc = 0 } = ARMS[stab.arm];
+  const d = distance(stab, p);
+  if (d - r > reach) return false;
+  // Whoever is so near that they touch the player is in front on every side.
+  const beside = d <= r ? Math.PI : Math.asin(r / d);
+  const angle = d === 0 ? 0 : Math.acos(Math.max(-1, Math.min(1, ((p.x - stab.x) * stab.dx + (p.y - stab.y) * stab.dy) / d)));
+  return angle <= (arc / 360) * Math.PI + beside && clearLine(walls, stab, p);
+}
+
+/** In the tick after it is made a stab hits everyone it reaches, and takes shots out of the air. */
+function strike(view: GameState, stab: Stab): void {
+  const { walls } = view;
+  const owner = view.players.find((m) => m.slot === stab.owner);
+  const frost = owner !== undefined && countOf(owner, 'frost-rounds') > 0;
+  for (const e of view.enemies) {
+    if (!stabReaches(stab, e, enemyRadius(e.tier), walls)) continue;
+    hurtEnemy(view, e, stab.damage);
+    if (frost) e.slow = SLOW_TICKS;
+  }
+  for (const e of view.shooters) {
+    if (!stabReaches(stab, e, SHOOTER_RADIUS, walls)) continue;
+    if (shieldStops(e, e.x - stab.x, e.y - stab.y)) e.awake = true;
+    else {
+      hurtShooter(view, e, stab.damage);
+      if (frost) e.slow = SLOW_TICKS;
+    }
+  }
+  const { boss } = view;
+  if (boss && stabReaches(stab, boss, BOSS_RADIUS, walls) && !shieldStops(boss, boss.x - stab.x, boss.y - stab.y)) {
+    damageBoss(view, stab.damage, stab.owner);
+    if (frost && view.boss) view.boss.slow = SLOW_TICKS;
+  }
+  const missed = (shot: Vec) => !stabReaches(stab, shot, 0, walls);
+  view.shooterShots = view.shooterShots.filter(missed);
+  view.bossShots = view.bossShots.filter(missed);
+}
 
 /** Away from where the ring began. */
 function push(foe: Enemy | Shooter, from: Vec): void {
@@ -142,12 +200,17 @@ function closeIn(part: ThrownRing, boss: Boss): boolean {
   return step === away && part.radius === BOSS_RADIUS;
 }
 
-/** One tick of the blast waves and bots of a room (`view`: that room's part of the state), and of whoever is hit by them.
+/** One tick of the stabs, blast waves and bots of a room (`view`: that room's part of the state), and of whoever is hit by them.
  * Without `starts` (in a browser running ahead) a boss loses nothing to what was thrown back: that is the server's to tell. */
 export function updateWeapons(view: GameState, starts = true): void {
   const room = view.room!;
+  for (const s of view.stabs) if (s.ageTicks === 1 && s.x >= room.x && s.x <= room.x + room.w) strike(view, s);
   for (const w of view.playerWaves) {
     if (w.x < room.x || w.x > room.x + room.w) continue;
+    if (w.burst) {
+      hurtByBurst(view, w, w.burst.damage);
+      continue;
+    }
     /** Each only once, whether it is pushed along with the ring or not. */
     const first = (foe: Vec & { id?: number }, r: number) => {
       if (foe.id === undefined || w.hit.includes(foe.id) || !reaches(w, foe, r, view.walls)) return false;

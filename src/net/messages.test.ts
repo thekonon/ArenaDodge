@@ -26,6 +26,8 @@ describe('cleanName', () => {
 describe('parseClientMessage', () => {
   it('accepts well-formed messages', () => {
     expect(parseClientMessage('{"t":"hello","name":"Ana"}')).toEqual({ t: 'hello', name: 'Ana' });
+    expect(parseClientMessage('{"t":"hello","name":"Ana","role":"mage"}')).toEqual({ t: 'hello', name: 'Ana', role: 'mage' });
+    for (const role of ['wizard', 'constructor', 3, null]) expect(parseClientMessage(JSON.stringify({ t: 'hello', name: 'Ana', role }))).toEqual({ t: 'hello', name: 'Ana', role: 'hunter' });
     expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival', difficulty: 'easy' });
     expect(parseClientMessage('{"t":"create","name":"Friday","map":"ruins"}')).toEqual({ t: 'create', name: 'Friday', map: 'ruins', game: 'survival', difficulty: 'easy' });
     expect(parseClientMessage('{"t":"create","name":"Friday","game":"adventure"}')).toMatchObject({ game: 'adventure' });
@@ -76,6 +78,16 @@ describe('sanitizeInput', () => {
     expect(sanitizeInput({ drop: [-1, 1.5, '3', null, NaN, 'Coins', [3], {}] })).not.toHaveProperty('drop');
     for (const drop of [3, 'coins', { 0: 3 }, null, []]) expect(sanitizeInput({ drop })).not.toHaveProperty('drop');
     expect(sanitizeInput({ drop: Array(5000).fill(1) }).drop).toHaveLength(8);
+  });
+
+  it('takes words for gear, at most 8, and nothing else', () => {
+    expect(sanitizeInput({ gear: ['fit', 'next', 'wear:leather-cap', 'out:pistol'] }).gear).toEqual(['fit', 'next', 'wear:leather-cap', 'out:pistol']);
+    expect(sanitizeInput({ gear: [3, null, '', 'wear:', 'WEAR:x', 'wear:' + 'x'.repeat(21), 'wear:a b', ['fit'], {}] })).not.toHaveProperty('gear');
+    for (const gear of ['fit', 3, null, [], { 0: 'fit' }]) expect(sanitizeInput({ gear })).not.toHaveProperty('gear');
+    expect(sanitizeInput({ gear: Array(5000).fill('fit') }).gear).toHaveLength(8);
+    const [one, two] = [sanitizeInput({ gear: ['fit'] }), sanitizeInput({ gear: ['next'], right: true })];
+    expect(mergeInputs(one, two).gear).toEqual(['fit', 'next']);
+    expect(heldInput(two)).not.toHaveProperty('gear');
   });
 
   it('merged inputs keep every drop in order, and a held one none', () => {

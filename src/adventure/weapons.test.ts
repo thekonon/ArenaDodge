@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { SHOOTER_RADIUS, TURRET_HP } from '../game/constants';
 import { enemyRadius } from '../game/enemies';
 import { addMember, removeMember } from '../game/group';
@@ -29,7 +30,10 @@ afterAll(() => useRooms(null));
 
 const at = (x: number, y: number, id = 'den'): Vec => ({ x: theWorld()!.rooms.find((r) => r.id === id)!.x + x, y });
 const put = (s: GameState, i: number, p: Vec): Member => Object.assign(member(s, i), { x: p.x, y: p.y, arrivedOn: null });
-const give = (s: GameState, i: number, ...kinds: NumberedKind[]) => (member(s, i).items = [...member(s, i).items, ...kinds.map(powerUpNumber)]);
+const give = (s: GameState, i: number, ...kinds: NumberedKind[]) => {
+  member(s, i).items = [...member(s, i).items, ...kinds.map(powerUpNumber)];
+  useGear(member(s, i), ['fit']);
+};
 /** Nobody is hurt, so that only the weapons matter. */
 const run = (s: GameState, keys: Partial<InputState> = {}, ticks = 1, each?: () => void) => {
   for (let t = 0; t < ticks; t++) {

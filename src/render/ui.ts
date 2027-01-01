@@ -31,7 +31,7 @@ import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, Member, PickupKind, Vec } from '../game/types';
-import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, heatBar, shieldLine } from './adventureHud';
+import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, heatBar, shieldLine, upgradeLine, weaponLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -332,6 +332,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       if (blast) text(blast, SCREEN_WIDTH - 20, 94, 14, me.blastTicks > 0 ? COLORS.dim : COLORS.player, 'right');
       const dash = touch ? null : dashLine(me);
       if (dash) text(dash, SCREEN_WIDTH - 20, blast ? 114 : 94, 14, me.dashWait > 0 ? COLORS.dim : COLORS.player, 'right');
+      const lines = Number(blast !== null) + Number(dash !== null);
+      text(weaponLine(me), SCREEN_WIDTH - 20, 94 + 20 * lines, 14, COLORS.text, 'right');
+      const upgrade = touch ? null : upgradeLine(me, false);
+      if (upgrade) text(upgrade, SCREEN_WIDTH - 20, 114 + 20 * lines, 14, COLORS.coins, 'right');
     }
     if (me) drawHeat(state, me);
     text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);

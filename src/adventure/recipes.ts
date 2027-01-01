@@ -14,7 +14,7 @@ export const RECIPES: readonly Recipe[] = [
   { kind: 'winged-boots', needs: { steel: 1, feather: 2 } },
   { kind: 'snowshoes', needs: { crystal: 1, feather: 1 } },
   { kind: 'plate-armour', needs: { steel: 2, feather: 1 } },
-  { kind: 'guardian-core', needs: { crystal: 1, feather: 1 } },
+  { kind: 'guardian-helmet', needs: { crystal: 1, feather: 1 } },
   { kind: 'heat-cloak', needs: { steel: 1, crystal: 1, feather: 1 } },
   { kind: 'obsidian-boots', needs: { steel: 1, crystal: 1, feather: 1 } },
 ];

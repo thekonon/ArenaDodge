@@ -7,6 +7,7 @@ import {
   SHOOTER_SPEED_FACTOR,
 } from './constants';
 import { enemySpeedForWave } from './enemies';
+import { shorten } from './shooting';
 import { nearestTarget } from './members';
 import type { GameState, ShooterShot, Vec } from './types';
 import { type GameMap, mapOf } from './maps';
@@ -59,4 +60,5 @@ export function updateShooters(state: GameState): void {
   }
   const map = mapOf(state);
   state.shooterShots = state.shooterShots.filter((shot) => !blocked.has(shot) && !shotGone(shot, map));
+  if (state.game === 'adventure') state.shooterShots.forEach(shorten);
 }

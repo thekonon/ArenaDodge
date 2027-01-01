@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { BOSS_RADIUS, PLAYER_RADIUS, TURRET_HP } from '../game/constants';
 import { addMember, removeMember } from '../game/group';
 import { step } from '../game/step';
@@ -452,6 +453,7 @@ describe('Piercing power', () => {
     setup();
     const s = group('Ana', 'Ben');
     give(s, 0, 'piercing');
+    useGear(member(s, 0), ['fit']);
     put(s, 0, at(500, 640));
     put(s, 1, at(500, 300));
     shoot(s, 0);
@@ -467,6 +469,7 @@ describe('Piercing power', () => {
     setup();
     const s = group('Ana');
     give(s, 0, 'piercing');
+    useGear(member(s, 0), ['fit']);
     put(s, 0, at(500, 1100));
     s.turrets = [{ ...turretAt(at(800, 640)), cooldownTicks: 0 }];
     Object.assign(s.enemies[0]!, { awake: true });
@@ -478,6 +481,7 @@ describe('Piercing power', () => {
     setup();
     const s = solo(progressOf({ pierceLevel: 3, cannons: [180], cannonSpeedLevel: 4 }));
     give(s, 0, 'piercing');
+    useGear(member(s, 0), ['fit']);
     put(s, 0, at(900, 200));
     step(s, input({ fire: true, aimDir: { x: 1, y: 0 } }));
     expect(s.bullets.map((b) => b.damage)).toEqual([3, 2]);

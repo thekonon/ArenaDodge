@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useGear } from './gear';
 import { PLAYER_RADIUS, PLAYER_SPEED, TICKS_PER_SECOND } from '../game/constants';
 import { addMember, removeMember } from '../game/group';
 import { step } from '../game/step';
@@ -51,8 +52,11 @@ const make = (s: GameState, kind: CraftedKind, i = 0) => {
   put(s, i, at(shopAt.x, shopAt.y));
   step(s, s.players.map((_, n) => input(n === i ? key(kind) : {})));
 };
-/** They have these already. */
-const wear = (m: Member, ...kinds: Parameters<typeof powerUpNumber>[0][]) => (m.items = [...m.items, ...kinds.map(powerUpNumber)]);
+/** They have these already, in use. */
+const wear = (m: Member, ...kinds: Parameters<typeof powerUpNumber>[0][]) => {
+  m.items = [...m.items, ...kinds.map(powerUpNumber)];
+  useGear(m, ['fit', ...kinds.map((k) => `wear:${k}`)]);
+};
 const die = (s: GameState, i = 0) => {
   const m = member(s, i);
   Object.assign(m, { lives: 1, shielded: false, shieldTicks: 1e6, invulnerableTicks: 0 });
@@ -121,7 +125,7 @@ describe('Materials', () => {
     const lines = (i: number) => inventoryLines(s, member(s, i)).map((l) => [l.name, l.count]);
     expect(lines(0)).toEqual([['Master rounds', 1], ['Crystal', 1]]);
     expect(lines(1)).toEqual([['Steel', 2], ['Crystal', 2]]);
-    expect(inventoryLines(s, member(s, 0))[0]!.description).toContain('6 more damage');
+    expect(inventoryLines(s, member(s, 0))[0]!.description).toContain('by 6');
   });
 });
 
@@ -152,7 +156,7 @@ describe('The craftsman', () => {
 
   it('shows all eight to someone with nothing, and where to look', () => {
     const view = craftView(createAdventure(1), member(createAdventure(1), 0));
-    expect(view.rows.map((r) => [r.name, r.state])).toEqual(['Master rounds', 'Power core', 'Winged boots', 'Snowshoes', 'Plate armour', 'Guardian core', 'Heat cloak', 'Obsidian boots'].map((n) => [n, 'missing']));
+    expect(view.rows.map((r) => [r.name, r.state])).toEqual(['Master rounds', 'Power core', 'Winged boots', 'Snowshoes', 'Plate armour', 'Guardian helmet', 'Heat cloak', 'Obsidian boots'].map((n) => [n, 'missing']));
     expect(view.note).toMatch(/vaults/i);
     expect(craftView({ stock: stock(1, 0, 0), mode: 'group' }, member(createAdventure(1), 0)).note).toMatch(/every piece once/);
   });
@@ -241,14 +245,14 @@ describe('Crafted speed', () => {
     return ((me.x - from.x) / ticks) * TICKS_PER_SECOND;
   };
 
-  it('Winged boots come on top of 5 buffs, and Snowshoes on top of both', () => {
+  it('Winged boots come on top of 5 buffs, and only one pair of boots works', () => {
     const s = createAdventure(1);
     const me = member(s, 0);
     wear(me, 'speed', 'speed', 'speed', 'speed', 'speed', 'speed', 'winged-boots');
     expect(walkFactor(me)).toBeCloseTo(1.75);
     expect(speed(s, at(200, 400))).toBeCloseTo(PLAYER_SPEED * 1.75);
     wear(me, 'snowshoes');
-    expect(speed(s, at(200, 400))).toBeCloseTo(PLAYER_SPEED * 1.85);
+    expect(speed(s, at(200, 400))).toBeCloseTo(PLAYER_SPEED * 1.6);
   });
 
   it("with Snowshoes deep snow doesn't slow", () => {
@@ -271,7 +275,7 @@ describe('Crafted speed', () => {
     expect(worldMistakes()).toEqual([]);
     const s = createAdventure(5);
     const me = member(s, 0);
-    wear(me, 'speed', 'speed', 'speed', 'speed', 'speed', 'winged-boots', 'snowshoes', 'dash');
+    wear(me, 'speed', 'speed', 'speed', 'speed', 'speed', 'winged-boots', 'dash');
     me.speedBoostTicks = 1e6;
     let random = 7;
     const next = (n: number) => (random = (random * 48271) % 2147483647) % n;
@@ -295,12 +299,12 @@ describe('Crafted defence', () => {
     expect([me.lives, me.fullLives]).toEqual([5, 7]);
   });
 
-  it.each([['alone', []], ['with the shield power', ['shield']]] as const)('a Guardian core takes a hit, and is back after 15 seconds, %s', (_, more) => {
+  it.each([['alone', []], ['with the shield power', ['shield']]] as const)('a Guardian helmet takes a hit, and is back after 15 seconds, %s', (_, more) => {
     const s = createAdventure(1);
     const me = put(s, 0, at(400, 500));
     wear(me, ...more);
     s.stock = stock(0, 1, 1);
-    make(s, 'guardian-core');
+    make(s, 'guardian-helmet');
     run(s, {}, 2);
     expect(me.shielded).toBe(true);
     me.invulnerableTicks = 0;
