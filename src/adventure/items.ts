@@ -14,7 +14,7 @@ import { DYNAMITE_RADIUS, PICKUP_REACH, type PlacedGate, wallsWith } from './wor
 export const FUSE_TICKS = 3 * TICKS_PER_SECOND;
 /** A door opens for a player with its key this close to touching it. */
 const DOOR_REACH = 5;
-/** A player this close to touching a locked door is told which key it needs. */
+/** A player this close to touching a locked door is told which key it needs, and at a cracked wall what opens it. */
 export const DOOR_HINT_REACH = 20;
 /** A turret is taken back by a player whose centre is this close to its own. */
 export const TURRET_TAKE_REACH = 40;
@@ -95,6 +95,12 @@ function lightDynamite(state: GameState, m: Member): void {
   state.fuses = [...state.fuses, { item, x: m.x, y: m.y, ticks: FUSE_TICKS }];
 }
 
+/** Whether dynamite at p blows up this gate: a cracked wall in the same room, near enough. */
+function blowsUp(state: GameState, p: Vec, g: PlacedGate): boolean {
+  const room = areaAt(state, p);
+  return g.opens === 'blast' && g.x >= room.x && g.x < room.x + room.w && distanceToRect(p, g) <= DYNAMITE_RADIUS;
+}
+
 /** Once per tick, before the players: burns the fuses down, blows up what is due, and ages the blasts on screen. */
 export function updateDynamite(state: GameState): void {
   if (state.blasts.length > 0) {
@@ -103,8 +109,7 @@ export function updateDynamite(state: GameState): void {
   if (state.fuses.length === 0) return;
   for (const f of state.fuses) f.ticks--;
   for (const f of state.fuses.filter((x) => x.ticks <= 0)) {
-    const room = areaAt(state, f);
-    open(state, closedGates(state, (g) => g.opens === 'blast' && g.x >= room.x && g.x < room.x + room.w && distanceToRect(f, g) <= DYNAMITE_RADIUS));
+    open(state, closedGates(state, (g) => blowsUp(state, f, g)));
     state.blasts = [...state.blasts, { x: f.x, y: f.y, ageTicks: 0 }];
     // It lies at its first place again, so nobody can waste it.
     state.taken = state.taken.filter((i) => i !== f.item);
@@ -157,4 +162,10 @@ export function missingKey(state: GameState, m: Member): string | null {
   if (!isActive(m)) return null;
   const near = closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_HINT_REACH && !hasKey(m, g.key));
   return near.length > 0 ? theWorld()!.gates[near[0]!]!.key : null;
+}
+
+/** Whether the member stands at a cracked wall that no burning dynamite is about to blow up. */
+export function atCrackedWall(state: GameState, m: Member): boolean {
+  if (!isActive(m)) return false;
+  return closedGates(state, (g) => g.opens === 'blast' && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_HINT_REACH && !state.fuses.some((f) => blowsUp(state, f, g))).length > 0;
 }

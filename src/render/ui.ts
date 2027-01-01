@@ -341,7 +341,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     notices.update(state, me).forEach((n, i) => {
       band(n.yours && n.item && i === 0 ? `${n.text}  ·  ${prompts(touch).openInventory}` : n.text, 124 + i * 28, 16, state.mode === 'group' ? slotColor(n.slot) : COLORS.text);
     });
-    const hint = me ? adventureHint(state, me) : null;
+    const hint = me ? adventureHint(state, me, touch) : null;
     if (hint) band(hint, SCREEN_HEIGHT - 66, 18, COLORS.warning);
     else if (atShop(state, me)) band(prompts(touch).openShop, SCREEN_HEIGHT - 66, 18, COLORS.coins);
     const bottom = SCREEN_HEIGHT - 30;

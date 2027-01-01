@@ -349,7 +349,8 @@ They are rectangles that block the way like a wall. Let them fill a gap complete
 - **Door for a cleared room:** instead of `key`, add the string property `opens` with the value `cleared`. It
   opens for everyone when all enemies in its room are defeated, also those that a boss calls. They must all be in front of the door, and
   players must be able to come back to those they left behind. On Hard it is open from the start, except in a boss's arena.
-- **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world.
+- **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world. Players next to it are told
+  that dynamite can blow it up, and how to light theirs if they have some, but not where to find it.
 
 Don't make players need a key after a one-way teleport if the key lies before it: whoever forgot it is
 stuck. The check below doesn't look for that.

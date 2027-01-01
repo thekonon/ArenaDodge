@@ -8,7 +8,7 @@ import { input, member, progressOf } from '../game/testUtils';
 import type { GameState, InputState, Member, Vec } from '../game/types';
 import { createAdventure } from './adventure';
 import { countOf, itemOf } from './carried';
-import { FUSE_TICKS, itemsOnGround, missingKey, turretToTake } from './items';
+import { atCrackedWall, FUSE_TICKS, itemsOnGround, missingKey, turretToTake } from './items';
 import type { ItemKind } from './room';
 import { cracked, door, exit, item, roomFile, start, teleport, wall } from './testRooms';
 import { theWorld, useRooms } from './theWorld';
@@ -200,6 +200,31 @@ describe('Dynamite and cracked walls', () => {
     expect(s.opened.map((i) => theWorld()!.gates[i]!.key)).toEqual([null]);
     expect(s.opened.map((i) => theWorld()!.gates[i]!.x)).toEqual([at(1400, 0).x]);
     expect(s.turrets).toHaveLength(1);
+  });
+
+  it('a player within 20 units of touching a cracked wall is at it, unless dynamite is about to blow it up', () => {
+    const s = group('Ana', 'Ben');
+    give(s, 0, 'dynamite');
+    const reach = 1400 - PLAYER_RADIUS - 20;
+    for (const [x, there] of [[1300, false], [reach - 1, false], [reach, true], [1400 - PLAYER_RADIUS, true]] as const) {
+      put(s, 1, at(x, 300));
+      expect(atCrackedWall(s, member(s, 1)), String(x)).toBe(there);
+    }
+    // Too far away to open it, then near enough.
+    put(s, 0, at(1200, 600));
+    step(s, [input({ grenade: true }), input()]);
+    expect([s.fuses.length, atCrackedWall(s, member(s, 1))]).toEqual([1, true]);
+    s.fuses[0]!.x = at(1280, 0).x;
+    for (let t = 0; t < FUSE_TICKS + 30; t++) {
+      expect(atCrackedWall(s, member(s, 1))).toBe(false);
+      step(s, [input(), input()]);
+    }
+    expect(s.opened).toHaveLength(1);
+    const dead = createAdventure(1);
+    put(dead, 0, at(1380, 300));
+    expect(atCrackedWall(dead, member(dead, 0))).toBe(true);
+    member(dead, 0).out = true;
+    expect(atCrackedWall(dead, member(dead, 0))).toBe(false);
   });
 
   it('does nothing without dynamite', () => {

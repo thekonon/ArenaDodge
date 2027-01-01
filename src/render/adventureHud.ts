@@ -5,10 +5,11 @@ import { atClosedTeleport } from '../adventure/arena';
 import { fightAt } from '../adventure/fights';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea } from '../adventure/world';
-import { missingKey } from '../adventure/items';
+import { atCrackedWall, missingKey } from '../adventure/items';
 import { countOf } from '../adventure/carried';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState, Member, Vec } from '../game/types';
+import { prompts } from './prompts';
 
 /** "♥♡" or "♥ 2/7": the lives left, and those lost. */
 export const heartsOf = (m: Pick<Member, 'lives' | 'fullLives'>): string =>
@@ -57,8 +58,8 @@ export function createFightLine(): { update(state: GameState, at: Vec): FightLin
 /** How long the messages about a hit in a practice room and about a heart that was used stay. */
 const MESSAGE_TICKS = 3 * TICKS_PER_SECOND;
 
-/** The line about what is going on around the member, or null: being dead, a heart that was used, a closed door, or a teammate's body. */
-export function adventureHint(state: GameState, me: Member): string | null {
+/** The line about what is going on around the member, or null: being dead, a heart that was used, a closed door, a teammate's body, or a cracked wall. `touch` picks the wording. */
+export function adventureHint(state: GameState, me: Member, touch = false): string | null {
   if (isDead(me)) return 'You are dead. A teammate with a heart can bring you back.';
   if (me.sparedTick !== null && state.runTicks - me.sparedTick < MESSAGE_TICKS) return 'That would have cost a life. In here it costs nothing.';
   if (me.savedTick !== null && state.runTicks - me.savedTick < MESSAGE_TICKS) return 'A heart brought you back with 1 life.';
@@ -70,5 +71,8 @@ export function adventureHint(state: GameState, me: Member): string | null {
   const left = clearedDoorHint(state, me);
   if (left !== null) return `Locked. It opens when all enemies in this room are defeated: ${left} left`;
   const teammate = needsHeart(state, me);
-  return teammate && `${teammate.name} is dead. You need a heart to bring them back.`;
+  if (teammate) return `${teammate.name} is dead. You need a heart to bring them back.`;
+  // Last: the wall is always there, and would hide what is beside it.
+  if (!atCrackedWall(state, me)) return null;
+  return `Cracked wall. ${countOf(me, 'dynamite') > 0 ? prompts(touch).lightDynamite : 'Dynamite can blow it up.'}`;
 }

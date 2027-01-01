@@ -11,6 +11,8 @@ export interface Prompts {
   /** In an adventure: how to open the inventory (after what you picked up), and to take back a turret. */
   openInventory: string;
   takeTurret: string;
+  /** At a cracked wall, with dynamite. */
+  lightDynamite: string;
   /** Under the open map. */
   mapHint: string;
   /** Next to a shop. */
@@ -49,6 +51,7 @@ const KEYS: Prompts = {
   adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Map: ${KEY_CONTROLS.map}  ·  Menu: ${KEY_CONTROLS.menu}`,
   openInventory: `${KEY_CONTROLS.bag}: inventory`,
   takeTurret: `${KEY_CONTROLS.turret}: take back the turret`,
+  lightDynamite: `Press ${KEY_CONTROLS.dynamite} to light your dynamite.`,
   mapHint: 'Drag to move  ·  Wheel to zoom  ·  Point at an item: its name  ·  M / Esc: close',
   openShop: `${KEY_CONTROLS.shop}: shop`,
   playAgain: 'Press Space to play again',
@@ -77,6 +80,7 @@ const TOUCH: Prompts = {
   adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
   openInventory: 'Bag: inventory',
   takeTurret: '',
+  lightDynamite: 'Tap Dynamite to light it.',
   mapHint: 'Drag to move  ·  + and − to zoom  ·  Tap an item: its name',
   openShop: 'Tap Shop to buy something',
   playAgain: 'Tap to play again',

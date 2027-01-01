@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
 import { powerUpNumber } from '../adventure/carried';
 import { gainExtraLife } from '../adventure/lives';
-import { clearedDoor, door, enemy, exit, inWave, item, roomFile, start, teleport } from '../adventure/testRooms';
+import { clearedDoor, cracked, door, enemy, exit, inWave, item, roomFile, start, teleport } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import type { GameState, Vec } from '../game/types';
@@ -21,6 +21,7 @@ beforeAll(() =>
       teleport('T3', 450, 150, 'ring/T1'),
       start(150, 1150), exit(1800, 1180), teleport('T1', 150, 150, 'den/T1'), teleport('T2', 300, 150, 'pit/T1'), enemy('chaser', 700, 300), enemy('chaser', 700, 500),
       clearedDoor(1000, 0, 20, 600), door(1000, 600, 20, 680, 'Red key'), item('key', 400, 900, 'Red key'), item('heart', 500, 900), item('shield', 600, 900),
+      cracked(960, 1100, 20, 100), item('dynamite', 700, 900),
     ], {}, 'The Hall'),
   }),
 );
@@ -85,6 +86,39 @@ describe('what a player is told', () => {
     expect(adventureHint(s, ana())).toBe('Ben is dead. You need a heart to bring them back.');
     ana().items = [1];
     expect(adventureHint(s, ana())).toBeNull();
+  });
+});
+
+describe('at a cracked wall', () => {
+  const plain = 'Cracked wall. Dynamite can blow it up.';
+  const stick = powerUpNumber('dynamite');
+
+  it('what opens it, and with dynamite of your own how to light it', () => {
+    for (const m of [ana(), ben()]) Object.assign(m, at(940, 1150));
+    ana().items = [stick];
+    expect([adventureHint(s, ana()), adventureHint(s, ana(), true)]).toEqual(['Cracked wall. Press 1 to light your dynamite.', 'Cracked wall. Tap Dynamite to light it.']);
+    expect([adventureHint(s, ben()), adventureHint(s, ben(), true)]).toEqual([plain, plain]);
+    Object.assign(ben(), at(860, 1150));
+    expect(adventureHint(s, ben())).toBeNull();
+  });
+
+  it('nothing while dynamite burns near it, and after that', () => {
+    for (const m of [ana(), ben()]) Object.assign(m, at(940, 1150));
+    s.fuses = [{ item: stick, ...at(760, 1150), ticks: 100 }];
+    expect(adventureHint(s, ben())).toBe(plain);
+    s.fuses = [{ item: stick, ...at(860, 1150), ticks: 100 }];
+    expect([adventureHint(s, ana()), adventureHint(s, ben())]).toEqual([null, null]);
+    s.fuses = [];
+    s.opened = [theWorld()!.gates.findIndex((g) => g.opens === 'blast')];
+    expect(adventureHint(s, ana())).toBeNull();
+  });
+
+  it('a locked door and a dead teammate beside it come first', () => {
+    Object.assign(ana(), at(980, 1080));
+    expect(adventureHint(s, ana())).toBe('Locked. It needs: Red key');
+    Object.assign(ana(), at(940, 1150));
+    die(at(920, 1150));
+    expect(adventureHint(s, ana())).toContain('Ben is dead');
   });
 });
 
