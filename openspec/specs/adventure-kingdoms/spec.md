@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the world that comes with the game: a starting area that explains how to play, an optional combat guide, a crossroads with a shop, three kingdoms with a boss each, and the main boss that all three unlock.
+Defines the world that comes with the game: a starting area that explains how to play, an optional combat guide, a crossroads with a shop, three kingdoms whose bosses each leave the key to a weapon, and the main boss, who can be fought at any time.
 
 ## Requirements
 
@@ -29,7 +29,7 @@ The combat guide SHALL be a practice room (see `adventure-enemies`) that shows t
 - **THEN** it takes them to the starting area
 
 ### Requirement: Crossroads
-The crossroads SHALL have no enemies. There are a shop at the top left, the portals to the Laser kingdom, the Blast kingdom and the Grasslands along the bottom, and the portal to the main boss at the top right. A sign in the colour of its kingdom names each portal. The kingdoms can be visited in any order, and left again to play in another one.
+The crossroads SHALL have no enemies. There are a shop at the top left, the portals to the Laser kingdom, the Blast kingdom and the Grasslands along the bottom, the portal to the main boss at the top right, and next to it the three weapon cells. A sign in the colour of its kingdom names each portal. The kingdoms can be visited in any order, and left again to play in another one.
 
 #### Scenario: Free choice
 - **WHEN** a player arrives at the crossroads for the first time
@@ -54,21 +54,6 @@ Each kingdom SHALL have 4 levels one after another and then the arena of its bos
 - **WHEN** a kingdom's boss is defeated
 - **THEN** a teleport in its arena leads straight to the crossroads
 
-### Requirement: Unlocking the main boss
-The portal to the main boss SHALL be behind three locked doors, one after another, that need the Laser key, the Blast key and the Grass key. Each of the three kingdom bosses leaves one of them. The order doesn't matter, and in a group the keys may be carried by different players. A sign in front of the doors says that all three are needed.
-
-#### Scenario: Two of three
-- **WHEN** a player has the Laser key and the Grass key, and walks up to the doors
-- **THEN** they can't get to the portal, and see that the Blast key is missing
-
-#### Scenario: All three
-- **WHEN** they have all three keys
-- **THEN** the doors open one after another as they walk through, and the portal takes them to the main boss
-
-#### Scenario: Shared keys
-- **WHEN** Ana has two of the keys and Ben the third
-- **THEN** the doors are open for everyone after both have walked up to them
-
 ### Requirement: The end of the adventure
 The main boss SHALL wait in an arena of its own that also has the exit. The exit appears when the main boss is defeated (see `adventure-mode`). A teleport there leads back to the crossroads after the fight, so that dead teammates elsewhere can still be brought back.
 
@@ -89,4 +74,30 @@ A player alone SHALL be able to complete the adventure in any order of the kingd
 
 #### Scenario: Length of the boss fights
 - **WHEN** on Medium a player who hits with half of their shots defeats the four bosses one after another
-- **THEN** none of the fights takes less than 30 seconds, as measured in at least 10 tries per boss
+- **THEN** none of the fights takes less than 30 seconds, as measured in at least 10 tries per boss; only the laser boss as the second or third one may now and then take about a second less
+
+### Requirement: Weapon cells
+The crossroads SHALL have three cells, each with a locked door and one weapon (see `adventure-weapons`). The Laser key opens the one with the laser bot, the Blast key the one with the blast wave, and the Grass key the one with the ring cannon. Each of the three kingdom bosses leaves one of the keys. Players can see the weapons through the doors from outside. A sign at each cell, in the colour of its kingdom, names the weapon. The cells can be opened in any order.
+
+#### Scenario: One key
+- **WHEN** a player with only the Blast key walks up to all three doors
+- **THEN** the cell with the blast wave opens, and at the other two they see which key is missing
+
+#### Scenario: Straight after the boss
+- **WHEN** a player defeats the laser boss, takes its key and goes through the teleport in its arena
+- **THEN** they are at the crossroads, can open the cell, and have the laser bot for the next kingdom
+
+#### Scenario: Shared keys
+- **WHEN** Ana opens a cell with her key and walks on without the weapon
+- **THEN** Ben can walk in and take it
+
+### Requirement: The way to the main boss
+The portal to the main boss SHALL work from the start of the adventure, without any key. A sign in front of it says that this boss is far stronger than the others, that nobody gets out until it is defeated, and that the three weapons help.
+
+#### Scenario: At once
+- **WHEN** a player goes to that portal without having visited a kingdom
+- **THEN** it takes them to the main boss, and the arena closes as every arena does
+
+#### Scenario: Two weapons
+- **WHEN** a player has defeated two kingdom bosses and defeats the main boss
+- **THEN** the exit appears, and the adventure can be completed without the third kingdom

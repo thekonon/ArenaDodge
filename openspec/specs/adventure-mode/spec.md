@@ -212,7 +212,7 @@ In a group adventure your own moving, aiming, shooting and teleporting SHALL sho
 - **THEN** they appear at its destination at once, without being seen gliding between rooms
 
 ### Requirement: Nothing else happens in an adventure
-An adventure SHALL have none of Survival's waves, pickups, score, coins or shop, only its own fights (`adventure-fights`), coins and shops (`adventure-shop`). Playing one never changes the saved progress, a wallet or an account's total score. Turrets bought in Survival are not carried into it. The key and button for lasers do nothing, and those for buying only work in its shops. The touch buttons for dynamite and turrets are shown only when there is one to use or take back.
+An adventure SHALL have none of Survival's waves, pickups, score, coins or shop, only its own fights (`adventure-fights`), coins and shops (`adventure-shop`). Playing one never changes the saved progress, a wallet or an account's total score. Turrets bought in Survival are not carried into it. Key 2 sends the blast wave (`adventure-weapons`), never Survival's laser; keys for buying only work in its shops. Touch buttons for items show only when there is one to use or take back.
 
 #### Scenario: Progress is kept
 - **WHEN** a player with 900 coins plays a solo adventure to the end and returns to Survival
@@ -229,6 +229,10 @@ An adventure SHALL have none of Survival's waves, pickups, score, coins or shop,
 #### Scenario: Kills
 - **WHEN** a solo player defeats 100 chasers and shooters in an adventure
 - **THEN** they get no score, no Survival coins and no life for it
+
+#### Scenario: No laser
+- **WHEN** a player without the blast wave presses 2 in an adventure
+- **THEN** nothing happens
 
 ### Requirement: Signs on the floor
 A sign SHALL show its text on the floor of its room, under everything that moves, exactly as written and with its line breaks, never as formatting or code. Characters, bullets and enemies pass over it. Where a sign names a control, it names the one of the player's device: keys and mouse, or thumbs and buttons on a touch screen. It stays readable on a phone-sized screen.

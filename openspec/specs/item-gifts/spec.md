@@ -7,7 +7,7 @@ Defines how the host of the server, or a solo player in their own browser, lists
 ## Requirements
 
 ### Requirement: Item ids
-Every item of an adventure SHALL have an id of lower-case words joined by `-`, whatever way of getting it there is in the world. Items that are all alike have the ids `speed`, `attack-speed`, `damage`, `piercing`, `heavy-rounds`, `shield`, `life`, `heart`, `dynamite` and `turret`. Each key and letter has an id made from its name, such as `laser-key`. Two items never have the same id: a later letter of the same name gets `-2`. Several keys of one name open the same doors and share one id.
+Every item of an adventure SHALL have an id of lower-case words joined by `-`. Items that are all alike have the ids `speed`, `attack-speed`, `damage`, `piercing`, `heavy-rounds`, `shield`, `life`, `heart`, `dynamite`, `turret`, `laser-bot`, `blast-wave` and `ring-cannon`. Each key and letter has an id made from its name, such as `laser-key`. Two items never have the same id: a later letter of the same name gets `-2`. Several keys of one name open the same doors and share one id.
 
 #### Scenario: A key
 - **WHEN** the world has a key named "Laser key"
@@ -56,7 +56,7 @@ Typing `give <item> <player>` into the server's window SHALL give that player on
 - **THEN** it doesn't disappear from their screen again, and they are not moved back
 
 ### Requirement: When an item can't be given
-When a gift isn't possible, nothing SHALL change, and the answer says why: no item has that id, no player of that name is playing, the player is in a Survival game, is dead, or the adventure is over. A gift that would do nothing is refused as well: a sixth `speed` or `attack-speed`, or a second `piercing`, `shield` or `heavy-rounds`.
+When a gift isn't possible, nothing SHALL change, and the answer says why: no item has that id, no player of that name is playing, the player is in a Survival game, is dead, or the adventure is over. A gift that would do nothing is refused as well: a sixth `speed` or `attack-speed`, or a second `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave` or `ring-cannon`.
 
 #### Scenario: Wrong id
 - **WHEN** the host types `give lazer-key Ana`
@@ -77,6 +77,10 @@ When a gift isn't possible, nothing SHALL change, and the answer says why: no it
 #### Scenario: Enough of them
 - **WHEN** a player already carries 5 movement speed buffs and is to get another
 - **THEN** the window says that it would do nothing, and they still carry 5
+
+#### Scenario: A second weapon
+- **WHEN** Ana has the laser bot and the host types `give laser-bot Ana`
+- **THEN** the window says that another would do nothing, and nothing changes
 
 ### Requirement: Players of the same name
 When several players have the name, `give` SHALL give nothing and list them with their groups. `give <item> <player> in <group>` then chooses one. If they are in the same group too, the first of them in its player list gets it, and the answer says so.

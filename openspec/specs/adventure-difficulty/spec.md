@@ -57,7 +57,7 @@ On Hard the teleports of fight rooms and the doors that open when a room is clea
 
 #### Scenario: The main boss
 - **WHEN** a player on Hard has skipped every fight room but defeated no boss
-- **THEN** the three locked doors to the main boss are closed
+- **THEN** the portal to the main boss works, and the three weapon cells are locked
 
 ### Requirement: A group's difficulty
 A group SHALL keep the difficulty it was created with, also when its adventure starts again. Whoever joins plays on the group's difficulty, whatever is selected in their lobby. A group created without one, as by an older page, or with an unknown one, is on Easy.

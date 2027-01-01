@@ -149,7 +149,7 @@ The game SHALL come with the world described in `adventure-kingdoms`: 19 connect
 
 #### Scenario: One boss left out
 - **WHEN** players have defeated two of the three kingdom bosses
-- **THEN** a locked door that needs the third one's key is between them and the main boss
+- **THEN** the cell with the third one's weapon is locked, and the portal to the main boss works
 
 #### Scenario: Building a boss room
 - **WHEN** the user follows the guide to add a wave boss, a wall, a chaser that it calls and a key that it leaves
@@ -172,7 +172,7 @@ The game SHALL come with the world described in `adventure-kingdoms`: 19 connect
 - **THEN** the room is greenish in the game, and the sign shows that text
 
 ### Requirement: Items in a room
-An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield` or `heavy-rounds`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
+An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave` or `ring-cannon`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. A letter without a name is called "Letter". Names have at most 24 characters. Anything else is a mistake, reported with its room and position. A world has at most 200 items.
 
 #### Scenario: A letter
 - **WHEN** an `item` has the kind `letter`, the name "Torn note" and a `text` of three lines
@@ -189,6 +189,10 @@ An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed
 #### Scenario: A heart
 - **WHEN** an `item` has the kind `heart`
 - **THEN** a heart lies there in the game
+
+#### Scenario: A weapon
+- **WHEN** an `item` has the kind `laser-bot`
+- **THEN** a laser bot lies there in the game, with or without a boss in the room
 
 ### Requirement: Doors and cracked walls in a room
 Objects of class `door` and `cracked-wall` SHALL be rectangles under the same rules as walls. A door's property `key` is the name of the key that opens it, which may lie in any room. Instead of `key` a door can have the property `opens` with the value `cleared`: it opens when the enemies in its room are defeated. A door with both or neither is a mistake. Several doors may need the same key, and several keys may have the same name.
@@ -339,7 +343,7 @@ An `item` SHALL be able to have the kind `heavy-rounds`, but only with `appears`
 - **THEN** it is reported that only bosses can leave them
 
 ### Requirement: Signs in a room file
-An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}` and `{turret}` stand for that control on the player's device. No text, a longer one, other words in braces, or a place outside the room is a mistake, reported like others.
+An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}` and `{blast}` stand for that control on the player's device. No text, a longer one, other words in braces, or a place outside the room is a mistake.
 
 #### Scenario: A sign
 - **WHEN** a room has a `sign` with `text` = "Move: {move}"
@@ -356,6 +360,10 @@ An object of class `sign` SHALL have the property `text`, 1 to 200 characters. D
 #### Scenario: The map's key
 - **WHEN** a sign has the text "Map: {map}"
 - **THEN** a player with a keyboard reads "Map: M", and one on a phone "Map: Map button"
+
+#### Scenario: The blast wave's key
+- **WHEN** a sign has the text "Blast wave: {blast}"
+- **THEN** a player with a keyboard reads "Blast wave: 2", and one on a phone "Blast wave: Blast button"
 
 ### Requirement: Theme and practice room
 A room SHALL be able to have the map property `theme`: `laser`, `blast` or `grass`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
