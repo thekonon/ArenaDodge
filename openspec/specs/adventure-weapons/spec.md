@@ -30,11 +30,15 @@ The laser bot, the blast wave and the ring cannon SHALL be picked up like items:
 - **THEN** it stays on the ground
 
 ### Requirement: Laser bot
-A laser bot SHALL fly around its owner, over walls and out of reach of everything. Every 3 seconds it fires a laser at the enemy or boss nearest to its owner that is within 400 units of them with no wall in between. That deals 5 damage plus the extra damage of the owner's bullets, all to this one target. With nothing to shoot at it waits, and fires as soon as something is there.
+A laser bot SHALL fly around its owner, over walls and out of reach of everything. Every second on Easy, and every 3 seconds on Medium and Hard, it fires a laser at the enemy or boss nearest to its owner that is within 400 units of them with no wall in between. That deals 5 damage plus the extra damage of the owner's bullets, all to this one target. With nothing to shoot at it waits, and fires as soon as something is there. Its description names both times.
 
 #### Scenario: Every 3 seconds
-- **WHEN** a player with a bot and no damage bonuses stands still for 9 seconds, 200 units from a boss that they don't shoot at
+- **WHEN** a player on Medium or Hard with a bot and no damage bonuses stands still for 9 seconds, 200 units from a boss that they don't shoot at
 - **THEN** the bot has fired 3 or 4 times, and each shot took 5 health
+
+#### Scenario: Every second on Easy
+- **WHEN** a player does the same on Easy
+- **THEN** the bot has fired 9 or 10 times, and each shot took 5 health
 
 #### Scenario: With bonuses
 - **WHEN** the owner has the piercing power and 2 damage power-ups, and the bot hits a boss
@@ -51,6 +55,10 @@ A laser bot SHALL fly around its owner, over walls and out of reach of everythin
 #### Scenario: Changing rooms
 - **WHEN** the owner walks onto a teleport
 - **THEN** the bot is with them in the next room
+
+#### Scenario: Slow connection
+- **WHEN** a player on Easy whose round trip to the server takes 200 ms fights with a bot for 10 seconds
+- **THEN** their screen shows about as many of its shots as the server counts, none of them twice
 
 ### Requirement: Blast wave
 A player with the blast wave SHALL send it out with key 2 or the touch button Blast. A ring grows from where they stand to 250 units within half a second. It deals exactly 1 damage to every enemy and boss it reaches, each only once, whatever bonuses the player has. Walls and closed doors protect what is behind them. Players and turrets aren't touched. Rings and shots of enemies are deflected. It is ready again 5 seconds later, and the player sees when.
