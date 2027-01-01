@@ -25,6 +25,7 @@ import { rulesOf } from './difficulty';
 import { stillToCome } from './fights';
 import { isBossKind, isSpecialKind } from './room';
 import { theWorld } from './theWorld';
+import { movePushed } from './weapons';
 import { updateWaveBoss, moveWaves } from './waveBoss';
 import { inRoomArea as inside, roomAt, roomWallsWith, type World } from './world';
 
@@ -74,6 +75,8 @@ export function placeEnemies(state: GameState): void {
   state.shooterShots = [];
   state.bossShots = [];
   state.waves = [];
+  state.playerWaves = [];
+  state.botShots = [];
   state.coming = [];
   state.nextFoe = FIRST_BROUGHT;
   state.beaten = [];
@@ -121,6 +124,7 @@ function goHome(world: World, foe: Foe & Partial<Pick<Boss, 'shotTicks' | 'attac
   foe.x = home.x;
   foe.y = home.y;
   foe.awake = false;
+  delete foe.push;
   if (home.kind !== 'chaser' && home.kind !== 'runner') foe.shotTicks = isBossKind(home.kind) ? BOSS_SHOT_INTERVAL_TICKS : firstShot(foe.id!);
   if (foe.attack) foe.attack = null;
 }
@@ -258,9 +262,14 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
     stayAwake(boss, rulesOf(view).bossesHeal);
   }
   const awake = boss?.awake ? boss : null;
+  // Whoever is pushed does nothing of their own in that tick, but a bomber about to explode does.
+  const pushed = new Set<PlacedFoe>([...enemies, ...shooters].filter((e) => e.push && !(e.kind === 'bomber' && 'attack' in e && e.attack)));
+  const acts = (e: PlacedFoe) => e.awake && !pushed.has(e);
+  for (const e of enemies) movePushed(view, e, enemyRadius(e.tier));
+  for (const e of shooters) movePushed(view, e, SHOOTER_RADIUS);
   // Survival's code knows only its own kinds.
-  const own = <T extends PlacedFoe>(list: readonly T[]) => list.filter((e) => e.awake && e.kind);
-  Object.assign(view, { enemies: enemies.filter((e) => e.awake && !e.kind), shooters: shooters.filter((e) => e.awake && !e.kind), boss: kind === 'boss' ? awake : null });
+  const own = <T extends PlacedFoe>(list: readonly T[]) => list.filter((e) => acts(e) && e.kind);
+  Object.assign(view, { enemies: enemies.filter((e) => acts(e) && !e.kind), shooters: shooters.filter((e) => acts(e) && !e.kind), boss: kind === 'boss' ? awake : null });
   moveEnemies(view);
   updateShooters(view);
   Object.assign(view, { enemies: own(enemies), shooters: own(shooters) });

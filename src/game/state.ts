@@ -45,6 +45,8 @@ export function createInitialState(
     boss: null,
     bosses: [],
     waves: [],
+    playerWaves: [],
+    botShots: [],
     coming: [],
     nextFoe: 0,
     beaten: [],

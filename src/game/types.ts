@@ -180,6 +180,10 @@ export interface Member extends Player {
   items: number[];
   /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
   purse: number;
+  /** Adventure: ticks until their laser bot, blast wave and ring cannon are ready again. */
+  botTicks: number;
+  blastTicks: number;
+  ringTicks: number;
   /** Adventure: when a hit in a practice room last cost them nothing (in `runTicks`), or null. */
   sparedTick: number | null;
   bought: Partial<Record<string, number>>;
@@ -213,6 +217,8 @@ export interface PlacedFoe {
   awake?: boolean;
   /** One of a kingdom's own enemies (`adventure/kingdomEnemies.ts`): a runner among the enemies, the others among the shooters. */
   kind?: KingdomKind;
+  /** A player's blast wave is pushing it: the direction (length 1), and for how long. */
+  push?: Vec & { ticks: number };
 }
 export type KingdomKind = 'runner' | 'sentry' | 'bomber';
 
@@ -265,6 +271,22 @@ export interface BlastWave extends Vec {
   radius: number;
   /** A bomber's: it is gone when it is this big. */
   reach?: number;
+}
+
+/** A player's blast wave: a ring that hurts enemies. */
+export interface PlayerWave extends Vec {
+  radius: number;
+  /** The slot of whoever sent it. */
+  owner: number;
+  /** The numbers of the enemies it has reached. */
+  hit: number[];
+}
+
+/** A laser bot's shot, for drawing. */
+export interface BotShot {
+  from: Vec;
+  to: Vec;
+  ageTicks: number;
 }
 
 /** A called enemy that is about to appear at its place. */
@@ -402,6 +424,9 @@ export interface GameState {
   bosses: Boss[];
   /** Adventure: blast waves on their way. */
   waves: BlastWave[];
+  /** Adventure: the players' own blast waves, and recent shots of their laser bots. */
+  playerWaves: PlayerWave[];
+  botShots: BotShot[];
   /** Adventure: called enemies about to appear. */
   coming: ComingFoe[];
   /** Adventure: the number the next enemy that a boss brings gets, and the arenas and fight rooms (by room number) that are won. */

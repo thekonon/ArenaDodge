@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
-import { countOf, extraDamage, itemOf } from '../src/adventure/carried';
+import { countOf, extraDamage, itemOf, powerUpNumber } from '../src/adventure/carried';
 import { explore } from '../src/adventure/explored';
 import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear } from '../src/adventure/enemies';
@@ -1094,6 +1094,57 @@ describe('The kingdoms in groups, 200 ms from the server', () => {
     expect(ran).toBeGreaterThan(40);
     // 12 a tick while it runs.
     expect(furthest).toBeLessThan(20);
+  });
+
+  it('a blast wave starts at once, and whoever it pushes, and the shots of a bot and a ring cannon, never jump', () => {
+    const n = net([enemy('chaser', 900, 640, 4), enemy('shooter', 800, 800, 4), enemy('boss', 1300, 640, 500)]);
+    n.server.players[0]!.items = (['laser-bot', 'blast-wave', 'ring-cannon'] as const).map(powerUpNumber);
+    place(n, 0, at(800, 640));
+    const p = n.players[0]!;
+    p.worst = 0;
+    n.tick(() => ({ laser: true }));
+    expect(p.prediction.state!.playerWaves).toHaveLength(1);
+    const was = new Map<number, Vec>();
+    let furthest = 0;
+    let rings = 0;
+    let waves = 1;
+    let sending = true;
+    for (let t = 0; t < 900; t++) {
+      n.server.players[0]!.invulnerableTicks = 100;
+      // Full strength again and again: this is about where they are.
+      for (const e of n.server.enemies) e.tier = 4;
+      for (const e of n.server.shooters) e.hp = 4;
+      n.tick(() => ({ laser: t % 60 === 0, fire: true, aimDir: { x: 0, y: -1 } }));
+      for (const e of [...p.shown!.enemies, ...p.shown!.shooters]) {
+        const old = was.get(e.id!);
+        if (old) furthest = Math.max(furthest, Math.hypot(e.x - old.x, e.y - old.y));
+        was.set(e.id!, { x: e.x, y: e.y });
+      }
+      const sent = p.prediction.state!.playerWaves.length > 0;
+      if (sent && !sending) waves++;
+      sending = sent;
+      if (p.prediction.state!.botShots.length > 0) rings++;
+    }
+    // One every 5 seconds: no wave is seen twice.
+    expect([3, 4]).toContain(waves);
+    expect(rings).toBeGreaterThan(60);
+    expect(furthest).toBeLessThan(30);
+    expect(p.worst).toBe(0);
+    expect(n.server.bosses[0]?.hp ?? 0).toBeLessThan(500);
+  });
+
+  it('an update of an older server that knows no weapons is fine too', () => {
+    const n = net([enemy('chaser', 900, 640, 4)]);
+    const { playerWaves: _w, botShots: _b, ...old } = toSnapshot(n.server);
+    for (const m of old.players as Partial<Member>[]) {
+      delete m.botTicks;
+      delete m.blastTicks;
+      delete m.ringTicks;
+    }
+    const p = n.players[0]!;
+    p.prediction.receive({ t: 'snap', you: 1, ack: 0, at: 1e6, state: old as ReturnType<typeof toSnapshot> });
+    for (let t = 0; t < 30; t++) p.prediction.tick({ ...NO_INPUT, fire: true, laser: true });
+    expect([p.prediction.state!.playerWaves, p.prediction.state!.botShots]).toEqual([[], []]);
   });
 
   it('a browser running ahead decides no attack, no practice hit and nobody who is back', () => {

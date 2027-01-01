@@ -7,13 +7,14 @@ import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { Difficulty, GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
-import { bossNear, callEnemies, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
+import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
 import { explore } from './explored';
 import { updateFights } from './fights';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
 import { buyFrom, leaveCoins, takeCoins } from './shop';
 import { theWorld } from './theWorld';
+import { growPlayerWaves, updateWeapons, useWeapons } from './weapons';
 import { EXIT_RADIUS, roomAt, type Teleport, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
 type InputFor = (index: number) => InputState;
@@ -52,6 +53,9 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.aimDir = { x: 1, y: 0 };
   m.fireCooldownTicks = 0;
   m.shotsFired = 0;
+  m.botTicks = 0;
+  m.blastTicks = 0;
+  m.ringTicks = 0;
 }
 
 /** Begins the adventure (again) with everyone at the start. */
@@ -124,6 +128,7 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
     const gun = input.autoFire ? withAutoFire({ ...state, boss: bossNear(state, m) }, input, m) : input;
     updateAim(state, gun, m);
     fire(state, gun, m);
+    useWeapons(state, gun, m);
     // After shooting: the aim of this tick belongs to the room it was made in.
     useTeleport(state, m);
     updateItemsOf(state, input, m, starts);
@@ -133,6 +138,8 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
   state.runTicks++;
   updateEnemies(state, starts);
   const before = [...state.enemies, ...state.shooters, ...state.bosses];
+  growPlayerWaves(state);
+  inBusyRooms(state, updateWeapons);
   updateRoomBullets(state);
   if (starts) leaveCoins(state, before);
   explore(state);

@@ -6,6 +6,8 @@ import { input } from '../game/testUtils';
 import { type GameState, type Vec } from '../game/types';
 import { clearLine } from '../game/walls';
 import { createAdventure } from './adventure';
+import { isClosed } from './arena';
+import { countOf } from './carried';
 import { missingKey } from './items';
 import { ENEMY_KINDS, isBossKind, ITEM_KINDS } from './room';
 import { coinsOf } from './shop';
@@ -61,7 +63,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(idAt(world.start)).toBe('start');
     expect(enemiesIn('start')).toEqual([]);
     const text = world.signs.filter((p) => idAt(p) === 'start').map((p) => p.text).join(' ');
-    for (const control of ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret']) expect(text).toContain(`{${control}}`);
+    for (const control of ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'menu', 'dynamite', 'turret', 'blast']) expect(text).toContain(`{${control}}`);
     expect(world.teleports.filter((t) => idAt(t) === 'start').map((t) => t.to).sort()).toEqual(['crossroads/T1', 'training/T1']);
     expect([pad('crossroads/T1').to, pad('training/T1').to]).toEqual(['start/T1', 'start/T2']);
   });
@@ -120,43 +122,53 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(pad('throne/T1').to).toBe('crossroads/T5');
   });
 
-  describe('the doors to the main boss', () => {
+  describe('the weapon cells and the way to the main boss', () => {
+    const CELLS = [['Laser key', 'laser-bot', 720], ['Blast key', 'blast-wave', 900], ['Grass key', 'ring-cannon', 1080]] as const;
     const keyNumber = (name: string) => world.items.findIndex((i) => i.name === name);
-    const [laser, blast, grass] = KINGDOMS.map((k) => keyNumber(k.key)) as [number, number, number];
     const at = (x: number, y: number) => ({ x: world.rooms[room('crossroads')]!.x + x, y });
-    /** Everyone walks right for so many seconds. */
-    const right = (s: GameState, seconds: number) => {
-      for (let t = 0; t < seconds * 60; t++) step(s, s.players.map(() => input({ right: true })));
+    /** Up to the door at x and into the cell. */
+    const visit = (s: GameState, i: number, x: number) => {
+      Object.assign(s.players[i]!, at(x, 300));
+      for (let t = 0; t < 60; t++) step(s, s.players.map((_, k) => input({ up: k === i })));
     };
 
-    it('stay closed without the third key, and say which one is missing', () => {
+    it.each(CELLS)('the %s opens the cell with the %s, and only that one', (key, kind, x) => {
       const s = createAdventure(1);
       const m = s.players[0]!;
-      Object.assign(m, at(700, 130), { items: [laser, grass] });
-      right(s, 4);
-      expect(idAt(m)).toBe('crossroads');
-      expect(missingKey(s, m)).toBe('Blast key');
+      m.items = [keyNumber(key)];
+      for (const [other, , there] of CELLS) {
+        if (other === key) continue;
+        visit(s, 0, there);
+        expect(missingKey(s, m)).toBe(other);
+      }
+      expect([m.items.length, s.opened.length]).toEqual([1, 0]);
+      visit(s, 0, x);
+      expect([countOf(m, kind), s.opened.length]).toEqual([1, 1]);
+      expect(world.items.filter((i) => i.kind === kind).map(idAt)).toEqual(['crossroads']);
     });
 
-    it('open one after another with all three, and the portal leads to the main boss', () => {
-      const s = createAdventure(1);
-      const m = s.players[0]!;
-      Object.assign(m, at(700, 130), { items: [grass, laser, blast] });
-      right(s, 4);
-      expect(s.opened).toHaveLength(3);
-      expect(idAt(m)).toBe('throne');
-    });
-
-    it('open for everyone when two players share the keys', () => {
+    it('a teammate can take the weapon from a cell that someone else opened', () => {
       const s = createAdventure(1, undefined, 'group');
       addMember(s, 'Ana');
       addMember(s, 'Ben');
-      const [ana, ben] = s.players as [GameState['players'][0], GameState['players'][0]];
-      Object.assign(ana, at(700, 125), { items: [laser, blast] });
-      Object.assign(ben, at(660, 135), { items: [grass] });
-      right(s, 4);
-      expect(s.opened).toHaveLength(3);
-      expect(idAt(ben)).toBe('throne');
+      s.players[0]!.items = [keyNumber('Blast key')];
+      Object.assign(s.players[0]!, at(900, 278));
+      step(s, [input(), input()]);
+      expect(s.opened).toHaveLength(1);
+      Object.assign(s.players[0]!, at(300, 600));
+      visit(s, 1, 900);
+      expect(s.players.map((m) => countOf(m, 'blast-wave'))).toEqual([0, 1]);
+    });
+
+    it.each(['easy', 'hard'] as const)('the portal to the main boss works from the start on %s, the cells are locked', (difficulty) => {
+      const s = createAdventure(1, undefined, 'solo', difficulty);
+      const m = s.players[0]!;
+      step(s, input());
+      expect(s.opened.map((i) => world.gates[i]!.key)).not.toContain('Laser key');
+      Object.assign(m, at(1330, 400));
+      for (let t = 0; t < 90; t++) step(s, input({ up: true }));
+      expect(idAt(m)).toBe('throne');
+      expect(isClosed(s, pad('throne/T1'))).toBe(true);
     });
   });
 

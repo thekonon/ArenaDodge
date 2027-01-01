@@ -513,7 +513,7 @@ describe('Shield power', () => {
   });
 });
 
-it('the sample world needs the keys of all three kingdom bosses', () => {
+it('each kingdom boss of the sample world has the key to a weapon, and none is needed for the main boss', () => {
   type Obj = { properties?: { name: string; value: unknown }[] };
   const files = import.meta.glob<string>('../../world/*.tmj', { query: '?raw', import: 'default', eager: true });
   const without = (kind: string) =>
@@ -525,10 +525,11 @@ it('the sample world needs the keys of all three kingdom bosses', () => {
         return [path.replace(/^.*\/|\.tmj$/g, ''), JSON.stringify(data)];
       }),
     );
-  for (const [kind, key] of [['laser-boss', 'Laser key'], ['wave-boss', 'Blast key'], ['charge-boss', 'Grass key']] as const) {
+  for (const [kind, key, weapon] of [['laser-boss', 'Laser key', 'laser-bot'], ['wave-boss', 'Blast key', 'blast-wave'], ['charge-boss', 'Grass key', 'ring-cannon']] as const) {
     useRooms(without(kind));
     expect(worldMistakes().join('\n')).toContain(key);
-    expect(worldMistakes().join('\n')).toContain('throne: no way leads into this room');
+    expect(worldMistakes().join('\n')).toContain(`nobody can reach the ${weapon}`);
+    expect(worldMistakes().join('\n')).not.toContain('throne');
   }
 });
 

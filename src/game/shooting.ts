@@ -94,7 +94,7 @@ export function isPiercingShot(pierceLevel: number, shot: number): boolean {
   return every > 0 && shot % every === 0;
 }
 
-function pushBullet(state: GameState, from: Member, dir: Vec, damage: number): void {
+export function pushBullet(state: GameState, from: Member, dir: Vec, damage: number): void {
   state.bullets.push({
     x: from.x,
     y: from.y,

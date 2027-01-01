@@ -118,6 +118,11 @@ describe('Items in a room', () => {
     expect(room!.items.map((i) => [i.kind, i.name, i.x])).toEqual([['speed', '', 100], ['attack-speed', '', 200], ['key', 'Cellar key', 300], ['dynamite', '', 400], ['turret', '', 500]]);
   });
 
+  it('reads a weapon, in a room with or without a boss', () => {
+    const { room, mistakes } = inRoom(item('laser-bot', 100, 100), item('blast-wave', 200, 100), item('ring-cannon', 300, 100));
+    expect([mistakes, room!.items.map((i) => i.kind)]).toEqual([[], ['laser-bot', 'blast-wave', 'ring-cannon']]);
+  });
+
   it("keeps a letter's text exactly as written, with its lines and special characters", () => {
     const text = '  Dear friend,\n\n<b>Run!</b> & "hide" 🔑\n– A.';
     expect(inRoom(item('letter', 100, 100, 'Torn note', text)).room!.items[0]).toMatchObject({ kind: 'letter', name: 'Torn note', text });
@@ -126,8 +131,8 @@ describe('Items in a room', () => {
 
   it('reports an unknown or missing kind with the kinds that exist', () => {
     expect(inRoom(item('sword', 100, 200), { cls: 'item', x: 10, y: 20 }).mistakes).toEqual([
-      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds.',
-      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds.',
+      'cellar: the item at (100, 200) has the kind "sword". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon.',
+      'cellar: the item at (10, 20) has no property "kind". Kinds are: speed, attack-speed, key, dynamite, turret, letter, heart, piercing, shield, heavy-rounds, laser-bot, blast-wave, ring-cannon.',
     ]);
   });
 
@@ -272,7 +277,7 @@ describe('Signs in a room file', () => {
     expect(of()).toEqual(['cellar: the sign at (300, 200) needs the property "text" with what it says.']);
     expect(of('x'.repeat(200))).toEqual([]);
     expect(of('x'.repeat(201))[0]).toContain('longer than 200');
-    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {menu}, {dynamite}, {turret}.']);
+    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {menu}, {dynamite}, {turret}, {blast}.']);
     expect(of('x', { size: 'huge' })[0]).toContain('only "large" is possible');
     expect(of('x', { color: 'red' })[0]).toContain('must be like #ff8800');
     expect(mistakesOf(roomFile(960, 640, [sign(1200, 200, 'x')]))).toEqual(['cellar: the sign at (1200, 200) is outside the room.']);

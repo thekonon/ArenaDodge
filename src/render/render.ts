@@ -29,7 +29,7 @@ import {
 import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine, exitThere } from '../adventure/adventure';
-import { itemOf } from '../adventure/carried';
+import { countOf, itemOf } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
 import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
 import { FUSE_TICKS, itemsOnGround } from '../adventure/items';
@@ -39,13 +39,14 @@ import { LASER_FIRE_TICKS, LASER_WARNING_TICKS, laserStrips, lasersOn, type Stri
 import { isSpecialKind, type Gate, type ItemKind, type Theme } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
+import { BOT_SHOT_SHOW_TICKS, botAt } from '../adventure/weapons';
 import { WAVE_WARNING_TICKS, waveReach } from '../adventure/waveBoss';
 import { EXIT_RADIUS, roomAt, roomWallsWith } from '../adventure/world';
 import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { isActive } from '../game/members';
 import { cannonDir } from '../game/shooting';
-import type { BlastWave, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
+import type { BlastWave, PlayerWave, Boss, BuiltWall, GameKind, GameState, PickupKind, PlacedFoe, Shooter, Vec, Wall } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
 import { screenCamera } from './camera';
@@ -103,7 +104,21 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   damage: '#ff3b3b',
   life: '#7cff9b',
   'heavy-rounds': '#ffc93c',
+  'laser-bot': '#5ad1ff',
+  'blast-wave': '#5ad1ff',
+  'ring-cannon': '#ffc93c',
 };
+/** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
+const ENEMY_RING = [
+  { width: 34, color: 0xff8c1a, alpha: 0.22, back: 17 },
+  { width: 12, color: 0xff9f43, alpha: 0.6, back: 6 },
+  { width: 4, color: 0xfff0b0, alpha: 1, back: 0 },
+] as const;
+const PLAYER_RING = [
+  { width: 26, color: 0x1f9fe0, alpha: 0.2, back: 13 },
+  { width: 8, color: 0x5ad1ff, alpha: 0.6, back: 4 },
+  { width: 3, color: 0xe0f8ff, alpha: 1, back: 0 },
+] as const;
 /** A sign's letters, in game pixels. Bold ones stay readable in so few pixels. */
 const SIGN_FONT = { fontFamily: ['Trebuchet MS', 'Verdana', 'sans-serif'], fontWeight: 'bold' } as const;
 const SIGN_PX = 10;
@@ -398,17 +413,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
    * places behind walls stay free. By where it began and which doors were open.
    */
   let reaches = new Map<string, Float64Array>();
-  const drawWaves = (state: GameState, waves: readonly BlastWave[], room: Rect, blocks: readonly Wall[], camera: Vec) => {
+  const drawWaves = (state: GameState, waves: readonly (BlastWave | PlayerWave)[], room: Rect, blocks: readonly Wall[], camera: Vec) => {
     const used = new Map<string, Float64Array>();
     for (const wave of waves) {
       const key = `${wave.x},${wave.y},${state.opened.length}`;
       const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
       used.set(key, reach);
-      for (const { width, color, alpha, back } of [
-        { width: 34, color: 0xff8c1a, alpha: 0.22, back: 17 },
-        { width: 12, color: 0xff9f43, alpha: 0.6, back: 6 },
-        { width: 4, color: 0xfff0b0, alpha: 1, back: 0 },
-      ]) {
+      for (const { width, color, alpha, back } of 'owner' in wave ? PLAYER_RING : ENEMY_RING) {
         const r = Math.max(1, wave.radius - back);
         let drawing = false;
         for (let i = 0; i <= WAVE_DIRECTIONS; i++) {
@@ -567,7 +578,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const inside = (p: Vec) => p.x >= room.x && p.x <= room.x + room.w;
       if (b) drawAttack(b, room, blocks);
       for (const foe of state.shooters) if (inside(foe)) drawShooterAttack(foe, room, blocks);
-      drawWaves(state, state.waves.filter(inside), room, blocks, camera);
+      drawWaves(state, [...state.waves, ...state.playerWaves].filter(inside), room, blocks, camera);
       // Where called enemies are about to appear: a ring that closes in, and a cross.
       for (const c of state.coming) {
         const at = comingAt(adventure, c);
@@ -619,6 +630,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       }
     }
 
+    // Laser bots' shots: a thin beam in the players' colour that fades.
+    for (const { from, to, ageTicks } of state.botShots) {
+      const fade = 1 - ageTicks / BOT_SHOT_SHOW_TICKS;
+      glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: 8, color: 0x1f9fe0, alpha: 0.5 * fade, cap: 'round' });
+      glow.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width: 3, color: 0xe0f8ff, alpha: fade, cap: 'round' });
+    }
+
     // Each shooter shot: a short segment of light from tail to head, a wide faint glow around a bright core.
     for (const shot of state.shooterShots) {
       const tail = shotTail(shot);
@@ -667,6 +685,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       playerLayer.sprite(playerFrames.get(p.slot) ?? frames.player, p.x, p.y, flicker ? 0.35 : 1);
       if (p.shielded) {
         playerLayer.g.circle(p.x, p.y, PLAYER_RADIUS + 6).stroke({ width: 4, color: COLORS.shield });
+      }
+      if (state.game === 'adventure' && countOf(p, 'laser-bot') > 0) {
+        const bot = botAt(p, state.runTicks);
+        playerLayer.sprite('laser-bot', bot.x, bot.y);
       }
     }
   };

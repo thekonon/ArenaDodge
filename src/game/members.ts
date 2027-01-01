@@ -40,6 +40,9 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     arrivedOn: null,
     items: [],
     purse: 0,
+    botTicks: 0,
+    blastTicks: 0,
+    ringTicks: 0,
     bought: {},
     wallVertical: false,
   };

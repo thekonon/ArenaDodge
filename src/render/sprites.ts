@@ -82,6 +82,11 @@ export const FRAME_SIZES = {
   'item-damage': 12,
   'item-life': 12,
   'item-heavy-rounds': 12,
+  'item-laser-bot': 12,
+  'item-blast-wave': 12,
+  'item-ring-cannon': 12,
+  /** A laser bot flying around its owner (drawing only). */
+  'laser-bot': 8,
   /** An adventure's money on the ground, and the stall of a shop. */
   coin: 8,
   shop: 28,

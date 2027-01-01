@@ -463,7 +463,7 @@ function startGame(renderer: Renderer): void {
       mapButton.show(inAdventure.map);
       shopButton.show(inAdventure.shop);
       grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
-      laserButton.show(laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
+      laserButton.show(inAdventure.blast ?? laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));
       const shownMe = shown ? viewer(shown.state, shown.you) : null;
       turretButton.show(inAdventure.turret ?? turretButtonCount(touchMode.on, shown?.state, shownMe));

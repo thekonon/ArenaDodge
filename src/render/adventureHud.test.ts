@@ -6,7 +6,7 @@ import { clearedDoor, door, enemy, exit, inWave, item, roomFile, start, teleport
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import type { GameState, Vec } from '../game/types';
-import { adventureHint, createFightLine, heartsOf, shieldLine } from './adventureHud';
+import { adventureHint, blastLine, createFightLine, heartsOf, shieldLine } from './adventureHud';
 import { BOSS_ARROW_COLOR, offscreenArrows } from './arrows';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, slotColor } from './players';
@@ -200,4 +200,11 @@ describe('a fight', () => {
     expect(elsewhere.update(s, at(900, 320, 'ring'))).toBeNull();
     expect(elsewhere.update(s, at(900, 320, 'ring'))).toBeNull();
   });
+});
+
+it('tells whether the blast wave is ready', () => {
+  expect(blastLine({ items: [], blastTicks: 0 })).toBeNull();
+  const items = [powerUpNumber('blast-wave')];
+  expect(blastLine({ items, blastTicks: 0 })).toBe('Blast wave ready');
+  expect(blastLine({ items, blastTicks: 121 })).toBe('Blast wave in 3 s');
 });

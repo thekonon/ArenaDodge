@@ -64,6 +64,7 @@ describe('Signs', () => {
     expect(signText('Move: {move}', false)).toBe('Move: WASD or arrows');
     expect(signText('Move: {move}', true)).toBe('Move: left thumb');
     expect([signText('Map: {map}', false), signText('Map: {map}', true)]).toEqual(['Map: M', 'Map: Map button']);
+    expect([signText('Blast wave: {blast}', false), signText('Blast wave: {blast}', true)]).toEqual(['Blast wave: 2', 'Blast wave: Blast button']);
     expect(signText('{bag} {shop}\n{menu} {bag}', false)).toBe('B E\nP or Esc B');
   });
 

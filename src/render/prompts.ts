@@ -39,8 +39,8 @@ export interface Prompts {
   placeWallTitle: string;
 }
 
-const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', menu: 'P or Esc', dynamite: '1', turret: '3' };
-const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button' };
+const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2' };
+const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button' };
 
 const KEYS: Prompts = {
   controls: KEY_CONTROLS,

@@ -19,6 +19,10 @@ export const heartsOf = (m: Pick<Member, 'lives' | 'fullLives'>): string =>
 export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>): string | null =>
   countOf(m, 'shield') === 0 ? null : m.shielded || m.shieldTicks === 0 ? 'Shield ready' : `Shield in ${Math.ceil(m.shieldTicks / TICKS_PER_SECOND)} s`;
 
+/** Whether the blast wave is ready, or in how many seconds; null without it. */
+export const blastLine = (m: Pick<Member, 'items' | 'blastTicks'>): string | null =>
+  countOf(m, 'blast-wave') === 0 ? null : m.blastTicks > 0 ? `Blast wave in ${Math.ceil(m.blastTicks / TICKS_PER_SECOND)} s` : 'Blast wave ready';
+
 const isFightRoom = (p: Vec): boolean => theWorld()?.rooms.some((r) => r.waves > 0 && inRoomArea(r, p)) ?? false;
 
 /** How a fight is going, in the words at the top of the screen. */

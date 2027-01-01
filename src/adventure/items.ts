@@ -6,7 +6,7 @@ import { isActive } from '../game/members';
 import { turretFits, turretTapPoint } from '../game/turrets';
 import type { GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { countOf, firstOf, hasKey, isBuff, itemOf } from './carried';
+import { countOf, firstOf, hasKey, isBuff, isSingle, itemOf } from './carried';
 import { gainExtraLife } from './lives';
 import { theWorld } from './theWorld';
 import { DYNAMITE_RADIUS, PICKUP_REACH, type PlacedGate, wallsWith } from './world';
@@ -70,9 +70,9 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
   for (const lying of itemsOnGround(state)) {
     const { item } = lying;
     if (distance(m, lying) > PICKUP_REACH) continue;
-    // A second box of them would do nothing: it stays for a teammate.
-    if (itemOf(item)?.kind === 'heavy-rounds' && countOf(m, 'heavy-rounds') > 0) continue;
-    if (itemOf(item)?.kind === 'life') {
+    const kind = itemOf(item)?.kind;
+    if (kind && isSingle(kind) && countOf(m, kind) > 0) continue;
+    if (kind === 'life') {
       if (!decides) continue;
       gainExtraLife(m);
     } else m.items = [...m.items, item];

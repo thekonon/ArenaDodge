@@ -80,7 +80,7 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 76,
+     "y": 60,
      "properties": [
       {
        "name": "text",
@@ -103,12 +103,12 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 110,
+     "y": 104,
      "properties": [
       {
        "name": "text",
        "type": "string",
-       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nBag: {bag}\nMap: {map}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}"
+       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nBag: {bag}\nMap: {map}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}\nBlast wave: {blast}"
       }
      ]
     },
@@ -121,7 +121,7 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 388,
+     "y": 394,
      "properties": [
       {
        "name": "text",
@@ -144,12 +144,12 @@
      "visible": true,
      "width": 360,
      "x": 50,
-     "y": 442,
+     "y": 450,
      "properties": [
       {
        "name": "text",
        "type": "string",
-       "value": "Defeat the bosses of three kingdoms. Their keys unlock the main boss. Defeat it, and the exit appears. You have 2 lives."
+       "value": "Defeat the main boss, and the exit appears. Each kingdom's boss leaves the key to a weapon that helps. You have 2 lives."
       }
      ]
     },

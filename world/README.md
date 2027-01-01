@@ -76,6 +76,7 @@ whoever reads it:
 | `{menu}` | P or Esc | Pause button |
 | `{dynamite}` | 1 | Dynamite button |
 | `{turret}` | 3 | Turret button |
+| `{blast}` | 2 | Blast button |
 
 For example, `Move: {move}`.
 
@@ -104,11 +105,15 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `piercing` | A power: every shot does 1 more damage until the adventure ends. | |
 | `shield` | A power: takes one hit, and is back 30 seconds later, until the adventure ends. | |
 | `heavy-rounds` | Ammunition: every shot does 3 more damage until the adventure ends, and flies on through what it defeats. A second box adds nothing. | the property `appears` = `boss-defeated`: only bosses leave them |
+| `laser-bot` | A weapon: flies around its owner, and every 3 seconds shoots the nearest enemy for 5 damage and the owner's extra damage. | |
+| `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. | |
+| `ring-cannon` | A weapon: while its owner shoots, it fires 12 bullets in all directions every 2 seconds. | |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. It does nothing for someone who plays alone. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
-group, everything but their buffs and powers stays where they stood, their coins too.
+group, everything but their buffs and powers stays where they stood, their coins too. A second weapon of the same kind adds nothing,
+so put at most one of each into the world: in a small room locked with a boss's key, for example, as at the crossroads.
 
 ### Write a letter
 
@@ -366,6 +371,9 @@ has an id. These are always the same:
 | `heart` | A heart |
 | `dynamite` | Dynamite. Unlike the one in a room, it is gone once used |
 | `turret` | A turret |
+| `laser-bot` | Laser bot |
+| `blast-wave` | Blast wave |
+| `ring-cannon` | Ring cannon |
 
 Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is
 `torn-note-2`.

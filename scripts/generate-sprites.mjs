@@ -672,6 +672,53 @@ const itemShield = [
   '...sSssSs...',
   '....ssss....',
 ];
+/** A laser bot to carry: a round drone with one large eye and a rotor. */
+const itemLaserBot = [
+  '.CCCC..CCCC.',
+  '.....KK.....',
+  '...cccccc...',
+  '..cCCCCCCc..',
+  '.cCCKKKKCCc.',
+  '.cCKLLLLKCc.',
+  '.cCKLWWLKCc.',
+  '.cCKLLLLKCc.',
+  '.cCCKKKKCCc.',
+  '..cCCCCCCc..',
+  '...cccccc...',
+  '....K..K....',
+];
+/** The same one flying around its owner. */
+const laserBot = ['CCC..CCC', '..cccc..', '.cCCCCc.', 'cCKLLKCc', 'cCKLWKCc', '.cCCCCc.', '..cccc..', '..K..K..'];
+/** The blast wave: rings around a bright middle. */
+const itemBlastWave = [
+  '....CCCC....',
+  '..CC....CC..',
+  '.C........C.',
+  '.C..cLLc..C.',
+  'C..cL..Lc..C',
+  'C..L.WW.L..C',
+  'C..L.WW.L..C',
+  'C..cL..Lc..C',
+  '.C..cLLc..C.',
+  '.C........C.',
+  '..CC....CC..',
+  '....CCCC....',
+];
+/** The ring cannon: barrels to all sides. */
+const itemRingCannon = [
+  '.....EE.....',
+  '.ee..EE..ee.',
+  '.eEe.ee.eEe.',
+  '..eEyyyyEe..',
+  '...yYYYYy...',
+  'EEeyYUUYyeEE',
+  'EEeyYUUYyeEE',
+  '...yYYYYy...',
+  '..eEyyyyEe..',
+  '.eEe.ee.eEe.',
+  '.ee..EE..ee.',
+  '.....EE.....',
+];
 /** A turret to carry: smaller than a placed one, with its legs folded out. */
 function itemTurret() {
   const cells = disc(12, '6', '7', '5');
@@ -764,6 +811,10 @@ const SPRITES = {
   'item-damage': itemDamage,
   'item-life': itemLife,
   'item-heavy-rounds': itemHeavyRounds,
+  'item-laser-bot': itemLaserBot,
+  'item-blast-wave': itemBlastWave,
+  'item-ring-cannon': itemRingCannon,
+  'laser-bot': laserBot,
   coin,
   shop: shop(),
   'wall-cracked': wallCracked,
