@@ -7,9 +7,9 @@ import type { GameState } from '../game/types';
 import { createPickupNotices } from '../render/pickupNotices';
 import { createAdventure } from './adventure';
 import { countOf, extraDamage, fireRateFactor, itemOf, powerUpNumber, walkFactor } from './carried';
-import { findGift, gifts, giftList, give } from './gifts';
+import { findGift, gifts, giftList, give, giveAll } from './gifts';
 import { FUSE_TICKS, itemsOnGround, leaveItems } from './items';
-import { itemPhrase } from './itemText';
+import { itemName, itemPhrase } from './itemText';
 import { cracked, door, exit, item, roomFile, start, testRooms } from './testRooms';
 import { theWorld, useRooms } from './theWorld';
 
@@ -105,6 +105,61 @@ describe('Giving', () => {
     expect([s.turrets.length, countOf(me, 'turret')]).toEqual([0, 1]);
     leaveItems(s, me);
     expect(itemsOnGround(s).map((l) => itemOf(l.item)!.kind)).toEqual(['turret']);
+  });
+});
+
+describe('Giving everything at once', () => {
+  const counts = (s: GameState) => Object.fromEntries(gifts().map((g) => [g.id, countOf(member(s, 0), g.item.kind)]));
+
+  it("a new player gets all of the game's own world, and it works", () => {
+    const s = createAdventure(1);
+    const me = member(s, 0);
+    const before = structuredClone([s.taken, s.dropped, s.opened, s.bosses]);
+    const answer = giveAll(s, me);
+    expect(answer).toMatch(/^You now have everything\. New: Movement speed x5, .*Extra life x4, .*Laser key.*, 1000 coins\.$/);
+    for (const { item } of gifts()) expect(answer).toContain(itemName(item));
+    const kinds = { speed: 5, 'attack-speed': 5, damage: 2, piercing: 1, 'heavy-rounds': 1, shield: 1, heart: 1, dynamite: 1, turret: 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, life: 0 };
+    expect(counts(s)).toMatchObject(kinds);
+    for (const { kind, name } of theWorld()!.items) if (kind === 'key' || kind === 'letter') expect(me.items.filter((i) => itemOf(i)!.name === name)).toHaveLength(1);
+    expect([me.lives, me.fullLives, me.purse, extraDamage(me)]).toEqual([6, 6, 1000, 6]);
+    expect([s.taken, s.dropped, s.opened, s.bosses]).toEqual(before);
+    const carried = me.items;
+    run(s, { fire: true, aim: { x: me.x + 100, y: me.y } }, 300);
+    expect([me.items, me.shielded, s.bullets.length > 0]).toEqual([carried, true, true]);
+    run(s, { grenade: true });
+    expect([s.fuses.length, countOf(me, 'dynamite')]).toEqual([1, 0]);
+  });
+
+  it('only what is missing, so nothing the second time, and lost lives stay lost', () => {
+    const s = createAdventure(1);
+    const me = member(s, 0);
+    for (const id of ['speed', 'speed', 'speed', 'heart', 'heart', 'laser-key']) get(s, id);
+    me.purse = 1500;
+    expect(giveAll(s, me, 'Ana')).toMatch(/^Ana now has everything\. New: Movement speed x2, (?!.*(Heart|Laser key|coins))/);
+    expect(counts(s)).toMatchObject({ speed: 5, heart: 2 });
+    expect([me.items.filter((i) => itemOf(i)!.name === 'Laser key').length, me.purse]).toEqual([1, 1500]);
+    me.lives = 1;
+    const { items } = me;
+    expect(giveAll(s, me, 'Ana')).toBe('Ana already has everything.');
+    expect([me.items, me.lives, me.fullLives]).toEqual([items, 1, 6]);
+  });
+
+  it('not to the dead, nor when the adventure is over, nor in Survival', () => {
+    const s = createAdventure(1);
+    const me = member(s, 0);
+    me.out = true;
+    expect(giveAll(s, me)).toContain('You are dead');
+    s.phase = 'lost';
+    expect(giveAll(s, me)).toContain('The adventure is over');
+    s.game = 'survival';
+    expect(giveAll(s, me)).toContain('items are only for adventures');
+    expect([me.items, me.purse, me.fullLives]).toEqual([[], 0, 2]);
+  });
+
+  it('no item has the id', () => {
+    room(item('key', 300, 100, 'All'));
+    expect(findGift('all')).toBeUndefined();
+    expect(findGift('all-2')!.item.name).toBe('All');
   });
 });
 

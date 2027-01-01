@@ -134,8 +134,9 @@
       #inventory p { margin: 0; font-size: 0.9em; line-height: 1.35; color: #c8d0e0; }
       #inventory .inv-note { text-align: center; font-size: 0.8em; color: #8a94a8; }
       #inventory .inv-hint { color: #8a94a8; }
-      .inv-body { display: grid; grid-template-columns: 17.2em 1fr; gap: 1em; height: 20em; }
-      .inv-grid { display: grid; grid-template-columns: repeat(4, 4em); grid-auto-rows: 4em; gap: 0.3em; align-content: start; overflow-y: auto; }
+      /* Five rows of items; more scroll, with room for the scrollbar next to them. */
+      .inv-body { display: grid; grid-template-columns: calc(16.9em + 12px) 1fr; gap: 1em; height: 21.2em; }
+      .inv-grid { display: grid; grid-template-columns: repeat(4, 4em); grid-auto-rows: 4em; gap: 0.3em; align-content: start; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #3a4560 transparent; }
       #inventory .inv-item { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; background: #141824;
         border: 2px solid #3a4560; border-radius: 0.4em; cursor: pointer; font: inherit; }
       #inventory .inv-item:hover { border-color: #8a94a8; }

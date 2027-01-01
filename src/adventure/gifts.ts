@@ -1,10 +1,11 @@
 /** Items as gifts, from the server's window or in a solo player's own browser console: their ids, the list of them, and giving one. */
 import { isActive } from '../game/members';
 import type { GameState, Member } from '../game/types';
-import { countOf, itemOf, MAX_BUFFS, powerUpNumber, type NumberedKind } from './carried';
+import { countOf, hasKey, itemOf, MAX_BUFFS, powerUpNumber, type NumberedKind } from './carried';
 import { itemDescription, itemName, itemPhrase } from './itemText';
-import type { Item, ItemKind } from './room';
-import { gainExtraLife } from './lives';
+import { ADVENTURE_LIVES, gainExtraLife } from './lives';
+import { isSpecialKind, type Item, type ItemKind } from './room';
+import { GOODS } from './shop';
 import { theWorld } from './theWorld';
 
 export interface Gift {
@@ -19,13 +20,18 @@ const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'pier
 /** More of these would do nothing. */
 const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1 };
 
+/** What to type instead of an id to give everything. No item has it as its id. */
+export const EVERYTHING = 'all';
+/** So many coins come with everything: more than all levels in a shop cost. */
+const GIVEN_COINS = 1000;
+
 /** "Laser key" as `laser-key`. Letters of any language stay. */
 const slug = (name: string): string => name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 
 /** Everything that can be given: the kinds that are all alike, then the world's keys (one of each name) and letters. */
 export function gifts(): Gift[] {
   const all: Gift[] = KINDS.map((kind) => ({ id: kind, number: powerUpNumber(kind), item: itemOf(powerUpNumber(kind))! }));
-  const used = new Set(all.map((g) => g.id));
+  const used = new Set([EVERYTHING, ...all.map((g) => g.id)]);
   const keys = new Set<string>();
   for (const [number, item] of (theWorld()?.items ?? []).entries()) {
     if (item.kind !== 'key' && item.kind !== 'letter') continue;
@@ -51,6 +57,8 @@ export function giftList(): string {
 
 export const findGift = (id: string): Gift | undefined => gifts().find((g) => g.id === id.trim().toLowerCase());
 
+export const isEverything = (id: string): boolean => id.trim().toLowerCase() === EVERYTHING;
+
 /** Why no command can do anything for the member now, as a sentence, or null. `who`: their name, or '' for "you"; `only`: what Survival is told. */
 export function unavailable(state: GameState, m: Member, who: string, only: string): string | null {
   if (state.game !== 'adventure') return `${who || 'You'} ${who ? 'is' : 'are'} playing Survival: ${only}`;
@@ -75,4 +83,43 @@ export function give(state: GameState, m: Member, gift: Gift, who = ''): string 
   if (gift.item.kind === 'life') gainExtraLife(m);
   else m.items = [...m.items, gift.number];
   return `${who || 'You'} now ${who ? 'has' : 'have'} ${itemPhrase(gift.item)}.`;
+}
+
+/** How many of it are missing until the member has all that an adventure offers: as many as do something, or as shops sell, or one. */
+function missing(m: Member, { item, number }: Gift): number {
+  const upTo = (most: number, now: number) => Math.max(0, most - now);
+  switch (item.kind) {
+    case 'life':
+      return upTo(ADVENTURE_LIVES + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length, m.fullLives);
+    case 'damage':
+      return upTo(GOODS.find((g) => g.kind === 'damage')!.prices.length, countOf(m, 'damage'));
+    case 'key':
+      return hasKey(m, item.name) ? 0 : 1;
+    case 'letter':
+      return m.items.includes(number) ? 0 : 1;
+    default:
+      return upTo(ENOUGH[item.kind] ?? 1, countOf(m, item.kind));
+  }
+}
+
+/** Tops the member up to everything there is, and some coins. Returns what to tell whoever typed it. */
+export function giveAll(state: GameState, m: Member, who = ''): string {
+  const why = unavailable(state, m, who, 'items are only for adventures.');
+  if (why) return why;
+  const got: string[] = [];
+  for (const gift of gifts()) {
+    const count = missing(m, gift);
+    if (count === 0) continue;
+    for (let i = 0; i < count; i++) {
+      if (gift.item.kind === 'life') gainExtraLife(m);
+      else m.items = [...m.items, gift.number];
+    }
+    got.push(count > 1 ? `${itemName(gift.item)} x${count}` : itemName(gift.item));
+  }
+  if (m.purse < GIVEN_COINS) {
+    got.push(`${GIVEN_COINS - m.purse} coins`);
+    m.purse = GIVEN_COINS;
+  }
+  if (got.length === 0) return `${who || 'You'} already ${who ? 'has' : 'have'} everything.`;
+  return `${who || 'You'} now ${who ? 'has' : 'have'} everything. New: ${got.join(', ')}.`;
 }

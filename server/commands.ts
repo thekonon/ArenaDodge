@@ -1,13 +1,13 @@
 /** Commands the host types into the running server's window. */
-import { findGift, give, giftList } from '../src/adventure/gifts';
+import { EVERYTHING, findGift, give, giveAll, giftList, isEverything } from '../src/adventure/gifts';
 import { isDead } from '../src/adventure/lives';
 import { respawn } from '../src/adventure/respawn';
 import { findRoom, roomList, sendTo, type Target } from '../src/adventure/sendTo';
 import type { GameState, Member } from '../src/game/types';
 import type { AccountStore } from './accounts';
 
-export const COMMAND_HELP = 'Commands: items, give <item> <player>, rooms, teleport <player> <room or player>, respawn <player>, reset-password <nickname>';
-const GIVE_HELP = 'Type: give <item> <player>, for example: give speed Ana. "items" lists all items.';
+export const COMMAND_HELP = 'Commands: items, give <item> <player>, give all <player>, rooms, teleport <player> <room or player>, respawn <player>, reset-password <nickname>';
+const GIVE_HELP = 'Type: give <item> <player>, for example: give speed Ana. "items" lists all items. For everything at once, type: give all <player>.';
 const TELEPORT_HELP = 'Type: teleport <player> <room or player>, for example: teleport Ana crossroads, or: teleport Ana Ben. "rooms" lists all rooms.';
 const RESPAWN_HELP = 'Type: respawn <player>, for example: respawn Ana.';
 
@@ -68,15 +68,18 @@ function giveCommand(rest: string, groups: readonly CommandGroup[]): string {
   const [, id, player] = /^(\S+)\s+(.+)$/.exec(rest) ?? [];
   if (!id || !player) return GIVE_HELP;
   const gift = findGift(id);
-  if (!gift) return `There is no item "${id}". Type "items" to see them all.`;
+  const all = isEverything(id);
+  if (!gift && !all) return `There is no item "${id}". Type "items" to see them all.`;
   const [first, ...others] = find(player, groups);
   if (!first) return nobody(player, groups);
   const name = first.members[0]!.name;
   if (others.length > 0) {
-    const places = [first, ...others].map((f) => `  give ${gift.id} ${f.members[0]!.name} in ${f.group.name}`);
+    const places = [first, ...others].map((f) => `  give ${gift?.id ?? EVERYTHING} ${f.members[0]!.name} in ${f.group.name}`);
     return `There are several players named ${name}. Nobody got anything. Choose one:\n${places.join('\n')}`;
   }
-  return give(first.group.state, first.members[0]!, gift, name) + firstOf(first);
+  const { state } = first.group;
+  const member = first.members[0]!;
+  return (gift ? give(state, member, gift, name) : giveAll(state, member, name)) + firstOf(first);
 }
 
 function respawnCommand(player: string, groups: readonly CommandGroup[]): string {

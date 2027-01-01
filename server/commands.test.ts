@@ -106,6 +106,21 @@ describe('gifts from the server window', () => {
     expect(items(team)).toEqual([5, 0]);
   });
 
+  it('gives everything at once, to one player', async () => {
+    const team = group('Team', ['Ana', 'Big Ben']);
+    expect(await type('give ALL big ben', team)).toMatch(/^Big Ben now has everything\. New: .*Laser key, Torn note, 1000 coins\.$/);
+    expect([team.state.players[0]!.items, team.state.players[0]!.purse]).toEqual([[], 0]);
+    expect(hasKey(team.state.players[1]!, 'Laser key')).toBe(true);
+    expect(await type('give all Big Ben', team)).toBe('Big Ben already has everything.');
+    const friends = group('Friends', ['Ana']);
+    const answer = await type('give all Ana', team, friends);
+    for (const g of ['Team', 'Friends']) expect(answer).toContain(`give all Ana in ${g}`);
+    expect([items(team)[0], items(friends)[0]]).toEqual([0, 0]);
+    expect(await type('give all Ana in Friends', team, friends)).toMatch(/^Ana now has everything/);
+    expect([items(team)[0], items(friends)[0]! > 20]).toEqual([0, true]);
+    for (const line of ['help', 'give', 'give all']) expect(await type(line)).toContain('give all <player>');
+  });
+
   it('asks which one when several have the name', async () => {
     const team = group('Team', ['Ana']);
     const friends = group('Friends', ['Ana', 'ana']);

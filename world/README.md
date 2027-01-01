@@ -418,14 +418,20 @@ Keys and letters get their id from their name: `Laser key` is `laser-key`. A sec
 
 - `items` lists all items of your world with their ids.
 - `give laser-key Ana` gives Ana the Laser key.
+- `give all Ana` gives Ana everything at once, see below.
 - `give heart Ana in Friends` is for when several players are called Ana: it means the one in the group Friends.
 
 **In a solo adventure**, press F12 in the browser, open the Console, and type:
 
 - `adventure.items()`
 - `adventure.give("laser-key")`
+- `adventure.give("all")`
 
 This doesn't work in a group: there only the host can give items.
+
+**Everything at once** is for trying out whether all rewards work. `all` tops the player up to 5 of each speed buff,
+2 more damage, one of every other item, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
+what is missing, so lost lives stay lost, and typing it twice changes nothing. Bosses and doors stay as they are.
 
 ## Move a player
 
