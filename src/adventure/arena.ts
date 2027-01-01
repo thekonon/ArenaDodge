@@ -1,5 +1,5 @@
 /**
- * Arenas: the rooms of all bosses but the plain one. Nobody gets out until the boss is defeated; it heals, brings new
+ * Arenas: the rooms of all bosses but the plain one. Nobody gets out until the boss is defeated; it may heal, brings new
  * enemies, and leaves power-ups for the damage it takes. What is chosen at random is the server's to decide.
  */
 import { PLAYER_RADIUS, TICKS_PER_SECOND } from '../game/constants';
@@ -8,6 +8,7 @@ import { activePlayers } from '../game/members';
 import { nextRandom } from '../game/rng';
 import type { Boss, GameState, Member, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
+import { rulesOf } from './difficulty';
 import { countOf, MAX_BUFFS, POWER_UP_KINDS, powerUpNumber, type PowerUpKind } from './carried';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
 import { isKingdomBoss, type EnemyKind } from './room';
@@ -36,8 +37,11 @@ const CELL = 20;
 /** A player this close to a closed teleport is told why it is closed. */
 const CLOSED_HINT_REACH = 45;
 
-/** Whether the teleport leads out of an arena or fight room that isn't won yet. */
-export const isClosed = (state: Pick<GameState, 'beaten'>, pad: Teleport): boolean => pad.closedBy !== null && !state.beaten.includes(pad.closedBy);
+/** Whether the teleport leads out of an arena or fight room that isn't won yet. With open rooms only arenas are closed. */
+export function isClosed(state: Pick<GameState, 'beaten' | 'difficulty'>, pad: Teleport): boolean {
+  if (pad.closedBy === null || state.beaten.includes(pad.closedBy)) return false;
+  return !rulesOf(state).openRooms || theWorld()?.rooms[pad.closedBy]?.waves === 0;
+}
 
 /** Whether the member stands at a closed teleport. */
 export const atClosedTeleport = (state: GameState, m: Member): boolean =>
@@ -51,10 +55,10 @@ export function arenaBoss(state: GameState, p: Vec): { name: string; hp: number;
   return { name: BOSS_NAMES[kind] ?? '', hp: boss.hp, maxHp: boss.maxHp };
 }
 
-/** One tick of being awake: the boss heals. */
-export function healBoss(boss: Boss): void {
+/** One tick of being awake: the boss heals, if `heals`. */
+export function stayAwake(boss: Boss, heals: boolean): void {
   boss.awakeTicks = (boss.awakeTicks ?? 0) + 1;
-  if (boss.awakeTicks % HEAL_EVERY_TICKS === 0) boss.hp = Math.min(boss.maxHp, boss.hp + 1);
+  if (heals && boss.awakeTicks % HEAL_EVERY_TICKS === 0) boss.hp = Math.min(boss.maxHp, boss.hp + 1);
 }
 
 /** The health an arena's boss begins a fight with now. */

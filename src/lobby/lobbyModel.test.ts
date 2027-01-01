@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { adventureLines, canJoin, GAME_KEY, groupStatus, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { adventureLines, canJoin, DIFFICULTY_KEY, GAME_KEY, groupStatus, loadDifficulty, loadGame, loadMap, loadName, MAP_KEY, NAME_KEY, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
-const info = { id: 'g', name: 'Friday', members: 2, full: false, inRun: false, map: 'divide' as const, game: 'survival' as const };
+const info = { id: 'g', name: 'Friday', members: 2, full: false, inRun: false, map: 'divide' as const, game: 'survival' as const, difficulty: 'easy' as const };
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -55,9 +55,24 @@ describe('lobby rules', () => {
     expect(groupStatus({ ...info, map: 'nowhere' as never })).toBe('2/4 players');
   });
 
-  it('says Adventure instead of a map or a run', () => {
-    expect(groupStatus({ ...info, game: 'adventure', inRun: true })).toBe('2/4 players · Adventure');
-    expect(groupStatus({ ...info, game: 'adventure', members: 4, full: true })).toBe('4/4 players · Adventure · full');
+  it('says Adventure and its difficulty instead of a map or a run', () => {
+    expect(groupStatus({ ...info, game: 'adventure', inRun: true })).toBe('2/4 players · Adventure · Easy');
+    expect(groupStatus({ ...info, game: 'adventure', difficulty: 'hard', members: 4, full: true })).toBe('4/4 players · Adventure · Hard · full');
+    // A server from before the difficulties.
+    expect(groupStatus({ ...info, game: 'adventure', difficulty: undefined as never })).toBe('2/4 players · Adventure');
+  });
+
+  it('remembers the difficulty, with Easy at first', () => {
+    const storage = memoryStorage();
+    expect(loadDifficulty(storage)).toBe('easy');
+    saveDifficulty(storage, 'hard');
+    expect(loadDifficulty(storage)).toBe('hard');
+    storage.setItem(DIFFICULTY_KEY, 'impossible');
+    expect(loadDifficulty(storage)).toBe('easy');
+    expect(loadDifficulty(null)).toBe('easy');
+    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+    expect(loadDifficulty(blocked)).toBe('easy');
+    expect(() => saveDifficulty(blocked, 'hard')).not.toThrow();
   });
 
   it('remembers Survival or Adventure, with Survival at first', () => {
@@ -75,8 +90,8 @@ describe('lobby rules', () => {
   });
 
   it('describes the adventure, or its first mistakes', () => {
-    expect(adventureLines(3, [])[1]).toContain('3 rooms');
-    expect(adventureLines(1, [])[1]).toContain('1 room ·');
+    expect(adventureLines(3, [])).toEqual([expect.stringContaining('3 rooms')]);
+    expect(adventureLines(1, [])).toEqual([expect.stringContaining('1 room ')]);
     expect(adventureLines(0, ['a', 'b'])).toEqual(["The adventure can't be played: its world has mistakes.", 'a', 'b']);
     expect(adventureLines(0, ['a', 'b', 'c', 'd'])).toHaveLength(4);
     expect(adventureLines(0, ['a', 'b', 'c', 'd'])[3]).toContain('2 more');

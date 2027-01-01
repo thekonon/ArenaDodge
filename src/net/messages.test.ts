@@ -25,13 +25,16 @@ describe('cleanName', () => {
 describe('parseClientMessage', () => {
   it('accepts well-formed messages', () => {
     expect(parseClientMessage('{"t":"hello","name":"Ana"}')).toEqual({ t: 'hello', name: 'Ana' });
-    expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival' });
-    expect(parseClientMessage('{"t":"create","name":"Friday","map":"ruins"}')).toEqual({ t: 'create', name: 'Friday', map: 'ruins', game: 'survival' });
+    expect(parseClientMessage('{"t":"create","name":"Friday"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival', difficulty: 'easy' });
+    expect(parseClientMessage('{"t":"create","name":"Friday","map":"ruins"}')).toEqual({ t: 'create', name: 'Friday', map: 'ruins', game: 'survival', difficulty: 'easy' });
     expect(parseClientMessage('{"t":"create","name":"Friday","game":"adventure"}')).toMatchObject({ game: 'adventure' });
     // An unknown mode is Survival.
     expect(parseClientMessage('{"t":"create","name":"Friday","game":7}')).toMatchObject({ game: 'survival' });
+    for (const [sent, got] of [['medium', 'medium'], ['hard', 'hard'], ['easy', 'easy'], ['HARD', 'easy'], ['constructor', 'easy'], [3, 'easy'], [null, 'easy']]) {
+      expect(parseClientMessage(JSON.stringify({ t: 'create', name: 'Friday', game: 'adventure', difficulty: sent }))).toMatchObject({ difficulty: got });
+    }
     // An unknown map is not an error: the group gets Divide.
-    expect(parseClientMessage('{"t":"create","name":"Friday","map":"__proto__"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival' });
+    expect(parseClientMessage('{"t":"create","name":"Friday","map":"__proto__"}')).toEqual({ t: 'create', name: 'Friday', map: 'divide', game: 'survival', difficulty: 'easy' });
     expect(parseClientMessage('{"t":"join","groupId":"0b7e-12ab"}')).toEqual({ t: 'join', groupId: '0b7e-12ab' });
     expect(parseClientMessage('{"t":"leave"}')).toEqual({ t: 'leave' });
     expect(parseClientMessage('{"t":"input","input":{"up":true}}')).toEqual({ t: 'input', input: { ...NO_INPUT, up: true } });

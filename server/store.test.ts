@@ -23,6 +23,7 @@ const friday: SavedGroup = {
   mapId: 'fortress',
   teleportMode: true,
   game: 'survival',
+  difficulty: 'easy',
   emptySince: 1_700_000_000_000,
 };
 
@@ -51,6 +52,13 @@ describe('group store', () => {
     const { game: _, ...old } = friday;
     writeFileSync(join(dir, 'groups.json'), JSON.stringify({ version: 1, groups: [old, { ...old, id: 'x-1', game: 'chess' }, { ...old, id: 'x-2', game: 'adventure' }] }));
     expect(store().load().map((g) => g.game)).toEqual(['survival', 'survival', 'adventure']);
+  });
+
+  it('keeps the difficulty, and takes anything else for Easy, as in a save from before it', () => {
+    const { difficulty: _, ...old } = { ...friday, game: 'adventure' };
+    const groups = [old, { ...old, id: 'x-1', difficulty: 'medium' }, { ...old, id: 'x-2', difficulty: 'hard' }, { ...old, id: 'x-3', difficulty: 'toString' }, { ...old, id: 'x-4', difficulty: 7 }];
+    writeFileSync(join(dir, 'groups.json'), JSON.stringify({ version: 1, groups }));
+    expect(store().load().map((g) => g.difficulty)).toEqual(['easy', 'medium', 'hard', 'easy', 'easy']);
   });
 
   it('loads teleport mode as off from an older save or a value that is not true', () => {
@@ -104,7 +112,7 @@ describe('group store', () => {
         ],
       }),
     );
-    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide', teleportMode: false, game: 'survival', emptySince: null }]);
+    expect(store().load()).toEqual([{ id: 'g-1', name: 'Friday', progress: { ...DEFAULT_PROGRESS, cannons: [] }, mapId: 'divide', teleportMode: false, game: 'survival', difficulty: 'easy', emptySince: null }]);
     expect(warnings).toHaveLength(3);
   });
 });

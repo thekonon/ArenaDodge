@@ -28,6 +28,7 @@ export function createInitialState(
   return {
     mode,
     game: 'survival',
+    difficulty: 'easy',
     mapId,
     chosenMapId: mapId,
     teleportMode: false,
@@ -50,6 +51,8 @@ export function createInitialState(
     fights: [],
     explored: [],
     coins: [],
+    roundedUp: false,
+    paid: [],
     bossShots: [],
     shooters: [],
     shooterShots: [],

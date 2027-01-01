@@ -1,17 +1,18 @@
 /** The lobby panel on the start screen: the map cards, your name, Play solo, creating a group and the group list. */
+import { DIFFICULTIES, DIFFICULTY_ORDER } from '../adventure/difficulty';
 import { theWorld, worldMistakes } from '../adventure/theWorld';
 import { SCREEN_WIDTH } from '../game/constants';
 import { MAP_ORDER, MAPS, mapSizeLabel } from '../game/maps';
-import type { GameKind, MapId } from '../game/types';
+import type { Difficulty, GameKind, MapId } from '../game/types';
 import { drawMapCard } from '../render/mapCard';
 import { GROUP_NAME_MAX, PLAYER_NAME_MAX, type GroupInfo } from '../net/messages';
 import type { ProgressStorage } from '../storage/progressStore';
-import { adventureLines, canJoin, groupStatus, loadGame, loadMap, loadName, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
+import { adventureLines, canJoin, groupStatus, loadDifficulty, loadGame, loadMap, loadName, saveDifficulty, saveGame, saveMap, saveName, validGroupName, validPlayerName } from './lobbyModel';
 
 export interface LobbyActions {
   solo(): void;
-  /** `map`: the selected map, which a new Survival group starts on; `game`: what the group will play. */
-  create(playerName: string, groupName: string, map: MapId, game: GameKind): void;
+  /** `map`: the selected map, which a new Survival group starts on; `game`: what the group will play; `difficulty`: of its adventure. */
+  create(playerName: string, groupName: string, map: MapId, game: GameKind, difficulty: Difficulty): void;
   join(playerName: string, groupId: string): void;
 }
 
@@ -27,6 +28,8 @@ export interface Lobby {
   readonly selectedMap: MapId;
   /** Survival or Adventure (remembered in the browser): what Play solo and new groups play. */
   readonly selectedGame: GameKind;
+  /** Easy, Medium or Hard (remembered in the browser): for adventures, solo and of new groups. */
+  readonly selectedDifficulty: Difficulty;
   /** Selects (and remembers) a map, as when its card is clicked. */
   selectMap(id: MapId): void;
 }
@@ -89,22 +92,32 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
   let selectedGame = loadGame(storage);
   const mistakes = worldMistakes();
   const worldOk = mistakes.length === 0;
-  const gameButtons = (['survival', 'adventure'] as const).map((game) => {
-    const button = el('button', { type: 'button' }, game === 'survival' ? 'Survival' : 'Adventure');
+  const choice = (label: string, choose: () => void) => {
+    const button = el('button', { type: 'button' }, label);
     button.addEventListener('click', (e) => {
       // After a mouse click or tap (not a key press) the focus goes, so Space starts the game instead of this button.
       if (e.detail > 0) button.blur();
-      selectedGame = game;
-      saveGame(storage, game);
+      choose();
       render();
     });
-    return { game, button };
-  });
+    return button;
+  };
+  const gameButtons = (['survival', 'adventure'] as const).map((game) => ({
+    game,
+    button: choice(game === 'survival' ? 'Survival' : 'Adventure', () => saveGame(storage, (selectedGame = game))),
+  }));
+  let selectedDifficulty = loadDifficulty(storage);
+  const difficultyButtons = DIFFICULTY_ORDER.map((difficulty) => ({
+    difficulty,
+    button: choice(DIFFICULTIES[difficulty].name, () => saveDifficulty(storage, (selectedDifficulty = difficulty))),
+  }));
+  const aboutDifficulty = el('p', { className: 'lobby-about' });
   const maps = el('div', { className: 'lobby-maps' }, ...cards.map((c) => c.button));
   const adventure = el(
     'div',
     { className: worldOk ? 'lobby-adventure' : 'lobby-adventure broken' },
     ...adventureLines(theWorld()?.rooms.length ?? 0, mistakes).map((line) => el('p', { textContent: line })),
+    ...(worldOk ? [el('div', { className: 'lobby-difficulty' }, ...difficultyButtons.map((b) => b.button)), aboutDifficulty] : []),
   );
 
   const createForm = el('form', { className: 'lobby-create' }, groupInput, createButton);
@@ -136,6 +149,8 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     const name = playerName();
     const playable = selectedGame === 'survival' || worldOk;
     for (const { game, button } of gameButtons) button.setAttribute('aria-pressed', String(game === selectedGame));
+    for (const { difficulty, button } of difficultyButtons) button.setAttribute('aria-pressed', String(difficulty === selectedDifficulty));
+    aboutDifficulty.textContent = DIFFICULTIES[selectedDifficulty].about;
     maps.hidden = selectedGame !== 'survival';
     adventure.hidden = selectedGame !== 'adventure';
     soloButton.disabled = !playable;
@@ -168,7 +183,7 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     e.preventDefault();
     const name = playerName();
     const group = validGroupName(groupInput.value);
-    if (name && group && groups && !createButton.disabled) actions.create(name, group, selectedMap, selectedGame);
+    if (name && group && groups && !createButton.disabled) actions.create(name, group, selectedMap, selectedGame, selectedDifficulty);
   });
 
   const fit = () => {
@@ -199,6 +214,9 @@ export function createLobby(stage: HTMLElement, canvas: HTMLCanvasElement, stora
     },
     get selectedGame() {
       return selectedGame;
+    },
+    get selectedDifficulty() {
+      return selectedDifficulty;
     },
     selectMap,
     setAccountName(nickname) {

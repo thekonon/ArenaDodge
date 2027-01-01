@@ -91,10 +91,10 @@ function startGame(renderer: Renderer): void {
       if (lobby.selectedGame === 'adventure') startSoloAdventure();
       else if (mode.kind === 'solo' && solo.phase === 'start') step(solo, { ...NO_INPUT, action: true });
     },
-    create: (player, group, map, game) => {
+    create: (player, group, map, game, difficulty) => {
       goFullscreen();
       mode = { kind: 'joining' };
-      net.create(player, group, map, game);
+      net.create(player, group, map, game, difficulty);
     },
     join: (player, groupId) => {
       goFullscreen();
@@ -106,7 +106,7 @@ function startGame(renderer: Renderer): void {
   /** Play solo with Adventure selected: only from the start screen, and only a world without mistakes. */
   const startSoloAdventure = () => {
     if (mode.kind !== 'solo' || solo.phase !== 'start' || !theWorld()) return;
-    const state = createAdventure(Date.now(), solo.progress);
+    const state = createAdventure(Date.now(), solo.progress, 'solo', lobby.selectedDifficulty);
     state.players[0]!.rank = soloRank;
     mode = { kind: 'adventure', state };
   };
@@ -442,7 +442,7 @@ function startGame(renderer: Renderer): void {
       lobby.setVisible(!inGroup && mode.kind !== 'adventure' && solo.phase === 'start');
       renderer.setStartGame(lobby.selectedGame);
       const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', current()?.state);
-      adventureMenu.show(menu, inGroup);
+      adventureMenu.show(menu, inGroup, current()?.state.difficulty);
       const carrier = panel === 'inventory' ? current() : null;
       inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
       const explorer = panel === 'map' ? current() : null;

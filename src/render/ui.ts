@@ -18,6 +18,7 @@ import {
 import { adventureTime, exitLine, roomTitle } from '../adventure/adventure';
 import { arenaBoss } from '../adventure/arena';
 import { itemOf } from '../adventure/carried';
+import { rulesOf } from '../adventure/difficulty';
 import { itemsOnGround, turretToTake } from '../adventure/items';
 import { atShop } from '../adventure/shop';
 import { itemDescription, itemName } from '../adventure/itemText';
@@ -662,7 +663,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         drawOverlay(
           [
             state.phase === 'complete' ? ['ADVENTURE COMPLETE', 52, COLORS.shield] : ['ADVENTURE LOST', 52, COLORS.enemy],
-            [`Time ${adventureTime(state)}`, 32, COLORS.text],
+            [`${rulesOf(state).name} · Time ${adventureTime(state)}`, 32, COLORS.text],
             [prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
           ],
           240,

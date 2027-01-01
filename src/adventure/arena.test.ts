@@ -117,9 +117,9 @@ describe('Arena boss', () => {
     expect(boss(s).attack).toBeTruthy();
   });
 
-  it('regains 5 health a second, up to its full health', () => {
+  it.each(['medium', 'hard'] as const)('regains 5 health a second on %s, up to its full health', (difficulty) => {
     rooms();
-    const s = inArena();
+    const s = Object.assign(inArena(), { difficulty });
     boss(s).hp = 900;
     run(s, {}, 600);
     expect(boss(s).hp).toBe(950);
@@ -130,9 +130,23 @@ describe('Arena boss', () => {
     expect(boss(s).hp).toBe(1000);
   });
 
+  it('regains none on easy, and has full health again when the fight starts over', () => {
+    rooms();
+    const s = group('Ana', 'Ben');
+    put(s, 0, at(300, 1000));
+    put(s, 1, at(200, 500, HALL));
+    run(s);
+    boss(s).hp = 900;
+    run(s, {}, 600);
+    expect(boss(s).hp).toBe(900);
+    put(s, 0, at(200, 500, HALL));
+    run(s);
+    expect(boss(s).hp).toBe(1000);
+  });
+
   it('is the only one that heals', () => {
     rooms({ hall: [enemy('boss', 600, 300, 40)] });
-    const s = inArena(undefined, at(400, 500, HALL));
+    const s = Object.assign(inArena(undefined, at(400, 500, HALL)), { difficulty: 'medium' as const });
     const plain = s.bosses[1]!;
     plain.hp = 20;
     run(s, {}, 300);

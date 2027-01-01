@@ -20,7 +20,8 @@ import { updateLaserBoss } from './laserBoss';
 import { updateChargeBoss } from './chargeBoss';
 import { updateMainBoss } from './mainBoss';
 import { moveRunners, updateSentriesAndBombers, wakePacks } from './kingdomEnemies';
-import { fullHealth, healBoss, restoreBoss } from './arena';
+import { fullHealth, restoreBoss, stayAwake } from './arena';
+import { rulesOf } from './difficulty';
 import { stillToCome } from './fights';
 import { isBossKind, isSpecialKind } from './room';
 import { theWorld } from './theWorld';
@@ -254,7 +255,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   // Nobody can hide from an arena's boss: they can't leave either.
   if (boss && isSpecialKind(kind)) {
     boss.awake = true;
-    healBoss(boss);
+    stayAwake(boss, rulesOf(view).bossesHeal);
   }
   const awake = boss?.awake ? boss : null;
   // Survival's code knows only its own kinds.
@@ -322,9 +323,11 @@ export function isSpecialBoss(boss: Boss): boolean {
   return isSpecialKind(theWorld()?.enemies[boss.id ?? -1]?.kind);
 }
 
-/** Opens the doors of rooms whose enemies are all defeated. */
+/** Opens the doors of rooms whose enemies are all defeated, and with open rooms all such doors outside of arenas. */
 export function openClearedDoors(state: GameState): void {
-  open(state, closedGates(state, (g) => g.opens === 'cleared' && enemiesLeft(state, g.room) === 0));
+  const isArena = (room: number) => theWorld()!.enemies.some((e) => e.room === room && isSpecialKind(e.kind));
+  const free = (room: number) => rulesOf(state).openRooms && !isArena(room);
+  open(state, closedGates(state, (g) => g.opens === 'cleared' && (free(g.room) || enemiesLeft(state, g.room) === 0)));
 }
 
 /** How many enemies are left behind the door for a cleared room next to the member, or null when there is no such door. */

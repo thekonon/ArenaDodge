@@ -2,8 +2,9 @@
  * Messages between the browser and the game server, as JSON text over one WebSocket, and the checks
  * that turn untrusted text into them. Shared by the client and the server.
  */
+import { parseDifficulty } from '../adventure/difficulty';
 import { DEFAULT_MAP_ID, isMapId, maxMapSize } from '../game/maps';
-import type { GameKind, GameState, InputState, MapId } from '../game/types';
+import type { Difficulty, GameKind, GameState, InputState, MapId } from '../game/types';
 import { NO_INPUT } from '../game/types';
 import type { AccountView } from './accountMessages';
 
@@ -22,8 +23,8 @@ export const SIGN_IN_EXPIRED = 'Your sign-in has expired. Please sign in again.'
 export type ClientMessage =
   /** `token`: the browser's sign-in, if any; the server then uses the account's nickname as the name. */
   | { t: 'hello'; name: string; token?: string }
-  /** `map`: the map the group starts on (anything unknown gives Divide). `game`: Survival unless it says adventure. */
-  | { t: 'create'; name: string; map: MapId; game: GameKind }
+  /** `map`: the map the group starts on (anything unknown gives Divide). `game`: Survival unless it says adventure. `difficulty`: of an adventure, Easy unless it says another. */
+  | { t: 'create'; name: string; map: MapId; game: GameKind; difficulty: Difficulty }
   | { t: 'join'; groupId: string }
   | { t: 'leave' }
   /**
@@ -43,6 +44,8 @@ export interface GroupInfo {
   /** The map the group plays on (Survival). */
   map: MapId;
   game: GameKind;
+  /** Of an adventure. */
+  difficulty: Difficulty;
 }
 
 /** A group's game as the browser sees it: everything but the RNG state. */
@@ -164,7 +167,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
     }
     case 'create': {
       const name = cleanName(r.name, GROUP_NAME_MAX);
-      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID, game: parseGameKind(r.game) } : null;
+      return name ? { t: 'create', name, map: isMapId(r.map) ? r.map : DEFAULT_MAP_ID, game: parseGameKind(r.game), difficulty: parseDifficulty(r.difficulty) } : null;
     }
     case 'join':
       return typeof r.groupId === 'string' && GROUP_ID_PATTERN.test(r.groupId) ? { t: 'join', groupId: r.groupId } : null;

@@ -201,7 +201,7 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an aren
 
 - **Nobody gets out** before the boss is defeated. Teleports that lead to other rooms are closed and look red.
   Teammates can still come in.
-- **The boss wakes** as soon as a player arrives, wherever it stands. It regains 5 health every second.
+- **The boss wakes** as soon as a player arrives, wherever it stands. On Medium and Hard it regains 5 health every second.
 - **New enemies** come every 10 seconds: 8 chasers and 2 shooters that take 1 hit each. They appear anywhere that
   players can walk to, at least 200 away from them.
 - **Power-ups** appear for every 100 damage, or for every tenth of the boss's health if that is more: more damage, faster shots, faster walking, a shield or a life. Players
@@ -214,7 +214,7 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an aren
 ones 7 times. Write the health it should have as the first one. A `main-boss` always has what you wrote.
 
 You choose how long the fight is with `hits`. With 1000, someone alone who hits with half their shots needs about
-1 to 3 minutes. With much less than half, healing takes back most of what they do. For a short fight try 300.
+1 to 3 minutes. With much less than half, healing takes back most of what they do on Medium and Hard. For a short fight try 300.
 
 **An exit in an arena** appears only when its boss is defeated. That makes a good end of an adventure.
 
@@ -245,6 +245,9 @@ do is give every enemy in the room the property `wave` (type **int**): the wave 
   in. Afterwards the room stays empty until the adventure starts again.
 - **If everyone in it dies** while a teammate lives elsewhere, the next one to enter starts again with wave 1.
 
+- **On Hard** the teleports are open all the time. Players who walk out start again with wave 1, but each enemy leaves its
+  coins only once.
+
 For example, a room with two waves:
 
 1. Make a new room of 40 × 24 tiles. Insert a point near the left edge with the class `teleport`, the name `T1`, and
@@ -262,6 +265,19 @@ Sentries can be in a wave as well: they stay where they appear, so put them wher
 Some advice: 5 to 8 enemies in the first wave, a few more in each later one, at the edges and on all sides. Rooms of
 up to 3 × 3 screens work best: enemies further than 4000 away don't find the way to a player.
 
+## Easy, Medium and Hard
+
+Players choose one in the lobby. Your rooms are the same on all three, and you don't have to set anything:
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Bosses with an arena get 5 health back each second | no | yes | yes |
+| Coins from enemies and bosses | all | half | half |
+| Fight rooms and doors for a cleared room | closed until cleared | closed until cleared | open |
+
+An arena stays closed on Hard too, until its boss is defeated, and doors with a key always need it. So put what nobody
+may skip behind a boss or a key, not behind a fight.
+
 ## Practice rooms
 
 In a room with the map property `practice` (type **bool**, switched on) hits cost no life. Players see "That would have
@@ -278,6 +294,8 @@ Enemies that are shot leave coins. You don't have to set anything for that:
 | `shooter`, `sentry`, `bomber` | 10 for each of its `hits` |
 | `boss` | 100 |
 | a boss with an arena | 200 |
+
+On Medium and Hard it is half of that. Half of 5 is 3 the first time, 2 the next, and so on.
 
 An enemy that runs into a player or turret, or a bomber that explodes, leaves none, and neither do those that an arena's boss brings.
 
@@ -308,7 +326,7 @@ They are rectangles that block the way like a wall. Let them fill a gap complete
   the key walks up to it, and then stays open for everyone.
 - **Door for a cleared room:** instead of `key`, add the string property `opens` with the value `cleared`. It
   opens for everyone when all enemies in its room are defeated, also those that a boss calls. They must all be in front of the door, and
-  players must be able to come back to those they left behind.
+  players must be able to come back to those they left behind. On Hard it is open from the start, except in a boss's arena.
 - **Cracked wall:** needs nothing else, but there must be `dynamite` somewhere in the world.
 
 Don't make players need a key after a one-way teleport if the key lies before it: whoever forgot it is

@@ -6,6 +6,8 @@ export type GameMode = 'solo' | 'group';
 
 /** Survival: waves and a shop. Adventure: a world of rooms with an exit (see `src/adventure/`). */
 export type GameKind = 'survival' | 'adventure';
+/** How hard an adventure is (see `src/adventure/difficulty.ts`). */
+export type Difficulty = 'easy' | 'medium' | 'hard';
 
 /** Which map a run is played on (see `maps.ts`). */
 export type MapId = 'classic' | 'divide' | 'ruins' | 'canyon' | 'fortress';
@@ -370,6 +372,8 @@ export interface Fight {
 export interface GameState {
   mode: GameMode;
   game: GameKind;
+  /** Adventure: chosen before it began, and kept when it starts again. */
+  difficulty: Difficulty;
   /** The map being played now: the chosen one, or in teleport mode wherever the group has got to. */
   mapId: PlaceId;
   /** The map runs start on, as chosen in the lobby or shop (saved with a group). */
@@ -409,6 +413,10 @@ export interface GameState {
   explored: string[];
   /** Adventure: coins on the ground. */
   coins: CoinPile[];
+  /** Adventure, with half coins: the last odd amount was rounded up, so the next one is rounded down. */
+  roundedUp: boolean;
+  /** Adventure, with open rooms: the enemies of fight rooms, as numbers in the world's list, that have left their coins. */
+  paid: number[];
   bossShots: BossShot[];
   /** Shooters of the current wave (from wave 3). */
   shooters: Shooter[];

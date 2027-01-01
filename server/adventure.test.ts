@@ -76,6 +76,19 @@ describe('an adventure group', () => {
     again.addMember('Ana');
     expect(again.state).toMatchObject({ game: 'adventure', runTicks: 0 });
   });
+
+  it('keeps its difficulty when it is lost and starts again, and for whoever joins', () => {
+    const s = new GroupSession('m', 'Medium', { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'divide', false, 'adventure', 'medium');
+    s.addMember('Ana');
+    s.addMember('Ben');
+    for (const m of s.state.players) m.out = true;
+    s.tick();
+    expect(s.state.phase).toBe('lost');
+    for (let i = 0; i < 40; i++) s.tick();
+    s.setInput(1, { ...NO_INPUT, action: true });
+    s.tick();
+    expect([s.state.phase, s.state.difficulty, s.info().difficulty]).toEqual(['playing', 'medium', 'medium']);
+  });
 });
 
 describe('A group shares its map', () => {
@@ -215,6 +228,36 @@ describe('Moved by command on a slow connection', () => {
     }
     for (const y of settled) expect(y).toBeLessThan(far - 100);
     expect(n.players[0]!.me()).toMatchObject({ x: n.server.players[0]!.x, y: n.server.players[0]!.y });
+  });
+});
+
+describe('Leaving a fight room on Hard', () => {
+  it('200 ms from the server: at once on the own screen, and never back', async () => {
+    useRooms({
+      hall: roomFile(960, 640, [startAt(200, 500), exit(860, 500), teleport('T1', 150, 150, 'pit/T1'), teleport('T2', 480, 150, 'pit/T2')]),
+      pit: roomFile(960, 640, [teleport('T1', 150, 150, 'hall/T1'), teleport('T2', 480, 150, 'hall/T2'), inWave(enemy('chaser', 800, 550), 1)]),
+    });
+    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure', 'hard');
+    n.run(40);
+    await runCommand('teleport P0 pit', { resetPassword: async () => null }, [n.session]);
+    n.run(20);
+    // The command itself moved them far; from here on nothing may.
+    for (const p of n.players) p.worst = 0;
+    const own = () => roomTitle(n.players[0]!.shown!.players[0]!);
+    const real = () => roomTitle(n.server.players[0]!);
+    const inPit = own();
+    expect(real()).toBe(inPit);
+    let left: number | null = null;
+    let leftThere: number | null = null;
+    for (let t = 0; t < 180; t++) {
+      n.tick((i) => ({ right: i === 0 && left === null }));
+      if (left !== null) expect(own()).not.toBe(inPit);
+      else if (own() !== inPit) left = t;
+      if (leftThere === null && real() !== inPit) leftThere = t;
+    }
+    expect(left).not.toBeNull();
+    expect(leftThere! - left!).toBeGreaterThanOrEqual(6);
+    expect(n.players[0]!.worst).toBeLessThan(1);
   });
 });
 
@@ -426,24 +469,25 @@ describe('over the real server', () => {
 
   it('creates, lists, joins and saves an adventure group', async () => {
     const ana = await client('Ana');
-    ana.send({ t: 'create', name: 'Quest', map: 'ruins', game: 'adventure' });
+    ana.send({ t: 'create', name: 'Quest', map: 'ruins', game: 'adventure', difficulty: 'hard' });
     const { groupId } = await ana.wait('joined');
     ana.send({ t: 'input', n: 1, input: { ...NO_INPUT, right: true } });
     await ana.wait('snap', (m) => m.state.game === 'adventure' && m.state.phase === 'playing' && m.ack === 1);
     const ben = await client('Ben');
-    await ben.wait('lobby', (m) => m.groups.some((g) => g.id === groupId && g.game === 'adventure'));
+    await ben.wait('lobby', (m) => m.groups.some((g) => g.id === groupId && g.game === 'adventure' && g.difficulty === 'hard'));
     ben.send({ t: 'join', groupId });
     const snap = await ben.wait('snap', (m) => m.state.players.length === 2);
     expect(snap.state.players.every((m) => m.inRun)).toBe(true);
+    expect(snap.state.difficulty).toBe('hard');
     ana.ws.close();
     ben.ws.close();
     await ana.wait('lobby');
     await server.close();
-    const saved = JSON.parse(readFileSync(join(root, 'data', 'groups.json'), 'utf8')) as { groups: { game: string }[] };
-    expect(saved.groups.map((g) => g.game)).toEqual(['adventure']);
+    const saved = JSON.parse(readFileSync(join(root, 'data', 'groups.json'), 'utf8')) as { groups: { game: string; difficulty: string }[] };
+    expect(saved.groups.map((g) => [g.game, g.difficulty])).toEqual([['adventure', 'hard']]);
     server = await start();
     const cy = await client('Cy');
-    await cy.wait('lobby', (m) => m.groups.some((g) => g.name === 'Quest' && g.game === 'adventure'));
+    await cy.wait('lobby', (m) => m.groups.some((g) => g.name === 'Quest' && g.game === 'adventure' && g.difficulty === 'hard'));
     cy.ws.close();
   });
 

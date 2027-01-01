@@ -101,6 +101,7 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     expect(world.signs.some((p) => idAt(p) === `${name}-1` && p.text.toLowerCase().startsWith(foe === 'sentry' ? 'sentries' : foe))).toBe(true);
   });
 
+  // Medium and Hard leave exactly half, so at least 150.
   it.each(KINGDOMS)('has at least 300 coins on the way to the shop of the $name kingdom', ({ name, before }) => {
     const third = enemiesIn(`${name}-3`).filter((e) => before({ x: e.x - world.rooms[e.room]!.x, y: e.y }));
     const shop = world.shops.find((p) => idAt(p) === `${name}-3`)!;

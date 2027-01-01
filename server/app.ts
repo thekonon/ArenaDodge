@@ -155,7 +155,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
 
   const saveGroups = () =>
     store.scheduleSave(() =>
-      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, teleportMode: g.teleportMode, game: g.game, emptySince: g.emptySince })),
+      [...groups.values()].map((g) => ({ id: g.id, name: g.name, progress: g.progress, mapId: g.mapId, teleportMode: g.teleportMode, game: g.game, difficulty: g.difficulty, emptySince: g.emptySince })),
     );
 
   // Nobody is connected after a start, so every loaded group is empty: its saved time goes on counting,
@@ -169,7 +169,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
       startChanged = true;
       continue;
     }
-    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId, g.teleportMode, g.game);
+    const group = new GroupSession(g.id, g.name, g.progress, randomInt(2 ** 31), g.mapId, g.teleportMode, g.game, g.difficulty);
     group.emptySince = emptySince;
     groups.set(g.id, group);
   }
@@ -255,7 +255,7 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
         if (msg.game === 'adventure' && !theWorld()) return send(client, { t: 'error', message: BROKEN_WORLD });
         if (groups.size >= MAX_GROUPS) return send(client, { t: 'error', message: 'There are too many groups.' });
         leaveGroup(client);
-        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31), msg.map, false, msg.game);
+        const group = new GroupSession(randomUUID(), msg.name, { ...DEFAULT_PROGRESS, cannons: [] }, randomInt(2 ** 31), msg.map, false, msg.game, msg.difficulty);
         groups.set(group.id, group);
         saveGroups();
         joinGroup(client, group);

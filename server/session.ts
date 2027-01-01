@@ -7,7 +7,7 @@ import { addMember, removeMember } from '../src/game/group';
 import { createInitialState } from '../src/game/state';
 import { step } from '../src/game/step';
 import { DEFAULT_MAP_ID } from '../src/game/maps';
-import type { GameKind, GameState, InputState, MapId, Progress } from '../src/game/types';
+import type { Difficulty, GameKind, GameState, InputState, MapId, Progress } from '../src/game/types';
 import { NO_INPUT } from '../src/game/types';
 import { MAX_GROUP_PLAYERS } from '../src/game/constants';
 import { followInput, heldInput, mergeInputs } from '../src/net/inputs';
@@ -55,8 +55,9 @@ export class GroupSession {
     mapId: MapId = DEFAULT_MAP_ID,
     teleportMode = false,
     game: GameKind = 'survival',
+    difficulty: Difficulty = 'easy',
   ) {
-    this.state = game === 'adventure' ? createAdventure(seed, progress, 'group') : createInitialState(seed, progress, 'group', mapId);
+    this.state = game === 'adventure' ? createAdventure(seed, progress, 'group', difficulty) : createInitialState(seed, progress, 'group', mapId);
     this.state.teleportMode = teleportMode;
     this.savedRevision = this.state.progressRevision;
     this.lastPhase = this.state.phase;
@@ -79,12 +80,17 @@ export class GroupSession {
     return this.state.game;
   }
 
+  /** How hard its adventure is: chosen when it was created. */
+  get difficulty(): Difficulty {
+    return this.state.difficulty;
+  }
+
   get inRun(): boolean {
     return this.state.phase === 'playing';
   }
 
   info(): GroupInfo {
-    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId, game: this.game };
+    return { id: this.id, name: this.name, members: this.memberCount, full: this.full, inRun: this.inRun, map: this.mapId, game: this.game, difficulty: this.difficulty };
   }
 
   /** The map the group chose (changed from the shop; saved with the group), wherever a teleport took them. */

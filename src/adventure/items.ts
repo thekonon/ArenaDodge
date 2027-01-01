@@ -28,6 +28,8 @@ export function resetItems(state: GameState): void {
   state.blasts = [];
   state.turrets = [];
   state.coins = [];
+  state.roundedUp = false;
+  state.paid = [];
   for (const m of state.players) Object.assign(m, { items: [], purse: 0, bought: {} });
   useWallsOf(state);
 }

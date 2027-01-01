@@ -5,7 +5,7 @@ import { activePlayers, isActive, startPosition } from '../game/members';
 import { movePlayer } from '../game/player';
 import { fire, updateAim, withAutoFire } from '../game/shooting';
 import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
-import type { GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
+import type { Difficulty, GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
 import { bossNear, callEnemies, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
 import { explore } from './explored';
@@ -24,9 +24,10 @@ const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
  * An adventure. Solo: under way, with a copy of the player's progress for their gun. A group's has no
  * players yet and begins when the first one joins.
  */
-export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo'): GameState {
+export function createAdventure(seed: number, progress: Progress = DEFAULT_PROGRESS, mode: GameMode = 'solo', difficulty: Difficulty = 'easy'): GameState {
   const state = createInitialState(seed, { ...progress, turrets: 0 }, mode);
   state.game = 'adventure';
+  state.difficulty = difficulty;
   state.mapId = 'world';
   resetItems(state);
   placeEnemies(state);

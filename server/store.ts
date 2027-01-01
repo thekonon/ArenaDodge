@@ -1,13 +1,14 @@
 /// <reference types="node" />
 /**
- * Saves every group's name, mode, map, teleport mode, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
+ * Saves every group's name, mode, difficulty, map, teleport mode, wallet and upgrades to `<dataDir>/groups.json`, and loads them at start-up.
  * Writes go to a temp file that is then renamed into place, so a crash mid-write keeps the old file.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseDifficulty } from '../src/adventure/difficulty';
 import { parseProgress } from '../src/game/progress';
 import { DEFAULT_MAP_ID, isMapId } from '../src/game/maps';
-import type { GameKind, MapId, Progress } from '../src/game/types';
+import type { Difficulty, GameKind, MapId, Progress } from '../src/game/types';
 import { cleanName, GROUP_NAME_MAX, parseGameKind } from '../src/net/messages';
 
 export interface SavedGroup {
@@ -20,6 +21,8 @@ export interface SavedGroup {
   teleportMode: boolean;
   /** What the group plays; Survival in a save from before Adventure. */
   game: GameKind;
+  /** How hard its adventure is; Easy in a save from before it could be chosen. */
+  difficulty: Difficulty;
   /** Since when (epoch ms) the group has been empty, or null (someone was in it, or an older save). */
   emptySince: number | null;
 }
@@ -92,7 +95,7 @@ export function createStore(dataDir: string, options: { debounceMs?: number; war
         // Invalid progress gives that group the defaults, as with a damaged browser save.
         const mapId = isMapId(entry.mapId) ? entry.mapId : DEFAULT_MAP_ID;
         const emptySince = typeof entry.emptySince === 'number' && Number.isFinite(entry.emptySince) ? entry.emptySince : null;
-        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, teleportMode: entry.teleportMode === true, game: parseGameKind(entry.game), emptySince });
+        groups.push({ id, name, progress: parseProgress(entry.progress), mapId, teleportMode: entry.teleportMode === true, game: parseGameKind(entry.game), difficulty: parseDifficulty(entry.difficulty), emptySince });
       }
       return groups;
     },

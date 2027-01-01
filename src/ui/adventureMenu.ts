@@ -1,6 +1,7 @@
 /** The adventure's menu: Continue and Leave, and on the complete and lost screens only Leave. It belongs to this browser; nobody else notices it. */
+import { DIFFICULTIES } from '../adventure/difficulty';
 import { SCREEN_WIDTH } from '../game/constants';
-import type { GameState } from '../game/types';
+import type { Difficulty, GameState } from '../game/types';
 
 export type MenuView = 'menu' | 'complete' | null;
 
@@ -36,13 +37,14 @@ export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'>
 
 export interface AdventureMenu {
   /** `group`: says that the others play on, and that leaving means the group. */
-  show(view: MenuView, group: boolean): void;
+  show(view: MenuView, group: boolean, difficulty?: Difficulty): void;
 }
 
 /** Builds the menu in `stage`, sized with the game canvas like the lobby (1em = 16 arena units). */
 export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onContinue(): void; onLeave(): void }): AdventureMenu {
   const root = Object.assign(document.createElement('div'), { id: 'adventure-menu', hidden: true });
   const title = Object.assign(document.createElement('h2'), { textContent: 'Menu' });
+  const level = Object.assign(document.createElement('p'), { className: 'level' });
   const note = Object.assign(document.createElement('p'), { textContent: 'The others play on while you are here.' });
   const button = (label: string, className: string, onClick: () => void) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, className });
@@ -55,7 +57,7 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
   };
   const again = button('Continue', 'primary', actions.onContinue);
   const leave = button('Leave', '', actions.onLeave);
-  root.append(title, note, again, leave);
+  root.append(title, level, note, again, leave);
   stage.append(root);
 
   const fit = () => {
@@ -65,9 +67,12 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
   fit();
 
   return {
-    show(view, group) {
+    show(view, group, difficulty) {
       root.hidden = view === null;
       root.classList.toggle('complete', view === 'complete');
+      level.hidden = view !== 'menu' || !difficulty;
+      const name = difficulty ? DIFFICULTIES[difficulty].name : '';
+      if (level.textContent !== name) level.textContent = name;
       title.hidden = again.hidden = view !== 'menu';
       note.hidden = view !== 'menu' || !group;
       const label = group ? 'Leave group' : 'Leave';
