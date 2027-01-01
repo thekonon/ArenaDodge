@@ -49,7 +49,7 @@ A part of a room SHALL be explored once it has been in the view of a living play
 - **THEN** only what is in view at the start point is explored
 
 ### Requirement: What the map shows
-The map SHALL show the explored parts of rooms, true to scale and in the colours of their themes: floor, walls, closed doors, cracked walls, teleports, shops, items on the ground, and the exit once it is there. An opened door or blown up wall is gone from it. Each room with an explored part has its name on it. Coins and enemies are not shown.
+The map SHALL show the explored parts of rooms, true to scale and in the colours of their themes: floor, walls, closed doors, cracked walls, teleports, portals, volcanoes, shops, items on the ground, and the exit once it is there. An opened door or blown up wall is gone from it. Each room with an explored part has its name on it. Coins and enemies are not shown.
 
 #### Scenario: Opened door
 - **WHEN** a door that is on the map is opened
@@ -75,7 +75,7 @@ What is not explored SHALL NOT be on the map, neither its walls nor what is in i
 - **THEN** the portal is on the map with a "?", without a line or the name of the room behind it
 
 ### Requirement: Where rooms are on the map
-Each room SHALL have a fixed place on the map that doesn't change while exploring: further right the more teleports it is from the start, and never over another room. A line joins two connected teleports once both are explored.
+Each room SHALL have a fixed place on the map that doesn't change while exploring: further right the more teleports it is from the start, and never over another room. A line joins two connected teleports once both are explored. Portals count for neither: no line leads from them, and they bring no room closer.
 
 #### Scenario: Back and forth
 - **WHEN** a player goes through a teleport from the start room to the crossroads
@@ -84,6 +84,10 @@ Each room SHALL have a fixed place on the map that doesn't change while explorin
 #### Scenario: Another world
 - **WHEN** the designer adds a room to the world
 - **THEN** it has a place on the map without the designer doing anything for it
+
+#### Scenario: Portal yard
+- **WHEN** a player has reached the Throne Room and looks at the map
+- **THEN** it is as far right as it would be without the portal, and no line leads there from the starting area
 
 ### Requirement: Players on the map
 The map SHALL show where you and your teammates are, each in their colour, with your own mark standing out. A dead player's mark shows that they are dead. In a group, each teammate's mark has their name.

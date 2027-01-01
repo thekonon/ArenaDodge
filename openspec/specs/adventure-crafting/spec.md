@@ -30,7 +30,7 @@ There SHALL be three materials: steel, crystal and feathers. A piece that any pl
 - **THEN** nobody has any material, and all lie at their places
 
 ### Requirement: The craftsman
-A craftsman SHALL stand in a room as a shop does, and is opened and closed in the same way, with E or the touch Craft button. His window shows the six items, what each does and needs, and what the player has. Keys 1 to 6 or a tap make one, if the player has enough and hasn't made it yet. He says what is missing otherwise. Nothing is paid in coins. In groups it works at once, and several can be there at the same time.
+A craftsman SHALL stand in a room as a shop does, and is opened and closed in the same way, with E or the touch Craft button. His window shows the eight items, what each does and needs, and what the player has. Keys 1 to 8 or a tap make one, if the player has enough and hasn't made it yet. He says what is missing otherwise. Nothing is paid in coins. In groups it works at once, and several can be there at the same time.
 
 #### Scenario: Making one
 - **WHEN** a player with 2 steel and 1 crystal makes the Master rounds
@@ -46,18 +46,18 @@ A craftsman SHALL stand in a room as a shop does, and is opened and closed in th
 
 #### Scenario: With nothing found
 - **WHEN** a player without materials opens the window
-- **THEN** they see all six items and that vaults in the fortress hold what they need
+- **THEN** they see all eight items and that vaults in the kingdoms and the fortress hold what they need
 
 #### Scenario: Phone
 - **WHEN** the window is open on a phone of 844 × 390
-- **THEN** all six items can be read and tapped, and the window can be closed
+- **THEN** all eight items can be read and tapped, and the window can be closed
 
 ### Requirement: Recipes
-The craftsman SHALL make: Master rounds for 2 steel and 1 crystal, a Power core for 1 steel and 2 crystals, Winged boots for 1 steel and 2 feathers, Snowshoes for 1 crystal and 1 feather, Plate armour for 2 steel and 1 feather, and a Guardian core for 1 crystal and 1 feather. Six steel, five crystals and five feathers are exactly enough for all.
+The craftsman SHALL make: Master rounds for 2 steel and 1 crystal, a Power core for 1 steel and 2 crystals, Winged boots for 1 steel and 2 feathers, Snowshoes for 1 crystal and 1 feather, Plate armour for 2 steel and 1 feather, a Guardian core for 1 crystal and 1 feather, a Heat cloak for 1 steel, 1 crystal and 1 feather, and Obsidian boots for the same. Eight steel, seven crystals and seven feathers are exactly enough for all.
 
 #### Scenario: Everything
-- **WHEN** a player has 6 steel, 5 crystals and 5 feathers and makes all six
-- **THEN** they have all six items and nothing left
+- **WHEN** a player has 8 steel, 7 crystals and 7 feathers and makes all eight
+- **THEN** they have all eight items and nothing left
 
 ### Requirement: Crafted damage
 Master rounds SHALL give every shot of their owner 6 more damage, like other damage bonuses, and so count for laser bots, turned rings and everything else that grows with them. With a Power core every fourth shot of its owner does three times its damage, all its bullets if it has several, and looks different.
@@ -110,3 +110,14 @@ Crafted items SHALL stay with who made them until the adventure ends: also when 
 #### Scenario: In the bag
 - **WHEN** they open the bag
 - **THEN** Winged boots are there with what they do
+
+### Requirement: Crafted protection from heat
+A Heat cloak SHALL make its owner heat up half as fast, in hot rooms and on lava. With Obsidian boots, lava heats its owner no more than the room itself. Both stay like every crafted item, and do nothing in rooms that aren't hot.
+
+#### Scenario: Heat cloak
+- **WHEN** a player with a Heat cloak stands in a hot room on Easy for 50 seconds
+- **THEN** their heat is 50
+
+#### Scenario: Obsidian boots
+- **WHEN** a player with Obsidian boots stands on lava for 10 seconds on Easy
+- **THEN** their heat is 20

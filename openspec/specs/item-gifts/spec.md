@@ -116,7 +116,7 @@ A player in a group SHALL NOT be able to give items, neither from the game nor f
 
 #### Scenario: New player
 - **WHEN** a solo player has just started the adventure and types `adventure.give("all")`
-- **THEN** they carry all buffs, powers, weapons, keys and letters, a heart, dynamite and a turret, have 9 lives and 1000 coins, and the console names what they got
+- **THEN** they carry all buffs, powers, weapons, keys and letters, a heart, dynamite and a turret, have 10 lives and 1000 coins, and the console names what they got
 
 #### Scenario: In a group
 - **WHEN** the host types `give all big ben`
@@ -131,7 +131,7 @@ A player in a group SHALL NOT be able to give items, neither from the game nor f
 - **THEN** she has 5 `speed`, still 2 hearts, one Laser key and 1500 coins, and everything else
 
 #### Scenario: Lost lives
-- **WHEN** Ana can have 9 lives but has 1 left, and is given everything
+- **WHEN** Ana can have 10 lives but has 1 left, and is given everything
 - **THEN** she still has 1 life
 
 #### Scenario: Not possible

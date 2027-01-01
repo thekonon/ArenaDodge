@@ -29,7 +29,7 @@ A room SHALL be called by its map property `title` (1 to 20 characters) on the s
 - **THEN** players in it see "cellar"
 
 ### Requirement: Objects in a room
-Rooms SHALL be made of objects on object layers, told apart by their class: `wall`, `door`, `cracked-wall`, `gate`, `block`, `spot` and `ground` (rectangles), `start`, `teleport`, `exit`, `item`, `enemy`, `shop`, `craftsman`, `plate`, `target`, `lever` and `sign` (points, or shapes whose centre counts). Objects of another class or none, or a rotated or non-rectangular one of these, are mistakes. Tile and image layers are allowed but not shown in the game. Objects on hidden layers count too.
+Rooms SHALL be made of objects on object layers, told apart by their class: `wall`, `door`, `cracked-wall`, `gate`, `block`, `spot` and `ground` (rectangles), `start`, `teleport`, `exit`, `item`, `enemy`, `shop`, `craftsman`, `plate`, `target`, `lever`, `volcano` and `sign` (points, or shapes whose centre counts). Objects of another class or none, or a rotated or non-rectangular one of these, are mistakes. Tile and image layers are allowed but not shown in the game. Hidden layers count too.
 
 #### Scenario: A wall
 - **WHEN** a `wall` rectangle is drawn at (400, 200), 300 wide and 20 high
@@ -133,11 +133,11 @@ While `npm run dev` runs, saving a room in Tiled SHALL reload the page with the 
 - **THEN** the page reloads, and a new solo adventure has the wall in its new place
 
 ### Requirement: Sample world and guide
-The game SHALL come with the world described in `adventure-kingdoms`: 32 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 10 fight rooms, 6 shops, a craftsman, every kind of puzzle, doors with a key and for a cleared room, a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss and the Frost King 20000. A guide in the `world` folder explains how to make them in Tiled.
+The game SHALL come with the world described in `adventure-kingdoms`: 37 connected rooms, each at least one screen, that pass the check. It has at least one item and enemy of every kind, 12 fight rooms, 7 shops, 3 craftsmen, every kind of puzzle, doors with a key and for a cleared room, a cracked wall, and every kind of ground. The three kingdom bosses have 1000 health each, the main boss and the Frost King 20000, the Volcano King 25000. A guide in the `world` folder explains how to make them.
 
 #### Scenario: Following the guide
 - **WHEN** the user follows the guide to add one more room connected to the sample world
-- **THEN** the check says the world is fine and has 33 rooms, and the new room can be visited in the game
+- **THEN** the check says the world is fine and has 38 rooms, and the new room can be visited in the game
 
 #### Scenario: Writing a letter
 - **WHEN** the user follows the guide to add a letter with their own text
@@ -178,6 +178,10 @@ The game SHALL come with the world described in `adventure-kingdoms`: 32 connect
 #### Scenario: Building puzzles
 - **WHEN** the user follows the guide to add one puzzle of each kind with a door or gates, and a piece of steel
 - **THEN** all of them can be solved in the game, and the steel can be used at the craftsman
+
+#### Scenario: Making a hot room
+- **WHEN** the user follows the guide to make a hot room with water, lava, a volcano and a golem, and a portal to it
+- **THEN** all of them work that way in the game
 
 ### Requirement: Items in a room
 An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave`, `ring-cannon`, `dash`, `ricochet`, `frost-rounds`, `steel`, `crystal` or `feather`. A key needs a name, and a letter the property `text` with 1 to 1000 characters. Without a name it is called "Letter". Names have at most 24 characters. Anything else is a reported mistake. A world has at most 200 items.
@@ -226,7 +230,7 @@ Objects of class `door` and `cracked-wall` SHALL be rectangles under the same ru
 - **THEN** the mistake is reported
 
 ### Requirement: Enemies in a room
-An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `sentry`, `bomber`, `runner`, `snowball`, `guard`, `mage`, `boss`, `laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-king`. The whole number `hits` is how many hits it takes (see the guide). A room has at most one boss, and one with a wave or main boss needs a wall. Anything else is a mistake, reported with its place. A world has at most 700, and a room 60 that wait from the start.
+An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, `sentry`, `bomber`, `runner`, `snowball`, `guard`, `mage`, `boss`, `laser-boss`, `wave-boss`, `charge-boss`, `main-boss`, `frost-king`, `hound`, `spitter`, `golem` or `volcano-king`. The whole number `hits` is how many hits it takes (see the guide). A room has at most one boss, and one with a wave or main boss needs a wall. Anything else is a mistake. A world has at most 700, and a room 60 that wait from the start.
 
 #### Scenario: A white chaser
 - **WHEN** an `enemy` has the kind `chaser` and `hits` = 4
@@ -254,7 +258,7 @@ An object of class `enemy` SHALL have the property `kind`: `chaser`, `shooter`, 
 
 #### Scenario: Numbers of hits
 - **WHEN** enemies have the lowest, the highest and no `hits`
-- **THEN** allowed are 1 to 4 for enemies that aren't bosses (1 without it), 1 to 500 for a `boss` (50), 1 to 5000 for a laser, wave or charge boss (1000), and 1 to 50000 for a main boss (20000) or the Frost King (20000)
+- **THEN** allowed are 1 to 4 for enemies that aren't bosses (1 without it), 1 to 1000 for a hound (120), spitter (200) or golem (400), 1 to 500 for a `boss` (50), 1 to 5000 for a laser, wave or charge boss (1000), and 1 to 50000 for a main boss, the Frost King (20000 each) or the Volcano King (25000)
 
 #### Scenario: Too many at once
 - **WHEN** a room has 70 enemies that neither come in waves nor are called by a boss
@@ -291,7 +295,7 @@ An enemy that isn't a boss, with the property `appears` = `boss-half` SHALL be c
 - **THEN** the check says the world is fine
 
 ### Requirement: Arenas in a room file
-A room with an arena's boss (`laser-boss`, `wave-boss`, `charge-boss`, `main-boss` or `frost-king`) SHALL have at least one teleport that leads to another room, and not the start. It may have the exit, which then appears when the boss is defeated. For the check, players can leave it only if they can reach its boss. Anything else is a mistake, reported with its room.
+A room with an arena's boss (`laser-boss`, `wave-boss`, `charge-boss`, `main-boss`, `frost-king` or `volcano-king`) SHALL have at least one teleport that leads to another room, and not the start. It may have the exit, which then appears when the boss is defeated. For the check, players can leave it only if they can reach its boss. Anything else is a mistake, reported with its room.
 
 #### Scenario: No way out
 - **WHEN** the teleports in a laser boss's room only receive players
@@ -382,7 +386,7 @@ An object of class `sign` SHALL have the property `text`, 1 to 200 characters. D
 - **THEN** a player with a keyboard reads "Dash: Q", and one on a phone "Dash: Dash button"
 
 ### Requirement: Theme and practice room
-A room SHALL be able to have the map property `theme`: `laser`, `blast`, `grass`, `frost` or `fort`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
+A room SHALL be able to have the map property `theme`: `laser`, `blast`, `grass`, `frost`, `fort` or `lava`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
 
 #### Scenario: Unknown theme
 - **WHEN** a room has `theme` = "ice"
@@ -416,7 +420,7 @@ A teleport SHALL be able to have the property `checkpoint`, true or false. In an
 - **THEN** the mistake is reported
 
 ### Requirement: Ground in a room file
-An object of class `ground` SHALL have the property `kind`: `snow`, `ice` or `thin-ice`. It lies inside the room, and no two that are there from the start overlap; they may touch. Width and height of `thin-ice` are multiples of 80, and it is at least 20 units from every teleport and 80 from the start, the exit and a shop. Walls, signs, items and enemies may be on it. For the check, all ground can be walked on. Anything else is a mistake, reported with its room and position.
+An object of class `ground` SHALL have the property `kind`: `snow`, `ice`, `thin-ice`, `lava` or `water`. It lies inside the room, and no two that are there from the start overlap; they may touch. Width and height of `thin-ice` are multiples of 80, and it is at least 20 units from every teleport and 80 from the start, the exit and a shop. Walls, signs, items and enemies may be on it. For the check, all ground can be walked on. Anything else is a mistake, reported with its room and position.
 
 #### Scenario: Snow
 - **WHEN** a `ground` rectangle with `kind` = `snow` is drawn at (400, 200), 300 wide and 200 high
@@ -435,7 +439,7 @@ An object of class `ground` SHALL have the property `kind`: `snow`, `ice` or `th
 - **THEN** it is reported with both positions
 
 #### Scenario: Unknown kind
-- **WHEN** a `ground` has the kind "lava"
+- **WHEN** a `ground` has the kind "mud"
 - **THEN** it is reported with the kinds that exist
 
 #### Scenario: Teleport on breaking ice
@@ -501,4 +505,30 @@ An object of class `craftsman` SHALL be a point that follows the rules for a sho
 
 #### Scenario: Steel for nothing
 - **WHEN** a world has steel but no craftsman
+- **THEN** the mistake is reported
+
+### Requirement: Hot rooms, portals and volcanoes in a room file
+A room SHALL be hot if its map property `hot` is true. An object of class `volcano` is a point at least 80 units from walls, edges, teleports, shops, craftsmen, the start and the exit, and only in a hot room. A teleport whose property `opens` is `visited` is a portal; it needs a `to` in another room. For the check, a portal is no way to a room: each has to be reached without one. Anything else is a mistake.
+
+#### Scenario: Cold volcano
+- **WHEN** a volcano is in a room that isn't hot
+- **THEN** the mistake is reported
+
+#### Scenario: Only a portal
+- **WHEN** the only way into a room is a portal
+- **THEN** it is reported that no way leads into it
+
+#### Scenario: Other value
+- **WHEN** a teleport has `opens` = "cleared"
+- **THEN** it is reported that only "visited" is possible
+
+### Requirement: A fair hot room
+The check SHALL report a hot room without any water, and a teleport, shop, craftsman, start or exit that lies on lava. Lava and water follow the rules for snow: they lie inside the room, and may touch but not overlap. Lava in a room that isn't hot is a mistake too.
+
+#### Scenario: No water
+- **WHEN** a hot room has lava but no water
+- **THEN** it is reported that players could not cool down
+
+#### Scenario: Arriving on lava
+- **WHEN** a teleport lies on lava
 - **THEN** the mistake is reported

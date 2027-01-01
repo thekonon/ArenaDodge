@@ -7,7 +7,7 @@ Defines the money of an adventure: the coins that defeated enemies leave, and th
 ## Requirements
 
 ### Requirement: Enemies leave coins
-An enemy defeated by a player's weapon or a turret SHALL leave coins where it was: a chaser, runner or snowball 5 and any other 10 for each hit it takes at full health, a plain boss 100, an arena's boss 200. Bosses spread theirs over piles in reach. One that touches a player or turret, explodes, is in a practice room, was brought by a boss, is a small snowball, or is gone because its boss fell, leaves none. Coins lie there until taken or a new start. Medium and Hard halve this, see below.
+An enemy defeated by a player's weapon or a turret SHALL leave coins where it was: a chaser, runner or snowball 5 and any other 10 for each hit it takes at full health, but a fire hound 20, a fire spitter 30 and a golem 50, a plain boss 100, an arena's boss 200. Bosses spread theirs over piles. One that touches a player or turret, explodes, is in a practice room, was brought by a boss, is a small snowball, or is gone because its boss fell, leaves none. Medium and Hard halve this, see below.
 
 #### Scenario: Yellow chaser
 - **WHEN** on Easy a player's bullets defeat a chaser that takes 2 hits
@@ -40,6 +40,10 @@ An enemy defeated by a player's weapon or a turret SHALL leave coins where it wa
 #### Scenario: Snowball
 - **WHEN** on Easy a player's bullets defeat a snowball that takes 1 hit, and then both small ones
 - **THEN** 5 coins lie where it was, and none where they were
+
+#### Scenario: Golem
+- **WHEN** on Easy a player defeats a magma golem with 400 hits
+- **THEN** 50 coins lie where it was
 
 ### Requirement: Taking coins
 The first living player whose character's centre comes within 30 units of coins SHALL get all of that pile, and nobody else does. If two arrive in the same moment, one of them gets it. Nobody takes coins they dropped themselves before they have been further away from them. Players see their own coins on the screen during the whole adventure.
