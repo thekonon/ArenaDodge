@@ -20,7 +20,7 @@ const BOSS_PILE_VALUE = 20;
 /** …at most this far from it. */
 const BOSS_PILES_WITHIN = 150;
 
-/** What every shop sells, in the order of keys 1 to 5. `prices`: of each level a player can buy, or one price for as many as they want; `perMissing`: for each lost life, all of which come back at once. */
+/** What shops sell, in this order (see `goodsFor`). `prices`: of each level a player can buy, or one price for as many as they want; `perMissing`: for each lost life, all of which come back at once. */
 export const GOODS = [
   { kind: 'attack-speed', prices: [60, 120] },
   { kind: 'speed', prices: [40, 80] },
@@ -30,6 +30,9 @@ export const GOODS = [
 ] as const;
 export type Good = (typeof GOODS)[number];
 export type GoodKind = Good['kind'];
+
+/** What a shop offers, in the order of keys 1 to 5: hearts only in groups. */
+export const goodsFor = (mode: GameState['mode']): readonly Good[] => (mode === 'solo' ? GOODS.filter((g) => g.kind !== 'heart') : GOODS);
 
 /** A place next to a boss that a player can walk to from where it stood. */
 function placeAround(state: GameState, boss: Vec, room: number): Vec {
@@ -107,8 +110,6 @@ export function refusalText(m: Buyer & Pick<Member, 'purse'>, good: Good, why: R
       return 'No more here. Bosses leave more.';
     case 'no use':
       return `${MAX_BUFFS} already work: more would do nothing.`;
-    case 'groups only':
-      return 'Only in groups: it brings back a teammate.';
     case 'none missing':
       return 'You have all your lives.';
     case 'too expensive':
@@ -116,11 +117,10 @@ export function refusalText(m: Buyer & Pick<Member, 'purse'>, good: Good, why: R
   }
 }
 
-export type Refusal = 'sold out' | 'no use' | 'groups only' | 'none missing' | 'too expensive';
+export type Refusal = 'sold out' | 'no use' | 'none missing' | 'too expensive';
 
 /** Why the member can't buy it now, or null when they can. */
-export function refusal(state: Pick<GameState, 'mode'>, m: Buyer & Pick<Member, 'items' | 'purse'>, good: Good): Refusal | null {
-  if (good.kind === 'heart' && state.mode === 'solo') return 'groups only';
+export function refusal(m: Buyer & Pick<Member, 'items' | 'purse'>, good: Good): Refusal | null {
   if (good.kind === 'lives' && missingLives(m) === 0) return 'none missing';
   const price = priceOf(m, good);
   if (price === null) return 'sold out';
@@ -132,8 +132,8 @@ export function refusal(state: Pick<GameState, 'mode'>, m: Buyer & Pick<Member, 
 export function buyFrom(state: GameState, input: Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4' | 'buy5'>, m: Member): void {
   const wanted = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5];
   if (!wanted.includes(true) || !atShop(state, m)) return;
-  GOODS.forEach((good, i) => {
-    if (!wanted[i] || refusal(state, m, good) !== null) return;
+  goodsFor(state.mode).forEach((good, i) => {
+    if (!wanted[i] || refusal(m, good) !== null) return;
     m.purse -= priceOf(m, good)!;
     if (good.kind === 'lives') {
       m.lives = m.fullLives;

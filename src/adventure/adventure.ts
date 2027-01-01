@@ -48,6 +48,7 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.shielded = false;
   m.shieldTicks = 0;
   m.sparedTick = null;
+  m.savedTick = null;
   m.arrivedOn = null;
   m.placing = null;
   m.aimDir = { x: 1, y: 0 };

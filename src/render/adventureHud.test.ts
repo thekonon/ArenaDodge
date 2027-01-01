@@ -59,6 +59,15 @@ describe('what a player is told', () => {
     expect(adventureHint(s, ana())).toBeNull();
   });
 
+  it('that a heart brought them back, for 3 seconds', () => {
+    s.runTicks = 500;
+    ana().sparedTick = null;
+    ana().savedTick = 400;
+    expect(adventureHint(s, ana())).toBe('A heart brought you back with 1 life.');
+    s.runTicks = 580;
+    expect(adventureHint(s, ana())).toBeNull();
+  });
+
   it('that a teleport out of an arena opens when its boss is defeated', () => {
     Object.assign(ana(), at(170, 320, 'pit'));
     expect(adventureHint(s, ana())).toBe('No way out: the teleport opens when the boss is defeated.');

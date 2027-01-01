@@ -2,7 +2,7 @@
 import { itemDescription, itemName } from '../adventure/itemText';
 import { itemOf, powerUpNumber } from '../adventure/carried';
 import { missingLives } from '../adventure/lives';
-import { boughtOf, type GoodKind, GOODS, priceOf, refusal, refusalText } from '../adventure/shop';
+import { boughtOf, type GoodKind, GOODS, goodsFor, priceOf, refusal, refusalText } from '../adventure/shop';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState, Member } from '../game/types';
 import { el, icon } from './inventory';
@@ -24,8 +24,8 @@ export interface ShopRow {
 
 /** What a shop shows this player. */
 export function shopRows(state: Pick<GameState, 'mode'>, me: Member): ShopRow[] {
-  return GOODS.map((good) => {
-    const why = refusal(state, me, good);
+  return goodsFor(state.mode).map((good) => {
+    const why = refusal(me, good);
     const price = priceOf(me, good);
     // No item: it gives back what was lost.
     if (good.kind === 'lives') {
@@ -64,7 +64,7 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
   title.append(el('span', '', 'Shop'), coins);
   const note = el('p', '', 'The others play on while you are here.');
   // Made once and only changed afterwards: a button replaced under the mouse would miss its click.
-  const rows = GOODS.map((good, i) => {
+  const rows = GOODS.map((_, i) => {
     const row = el('div', 'shop-row');
     const key = el('span', 'shop-key', String(i + 1));
     const name = el('h3', '');
@@ -78,8 +78,9 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
       buy.blur();
       actions.onBuy(KEYS[i]!);
     });
-    row.append(key, icon(good.kind === 'lives' ? 'life' : good.kind, 0.2), texts, buy);
-    return { row, key, name, description, why, buy };
+    const picture = el('span', '');
+    row.append(key, picture, texts, buy);
+    return { row, key, picture, name, description, why, buy };
   });
   const close = Object.assign(el('button', 'shop-close', 'Close'), { type: 'button' });
   close.addEventListener('click', () => {
@@ -107,8 +108,13 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
       if (view === null) return;
       coins.textContent = `${view.coins} coins`;
       note.hidden = !group;
-      view.rows.forEach((r, i) => {
-        const line = rows[i]!;
+      rows.forEach((line, i) => {
+        const r = view.rows[i];
+        line.row.hidden = r === undefined;
+        if (!r) return;
+        const picture = icon(r.kind === 'lives' ? 'life' : r.kind, 0.2);
+        line.picture.replaceWith(picture);
+        line.picture = picture;
         line.key.textContent = touch ? '' : String(i + 1);
         line.name.replaceChildren(r.name, el('span', '', r.level && `  ·  ${r.level}`));
         line.description.textContent = r.description;

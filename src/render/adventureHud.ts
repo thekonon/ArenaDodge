@@ -54,13 +54,14 @@ export function createFightLine(): { update(state: GameState, at: Vec): FightLin
   };
 }
 
-/** How long the message about a hit in a practice room stays. */
-const SPARED_TICKS = 3 * TICKS_PER_SECOND;
+/** How long the messages about a hit in a practice room and about a heart that was used stay. */
+const MESSAGE_TICKS = 3 * TICKS_PER_SECOND;
 
-/** The line about what is going on around the member, or null: being dead, a closed door, or a teammate's body. */
+/** The line about what is going on around the member, or null: being dead, a heart that was used, a closed door, or a teammate's body. */
 export function adventureHint(state: GameState, me: Member): string | null {
   if (isDead(me)) return 'You are dead. A teammate with a heart can bring you back.';
-  if (me.sparedTick !== null && state.runTicks - me.sparedTick < SPARED_TICKS) return 'That would have cost a life. In here it costs nothing.';
+  if (me.sparedTick !== null && state.runTicks - me.sparedTick < MESSAGE_TICKS) return 'That would have cost a life. In here it costs nothing.';
+  if (me.savedTick !== null && state.runTicks - me.savedTick < MESSAGE_TICKS) return 'A heart brought you back with 1 life.';
   if (atClosedTeleport(state, me)) {
     return isFightRoom(me) ? 'No way out: the teleport opens when all waves are defeated.' : 'No way out: the teleport opens when the boss is defeated.';
   }

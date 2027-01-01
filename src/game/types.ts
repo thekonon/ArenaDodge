@@ -186,6 +186,8 @@ export interface Member extends Player {
   ringTicks: number;
   /** Adventure: when a hit in a practice room last cost them nothing (in `runTicks`), or null. */
   sparedTick: number | null;
+  /** Adventure, alone: when a heart last brought them back (in `runTicks`), or null. */
+  savedTick: number | null;
   bought: Partial<Record<string, number>>;
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
   wallVertical: boolean;

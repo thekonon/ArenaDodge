@@ -253,9 +253,10 @@ describe('Practice rooms', () => {
     const s = practice(enemy('chaser', 700, 640), enemy('shooter', 1500, 1200));
     const m = put(s, 0, at(500, 640));
     m.lives = 1;
-    m.items = [powerUpNumber('shield')];
+    m.items = [powerUpNumber('shield'), powerUpNumber('heart')];
     m.shielded = true;
     until(s, () => !s.enemies.length);
+    expect(m).toMatchObject({ savedTick: null, items: [powerUpNumber('shield'), powerUpNumber('heart')] });
     expect(m).toMatchObject({ lives: 1, shielded: true, shieldTicks: 0, out: false, sparedTick: s.runTicks });
     expect(m.invulnerableTicks).toBeGreaterThan(60);
     expect(s.phase).toBe('playing');

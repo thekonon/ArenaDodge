@@ -119,15 +119,21 @@ describe('Shop window', () => {
     return shopRows({ mode }, member(s, 0));
   };
 
-  it('shows five goods with the price of their next level', () => {
+  it('shows the goods of a group or of someone alone, with the price of their next level', () => {
     expect(rows([], 1000).map((r) => [r.name, r.level, r.price])).toEqual([
-      ['Attack speed', '0 of 2 bought', '60 coins'], ['Movement speed', '0 of 2 bought', '40 coins'], ['Damage', '0 of 2 bought', '80 coins'], ['Heart', '', '60 coins'], ['Restore lives', '', 'None missing'],
+      ['Attack speed', '0 of 2 bought', '60 coins'], ['Movement speed', '0 of 2 bought', '40 coins'], ['Damage', '0 of 2 bought', '80 coins'], ['Restore lives', '', 'None missing'],
     ]);
     expect(rows([], 1000, { damage: 1, heart: 3 }, 'group').map((r) => r.price)).toEqual(['60 coins', '40 coins', '160 coins', '60 coins', 'None missing']);
   });
 
+  it('says what a heart does alone and in a group', () => {
+    const { description } = rows([], 1000, {}, 'group')[3]!;
+    expect(description).toContain('If you play alone, it brings you back with 1 life');
+    expect(description).toContain('In a group, walk up to a dead teammate');
+  });
+
   it('says why something can\'t be bought', () => {
-    expect(rows([], 50).map((r) => r.why)).toEqual(['You need 10 more coins.', null, 'You need 30 more coins.', 'Only in groups: it brings back a teammate.', 'You have all your lives.']);
+    expect(rows([], 50).map((r) => r.why)).toEqual(['You need 10 more coins.', null, 'You need 30 more coins.', 'You have all your lives.']);
     expect(rows([], 1000, { damage: 2 })[2]).toMatchObject({ price: 'Sold out', why: 'No more here. Bosses leave more.' });
     expect(rows(Array(5).fill(index('speed')), 1000)[1]!.why).toBe('5 already work: more would do nothing.');
     expect(rows([], 60, {}, 'group')[3]!.why).toBeNull();
@@ -135,7 +141,7 @@ describe('Shop window', () => {
 
   it('says how many lives are missing and what all of them cost', () => {
     const s = solo([]);
-    const row = (purse: number) => shopRows(s, Object.assign(member(s, 0), { purse, lives: 2, fullLives: 7 }))[4]!;
+    const row = (purse: number) => shopRows(s, Object.assign(member(s, 0), { purse, lives: 2, fullLives: 7 }))[3]!;
     expect(row(500)).toMatchObject({ level: '5 missing', price: '500 coins', why: null });
     expect(row(500).description).toContain('You have 2 of 7 lives');
     expect(row(450).why).toBe('You need 50 more coins.');

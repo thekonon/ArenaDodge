@@ -9,7 +9,7 @@ import { clearLine } from '../game/walls';
 import { createAdventure } from './adventure';
 import { countOf, extraDamage, fireRateFactor, powerUpNumber, walkFactor } from './carried';
 import { itemsOnGround } from './items';
-import { atShop, GOODS, leaveCoins } from './shop';
+import { atShop, GOODS, goodsFor, leaveCoins } from './shop';
 import { appears, enemy, exit, item, roomFile, shop, start, teleport, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 import { roomWallsWith } from './world';
@@ -222,12 +222,31 @@ describe("When something can't be bought", () => {
     run(s, { buy1: true });
     expect([member(s, 0).purse, member(s, 0).items]).toEqual([50, []]);
     member(s, 0).purse = 1000;
-    run(s, { buy4: true });
     member(s, 0).items = Array(5).fill(powerUpNumber('speed'));
     run(s, { buy2: true });
     member(s, 0).bought = { damage: 2 };
     run(s, { buy3: true });
     expect([member(s, 0).purse, member(s, 0).items.length]).toEqual([1000, 5]);
+  });
+});
+
+describe('Hearts in a shop', () => {
+  it('are for groups only: alone, restoring lives has key 4, and key 5 does nothing', () => {
+    expect(goodsFor('group')).toEqual(GOODS);
+    expect(goodsFor('solo').map((g) => g.kind)).toEqual(['attack-speed', 'speed', 'damage', 'lives']);
+    const alone = solo(at(900, 1000), 100);
+    Object.assign(member(alone, 0), { lives: 1, fullLives: 2 });
+    run(alone, { buy5: true });
+    expect(member(alone, 0)).toMatchObject({ lives: 1, purse: 100, items: [] });
+    run(alone, { buy4: true });
+    expect(member(alone, 0)).toMatchObject({ lives: 2, purse: 0, items: [] });
+
+    const s = group('Ana');
+    Object.assign(put(s, 0, at(900, 1000)), { purse: 160, lives: 1, fullLives: 2 });
+    step(s, [input({ buy4: true })]);
+    expect(member(s, 0)).toMatchObject({ lives: 1, purse: 100, items: [powerUpNumber('heart')] });
+    step(s, [input({ buy5: true })]);
+    expect(member(s, 0)).toMatchObject({ lives: 2, purse: 0 });
   });
 });
 
@@ -237,23 +256,23 @@ describe('Restoring lives in a shop', () => {
   it('brings 2 of 7 back to 7 for 500 coins, is no item, and costs 100 for the next one lost', () => {
     const s = solo(at(900, 1000), 620);
     Object.assign(member(s, 0), { lives: 2, fullLives: 7 });
-    run(s, { buy5: true });
+    run(s, { buy4: true });
     expect(now(s)).toEqual([7, 7, 120]);
     expect(member(s, 0)).toMatchObject({ items: [], bought: {} });
-    run(s, { buy5: true });
+    run(s, { buy4: true });
     expect(now(s)).toEqual([7, 7, 120]);
     member(s, 0).lives = 6;
-    run(s, { buy5: true });
+    run(s, { buy4: true });
     expect(now(s)).toEqual([7, 7, 20]);
   });
 
   it('gives nothing when the coins are not enough for all, or none is missing', () => {
     const s = solo(at(900, 1000), 450);
     Object.assign(member(s, 0), { lives: 2, fullLives: 7 });
-    run(s, { buy5: true });
+    run(s, { buy4: true });
     expect(now(s)).toEqual([2, 7, 450]);
     Object.assign(member(s, 0), { lives: 3, fullLives: 3 });
-    run(s, { buy5: true });
+    run(s, { buy4: true });
     expect(now(s)).toEqual([3, 3, 450]);
   });
 

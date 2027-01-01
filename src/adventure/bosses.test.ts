@@ -5,6 +5,7 @@ import { step } from '../game/step';
 import { input, member, progressOf } from '../game/testUtils';
 import type { GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { distanceToRect, wallHitT } from '../game/walls';
+import { isClosed } from './arena';
 import { createAdventure } from './adventure';
 import { itemOf } from './carried';
 import { enemiesLeft } from './enemies';
@@ -401,6 +402,29 @@ describe('A life for everyone', () => {
     run(s, { action: true });
     expect(s.players.map((m) => [m.lives, m.fullLives])).toEqual([[2, 2], [2, 2], [2, 2]]);
     expect(s.bosses).toHaveLength(2);
+  });
+});
+
+describe('A heart in a boss fight, alone', () => {
+  it.each(['laser', 'ring', 'boss', 'chaser'])('brings them back after a %s, and the fight goes on', (by) => {
+    const s = fight(by === 'ring' ? 'wave-boss' : 'laser-boss', [300, 1100], item('heart', 300, 300), enemy('chaser', 300, 500));
+    const m = member(s, 0);
+    give(s, 0, 'heart');
+    Object.assign(m, { lives: 1, invulnerableTicks: 0 });
+    boss(s).hp = 24;
+    const beside = by === 'laser' ? along(s, 300) : { x: boss(s).x - 300, y: boss(s).y };
+    if (by === 'laser' || by === 'ring') put(s, 0, beside);
+    for (let t = 0; t < 400 && m.savedTick === null; t++) {
+      if (by === 'boss') put(s, 0, boss(s));
+      if (by === 'chaser') put(s, 0, s.enemies[0]!);
+      run(s);
+    }
+    expect(m).toMatchObject({ out: false, lives: 1, invulnerableTicks: 120, items: [] });
+    expect([s.phase, boss(s).hp, s.dropped]).toEqual(['playing', 24, []]);
+    const out = theWorld()!.teleports.find((t) => t.key.startsWith('arena/'))!;
+    expect(isClosed(s, out)).toBe(true);
+    run(s, {}, 60);
+    expect([s.phase, s.bosses.length]).toEqual(['playing', 1]);
   });
 });
 

@@ -541,12 +541,83 @@ describe('Bringing back a dead teammate', () => {
   });
 });
 
+describe('A heart when playing alone', () => {
+  /** A shot that touches the player in the next tick. */
+  const shoot = (s: GameState) => s.shooterShots.push({ ...spot(member(s, 0)), vx: 0.001, vy: 0 });
+  const alone = (lives: number, hearts: number, full = 3): GameState => {
+    rooms(things);
+    const s = solo();
+    Object.assign(put(s, 0, at(900, 900)), { lives, fullLives: full, invulnerableTicks: 0 });
+    give(s, 0, 'heart', hearts);
+    give(s, 0, 'key');
+    return s;
+  };
+
+  it('brings them back on the spot with 1 life, and leaves them everything else', () => {
+    const s = alone(1, 2);
+    shoot(s);
+    run(s);
+    const m = member(s, 0);
+    expect(m).toMatchObject({ out: false, outTick: null, lives: 1, fullLives: 3, invulnerableTicks: 120, savedTick: s.runTicks, ...at(900, 900) });
+    expect([countOf(m, 'heart'), countOf(m, 'key'), s.dropped, s.phase]).toEqual([1, 1, [], 'playing']);
+    expect(itemsOnGround(s).some((g) => itemOf(g.item)!.kind === 'heart')).toBe(false);
+  });
+
+  it('keeps them safe for 2 seconds, works once per heart, and then the adventure is lost', () => {
+    const s = alone(1, 2);
+    shoot(s);
+    run(s);
+    run(s, {}, 60);
+    shoot(s);
+    run(s);
+    expect([member(s, 0).lives, countOf(member(s, 0), 'heart')]).toEqual([1, 1]);
+    s.shooterShots = [];
+    run(s, {}, 120);
+    shoot(s);
+    run(s);
+    expect([s.phase, countOf(member(s, 0), 'heart')]).toEqual(['playing', 0]);
+    s.shooterShots = [];
+    run(s, {}, 180);
+    shoot(s);
+    run(s);
+    expect([s.phase, member(s, 0).out]).toEqual(['lost', true]);
+    run(s, { action: true }, 40);
+    expect(member(s, 0)).toMatchObject({ lives: 2, items: [], savedTick: null });
+  });
+
+  it('is kept while there is another life, or a shield that takes the hit', () => {
+    const s = alone(2, 1);
+    shoot(s);
+    run(s);
+    expect([member(s, 0).lives, countOf(member(s, 0), 'heart'), member(s, 0).savedTick]).toEqual([1, 1, null]);
+    Object.assign(member(s, 0), { invulnerableTicks: 0, shielded: true });
+    s.shooterShots = [];
+    shoot(s);
+    run(s);
+    expect([member(s, 0).lives, countOf(member(s, 0), 'heart')]).toEqual([1, 1]);
+  });
+
+  it('does nothing of this in a group, for the last one alive or for someone alone in it', () => {
+    for (const names of [['Ana'], ['Ana', 'Ben']]) {
+      rooms(things);
+      const s = group(...names);
+      put(s, 0, at(900, 900));
+      if (names.length > 1) {
+        put(s, 1, at(300, 900));
+        kill(s, 1);
+      }
+      give(s, 0, 'heart');
+      kill(s, 0);
+      expect([s.phase, member(s, 0).out]).toEqual(['lost', true]);
+    }
+  });
+});
+
 describe('Losing the adventure', () => {
-  it('is lost for a solo player without lives, even with a heart, and starts again half a second later', () => {
+  it('is lost for a solo player without lives or a heart, and starts again half a second later', () => {
     rooms([...things, enemy('chaser', 1300, 640)]);
     const s = solo();
     put(s, 0, at(900, 900));
-    give(s, 0, 'heart');
     run(s, {}, 100);
     member(s, 0).lives = 1;
     s.shooterShots.push({ ...at(900, 900), vx: 0.001, vy: 0 });

@@ -109,7 +109,7 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `blast-wave` | A weapon: key 2 sends out a ring that does 1 damage to every enemy within 250 and pushes it away, every 5 seconds. | |
 | `ring-cannon` | A weapon: while its owner shoots, it fires 12 bullets in all directions every 2 seconds. | |
 | `letter` | A piece of paper with your text. | the property `text` |
-| `heart` | Brings a dead teammate back, once. It does nothing for someone who plays alone. | |
+| `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
 group, everything but their buffs and powers stays where they stood, their coins too. A second weapon of the same kind adds nothing,
@@ -162,6 +162,7 @@ power-ups in its arena are lives. So be careful with numbers:
 - Put enemies behind corners, so that players can take them on one after another.
 - A player without upgrades shoots 6 times a second: a `boss` with 50 hits takes about 10 seconds of good aim.
 - For groups, put a heart in every second room or so. When nobody has one, the dead stay dead.
+  For someone who plays alone, each heart is one more life.
 - The whole world can have 400 enemies, and each room one boss of any kind. At most 150 of them may be there from
   the start: those with `wave` or `appears` don't count for that. An arena's boss brings new enemies, but never more
   than 150 are alive at once.
@@ -308,14 +309,14 @@ To add a shop, insert a point and give it the class `shop`. It needs 80 to every
 teleports and 200 to enemies. It can't be in an arena or a fight room. A good place is right before one of those.
 Players stand next to it and press E.
 
-Every shop sells the same, for each player 2 levels of each in the whole adventure:
+Every shop sells the same (but shows no hearts to someone who plays alone), for each player 2 levels of each in the whole adventure:
 
 | | First | Second |
 |---|---|---|
 | Attack speed | 60 | 120 |
 | Movement speed | 40 | 80 |
 | Damage | 80 | 160 |
-| A heart, for groups only | 60 | 60, and as many as they want |
+| A heart, in groups only | 60 | 60, and as many as they want |
 
 They also sell "Restore lives": all the lives a player has lost, for 100 coins each. Every player starts with 2 lives,
 and each extra life raises the number they can get back to by 1. Someone with 2 of 7 lives pays 500.

@@ -1,4 +1,4 @@
-/** Lives in an adventure: two for everyone, more for defeating a special boss, the shield, death, and bringing a teammate back with a heart. */
+/** Lives in an adventure: two for everyone, more for defeating a special boss, the shield, death, and what a heart does: it brings back a teammate, or someone who plays alone. */
 import { resolveHits, takeHit } from '../game/collisions';
 import { LIFE_INVULNERABLE_TICKS, TICKS_PER_SECOND } from '../game/constants';
 import { distance } from '../game/math';
@@ -33,7 +33,7 @@ export function updateShields(state: GameState): void {
   }
 }
 
-/** Hits by enemies, their shots, lasers and blast waves. Whoever loses their last life leaves all but their buffs and powers next to their body. */
+/** Hits by enemies, their shots, lasers and blast waves. Whoever loses their last life and isn't saved by a heart leaves all but their buffs and powers next to their body. */
 export function hurtPlayers(state: GameState): void {
   const shielded = state.players.filter((m) => m.shielded);
   const killed: Member[] = [];
@@ -43,10 +43,24 @@ export function hurtPlayers(state: GameState): void {
   });
   for (const m of shielded) if (!m.shielded) m.shieldTicks = SHIELD_BACK_TICKS;
   for (const m of killed) {
+    if (standUpAgain(state, m)) continue;
     m.lives = 0;
     m.placing = null;
     leaveItems(state, m);
   }
+}
+
+/** Someone who plays alone and has a heart uses it up instead of dying, and goes on where they are. Returns whether they did. */
+function standUpAgain(state: GameState, m: Member): boolean {
+  const heart = state.mode === 'solo' ? firstOf(m.items, 'heart') : undefined;
+  if (heart === undefined) return false;
+  without(m, heart);
+  m.out = false;
+  m.outTick = null;
+  m.lives = 1;
+  m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
+  m.savedTick = state.runTicks;
+  return true;
 }
 
 /** Everything in a room that hurts the players in it. Returns those who died of it. */
