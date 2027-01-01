@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAccountStore, type AccountStore } from './accounts';
 import { countOf, hasKey, walkFactor } from '../src/adventure/carried';
-import { door, exit, item, roomFile, start } from '../src/adventure/testRooms';
-import { useRooms } from '../src/adventure/theWorld';
+import { door, exit, item, roomFile, start, testRooms } from '../src/adventure/testRooms';
+import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { DEFAULT_PROGRESS } from '../src/game/state';
 import type { GameKind } from '../src/game/types';
 import { COMMAND_HELP, runCommand } from './commands';
@@ -46,17 +46,18 @@ describe('server window commands', () => {
   });
 });
 
+const group = (name: string, players: string[], game: GameKind = 'adventure') => {
+  const g = new GroupSession(name, name, { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'ruins', false, game);
+  for (const p of players) g.addMember(p);
+  g.tick();
+  return g;
+};
+const type = (line: string, ...groups: GroupSession[]) => runCommand(line, accounts, groups);
+
 describe('gifts from the server window', () => {
   beforeEach(() => useRooms({ a: roomFile(1920, 640, [start(200, 320), exit(1800, 320), item('key', 100, 100, 'Laser key'), door(400, 0, 20, 640, 'Laser key'), item('letter', 700, 100, 'Torn note', 'x')]) }));
   afterEach(() => useRooms(null));
 
-  const group = (name: string, players: string[], game: GameKind = 'adventure') => {
-    const g = new GroupSession(name, name, { ...DEFAULT_PROGRESS, cannons: [] }, 7, 'ruins', false, game);
-    for (const p of players) g.addMember(p);
-    g.tick();
-    return g;
-  };
-  const type = (line: string, ...groups: GroupSession[]) => runCommand(line, accounts, groups);
   const items = (g: GroupSession) => g.state.players.map((m) => m.items.length);
 
   it('lists the items, and names all commands for anything unknown', async () => {
@@ -114,5 +115,81 @@ describe('gifts from the server window', () => {
     expect([items(team), items(friends)]).toEqual([[0], [0, 0]]);
     expect(await type('give heart Ana in friends', team, friends)).toMatch(/^Ana now has a heart\. \(2 players in Friends are named Ana: this is the first/);
     expect([items(team), items(friends)]).toEqual([[0], [1, 0]]);
+  });
+});
+
+describe('moving players from the server window', () => {
+  // `hall` with the start, and `cellar`, whose entrance is T1 at (200, 200).
+  beforeEach(() => useRooms(testRooms()));
+  afterEach(() => useRooms(null));
+
+  const where = (g: GroupSession) => g.state.players.map((m) => theWorld()!.rooms.find((r) => m.x >= r.x && m.x <= r.x + r.w)!.id);
+
+  it('lists the rooms, and names the commands in the help', async () => {
+    expect((await type('ROOMS')).split('\n').map((l) => l.split(/\s{2,}/))).toEqual([['cellar', 'Cellar'], ['hall', 'The Hall']]);
+    for (const part of ['rooms', 'teleport <player> <room or player>', 'items', 'give <item> <player>', 'reset-password <nickname>']) expect(await type('help')).toContain(part);
+    for (const line of ['teleport', 'teleport Ana', 'teleport  Ana ']) expect(await type(line)).toContain('teleport <player> <room or player>');
+  });
+
+  it('sends one to a room and to a teammate, whatever the capital letters', async () => {
+    const g = group('Team', ['Ana', 'Ben']);
+    expect(await type('  Teleport ana CELLAR ', g)).toBe('Ana is now in cellar (Cellar), at the entrance.');
+    g.tick();
+    expect(where(g)).toEqual(['cellar', 'hall']);
+    expect(await type('teleport Ben Ana', g)).toBe('Ben is now in cellar (Cellar), where Ana is.');
+    g.tick();
+    expect(where(g)).toEqual(['cellar', 'cellar']);
+    await type('teleport Ana hall', g);
+    expect(g.state.players[0]).toMatchObject(theWorld()!.start);
+  });
+
+  it('reads names with spaces, and takes a room before a teammate of its name', async () => {
+    const g = group('Team', ['Big Ben', 'Ana Maria', 'Big', 'cellar']);
+    const { start } = theWorld()!;
+    const there = { x: start.x + 200, y: start.y + 60 };
+    Object.assign(g.state.players[1]!, there);
+    expect(await type('teleport  Big   Ben Ana  Maria', g)).toBe('Big Ben is now in hall (The Hall), where Ana Maria is.');
+    expect(g.state.players[0]).toMatchObject(there);
+    expect(await type('teleport Big cellar', g)).toBe('Big is now in cellar (Cellar), at the entrance.');
+    const love = group('Team', ['Ann in Love', 'Big']);
+    expect(await type('teleport Ann in Love cellar', love)).toContain('Ann in Love is now in cellar');
+    expect(await type('teleport Big Ann in Love in Team', love)).toContain('Big is now in cellar (Cellar), where Ann in Love is.');
+  });
+
+  it("says why it can't, and moves nobody", async () => {
+    const team = group('Team', ['Ana', 'Ben']);
+    const friends = group('Friends', ['Dee']);
+    const survivors = group('Old', ['Cy', 'Ed'], 'survival');
+    const all = [team, friends, survivors];
+    const before = JSON.stringify(all.map((g) => g.state));
+    expect(await type('teleport Ana thron', ...all)).toBe('There is no room or teammate "thron". Type "rooms" to see all rooms.');
+    expect(await type('teleport Zoe cellar', ...all)).toBe('No player named Zoe is in a group. In adventures: Ana in Team, Ben in Team, Dee in Friends.');
+    expect(await type('teleport Big Zoe Ana', ...all)).toContain('No player named Big Zoe is');
+    expect(await type('teleport Zoe nowhere')).toBe('No player named Zoe is in a group. Nobody is in an adventure right now.');
+    expect(await type('teleport Ana Dee', ...all)).toBe('Ana and Dee are not in the same group.');
+    expect(await type('teleport Ana ana', ...all)).toBe("Ana can't be sent to themselves.");
+    expect(await type('teleport Ana cellar in Nowhere', ...all)).toBe('"Ana cellar" fits nobody in a group named Nowhere.');
+    for (const to of ['cellar', 'Ed']) expect(await type(`teleport Cy ${to}`, ...all)).toBe('Cy is playing Survival: only players in an adventure can be moved.');
+    expect(JSON.stringify(all.map((g) => g.state))).toBe(before);
+    team.state.players[1]!.out = true;
+    const body = { x: team.state.players[1]!.x, y: team.state.players[1]!.y };
+    expect(await type('teleport Ben hall', ...all)).toContain('Ben is dead: a teammate with a heart');
+    expect(team.state.players[1]).toMatchObject(body);
+    team.state.phase = 'complete';
+    expect(await type('teleport Ana cellar', ...all)).toContain('The adventure is over');
+    expect(where(team)).toEqual(['hall', 'hall']);
+  });
+
+  it('asks which one when several groups have the name, and takes the first within one', async () => {
+    const team = group('Team', ['Ana']);
+    const friends = group('Friends', ['Ana', 'ana', 'Ben']);
+    const answer = await type('teleport Ana cellar', team, friends);
+    expect(answer).toContain('Nobody was moved');
+    for (const g of ['Team', 'Friends']) expect(answer).toContain(`teleport Ana cellar in ${g}`);
+    expect([where(team), where(friends)]).toEqual([['hall'], ['hall', 'hall', 'hall']]);
+    expect(await type('teleport Ana cellar in friends', team, friends)).toMatch(/^Ana is now in cellar .* \(2 players in Friends are named Ana: this is the first/);
+    expect([where(team), where(friends)]).toEqual([['hall'], ['cellar', 'hall', 'hall']]);
+    expect(await type('teleport Ben Ana', friends)).toMatch(/where Ana is\. \(2 players in Friends are named Ana/);
+    expect(where(friends)).toEqual(['cellar', 'hall', 'cellar']);
   });
 });

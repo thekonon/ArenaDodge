@@ -179,6 +179,45 @@ describe('A gift on a slow connection', () => {
   });
 });
 
+describe('Moved by command on a slow connection', () => {
+  it('200 ms from the server: every screen shows the new place, and never the old one again', async () => {
+    const n = new FakeNetwork(2, () => 6, 'divide', 7, 'adventure');
+    n.run(40);
+    const type = (line: string) => runCommand(line, { resetPassword: async () => null }, [n.session]);
+    const shown = (i: number) => n.players[i]!.shown!.players[0]!;
+    const walk = (ticks: number, there: (p: Vec) => boolean) => {
+      const since: (number | null)[] = [null, null];
+      for (let t = 0; t < ticks; t++) {
+        n.tick((i) => ({ down: i === 0 }));
+        for (const i of [0, 1]) {
+          if (since[i] !== null) expect(there(shown(i))).toBe(true);
+          else if (there(shown(i))) since[i] = t;
+        }
+      }
+      for (const t of since) expect(t).toBeLessThan(25);
+    };
+    n.run(20, (i) => ({ down: i === 0 }));
+    const inside = (id: string) => (p: Vec) => roomTitle(p) === id;
+    expect(await type('teleport P0 cellar')).toContain('P0 is now in cellar');
+    expect(roomTitle(shown(0))).toBe('The Hall');
+    walk(50, inside('Cellar'));
+    expect(shown(0).y).toBeGreaterThan(200);
+    await type('teleport P0 hall');
+    walk(60, inside('The Hall'));
+    // Within one room, from well below the start point back to it.
+    const far = n.server.players[0]!.y;
+    expect(far).toBeGreaterThan(640 + 150);
+    await type('teleport P0 hall');
+    const settled: number[] = [];
+    for (let t = 0; t < 40; t++) {
+      n.tick();
+      if (t > 25) settled.push(shown(0).y, shown(1).y);
+    }
+    for (const y of settled) expect(y).toBeLessThan(far - 100);
+    expect(n.players[0]!.me()).toMatchObject({ x: n.server.players[0]!.x, y: n.server.players[0]!.y });
+  });
+});
+
 describe('Group adventures react at once', () => {
   const steady = (ticks: number) => () => ticks;
   const net = (players: number, delay: (t: number, i: number) => number) => {

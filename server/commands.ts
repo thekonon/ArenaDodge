@@ -1,10 +1,12 @@
 /** Commands the host types into the running server's window. */
 import { findGift, give, giftList } from '../src/adventure/gifts';
+import { findRoom, roomList, sendTo, type Target } from '../src/adventure/sendTo';
 import type { GameState, Member } from '../src/game/types';
 import type { AccountStore } from './accounts';
 
-export const COMMAND_HELP = 'Commands: items, give <item> <player>, reset-password <nickname>';
+export const COMMAND_HELP = 'Commands: items, give <item> <player>, rooms, teleport <player> <room or player>, reset-password <nickname>';
 const GIVE_HELP = 'Type: give <item> <player>, for example: give speed Ana. "items" lists all items.';
+const TELEPORT_HELP = 'Type: teleport <player> <room or player>, for example: teleport Ana crossroads, or: teleport Ana Ben. "rooms" lists all rooms.';
 
 /** What the commands need to know about a group. */
 export interface CommandGroup {
@@ -22,6 +24,10 @@ export async function runCommand(line: string, accounts: Pick<AccountStore, 'res
       return giftList();
     case 'give':
       return giveCommand(rest, groups);
+    case 'rooms':
+      return roomList();
+    case 'teleport':
+      return teleportCommand(rest.replace(/\s+/g, ' ').trim(), groups);
     case 'reset-password':
       return rest ? resetPassword(rest, accounts) : COMMAND_HELP;
     default:
@@ -59,15 +65,77 @@ function giveCommand(rest: string, groups: readonly CommandGroup[]): string {
   const gift = findGift(id);
   if (!gift) return `There is no item "${id}". Type "items" to see them all.`;
   const [first, ...others] = find(player, groups);
-  if (!first) {
-    const names = groups.filter((g) => g.state.game === 'adventure').flatMap((g) => g.state.players.map((m) => `${m.name} in ${g.name}`));
-    return `No player named ${player} is in a group. ${names.length > 0 ? `In adventures: ${names.join(', ')}.` : 'Nobody is in an adventure right now.'}`;
-  }
+  if (!first) return nobody(player, groups);
   const name = first.members[0]!.name;
   if (others.length > 0) {
     const places = [first, ...others].map((f) => `  give ${gift.id} ${f.members[0]!.name} in ${f.group.name}`);
     return `There are several players named ${name}. Nobody got anything. Choose one:\n${places.join('\n')}`;
   }
-  const answer = give(first.group.state, first.members[0]!, gift, name);
-  return first.members.length > 1 ? `${answer} (${first.members.length} players in ${first.group.name} are named ${name}: this is the first one in its player list.)` : answer;
+  return give(first.group.state, first.members[0]!, gift, name) + firstOf(first);
+}
+
+/** That nobody of this name is there, and who is. */
+function nobody(name: string, groups: readonly CommandGroup[]): string {
+  const names = groups.filter((g) => g.state.game === 'adventure').flatMap((g) => g.state.players.map((m) => `${m.name} in ${g.name}`));
+  return `No player named ${name} is in a group. ${names.length > 0 ? `In adventures: ${names.join(', ')}.` : 'Nobody is in an adventure right now.'}`;
+}
+
+/** Said after an answer when several in the group have the name. */
+const firstOf = ({ group, members }: Found): string =>
+  members.length > 1 ? ` (${members.length} players in ${group.name} are named ${members[0]!.name}: this is the first one in its player list.)` : '';
+
+/** A way to read "player target": the groups that have the player, and where to in each of them, if there is such a place. */
+interface Move {
+  target: string;
+  found: (Found & { to: Target | null; teammates: Member[] })[];
+}
+
+/** All ways to read the text whose first part is a player, the longest name first: names may have spaces. */
+function moves(text: string, groups: readonly CommandGroup[]): Move[] {
+  const spaces = [...text.matchAll(/ /g)].map((s) => s.index).reverse();
+  return spaces.flatMap((at) => {
+    const target = text.slice(at + 1);
+    const room = findRoom(target);
+    const found = withPlayer(groups, text.slice(0, at)).map((f) => {
+      const teammates = f.group.state.players.filter((m) => same(m.name, target) && m !== f.members[0]);
+      return { ...f, teammates: room === null ? teammates : [], to: room !== null ? { room } : teammates[0] ? { member: teammates[0] } : null };
+    });
+    return found.length > 0 ? [{ target, found }] : [];
+  });
+}
+
+const leads = (move: Move): boolean => move.found.some((f) => f.to !== null);
+
+function teleportCommand(text: string, groups: readonly CommandGroup[]): string {
+  if (!text.includes(' ')) return TELEPORT_HELP;
+  const all = moves(text, groups);
+  const ins = [...text.matchAll(/ in /gi)].map((at) => ({ before: text.slice(0, at.index), group: text.slice(at.index + 4) }));
+  const move = all.find(leads) ?? ins.flatMap(({ before, group }) => moves(before, groups.filter((g) => same(g.name, group)))).find(leads);
+  if (!move) return noMove(text, all, ins, groups);
+  const [first, ...others] = move.found;
+  const name = first!.members[0]!.name;
+  if (others.length > 0) {
+    const places = move.found.filter((f) => f.to !== null).map((f) => `  teleport ${f.members[0]!.name} ${move.target} in ${f.group.name}`);
+    return `There are several players named ${name}. Nobody was moved. Choose one:\n${places.join('\n')}`;
+  }
+  const also = first!.teammates.length > 1 ? firstOf({ group: first!.group, members: first!.teammates }) : '';
+  return sendTo(first!.group.state, first!.members[0]!, first!.to!, name) + firstOf(first!) + also;
+}
+
+/** Why the text moves nobody. */
+function noMove(text: string, all: readonly Move[], ins: readonly { before: string; group: string }[], groups: readonly CommandGroup[]): string {
+  const elsewhere = ins.find(({ before }) => moves(before, groups).some(leads));
+  if (elsewhere) return `"${elsewhere.before}" fits nobody in a group named ${elsewhere.group}.`;
+  const move = all[0];
+  if (!move) {
+    // The name is what stands before a room or a player, or else before the last word.
+    const spaces = [...text.matchAll(/ /g)].map((s) => s.index);
+    const at = spaces.find((i) => findRoom(text.slice(i + 1)) !== null || withPlayer(groups, text.slice(i + 1)).length > 0) ?? spaces.at(-1)!;
+    return nobody(text.slice(0, at), groups);
+  }
+  const name = move.found[0]!.members[0]!.name;
+  if (same(name, move.target)) return `${name} can't be sent to themselves.`;
+  const other = withPlayer(groups, move.target)[0]?.members[0];
+  if (other) return `${name} and ${other.name} are not in the same group.`;
+  return `There is no room or teammate "${move.target}". Type "rooms" to see all rooms.`;
 }

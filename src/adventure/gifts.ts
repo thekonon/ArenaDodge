@@ -51,11 +51,18 @@ export function giftList(): string {
 
 export const findGift = (id: string): Gift | undefined => gifts().find((g) => g.id === id.trim().toLowerCase());
 
-/** Why the member can't get it now, as a sentence, or null. `who`: their name, or '' for "you". */
-function reason(state: GameState, m: Member, gift: Gift, who: string): string | null {
-  if (state.game !== 'adventure') return `${who || 'You'} ${who ? 'is' : 'are'} playing Survival: items are only for adventures.`;
+/** Why no command can do anything for the member now, as a sentence, or null. `who`: their name, or '' for "you"; `only`: what Survival is told. */
+export function unavailable(state: GameState, m: Member, who: string, only: string): string | null {
+  if (state.game !== 'adventure') return `${who || 'You'} ${who ? 'is' : 'are'} playing Survival: ${only}`;
   if (state.phase !== 'playing') return 'The adventure is over: start it again first.';
   if (!isActive(m)) return `${who || 'You'} ${who ? 'is' : 'are'} dead: a teammate with a heart has to bring ${who ? 'them' : 'you'} back first.`;
+  return null;
+}
+
+/** Why the member can't get it now, as a sentence, or null. `who`: their name, or '' for "you". */
+function reason(state: GameState, m: Member, gift: Gift, who: string): string | null {
+  const why = unavailable(state, m, who, 'items are only for adventures.');
+  if (why) return why;
   const enough = ENOUGH[gift.item.kind];
   if (enough !== undefined && countOf(m, gift.item.kind) >= enough) return `${who || 'You'} already ${who ? 'has' : 'have'} ${enough > 1 ? `${enough} of them` : itemPhrase(gift.item)}: another would do nothing.`;
   return null;

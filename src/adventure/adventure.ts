@@ -14,7 +14,7 @@ import { resetItems, updateDynamite, updateItemsOf } from './items';
 import { ADVENTURE_LIVES, ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, rewardLives, updateShields } from './lives';
 import { buyFrom, leaveCoins, takeCoins } from './shop';
 import { theWorld } from './theWorld';
-import { EXIT_RADIUS, roomAt, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
+import { EXIT_RADIUS, roomAt, type Teleport, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
 type InputFor = (index: number) => InputState;
 
@@ -145,10 +145,14 @@ function useTeleport(state: GameState, m: Member): void {
   }
   const pad = teleports.find((t) => t.to !== null && !isClosed(state, t) && t.key !== m.arrivedOn && distance(m, t) <= TELEPORT_RADIUS);
   const to = pad && teleports.find((t) => t.key === pad.to);
-  if (!to) return;
-  m.x = to.x;
-  m.y = to.y;
-  m.arrivedOn = to.key;
+  if (to) arrive(m, to, to);
+}
+
+/** Puts the member at p, safe for a moment. `pad`: the teleport there, which doesn't take them on until they have left it. */
+export function arrive(m: Member, p: Vec, pad: Teleport | undefined): void {
+  m.x = p.x;
+  m.y = p.y;
+  m.arrivedOn = pad?.key ?? null;
   m.invulnerableTicks = Math.max(m.invulnerableTicks, ARRIVAL_SAFETY_TICKS);
 }
 

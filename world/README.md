@@ -364,3 +364,26 @@ Keys and letters get their id from their name: `Laser key` is `laser-key`. A sec
 - `adventure.give("laser-key")`
 
 This doesn't work in a group: there only the host can give items.
+
+## Move a player
+
+In the same places you can send a player to another room, to try it out, to bring a late friend to the group, or
+to help someone who is stuck. A room's id is its file name without `.tmj`.
+
+**In a group**, type into the window where the game server runs:
+
+- `rooms` lists all rooms with their ids.
+- `teleport Ana throne` sends Ana to the throne room.
+- `teleport Ana Ben` sends Ana to where Ben is, even if Ben is dead.
+- `teleport Ana throne in Friends` means the Ana in the group Friends.
+
+**In a solo adventure**, in the browser's console:
+
+- `adventure.rooms()`
+- `adventure.teleport("throne")`
+
+Players arrive at the teleport where they would first come in on foot, and are safe for 1 second. This also works
+into and out of arenas and fight rooms during a fight. When the last living player is taken out, the fight starts over.
+
+Doors on the way stay locked. Someone who was sent past one may not be able to walk back, so send them again. Dead
+players can't be moved.
