@@ -414,7 +414,7 @@ describe('Arena power-ups', () => {
     member(s, 0).lives = 1;
     lay(s, 'life', at(300, 1000));
     run(s);
-    expect(member(s, 0)).toMatchObject({ lives: 2, items: [] });
+    expect(member(s, 0)).toMatchObject({ lives: 2, fullLives: 3, items: [] });
     for (const kind of ['speed', 'attack-speed', 'shield'] as const) lay(s, kind, at(300, 1000));
     run(s, {}, 2);
     expect((['speed', 'attack-speed', 'shield'] as const).map((k) => countOf(member(s, 0), k))).toEqual([1, 1, 1]);

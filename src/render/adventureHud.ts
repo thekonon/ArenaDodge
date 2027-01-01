@@ -1,5 +1,5 @@
 /** What an adventure tells a player about lives, doors and dead teammates, as text. */
-import { ADVENTURE_LIVES, isDead, needsHeart } from '../adventure/lives';
+import { isDead, missingLives, needsHeart } from '../adventure/lives';
 import { clearedDoorHint } from '../adventure/enemies';
 import { atClosedTeleport } from '../adventure/arena';
 import { fightAt } from '../adventure/fights';
@@ -10,10 +10,10 @@ import { countOf } from '../adventure/carried';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState, Member, Vec } from '../game/types';
 
-/** "♥♡": the lives left, and those lost. */
-export const heartsOf = (m: Pick<Member, 'lives'>): string =>
+/** "♥♡" or "♥ 2/7": the lives left, and those lost. */
+export const heartsOf = (m: Pick<Member, 'lives' | 'fullLives'>): string =>
   // More than 6 would run into the buttons and the room's name.
-  m.lives > 6 ? `♥ × ${m.lives}` : '♥'.repeat(m.lives) + '♡'.repeat(Math.max(0, ADVENTURE_LIVES - m.lives));
+  m.fullLives > 6 ? `♥ ${m.lives}/${m.fullLives}` : '♥'.repeat(m.lives) + '♡'.repeat(missingLives(m));
 
 /** Whether the shield power has its shield ready, or in how many seconds; null without the power. */
 export const shieldLine = (m: Pick<Member, 'items' | 'shielded' | 'shieldTicks'>): string | null =>

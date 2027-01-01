@@ -32,7 +32,7 @@ import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
 import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
 import { adventureButtons } from './ui/adventureButtons';
-import { createAdventureShop, shopRows } from './ui/adventureShop';
+import { type BuyKey, createAdventureShop, shopRows } from './ui/adventureShop';
 import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adventureMenu';
 import { createAutoFireButton } from './ui/autoFireButton';
 import { createGrenadeButton, grenadeButtonCount } from './ui/grenadeButton';
@@ -131,7 +131,7 @@ function startGame(renderer: Renderer): void {
   });
   const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
   /** What was clicked in the shop window, for the next tick. */
-  let purchases: Partial<Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4'>> = {};
+  let purchases: Partial<Pick<InputState, BuyKey>> = {};
   const adventureShop = createAdventureShop(stage, gameCanvas, {
     onClose: () => (panel = null),
     onBuy: (key) => (purchases = { ...purchases, [key]: true }),
@@ -401,9 +401,9 @@ function startGame(renderer: Renderer): void {
       const mapTapped = mapButton.takeTap();
       panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)));
       // Only the open window buys: the same keys use items otherwise.
-      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, ...purchases };
+      const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, ...purchases };
       purchases = {};
-      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false });
+      if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false });
       if (mode.kind === 'group') {
         groupTick(!sendingInput ? NO_INPUT : panel === 'shop' ? { ...NO_INPUT, ...buying } : panel ? NO_INPUT : input);
       } else if (mode.kind === 'adventure') {

@@ -7,6 +7,7 @@ import type { GameState, InputState, Member, PlacedFoe, Vec } from '../game/type
 import { clearLine } from '../game/walls';
 import { countOf, MAX_BUFFS, powerUpNumber } from './carried';
 import { roomOf } from './enemies';
+import { missingLives } from './lives';
 import { isSpecialKind, type EnemyKind, type EnemyPlan } from './room';
 import { theWorld } from './theWorld';
 import { inRoomArea, PICKUP_REACH, roomWallsWith, SHOP_REACH } from './world';
@@ -18,12 +19,13 @@ const BOSS_PILE_VALUE = 20;
 /** …at most this far from it. */
 const BOSS_PILES_WITHIN = 150;
 
-/** What every shop sells, in the order of keys 1 to 4. `prices`: of each level a player can buy, or one price for as many as they want. */
+/** What every shop sells, in the order of keys 1 to 5. `prices`: of each level a player can buy, or one price for as many as they want; `perMissing`: for each lost life, all of which come back at once. */
 export const GOODS = [
   { kind: 'attack-speed', prices: [60, 120] },
   { kind: 'speed', prices: [40, 80] },
   { kind: 'damage', prices: [80, 160] },
   { kind: 'heart', prices: 60 },
+  { kind: 'lives', perMissing: 100 },
 ] as const;
 export type Good = (typeof GOODS)[number];
 export type GoodKind = Good['kind'];
@@ -75,11 +77,17 @@ export const atShop = (state: Pick<GameState, 'game' | 'phase'>, m: Member | und
 /** How many levels of it the member has bought. */
 export const boughtOf = (m: Pick<Member, 'bought'>, kind: GoodKind): number => m.bought[kind] ?? 0;
 
+/** What a price depends on. */
+type Buyer = Pick<Member, 'bought' | 'lives' | 'fullLives'>;
+
 /** What the next one costs the member, or null when they have bought all levels. */
-export const priceOf = (m: Pick<Member, 'bought'>, good: Good): number | null => (typeof good.prices === 'number' ? good.prices : (good.prices[boughtOf(m, good.kind)] ?? null));
+export function priceOf(m: Buyer, good: Good): number | null {
+  if (good.kind === 'lives') return good.perMissing * missingLives(m);
+  return typeof good.prices === 'number' ? good.prices : (good.prices[boughtOf(m, good.kind)] ?? null);
+}
 
 /** Why it can't be bought, in the words players see. */
-export function refusalText(m: Pick<Member, 'bought' | 'purse'>, good: Good, why: Refusal): string {
+export function refusalText(m: Buyer & Pick<Member, 'purse'>, good: Good, why: Refusal): string {
   switch (why) {
     case 'sold out':
       return 'No more here. Bosses leave more.';
@@ -87,16 +95,19 @@ export function refusalText(m: Pick<Member, 'bought' | 'purse'>, good: Good, why
       return `${MAX_BUFFS} already work: more would do nothing.`;
     case 'groups only':
       return 'Only in groups: it brings back a teammate.';
+    case 'none missing':
+      return 'You have all your lives.';
     case 'too expensive':
       return `You need ${priceOf(m, good)! - m.purse} more coins.`;
   }
 }
 
-export type Refusal = 'sold out' | 'no use' | 'groups only' | 'too expensive';
+export type Refusal = 'sold out' | 'no use' | 'groups only' | 'none missing' | 'too expensive';
 
 /** Why the member can't buy it now, or null when they can. */
-export function refusal(state: Pick<GameState, 'mode'>, m: Pick<Member, 'bought' | 'items' | 'purse'>, good: Good): Refusal | null {
+export function refusal(state: Pick<GameState, 'mode'>, m: Buyer & Pick<Member, 'items' | 'purse'>, good: Good): Refusal | null {
   if (good.kind === 'heart' && state.mode === 'solo') return 'groups only';
+  if (good.kind === 'lives' && missingLives(m) === 0) return 'none missing';
   const price = priceOf(m, good);
   if (price === null) return 'sold out';
   if ((good.kind === 'speed' || good.kind === 'attack-speed') && countOf(m, good.kind) >= MAX_BUFFS) return 'no use';
@@ -104,12 +115,16 @@ export function refusal(state: Pick<GameState, 'mode'>, m: Pick<Member, 'bought'
 }
 
 /** Buys what the input asks for, one of each at most, if the member stands at a shop and can. */
-export function buyFrom(state: GameState, input: Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4'>, m: Member): void {
-  const wanted = [input.buy1, input.buy2, input.buy3, input.buy4];
+export function buyFrom(state: GameState, input: Pick<InputState, 'buy1' | 'buy2' | 'buy3' | 'buy4' | 'buy5'>, m: Member): void {
+  const wanted = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5];
   if (!wanted.includes(true) || !atShop(state, m)) return;
   GOODS.forEach((good, i) => {
     if (!wanted[i] || refusal(state, m, good) !== null) return;
     m.purse -= priceOf(m, good)!;
+    if (good.kind === 'lives') {
+      m.lives = m.fullLives;
+      return;
+    }
     m.bought = { ...m.bought, [good.kind]: boughtOf(m, good.kind) + 1 };
     m.items = [...m.items, powerUpNumber(good.kind)];
   });

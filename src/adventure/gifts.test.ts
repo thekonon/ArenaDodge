@@ -59,7 +59,7 @@ describe('Giving', () => {
       notices.update(s, me);
       expect(give(s, me, gift)).toBe(`You now have ${itemPhrase(gift.item)}.`);
       const [text] = notices.update(s, me).map((n) => n.text);
-      if (gift.id === 'life') expect([me.lives, me.items, text]).toEqual([3, [], '1 extra life']);
+      if (gift.id === 'life') expect([me.lives, me.fullLives, me.items, text]).toEqual([3, 3, [], '1 extra life']);
       else expect([countOf(me, gift.item.kind), text]).toEqual([1, `You have ${itemPhrase(gift.item)}`]);
       run(s, {}, 5);
       expect(me.items).toHaveLength(gift.id === 'life' ? 0 : 1);

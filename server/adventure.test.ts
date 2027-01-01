@@ -858,6 +858,20 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
     expect(n.server.players[0]).toMatchObject({ purse: 20, bought: { damage: 1 } });
   });
 
+  it('restoring lives shows at once, stays, and two quick presses pay once', () => {
+    const n = net(1);
+    place(n, 0, at(700, 300));
+    Object.assign(n.server.players[0]!, { purse: 1200, lives: 2, fullLives: 7 });
+    n.run(20);
+    const mine = () => copy(n).players[0]!;
+    for (let t = 0; t < 50; t++) {
+      n.tick(() => ({ buy5: t === 0 || t === 4 }));
+      expect([mine().lives, mine().fullLives, mine().purse]).toEqual([7, 7, 700]);
+      if (t === 0) expect(n.server.players[0]!.lives).toBe(2);
+    }
+    expect(n.server.players[0]).toMatchObject({ lives: 7, fullLives: 7, purse: 700, items: [] });
+  });
+
   it('walking over coins shows at once', () => {
     const n = net(1);
     n.server.coins = [{ ...at(400, 320), value: 10 }];
@@ -892,11 +906,11 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
   it('sells nothing in a room without a shop, whatever a browser asks for', () => {
     const n = net(1);
     place(n, 0, at(900, 300, 'pit'));
-    n.server.players[0]!.purse = 1000;
+    Object.assign(n.server.players[0]!, { purse: 1000, lives: 1, fullLives: 3 });
     n.run(20);
-    n.run(10, () => ({ buy1: true, buy2: true, buy3: true, buy4: true }));
+    n.run(10, () => ({ buy1: true, buy2: true, buy3: true, buy4: true, buy5: true }));
     n.run(20);
-    expect(n.server.players[0]).toMatchObject({ purse: 1000, items: [], bought: {} });
+    expect(n.server.players[0]).toMatchObject({ purse: 1000, items: [], bought: {}, lives: 1 });
   });
 
   it('leaves coins, waves and the end of a fight to the server, and nobody is taken out and put back', () => {

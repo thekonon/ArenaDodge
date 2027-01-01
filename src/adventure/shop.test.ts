@@ -199,7 +199,7 @@ describe('What a shop sells', () => {
     expect(purses).toEqual([480, 360, 360, 320, 240, 240, 160, 0, 0]);
     const m = member(s, 0);
     expect([fireRateFactor(m), walkFactor(m), extraDamage(m)]).toEqual([1.4, 1.2, 2]);
-    expect(GOODS.map((g) => g.kind)).toEqual(['attack-speed', 'speed', 'damage', 'heart']);
+    expect(GOODS.map((g) => g.kind)).toEqual(['attack-speed', 'speed', 'damage', 'heart', 'lives']);
   });
 
   it('counts levels for each player, and what they found doesn\'t', () => {
@@ -228,6 +228,43 @@ describe("When something can't be bought", () => {
     member(s, 0).bought = { damage: 2 };
     run(s, { buy3: true });
     expect([member(s, 0).purse, member(s, 0).items.length]).toEqual([1000, 5]);
+  });
+});
+
+describe('Restoring lives in a shop', () => {
+  const now = (s: GameState, i = 0) => [member(s, i).lives, member(s, i).fullLives, member(s, i).purse];
+
+  it('brings 2 of 7 back to 7 for 500 coins, is no item, and costs 100 for the next one lost', () => {
+    const s = solo(at(900, 1000), 620);
+    Object.assign(member(s, 0), { lives: 2, fullLives: 7 });
+    run(s, { buy5: true });
+    expect(now(s)).toEqual([7, 7, 120]);
+    expect(member(s, 0)).toMatchObject({ items: [], bought: {} });
+    run(s, { buy5: true });
+    expect(now(s)).toEqual([7, 7, 120]);
+    member(s, 0).lives = 6;
+    run(s, { buy5: true });
+    expect(now(s)).toEqual([7, 7, 20]);
+  });
+
+  it('gives nothing when the coins are not enough for all, or none is missing', () => {
+    const s = solo(at(900, 1000), 450);
+    Object.assign(member(s, 0), { lives: 2, fullLives: 7 });
+    run(s, { buy5: true });
+    expect(now(s)).toEqual([2, 7, 450]);
+    Object.assign(member(s, 0), { lives: 3, fullLives: 3 });
+    run(s, { buy5: true });
+    expect(now(s)).toEqual([3, 3, 450]);
+  });
+
+  it('is only for the buyer, and only at a shop', () => {
+    const s = group('Ana', 'Ben');
+    for (const i of [0, 1]) Object.assign(put(s, i, at(900, 1000)), { purse: 500, lives: 1, fullLives: 3 });
+    step(s, [input({ buy5: true }), input()]);
+    expect([now(s), now(s, 1)]).toEqual([[3, 3, 300], [1, 3, 500]]);
+    put(s, 1, at(600, 1200));
+    step(s, [input(), input({ buy5: true })]);
+    expect(now(s, 1)).toEqual([1, 3, 500]);
   });
 });
 

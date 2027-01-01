@@ -276,6 +276,24 @@ describe('GroupSession', () => {
     expect(s.state.progress.coins).toBe(15_000);
   });
 
+  it('one press of 0 restores lives once, however long until its key-up', () => {
+    const s = session(0);
+    const slot = s.addMember('Ana')!;
+    passGuard(s);
+    s.setInput(slot, { ...NO_INPUT, action: true });
+    s.tick();
+    s.setInput(slot, { ...NO_INPUT, pause: true });
+    s.tick();
+    Object.assign(s.state.progress, { coins: 9_000, lifeLevel: 2 });
+    s.setInput(slot, { ...NO_INPUT, buy0: true });
+    s.tick();
+    expect([s.state.players[0]!.lives, s.state.progress.coins]).toEqual([3, 7_000]);
+    // Were the press still there, it would buy again.
+    s.state.players[0]!.lives = 1;
+    for (let i = 0; i < 5; i++) s.tick();
+    expect([s.state.players[0]!.lives, s.state.progress.coins]).toEqual([1, 7_000]);
+  });
+
   it('keeps held keys and the last aim between inputs', () => {
     const s = session();
     const slot = s.addMember('Ana')!;

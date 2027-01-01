@@ -4,6 +4,7 @@ import type { GameState, Member } from '../game/types';
 import { countOf, itemOf, MAX_BUFFS, powerUpNumber, type NumberedKind } from './carried';
 import { itemDescription, itemName, itemPhrase } from './itemText';
 import type { Item, ItemKind } from './room';
+import { gainExtraLife } from './lives';
 import { theWorld } from './theWorld';
 
 export interface Gift {
@@ -64,7 +65,7 @@ function reason(state: GameState, m: Member, gift: Gift, who: string): string | 
 export function give(state: GameState, m: Member, gift: Gift, who = ''): string {
   const why = reason(state, m, gift, who);
   if (why) return why;
-  if (gift.item.kind === 'life') m.lives++;
+  if (gift.item.kind === 'life') gainExtraLife(m);
   else m.items = [...m.items, gift.number];
   return `${who || 'You'} now ${who ? 'has' : 'have'} ${itemPhrase(gift.item)}.`;
 }

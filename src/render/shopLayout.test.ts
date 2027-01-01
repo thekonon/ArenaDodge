@@ -141,7 +141,7 @@ describe('shop taps', () => {
     const paused = createInitialState(1);
     startRun(paused);
     paused.paused = true;
-    expect(shopTapAction(paused, undefined, { x: 480, y: MAP_LINE_Y })).toEqual({});
+    for (let y = 0; y < 640; y++) expect(shopTapAction(paused, undefined, { x: 480, y })).not.toHaveProperty('mapMenu');
   });
 
   it('in the map popup a card chooses its map, the panel does nothing and outside closes it', () => {

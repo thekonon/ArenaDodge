@@ -378,6 +378,42 @@ describe('Safe arrival', () => {
   });
 });
 
+describe('Full number of lives', () => {
+  const now = (s: GameState, i: number) => [member(s, i).lives, member(s, i).fullLives];
+
+  it('is two at first, and stays through hits, death and being brought back', () => {
+    rooms([item('heart', 800, 100)]);
+    const s = group('Ana', 'Ben');
+    expect([now(s, 0), now(s, 1)]).toEqual([[2, 2], [2, 2]]);
+    Object.assign(put(s, 1, at(900, 900)), { lives: 4, fullLives: 4 });
+    for (let i = 0; i < 2; i++) {
+      member(s, 1).invulnerableTicks = 0;
+      s.shooterShots.push({ ...at(900, 900), vx: 0.001, vy: 0 });
+      run(s);
+    }
+    expect(now(s, 1)).toEqual([2, 4]);
+    kill(s, 1);
+    expect(now(s, 1)).toEqual([0, 4]);
+    give(s, 0, 'heart');
+    put(s, 0, at(900, 900));
+    run(s);
+    expect(now(s, 1)).toEqual([2, 4]);
+  });
+
+  it('is two again after starting again or joining again', () => {
+    rooms([]);
+    const s = group('Ana', 'Ben');
+    for (const i of [0, 1]) Object.assign(member(s, i), { lives: 3, fullLives: 6 });
+    removeMember(s, 2);
+    addMember(s, 'Ben');
+    expect([now(s, 0), now(s, 1)]).toEqual([[3, 6], [2, 2]]);
+    s.phase = 'lost';
+    run(s, {}, 40);
+    run(s, { action: true });
+    expect(now(s, 0)).toEqual([2, 2]);
+  });
+});
+
 /** Puts player i out, by a shot at their last life. */
 const kill = (s: GameState, i: number) => {
   const m = member(s, i);

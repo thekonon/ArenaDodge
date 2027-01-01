@@ -7,6 +7,7 @@ import { turretFits, turretTapPoint } from '../game/turrets';
 import type { GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { countOf, firstOf, hasKey, isBuff, itemOf } from './carried';
+import { gainExtraLife } from './lives';
 import { theWorld } from './theWorld';
 import { DYNAMITE_RADIUS, PICKUP_REACH, type PlacedGate, wallsWith } from './world';
 
@@ -71,7 +72,7 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
     if (itemOf(item)?.kind === 'heavy-rounds' && countOf(m, 'heavy-rounds') > 0) continue;
     if (itemOf(item)?.kind === 'life') {
       if (!decides) continue;
-      m.lives++;
+      gainExtraLife(m);
     } else m.items = [...m.items, item];
     // Only this one: power-ups of a kind all have the same number.
     if (state.dropped.includes(lying)) state.dropped = state.dropped.filter((d) => d !== lying);

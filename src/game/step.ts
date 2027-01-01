@@ -14,7 +14,7 @@ import { closeLayout, openLayout, updateLayoutPointer } from './layout';
 import { setMap } from './mapChoice';
 import { MAP_ORDER } from './maps';
 import { activePlayers, isActive, resetShopUi } from './members';
-import { bankScore, buyRevive, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
+import { bankScore, buyRestore, buyRevive, buyTurret, buyUpgrade, inShopScreen, resetProgress } from './shop';
 import { startRun } from './state';
 import { toggleTeleportMode } from './teleport';
 import { updateTurretPlacement, updateTurrets } from './turrets';
@@ -214,7 +214,7 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
     return;
   }
   if (input.teleport) toggleTeleportMode(state);
-  // Keys follow the shop's rows: upgrades 1–6, the placeable items 7 and 8, and Revive 9.
+  // Keys follow the shop's rows: upgrades 1–6, the placeable items 7 and 8, Revive 9 and Restore lives 0.
   if (input.buy1) buyUpgrade(state, 'life');
   if (input.buy2) buyUpgrade(state, 'speed');
   if (input.buy3) buyUpgrade(state, 'fire');
@@ -223,6 +223,7 @@ function stepMemberShop(state: GameState, m: Member, input: InputState): void {
   if (input.buy6) buyUpgrade(state, 'cannonSpeed');
   if (input.buy7) buyTurret(state, m);
   if (input.buy9) buyRevive(state, m);
+  if (input.buy0) buyRestore(state, m);
   if (input.buy8 && buyWall(state, m)) return;
   // In the pause shop P resumes as well as Space; in the shop after a run P does nothing.
   const startPressed = (input.action || (state.paused && input.pause)) && state.shopTicks >= SHOP_INPUT_GUARD_TICKS;

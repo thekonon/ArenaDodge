@@ -11,6 +11,7 @@ import {
   PIERCE_MAX_LEVEL,
   PIERCE_PRICE_STEP,
   PLAYER_SPEED,
+  RESTORE_PRICE,
   REVIVE_PRICE,
   SPEED_PER_LEVEL,
   TICKS_PER_SECOND,
@@ -19,7 +20,7 @@ import {
   UPGRADE_MAX_LEVEL,
   UPGRADE_PRICE_STEP,
 } from './constants';
-import { activePlayers, isActive, resetShopUi } from './members';
+import { activePlayers, isActive, maxLives, resetShopUi } from './members';
 import { DEFAULT_PROGRESS } from './state';
 import type { GameState, Member, Progress } from './types';
 
@@ -148,6 +149,22 @@ export function buyRevive(state: GameState, buyer: Member): boolean {
   m.fireCooldownTicks = 0;
   // Back in the run, so the group waits for them too.
   m.ready = false;
+  return true;
+}
+
+/** Price of all the lives the member is missing, or null when there are none to get back: only in a paused run, for someone still in it. */
+export function restoreCost(state: GameState, m: Member): number | null {
+  const missing = maxLives(state) - m.lives;
+  return state.phase === 'playing' && state.paused && isActive(m) && missing > 0 ? RESTORE_PRICE * missing : null;
+}
+
+/** Gives the member all their missing lives from the (shared) wallet, if it can pay for every one. Returns whether it did. */
+export function buyRestore(state: GameState, m: Member): boolean {
+  const cost = restoreCost(state, m);
+  if (cost === null || state.progress.coins < cost) return false;
+  state.progress.coins -= cost;
+  state.progressRevision++;
+  m.lives = maxLives(state);
   return true;
 }
 

@@ -294,6 +294,9 @@ Every shop sells the same, for each player 2 levels of each in the whole adventu
 | Damage | 80 | 160 |
 | A heart, for groups only | 60 | 60, and as many as they want |
 
+They also sell "Restore lives": all the lives a player has lost, for 100 coins each. Every player starts with 2 lives,
+and each extra life raises the number they can get back to by 1. Someone with 2 of 7 lives pays 500.
+
 All levels together cost 540. Add up the coins of the enemies on the way to see what players can afford.
 
 ## Doors and cracked walls

@@ -37,19 +37,17 @@ import {
   CANNON_HINT_Y,
   type ConsumableRow,
   consumableRows,
-  hasTeamRow,
   MAP_CARD_BOXES,
   MAP_LINE_Y,
   mapLineX,
   MAP_POPUP_PANEL,
   PLACEABLE_LABEL_Y,
   POPUP_PANEL,
-  promptLines,
-  REVIVE_ROW_Y,
+  restoreRow,
   reviveRow,
+  shopPlaces,
   ROW_RIGHT,
   ROW_Y,
-  TEAM_LABEL_Y,
   TELEPORT_X,
   UPGRADES_LABEL_Y,
 } from './shopLayout';
@@ -399,14 +397,15 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     const cx = SCREEN_WIDTH / 2;
+    const { shift, lives, promptY, namesY } = shopPlaces(state);
 
     // A paused run says so; a group that hasn't played yet gets ready instead of reading "run over".
-    if (state.paused) text('PAUSED', cx, 118, 48, COLORS.player);
+    if (state.paused) text('PAUSED', cx, 118 + shift, 48, COLORS.player);
     else if (group && state.runTicks === 0) text('GET READY', cx, 118, 48, COLORS.player);
     else text('RUN OVER', cx, 118, 48, COLORS.enemy);
-    text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 170, 24, COLORS.text);
+    text(`Score ${state.score}  ·  Wave ${state.wave}`, cx, 170 + shift, 24, COLORS.text);
     const earned = state.paused ? `+${state.bankedScore} coins so far` : `+${state.lastRunCoins} coins`;
-    text(`${earned}  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 202, 20, COLORS.warning);
+    text(`${earned}  ·  Wallet ${progress.coins.toLocaleString('en-US')} coins`, cx, 202 + shift, 20, COLORS.warning);
 
     const everyText = (every: number) =>
       every === 0 ? 'off' : every === 1 ? 'every shot' : `every ${every}${every === 2 ? 'nd' : every === 3 ? 'rd' : 'th'}`;
@@ -434,7 +433,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       ctx.stroke();
       ctx.globalAlpha = 1;
     };
-    groupLabel('UPGRADES', UPGRADES_LABEL_Y);
+    groupLabel('UPGRADES', UPGRADES_LABEL_Y + shift);
     const priceText = (cost: number | null, doneLabel: string, y: number) => {
       const affordable = cost !== null && progress.coins >= cost;
       text(cost === null ? doneLabel : `${cost} coins`, 850, y, 20, cost === null ? COLORS.shield : affordable ? COLORS.warning : COLORS.dim, 'right');
@@ -450,8 +449,8 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       if (locked) text('needs a cannon', 850, y, 20, COLORS.dim, 'right');
       else priceText(cost, 'MAX', y);
     };
-    rows.forEach((row, i) => levelRow(row, ROW_Y[i]!));
-    const y = ROW_Y[4];
+    rows.forEach((row, i) => levelRow(row, ROW_Y[i]! + shift));
+    const y = ROW_Y[4] + shift;
     const owned = progress.cannons.length;
     text('[5]', 110, y, 22, COLORS.player, 'left');
     text('Cannons', 165, y, 22, COLORS.text, 'left');
@@ -459,10 +458,10 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     const rate = cannonSpeedEffect(progress.cannonSpeedLevel);
     text(owned === 0 ? 'none yet' : rate === 'every shot' ? rate : `${rate} shot`, 542, y, 20, COLORS.text, 'left');
     priceText(upgradeCost(progress, 'cannon'), 'MAX', y);
-    if (owned > 0) text(prompts(touch).cannonLayout, 165, CANNON_HINT_Y, 15, COLORS.player, 'left');
-    levelRow(['6', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[5]);
+    if (owned > 0) text(prompts(touch).cannonLayout, 165, CANNON_HINT_Y + shift, 15, COLORS.player, 'left');
+    levelRow(['6', 'cannonSpeed', 'Cannon Speed', progress.cannonSpeedLevel, CANNON_SPEED_MAX_LEVEL, cannonSpeedEffect], ROW_Y[5] + shift);
     // The placeable items: what you hold or have standing, and a price, MAX, "2/2 placed" or "pause only".
-    groupLabel('PLACEABLE', PLACEABLE_LABEL_Y);
+    groupLabel('PLACEABLE', PLACEABLE_LABEL_Y + shift);
     const itemRow = (row: ConsumableRow, y: number) => {
       text(`[${row.key}]`, 110, y, 22, COLORS.player, 'left');
       text(fitted(row.name, 22, 250), 165, y, 22, COLORS.text, 'left');
@@ -472,12 +471,12 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         row.cost !== null ? (progress.coins >= row.cost ? COLORS.warning : COLORS.dim) : row.price === 'MAX' || row.price.endsWith('placed') ? COLORS.shield : COLORS.dim;
       text(row.price, 850, y, 20, color, 'right');
     };
-    consumableRows(state, you).forEach((row, i) => itemRow(row, ROW_Y[6 + i]!));
-    if (hasTeamRow(state)) {
-      groupLabel('TEAM', TEAM_LABEL_Y);
-      itemRow(reviveRow(state), REVIVE_ROW_Y);
+    consumableRows(state, you).forEach((row, i) => itemRow(row, ROW_Y[6 + i]! + shift));
+    if (lives) {
+      groupLabel('LIVES', lives.labelY);
+      if (lives.reviveY !== null) itemRow(reviveRow(state), lives.reviveY);
+      itemRow(restoreRow(state, you), lives.restoreY);
     }
-    const { promptY, namesY } = promptLines(state);
 
     const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
     // The map is changed only between runs, so a paused run shows no map line.

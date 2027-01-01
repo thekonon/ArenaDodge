@@ -17,6 +17,8 @@ export function createTapButton(stage: HTMLElement, canvas: HTMLCanvasElement, i
   let shown: number | string | null = null;
   const button = Object.assign(document.createElement('button'), { id, type: 'button', hidden: true });
   stage.append(button);
+  // What opened under the finger must not get the click that a browser sends when it lifts: in the shop that would buy something.
+  button.addEventListener('touchend', (e) => e.preventDefault());
   // On press, not on click: using it should not wait for the finger to lift.
   button.addEventListener('pointerdown', (e) => {
     e.preventDefault();

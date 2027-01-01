@@ -67,7 +67,7 @@ describe('parseClientMessage', () => {
 });
 
 describe('sanitizeInput', () => {
-  it.each(['teleport', 'buy6', 'buy7', 'buy9', 'turret', 'turretTap', 'rotate', 'place'] as const)('keeps the %s press only when exactly true', (flag) => {
+  it.each(['teleport', 'buy6', 'buy7', 'buy9', 'buy0', 'turret', 'turretTap', 'rotate', 'place'] as const)('keeps the %s press only when exactly true', (flag) => {
     expect(sanitizeInput({ [flag]: true })[flag]).toBe(true);
     expect(sanitizeInput({ [flag]: 1 })[flag]).toBe(false);
     expect(sanitizeInput({})[flag]).toBe(false);

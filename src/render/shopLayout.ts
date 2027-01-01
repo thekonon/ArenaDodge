@@ -4,13 +4,15 @@
  */
 import { BUILT_WALL_HP, BUILT_WALL_LENGTH, BUILT_WALL_MAX, BUILT_WALL_THICKNESS, LAYOUT_CENTER, TURRET_HP, TURRET_MAX_HELD } from '../game/constants';
 import { standingWalls, wallCost } from '../game/builtWalls';
-import { heldTurrets, inShopScreen, outPlayers, reviveCost, turretCost } from '../game/shop';
+import { heldTurrets, inShopScreen, outPlayers, restoreCost, reviveCost, turretCost } from '../game/shop';
+import { isActive, maxLives } from '../game/members';
 import type { GameState, InputState, Vec } from '../game/types';
 import { viewer } from './players';
 
 /**
  * Centre line of each shop row, for keys 1 to 8: the upgrades 1–6 (a wider gap after Cannons, row 5,
- * for its layout hint), then the placeable items 7 and 8 under their own label.
+ * for its layout hint), then the placeable items 7 and 8 under their own label. `shopPlaces` says where
+ * they are in a given shop.
  */
 export const ROW_Y = [256, 288, 320, 352, 384, 426, 482, 514] as const;
 /** The group labels over the upgrade rows and over the placeable rows; a tap there does nothing. */
@@ -26,19 +28,30 @@ const CANNON_HINT_BOX = { x: 160, y: CANNON_HINT_Y - 10, w: 180, h: 20 };
 /** The start or ready prompt, and under it the reset hint (solo) or the ready names (group). */
 export const PROMPT_Y = 552;
 export const RESET_Y = 582;
-/** A group's pause shop has one more group under row 8: its label, and row 9 (Revive). */
-export const TEAM_LABEL_Y = 538;
-export const REVIVE_ROW_Y = 562;
+/** The height of one row. */
+const ROW_STEP = 2 * ROW_HALF_HEIGHT;
 
-/** Whether the Team group is shown: only in a group's paused run. */
-export const hasTeamRow = (state: Pick<GameState, 'mode' | 'paused'>): boolean => state.mode === 'group' && state.paused;
+/** Where the parts of a shop are that are not the same in all of them. */
+export interface ShopPlaces {
+  /** How far everything down to row 8, from the title on, is moved (negative: up). */
+  shift: number;
+  /** The pause shop's group "Lives" under row 8: its label, row 9 (Revive, groups only) and row 0 (Restore lives). */
+  lives: { labelY: number; reviveY: number | null; restoreY: number } | null;
+  /** The prompt, and the line under it: the reset hint or the names. */
+  promptY: number;
+  namesY: number;
+}
 
 /**
- * Where the prompt and the line under it (reset hint or names) are. The Team group pushes them down
- * into the space of the map line, which a paused run doesn't show.
+ * The Lives group of a pause shop pushes the prompt down into the space of the map line, which a paused
+ * run doesn't show. A group's has two rows, so there everything above moves up by one.
  */
-export function promptLines(state: Pick<GameState, 'mode' | 'paused'>): { promptY: number; namesY: number } {
-  return hasTeamRow(state) ? { promptY: 600, namesY: 626 } : { promptY: PROMPT_Y, namesY: RESET_Y };
+export function shopPlaces(state: Pick<GameState, 'mode' | 'paused'>): ShopPlaces {
+  if (!state.paused) return { shift: 0, lives: null, promptY: PROMPT_Y, namesY: RESET_Y };
+  const [restoreY, promptY, namesY] = [562, 600, 626];
+  if (state.mode === 'solo') return { shift: 0, lives: { labelY: restoreY - 24, reviveY: null, restoreY }, promptY, namesY };
+  const reviveY = restoreY - ROW_STEP;
+  return { shift: -ROW_STEP, lives: { labelY: reviveY - 24, reviveY, restoreY }, promptY, namesY };
 }
 const promptBox = (y: number) => ({ x: 200, y: y - 20, w: 560, h: 36 });
 const RESET_BOX = { x: 320, y: RESET_Y - 14, w: 320, h: 28 };
@@ -98,6 +111,21 @@ export function consumableRows(state: GameState, you: number | undefined): Consu
   ];
 }
 
+/** Row 0 (Restore lives) of a pause shop, for the player in slot `you`. */
+export function restoreRow(state: GameState, you: number | undefined): ConsumableRow {
+  const me = viewer(state, you);
+  const inRun = me !== undefined && isActive(me);
+  const cost = me ? restoreCost(state, me) : null;
+  return {
+    key: '0',
+    name: 'Restore lives',
+    have: inRun ? `${me.lives}/${maxLives(state)}` : '',
+    effect: cost === null ? '' : `back to ${maxLives(state)}`,
+    price: !inRun ? 'not in the run' : cost === null ? 'none missing' : `${cost} coins`,
+    cost,
+  };
+}
+
 /** Row 9 (Revive) of a group's pause shop: whom it would bring back, or that nobody is out. */
 export function reviveRow(state: GameState): ConsumableRow {
   const out = outPlayers(state);
@@ -137,13 +165,15 @@ export function shopTapAction(state: GameState, you: number | undefined, point: 
   if (me?.layoutOpen) return inBox(point, POPUP_PANEL) ? {} : { close: true };
   if (!state.paused && inBox(point, lineBox(mapLineX(state), 440))) return { mapMenu: true };
   if (!state.paused && state.mode === 'group' && inBox(point, lineBox(TELEPORT_X, 280))) return { teleport: true };
-  if (state.progress.cannons.length > 0 && inBox(point, CANNON_HINT_BOX)) return { layout: true };
+  const { shift, lives, promptY } = shopPlaces(state);
+  if (state.progress.cannons.length > 0 && inBox(point, { ...CANNON_HINT_BOX, y: CANNON_HINT_BOX.y + shift })) return { layout: true };
   if (point.x >= ROW_LEFT && point.x <= ROW_RIGHT) {
-    const row = ROW_Y.findIndex((y) => Math.abs(point.y - y) <= ROW_HALF_HEIGHT);
+    const row = ROW_Y.findIndex((y) => Math.abs(point.y - y - shift) <= ROW_HALF_HEIGHT);
     if (row >= 0) return { [BUY_KEYS[row]!]: true };
-    if (hasTeamRow(state) && Math.abs(point.y - REVIVE_ROW_Y) <= ROW_HALF_HEIGHT) return { buy9: true };
+    if (lives?.reviveY && Math.abs(point.y - lives.reviveY) <= ROW_HALF_HEIGHT) return { buy9: true };
+    if (lives && Math.abs(point.y - lives.restoreY) <= ROW_HALF_HEIGHT) return { buy0: true };
   }
-  if (inBox(point, promptBox(promptLines(state).promptY))) return { action: true };
+  if (inBox(point, promptBox(promptY))) return { action: true };
   // No reset hint in a group or in the pause shop, so nothing to tap there.
   if (state.mode === 'solo' && !state.paused && inBox(point, RESET_BOX)) return { reset: true };
   return {};

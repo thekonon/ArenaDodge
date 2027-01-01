@@ -51,6 +51,8 @@ export interface InputState {
   buy8: boolean;
   /** Group's pause shop: revive the teammate who has been out longest (key 9). */
   buy9: boolean;
+  /** Pause shop: get back all your missing lives (key 0). */
+  buy0: boolean;
   /** During a run: start or stop placing a turret (key 3). */
   turret: boolean;
   /** During a run (touch): place a turret at once, ahead along the aim. */
@@ -162,6 +164,8 @@ export interface Member extends Player {
   turrets: number;
   /** Lives held this run, counting the current one: a hit costs one while 2 or more are left. */
   lives: number;
+  /** Adventure: the most lives they can have now, which every extra life raises (Survival's maximum is `maxLives`). */
+  fullLives: number;
   /** Kills this run since the last life from kills; reaching `killsPerLife(wave)` gives a life. */
   killsTowardLife: number;
   /** Waves passed this run since the last wave refill (0–4); the 5th gives a life. */
@@ -471,6 +475,7 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   buy7: false,
   buy8: false,
   buy9: false,
+  buy0: false,
   turret: false,
   turretTap: false,
   rotate: false,

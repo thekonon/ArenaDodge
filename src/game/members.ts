@@ -33,6 +33,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     pointerWasDown: false,
     turrets: 0,
     lives: 1,
+    fullLives: 1,
     killsTowardLife: 0,
     wavesTowardLife: 0,
     placing: null,

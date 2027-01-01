@@ -27,9 +27,9 @@ export function createPickupNotices(): PickupNotices {
   /** When one was last defeated. The life for it may come a little later, from the server. */
   let bossGoneAt = -Infinity;
   let dead = new Set<number>();
-  let lives = new Map<number, number>();
+  let lives = new Map<number, Pick<Member, 'lives' | 'fullLives'>>();
   /** `item`: what they picked up, or what happened to them. */
-  let recent: { slot: number; name: string; item: number | 'died' | 'life' | 'reward'; at: number }[] = [];
+  let recent: { slot: number; name: string; item: number | 'died' | 'life' | 'reward' | 'restored'; at: number }[] = [];
   let lastTick = 0;
 
   return {
@@ -54,7 +54,12 @@ export function createPickupNotices(): PickupNotices {
         if (!before) continue;
         if (isDead(m) && !dead.has(m.slot)) recent = [{ slot: m.slot, name: m.name, item: 'died', at: now }, ...recent];
         // Only your own: everyone alive gets one at the same time. (Being brought back is something else.)
-        if (m.slot === me?.slot && m.lives > (lives.get(m.slot) ?? m.lives) && !dead.has(m.slot)) recent = [{ slot: m.slot, name: m.name, item: now - bossGoneAt < TICKS_PER_SECOND ? 'reward' : 'life', at: now }, ...recent];
+        const had = lives.get(m.slot) ?? m;
+        if (m.slot === me?.slot && m.lives > had.lives && !dead.has(m.slot)) {
+          // Lives from a shop were theirs before; an extra one also raises how many they can have.
+          const item = m.fullLives === had.fullLives ? 'restored' : now - bossGoneAt < TICKS_PER_SECOND ? 'reward' : 'life';
+          recent = [{ slot: m.slot, name: m.name, item, at: now }, ...recent];
+        }
         for (const item of new Set(m.items)) {
           if (countNumber(m.items, item) <= countNumber(before, item)) continue;
           // The server may give an item to someone else than this screen first thought. (Power-ups of a kind are many.)
@@ -62,13 +67,14 @@ export function createPickupNotices(): PickupNotices {
         }
       }
       carried = next;
-      lives = new Map(state.players.map((m) => [m.slot, m.lives]));
+      lives = new Map(state.players.map((m) => [m.slot, { lives: m.lives, fullLives: m.fullLives }]));
       dead = new Set(state.players.filter(isDead).map((m) => m.slot));
       recent = recent.filter((r) => now - r.at < SHOW_TICKS);
       return recent.slice(0, MOST_LINES).flatMap(({ slot, name, item }): PickupNotice[] => {
         const yours = slot === me?.slot;
         if (item === 'life') return [{ slot, yours, item: false, text: '1 extra life' }];
         if (item === 'reward') return [{ slot, yours, item: false, text: 'Boss defeated: 1 extra life' }];
+        if (item === 'restored') return [{ slot, yours, item: false, text: 'All lives restored' }];
         if (item === 'died') return [{ slot, yours, item: false, text: yours ? 'You died' : `${name} died` }];
         const what = itemOf(item);
         return what ? [{ slot, yours, item: true, text: `${yours ? 'You have' : `${name} has`} ${itemPhrase(what)}` }] : [];

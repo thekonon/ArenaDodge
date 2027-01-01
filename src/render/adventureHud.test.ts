@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
 import { powerUpNumber } from '../adventure/carried';
+import { gainExtraLife } from '../adventure/lives';
 import { clearedDoor, door, enemy, exit, inWave, item, roomFile, start, teleport } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
@@ -35,7 +36,8 @@ const [ana, ben] = [() => s.players[0]!, () => s.players[1]!];
 const die = (p: Vec) => Object.assign(ben(), p, { out: true, lives: 0 });
 
 it('lives are hearts, the lost ones empty', () => {
-  expect([2, 1, 0, 6, 7].map((lives) => heartsOf({ lives }))).toEqual(['♥♥', '♥♡', '♡♡', '♥♥♥♥♥♥', '♥ × 7']);
+  const shown = ([[2, 2], [1, 2], [0, 2], [2, 4], [6, 6], [2, 6], [2, 7], [7, 7]] as const).map(([lives, fullLives]) => heartsOf({ lives, fullLives }));
+  expect(shown).toEqual(['♥♥', '♥♡', '♡♡', '♥♥♡♡', '♥♥♥♥♥♥', '♥♥♡♡♡♡', '♥ 2/7', '♥ 7/7']);
 });
 
 describe('what a player is told', () => {
@@ -118,7 +120,7 @@ it('you see when a boss gave you a life, but not when you are brought back', () 
   n.update(s, ana());
   s.bosses = [];
   n.update(s, ana());
-  for (const m of s.players) m.lives++;
+  s.players.forEach(gainExtraLife);
   expect(n.update(s, ana())).toEqual([{ slot: 1, yours: true, item: false, text: 'Boss defeated: 1 extra life' }]);
   expect(heartsOf(ana())).toBe('♥♥♥');
   const other = createPickupNotices();
@@ -141,8 +143,23 @@ it('you see each power-up you take, also a second one of the same kind, and a li
   n.update(s, ana());
   s.runTicks += 100;
   expect(n.update(s, ana()).map((x) => x.text)).toEqual(['You have 1 more damage']);
-  ana().lives++;
+  gainExtraLife(ana());
   expect(n.update(s, ana())[0]!.text).toBe('1 extra life');
+});
+
+it('you see that a shop gave your lives back, and an extra life right after it as what it is', () => {
+  const n = createPickupNotices();
+  Object.assign(ana(), { lives: 1, fullLives: 3 });
+  n.update(s, ana());
+  ana().lives = 3;
+  expect(n.update(s, ana())).toEqual([{ slot: 1, yours: true, item: false, text: 'All lives restored' }]);
+  expect(createPickupNotices().update(s, ben())).toEqual([]);
+  gainExtraLife(ana());
+  expect(n.update(s, ana()).map((x) => x.text)).toEqual(['1 extra life', 'All lives restored']);
+  s.bosses = [];
+  n.update(s, ana());
+  gainExtraLife(ana());
+  expect(n.update(s, ana())[0]!.text).toBe('Boss defeated: 1 extra life');
 });
 
 it('the shield says whether it is ready', () => {

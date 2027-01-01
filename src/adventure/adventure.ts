@@ -41,6 +41,7 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.out = false;
   m.outTick = null;
   m.lives = ADVENTURE_LIVES;
+  m.fullLives = ADVENTURE_LIVES;
   m.invulnerableTicks = ARRIVAL_SAFETY_TICKS;
   m.shielded = false;
   m.shieldTicks = 0;

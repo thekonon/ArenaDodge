@@ -389,6 +389,8 @@ describe('A life for everyone', () => {
     hit(s);
     expect(s.bosses).toEqual([]);
     expect(s.players.map((m) => m.lives)).toEqual([2, 3, 0]);
+    // Ana's lost life is still missing; Cy was dead and got none.
+    expect(s.players.map((m) => m.fullLives)).toEqual([3, 3, 2]);
     give(s, 0, 'heart');
     put(s, 0, { x: member(s, 2).x, y: member(s, 2).y });
     run(s);
@@ -397,7 +399,7 @@ describe('A life for everyone', () => {
     s.phase = 'lost';
     run(s, {}, 40);
     run(s, { action: true });
-    expect(s.players.map((m) => m.lives)).toEqual([2, 2, 2]);
+    expect(s.players.map((m) => [m.lives, m.fullLives])).toEqual([[2, 2], [2, 2], [2, 2]]);
     expect(s.bosses).toHaveLength(2);
   });
 });

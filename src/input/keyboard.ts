@@ -23,6 +23,7 @@ const BUY6_KEYS = new Set(['Digit6', 'Numpad6']);
 const BUY7_KEYS = new Set(['Digit7', 'Numpad7']);
 const BUY8_KEYS = new Set(['Digit8', 'Numpad8']);
 const BUY9_KEYS = new Set(['Digit9', 'Numpad9']);
+const BUY0_KEYS = new Set(['Digit0', 'Numpad0']);
 const LAYOUT_KEYS = new Set(['KeyC']);
 const CLOSE_KEYS = new Set(['Escape']);
 const MAP_MENU_KEYS = new Set(['KeyM']);
@@ -72,6 +73,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let buy7Pressed = false;
   let buy8Pressed = false;
   let buy9Pressed = false;
+  let buy0Pressed = false;
   let turretPressed = false;
   let rotatePressed = false;
   let layoutPressed = false;
@@ -100,6 +102,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (BUY7_KEYS.has(e.code)) buy7Pressed = true;
       if (BUY8_KEYS.has(e.code)) buy8Pressed = true;
       if (BUY9_KEYS.has(e.code)) buy9Pressed = true;
+      if (BUY0_KEYS.has(e.code)) buy0Pressed = true;
       if (LAYOUT_KEYS.has(e.code)) layoutPressed = true;
       if (MAP_MENU_KEYS.has(e.code)) mapMenuPressed = true;
       if (TELEPORT_KEYS.has(e.code)) teleportPressed = true;
@@ -146,6 +149,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         buy7: buy7Pressed,
         buy8: buy8Pressed,
         buy9: buy9Pressed,
+        buy0: buy0Pressed,
         turret: turretPressed,
         rotate: rotatePressed,
         layout: layoutPressed,
@@ -169,6 +173,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       buy7Pressed = false;
       buy8Pressed = false;
       buy9Pressed = false;
+      buy0Pressed = false;
       turretPressed = false;
       rotatePressed = false;
       layoutPressed = false;

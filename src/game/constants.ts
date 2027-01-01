@@ -196,6 +196,8 @@ export const TURRET_TOUCH_STEP = 10;
 export const WALL_PRICE = 200;
 /** Bringing a teammate who is out back into the paused run. */
 export const REVIVE_PRICE = 10_000;
+/** Pause shop: the price of getting back each missing life. */
+export const RESTORE_PRICE = 1_000;
 export const BUILT_WALL_LENGTH = 160;
 export const BUILT_WALL_THICKNESS = 20;
 export const BUILT_WALL_HP = 10;

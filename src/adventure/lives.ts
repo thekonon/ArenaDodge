@@ -76,10 +76,18 @@ function practise(view: GameState): void {
   }
 }
 
+/** One more life, which the member can also get back in a shop after losing it. */
+export function gainExtraLife(m: Member): void {
+  m.lives++;
+  m.fullLives++;
+}
+
+/** How many of their lives the member has lost. */
+export const missingLives = (m: Pick<Member, 'lives' | 'fullLives'>): number => Math.max(0, m.fullLives - m.lives);
+
 /** Defeating an arena's boss gives everyone alive a life. */
 export function rewardLives(state: GameState, defeated: readonly Boss[]): void {
-  const won = defeated.filter(isSpecialBoss).length;
-  for (const m of activePlayers(state)) m.lives += won;
+  for (const boss of defeated) if (isSpecialBoss(boss)) activePlayers(state).forEach(gainExtraLife);
 }
 
 /** Every living player with a heart brings back the dead teammates they stand at, one heart each. */

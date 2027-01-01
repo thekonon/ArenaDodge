@@ -1,21 +1,22 @@
-/** The window of an adventure's shop: four goods, their prices, and why one can't be bought. Like the inventory, it belongs to this browser. */
+/** The window of an adventure's shop: its goods, their prices, and why one can't be bought. Like the inventory, it belongs to this browser. */
 import { itemDescription, itemName } from '../adventure/itemText';
 import { itemOf, powerUpNumber } from '../adventure/carried';
+import { missingLives } from '../adventure/lives';
 import { boughtOf, type GoodKind, GOODS, priceOf, refusal, refusalText } from '../adventure/shop';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState, Member } from '../game/types';
 import { el, icon } from './inventory';
 
-const KEYS = ['buy1', 'buy2', 'buy3', 'buy4'] as const;
+const KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5'] as const;
 export type BuyKey = (typeof KEYS)[number];
 
 export interface ShopRow {
   kind: GoodKind;
   name: string;
-  /** "1 of 2 bought"; '' for what has no levels. */
+  /** "1 of 2 bought", or "5 missing" for lives; '' for what has no levels. */
   level: string;
   description: string;
-  /** "60 coins", or "Sold out". */
+  /** "60 coins", "Sold out", or "None missing". */
   price: string;
   /** Why it can't be bought, or null. */
   why: string | null;
@@ -24,9 +25,21 @@ export interface ShopRow {
 /** What a shop shows this player. */
 export function shopRows(state: Pick<GameState, 'mode'>, me: Member): ShopRow[] {
   return GOODS.map((good) => {
-    const item = itemOf(powerUpNumber(good.kind))!;
     const why = refusal(state, me, good);
     const price = priceOf(me, good);
+    // No item: it gives back what was lost.
+    if (good.kind === 'lives') {
+      const missing = missingLives(me);
+      return {
+        kind: good.kind,
+        name: 'Restore lives',
+        level: missing > 0 ? `${missing} missing` : '',
+        description: `You have ${me.lives} of ${me.fullLives} lives. ${good.perMissing} coins for each missing one, all at once.`,
+        price: missing > 0 ? `${price} coins` : 'None missing',
+        why: why && refusalText(me, good, why),
+      };
+    }
+    const item = itemOf(powerUpNumber(good.kind))!;
     return {
       kind: good.kind,
       name: itemName(item),
@@ -65,7 +78,7 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
       buy.blur();
       actions.onBuy(KEYS[i]!);
     });
-    row.append(key, icon(good.kind, 0.2), texts, buy);
+    row.append(key, icon(good.kind === 'lives' ? 'life' : good.kind, 0.2), texts, buy);
     return { row, key, name, description, why, buy };
   });
   const close = Object.assign(el('button', 'shop-close', 'Close'), { type: 'button' });
@@ -73,7 +86,9 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
     close.blur();
     actions.onClose();
   });
-  root.append(title, note, ...rows.map((r) => r.row), el('p', '', 'Better powers come from bosses.'), close);
+  const list = el('div', 'shop-rows');
+  list.append(...rows.map((r) => r.row));
+  root.append(title, note, list, el('p', '', 'Better powers come from bosses.'), close);
   stage.append(root);
 
   const fit = () => {

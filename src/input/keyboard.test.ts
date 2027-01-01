@@ -52,6 +52,8 @@ describe('keyboard', () => {
     ['Digit8', ['buy8']],
     ['Digit9', ['buy9']],
     ['Numpad9', ['buy9']],
+    ['Digit0', ['buy0']],
+    ['Numpad0', ['buy0']],
     ['KeyR', ['reset', 'rotate']],
     ['KeyM', ['mapMenu']],
     ['KeyT', ['teleport']],
