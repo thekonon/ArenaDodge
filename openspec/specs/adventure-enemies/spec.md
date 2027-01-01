@@ -33,7 +33,7 @@ An enemy SHALL stand still, drawn darker, until a living player in its room is w
 - **THEN** it wakes and goes for the nearest player
 
 ### Requirement: Enemies stay in their room
-An enemy SHALL never leave its room, use a teleport or open a door, and walls and closed doors stop it. While it can't get to any player or turret by walking at most 1500 units, it stands still. Enemy shots end at walls, closed doors and the room's edges, and never reach another room.
+An enemy SHALL never leave its room, use a teleport or open a door, and walls and closed doors stop it. While it can't get to any player or turret by walking at most 1500 units, or 4000 in an arena on Medium and Hard, it stands still. Enemy shots end at walls, closed doors and the room's edges, and never reach another room.
 
 #### Scenario: Through a teleport
 - **WHEN** a chased player goes through a teleport
@@ -42,6 +42,10 @@ An enemy SHALL never leave its room, use a teleport or open a door, and walls an
 #### Scenario: Shot at the edge
 - **WHEN** a shooter's shot reaches the edge of the room
 - **THEN** it is gone and never appears in another room
+
+#### Scenario: Far corner of an arena
+- **WHEN** a player on Medium stands in a corner of an arena, with a way of 2000 units to its boss and a chaser
+- **THEN** both come closer, and on Easy both stand still
 
 ### Requirement: Rooms without players
 When no living player is left in a room, its enemies SHALL be back at their places at once and wait again, still with the hits they have taken. Called ones wait there too. Shots, lasers and blast waves in the room are gone, and turrets in it don't shoot until a living player is there again. An arena's boss regains all its health, and the enemies it brought are gone (see `adventure-bosses`). A fight that isn't won starts over (see `adventure-fights`), and a practice room is as new.

@@ -26,7 +26,7 @@ While Adventure is selected, the lobby SHALL offer Easy, Medium and Hard, with o
 - **THEN** the three buttons, the line and everything else in the lobby can be seen and tapped
 
 ### Requirement: The three difficulties
-The difficulties SHALL differ only in these points. Easy: an arena's boss regains no health. Medium: it does, and enemies and bosses leave half the coins (see `adventure-bosses`, `adventure-shop`). Hard: as Medium, but rooms needn't be cleared (see "Skipping fights on Hard"). Rooms, items, enemies, lives and prices are the same on all three.
+The difficulties SHALL differ only in these points. Easy: an arena's boss regains no health. Medium: it does, it is faster, attacks more, brings a crowd and leaves fewer power-ups, the main boss has more health, and coins are halved (see `adventure-bosses`, `adventure-shop`). Hard: as Medium with still stronger bosses, but rooms needn't be cleared. Everything else is the same on all three.
 
 #### Scenario: Easy
 - **WHEN** a player on Easy defeats a chaser that takes 2 hits, and then leaves an arena's boss alone for 10 seconds
@@ -39,6 +39,10 @@ The difficulties SHALL differ only in these points. Easy: an arena's boss regain
 #### Scenario: Fights on Medium
 - **WHEN** a player on Easy or Medium is in a fight room that isn't won
 - **THEN** its teleports are closed
+
+#### Scenario: Told in the lobby
+- **WHEN** a player selects Medium or Hard in the lobby
+- **THEN** the line below says that bosses are stronger there, and all of it can be read on a phone
 
 ### Requirement: Skipping fights on Hard
 On Hard the teleports of fight rooms and the doors that open when a room is cleared SHALL be open from the start, and look so. Enemies and waves come as on the other difficulties. Arenas stay closed until their boss is defeated, with any such door in them, and doors with a key need their key.
