@@ -83,15 +83,15 @@ A shop SHALL be a place in a room that looks different from everything else. A l
 - **THEN** nothing happens
 
 ### Requirement: What a shop sells
-Every shop SHALL sell the same five goods, with a click, a tap or keys 1 to 5:
+Every shop SHALL sell the same goods, with a click, a tap or the number keys, numbered in this order:
 
 - attack speed: 2 levels, 60 and 120 coins
 - movement speed: 2 levels, 40 and 80 coins
 - damage: 2 levels, 80 and 160 coins
-- a heart: 60 coins each, as often as wanted
+- a heart, in groups only: 60 coins, as often as wanted
 - restore lives: 100 coins per missing life
 
-A level is the same buff or power-up that lies on the ground or that bosses leave, only for its buyer. The 2 levels count for each player in all shops together, whatever they have found.
+A level is the same buff or power-up that bosses or rooms have, only for its buyer. The 2 levels count per player in all shops together, whatever they found.
 
 #### Scenario: First level
 - **WHEN** a player with 100 coins buys attack speed
@@ -109,8 +109,12 @@ A level is the same buff or power-up that lies on the ground or that bosses leav
 - **WHEN** a player who has found 2 movement speed buffs opens a shop
 - **THEN** they can still buy both levels, and with them walk 40% faster
 
+#### Scenario: Keys alone and in a group
+- **WHEN** a player who misses 1 life and has 100 coins presses the key next to "Restore lives"
+- **THEN** it is key 4 in a solo adventure and key 5 in a group, and they have the life back
+
 ### Requirement: When something can't be bought
-A shop SHALL sell nothing that the player can't pay for, has bought twice, or has no use for: a buff of which 5 count already, a heart in a solo adventure, or restored lives when none is missing. It shows why, and that better powers come from bosses. One press buys at most one thing, and coins never fall below 0.
+A shop SHALL sell nothing that the player can't pay for, has bought twice, or has no use for: a buff of which 5 count already, or restored lives when none is missing. It shows why, and that better powers come from bosses. Hearts aren't shown to solo players at all. One press buys at most one thing, and coins never fall below 0.
 
 #### Scenario: Too expensive
 - **WHEN** a player with 50 coins presses 1 for attack speed at 60
@@ -121,15 +125,15 @@ A shop SHALL sell nothing that the player can't pay for, has bought twice, or ha
 - **THEN** it says that there is no more here and that bosses leave more, and pressing 3 does nothing
 
 #### Scenario: Heart alone
-- **WHEN** a solo player looks at the heart
-- **THEN** it can't be bought, and it says that hearts are for groups
+- **WHEN** a solo player opens a shop
+- **THEN** they see four goods numbered 1 to 4, and no heart; key 5 does nothing
 
 #### Scenario: Opened with a finger
 - **WHEN** a touch player taps the Shop button, and a good's button appears under their finger
 - **THEN** the shop opens and nothing is bought
 
 #### Scenario: No life missing
-- **WHEN** a player with 3 of 3 lives and 500 coins presses 5
+- **WHEN** a player with 3 of 3 lives and 500 coins presses the key of "Restore lives"
 - **THEN** they still have 500 coins, and it says that they have all their lives
 
 ### Requirement: Keeping what was bought
@@ -171,14 +175,14 @@ Buying "Restore lives" SHALL give the buyer, and nobody else, all their missing 
 
 #### Scenario: Everything fits
 - **WHEN** a player without coins opens a shop in a group, on a desktop or a phone
-- **THEN** the whole window with all five goods and Close is inside the screen
+- **THEN** the whole window with all its goods and Close is inside the screen
 
 #### Scenario: Only the buyer
 - **WHEN** Ana and Ben both have 1 of 3 lives, and Ana buys it
 - **THEN** Ana has 3 lives and Ben still has 1
 
 #### Scenario: Not enough for all
-- **WHEN** a player with 2 of 7 lives and 450 coins presses 5
+- **WHEN** a player with 2 of 7 lives and 450 coins presses its key
 - **THEN** they still have 2 lives and 450 coins, and see that they need 50 more
 
 #### Scenario: Pressed twice
