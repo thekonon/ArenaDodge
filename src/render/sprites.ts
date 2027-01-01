@@ -17,7 +17,7 @@ export const enemyFrame = (tier: EnemyTier) => `enemy-${tier}` as const;
 export const pickupFrame = (kind: PickupKind) => `pickup-${kind}` as const;
 export const runnerFrame = (tier: EnemyTier) => `runner-${tier}` as const;
 export const snowballFrame = (tier: EnemyTier) => `snowball-${tier}` as const;
-/** The tile of a room's floor, edge or walls in the colours of its theme. */
+/** The tile of a room's floor, edge or walls in its theme. */
 export const tileFrame = <T extends 'floor' | 'border' | 'wall'>(tile: T, theme: Theme | null | undefined) => (theme ? (`${tile}-${theme}` as const) : tile);
 export const itemFrame = (kind: ItemKind) => `item-${kind}` as const;
 
@@ -69,25 +69,26 @@ export const FRAME_SIZES = {
   'boss-shot': px(BOSS_SHOT_RADIUS),
   floor: 16,
   border: 8,
-  /** The same tiles, and the walls', in the colours of a room's theme. */
-  'floor-laser': 16,
-  'floor-blast': 16,
-  'floor-grass': 16,
-  'floor-frost': 16,
-  'floor-fort': 16,
-  'floor-lava': 16,
+  /** An adventure's floors, edges and walls: of each theme, and the floor of a room without one. */
+  'floor-hall': 64,
+  'floor-laser': 64,
+  'floor-blast': 64,
+  'floor-grass': 64,
+  'floor-frost': 64,
+  'floor-fort': 64,
+  'floor-lava': 64,
   'border-laser': 8,
   'border-blast': 8,
   'border-grass': 8,
   'border-frost': 8,
   'border-fort': 8,
   'border-lava': 8,
-  'wall-laser': 10,
-  'wall-blast': 10,
-  'wall-grass': 10,
-  'wall-frost': 10,
-  'wall-fort': 10,
-  'wall-lava': 10,
+  'wall-laser': 20,
+  'wall-blast': 20,
+  'wall-grass': 20,
+  'wall-frost': 20,
+  'wall-fort': 20,
+  'wall-lava': 20,
   /** One wall tile, repeated along each wall (one wall thickness square). */
   wall: 10,
   /** The same for a wall a player built. */
@@ -172,6 +173,51 @@ export const FRAME_SIZES = {
   'ground-water': 32,
   /** A volcano with its slope; only its crater is lava. */
   volcano: 64,
+  /** Small things that lie in an adventure's rooms; those with numbers move. */
+  'laser-cable': 12,
+  'laser-vent': 12,
+  'laser-lens': 12,
+  'laser-scrap': 12,
+  'laser-lamp-1': 12,
+  'laser-lamp-2': 12,
+  'blast-coal': 12,
+  'blast-scorch': 12,
+  'blast-bolts': 12,
+  'blast-shards': 12,
+  'blast-ember-1': 12,
+  'blast-ember-2': 12,
+  'grass-flowers': 12,
+  'grass-bells': 12,
+  'grass-mushrooms': 12,
+  'grass-stone': 12,
+  'grass-clover': 12,
+  'grass-tuft-1': 12,
+  'grass-tuft-2': 12,
+  'frost-heap': 12,
+  'frost-icicles': 12,
+  'frost-twig': 12,
+  'frost-pebbles': 12,
+  'frost-crystal-1': 12,
+  'frost-crystal-2': 12,
+  'fort-rubble': 12,
+  'fort-bones': 12,
+  'fort-banner': 12,
+  'fort-jar': 12,
+  'fort-moss': 12,
+  'fort-candle-1': 12,
+  'fort-candle-2': 12,
+  'lava-ash': 12,
+  'lava-obsidian': 12,
+  'lava-bones': 12,
+  'lava-slag': 12,
+  'lava-crack-1': 12,
+  'lava-crack-2': 12,
+  'hall-pebbles': 12,
+  'hall-cracks': 12,
+  'hall-moss': 12,
+  'hall-chips': 12,
+  'hall-candle-1': 12,
+  'hall-candle-2': 12,
 } as const;
 
 export type FrameName = keyof typeof FRAME_SIZES;

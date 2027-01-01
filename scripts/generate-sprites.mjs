@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { scenerySprites } from './scenery-sprites.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'src', 'render', 'assets');
@@ -117,7 +118,7 @@ const PALETTE = {
   '~': '#12283a', // a glint in it
 };
 
-/** What a room's theme paints the floor, its edges and the walls with, instead of the colours above. */
+/** What a room's theme paints its edges with, instead of the colours above. */
 const THEMES = {
   laser: { A: '#1c1117', a: '#23161d', D: '#2b1a22', Z: '#66343f', z: '#431f29', X: '#84475a', h: '#c07f8c', q: '#8f4f5b', x: '#673843', k: '#33181f' },
   blast: { A: '#1b150f', a: '#221a12', D: '#2c2116', Z: '#694824', z: '#442e18', X: '#8a6030', h: '#b8703a', q: '#865026', x: '#5f371a', k: '#301c0d' },
@@ -136,6 +137,16 @@ const themed = (grid, theme) => {
     return [ch, own];
   }));
   return grid.map((row) => [...row].map((ch) => chars[ch] ?? ch).join(''));
+};
+
+/** The character of any colour, for art that is worked out instead of typed. */
+const inks = new Map();
+const ink = (hex) => {
+  if (!inks.has(hex)) {
+    inks.set(hex, String.fromCharCode(0xe800 + inks.size));
+    PALETTE[inks.get(hex)] = hex;
+  }
+  return inks.get(hex);
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1667,7 +1678,8 @@ const SPRITES = {
   bomber: bomber(),
   'charge-boss': chargeBoss(),
   'main-boss': mainBoss(),
-  ...Object.fromEntries(Object.keys(THEMES).flatMap((t) => [[`floor-${t}`, themed(floor, t)], [`border-${t}`, themed(border, t)], [`wall-${t}`, themed(wall, t)]])),
+  ...Object.fromEntries(Object.keys(THEMES).map((t) => [`border-${t}`, themed(border, t)])),
+  ...scenerySprites(ink),
   'ground-snow': groundSnow(),
   'ground-ice': groundIce(),
   'ground-plate': groundPlate(),

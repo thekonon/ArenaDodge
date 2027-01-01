@@ -18,7 +18,7 @@ The quickest start: open `crossroads.tmj` in Tiled and look around, or copy a ro
    `attic.tmj`. Use only lowercase letters, digits and dashes.
 3. To give the room a name players see, choose **Map > Map Properties**, and under Custom Properties add
    a string called `title`, such as `Dusty Attic` (at most 20 characters). There you can also add:
-   - `theme`, a string: `laser` (red), `blast` (orange), `grass` (green), `frost` (pale blue), `fort` (sand) or `lava` (dark red). It colours the floor and the walls.
+   - `theme`, a string: what the room is made of. `laser` (red metal plates and panels), `blast` (sooty cobbles and banded bricks), `grass` (a meadow and hedges), `frost` (frozen stone and blocks of ice), `fort` (flagstones and mossy sandstone) or `lava` (cracked basalt). Without it: slate slabs and bricks. The game itself scatters small things that fit the theme on the floor and lets a few particles drift by; there is nothing to draw for that. They keep clear of walls, ground, signs, items and everything else you place.
    - `hot`, of the type **bool**: see [Heat, lava and water](#heat-lava-and-water).
    - `practice`, of the type **bool**: see [Practice rooms](#practice-rooms).
 4. Add a layer with **Layer > New > Object Layer**. Everything in a room is an object on such a layer.

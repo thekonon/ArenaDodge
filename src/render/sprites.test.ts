@@ -75,6 +75,20 @@ function dominant(name: FrameName): string {
   return `other (${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
 }
 
+/** How bright a frame is, from 0 to 255: on average and at its brightest, as in a grey picture. */
+function brightness(name: string): { average: number; most: number } {
+  const f = frames[name]!.frame;
+  const all: number[] = [];
+  for (let y = f.y; y < f.y + f.h; y++) {
+    for (let x = f.x; x < f.x + f.w; x++) {
+      const i = (y * png.width + x) * 4;
+      if (png.rgba[i + 3]! < 128) continue;
+      all.push(0.299 * png.rgba[i]! + 0.587 * png.rgba[i + 1]! + 0.114 * png.rgba[i + 2]!);
+    }
+  }
+  return { average: all.reduce((a, b) => a + b, 0) / all.length, most: Math.max(...all) };
+}
+
 describe('Sprite sheet atlas', () => {
 
   it('the atlas size matches the PNG', () => {
@@ -132,5 +146,23 @@ describe('Sprite sheet atlas', () => {
     expect(dominant('wall')).toBe('grey-blue');
     expect(dominant('border')).toBe('grey-blue');
     expect(dominant('boss')).not.toBe('grey-blue');
+  });
+
+  const names = Object.keys(FRAME_SIZES);
+
+  it.each(names.filter((n) => n.startsWith('floor')))('%s is dark and calm', (name) => {
+    const { average, most } = brightness(name);
+    expect(average).toBeLessThan(50);
+    expect(most).toBeLessThan(85);
+  });
+
+  it.each(names.filter((n) => /^(laser|blast|grass|frost|fort|lava|hall)-/.test(n) && FRAME_SIZES[n as FrameName] === 12 && n !== 'laser-bot'))('%s is dimmer than all that matters', (name) => {
+    const { average, most } = brightness(name);
+    expect(average).toBeLessThan(120);
+    expect(most).toBeLessThan(135);
+  });
+
+  it.each(names.filter((n) => /^(enemy|runner|pickup|item|snowball|boss)/.test(n) || ['shooter', 'sentry', 'bomber', 'guard', 'mage', 'hound', 'spitter', 'golem', 'player'].includes(n)))('%s is brighter than anything that lies around', (name) => {
+    expect(brightness(name).most).toBeGreaterThan(150);
   });
 });

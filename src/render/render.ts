@@ -55,7 +55,7 @@ import { isDead } from '../adventure/lives';
 import { theWorld } from '../adventure/theWorld';
 import { BOT_SHOT_SHOW_TICKS, botAt } from '../adventure/weapons';
 import { inParts, RING_DIRECTIONS, ringPoint, WAVE_WARNING_TICKS, waveReach } from '../adventure/waveBoss';
-import { EXIT_RADIUS, roomAt, roomWallsWith } from '../adventure/world';
+import { EXIT_RADIUS, roomAt, roomWallsWith, type Room, type World } from '../adventure/world';
 import { areaAt, type Rect, viewFocus } from '../game/maps';
 import { shotTail } from '../game/shooters';
 import { distance } from '../game/math';
@@ -68,6 +68,7 @@ import { screenCamera } from './camera';
 import { drawPuzzles } from './drawPuzzles';
 import { SLOT_HUES, viewer } from './players';
 import { signText } from './prompts';
+import { frameAt, lookOf, particlesAt, sceneryOf, type Thing } from './scenery';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
 import { enemyFrame, itemFrame, pickupFrame, runnerFrame, snowballFrame, tileFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
 import { createUi } from './ui';
@@ -348,15 +349,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // its edges, all in game pixels. Rebuilt only when it changes.
   const floor = new Container();
   let floorKey = '';
-  const drawFloor = (area: Rect, theme: Theme | null) => {
+  const drawFloor = (area: Rect, theme: Theme | null, tile: FrameName) => {
     const width = area.w / UNITS_PER_PIXEL;
     const height = area.h / UNITS_PER_PIXEL;
-    const key = `${area.x},${area.y} ${width}x${height} ${theme}`;
+    const key = `${area.x},${area.y} ${width}x${height} ${theme} ${tile}`;
     if (key === floorKey) return;
     floorKey = key;
     for (const child of floor.removeChildren()) child.destroy();
     floor.position.set(area.x / UNITS_PER_PIXEL, area.y / UNITS_PER_PIXEL);
-    floor.addChild(new TilingSprite({ texture: frames[tileFrame('floor', theme)], width, height }));
+    floor.addChild(new TilingSprite({ texture: frames[tile], width, height }));
     for (const [x, y, w, h] of [
       [0, 0, width, BORDER_PX],
       [0, height - BORDER_PX, width, BORDER_PX],
@@ -367,8 +368,52 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     }
   };
 
+  // Small things that lie in a room of an adventure, made once for each room; some change their picture now and then.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const scenery = new Container();
+  let sceneryRoom: Room | null = null;
+  let moving: { thing: Thing; sprite: Sprite }[] = [];
+  const drawScenery = (world: World | null, room: Room | null, ticks: number, camera: Vec) => {
+    if (room !== sceneryRoom) {
+      sceneryRoom = room;
+      moving = [];
+      for (const child of scenery.removeChildren()) child.destroy();
+      for (const thing of world && room ? sceneryOf(world, room) : []) {
+        const sprite = new Sprite({ texture: frames[thing.frames[0]], anchor: 0.5, x: thing.x / UNITS_PER_PIXEL, y: thing.y / UNITS_PER_PIXEL, roundPixels: true });
+        if (thing.flip) sprite.scale.x = -1;
+        scenery.addChild(sprite);
+        if (thing.frames.length > 1) moving.push({ thing, sprite });
+      }
+    }
+    for (const { thing, sprite } of moving) {
+      if (thing.x < camera.x - 12 || thing.x > camera.x + SCREEN_WIDTH + 12 || thing.y < camera.y - 12 || thing.y > camera.y + SCREEN_HEIGHT + 12) continue;
+      const texture = frames[frameAt(thing, ticks)];
+      if (sprite.texture !== texture) sprite.texture = texture;
+    }
+  };
+  // What drifts through its air.
+  const air = new Graphics();
+  air.scale.set(1 / UNITS_PER_PIXEL);
+  const drawAir = (room: Room | null, ticks: number, camera: Vec, touch: boolean) => {
+    air.clear();
+    if (!room || calm.matches) return;
+    for (const { x, y, size, color, alpha } of particlesAt(lookOf(room.theme), ticks, camera, touch)) {
+      if (x < room.x || y < room.y || x > room.x + room.w - size || y > room.y + room.h - size) continue;
+      air.rect(2 * Math.round(x / 2), 2 * Math.round(y / 2), size, size).fill({ color, alpha });
+    }
+  };
+
   // What the floor of a room is made of besides the usual one, in tiles. Rebuilt only when it changes.
   const ground = new Container();
+  /** Lava and water, which flow. */
+  let flowing: { tiles: TilingSprite; speed: number }[] = [];
+  const drawFlow = (ticks: number) => {
+    // By whole pixels, a few times a second.
+    for (const { tiles, speed } of flowing) {
+      const way = Math.floor((ticks / TICKS_PER_SECOND) * speed);
+      tiles.tilePosition.set(way % tiles.texture.width, Math.floor(way / 2) % tiles.texture.height);
+    }
+  };
   let groundKey = '';
   const drawGround = (state: GameState, area: Rect | null) => {
     const there = area ? groundThere(state).filter(({ x }) => x >= area.x && x <= area.x + area.w) : [];
@@ -377,10 +422,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     if (key === groundKey) return;
     groundKey = key;
     for (const child of ground.removeChildren()) child.destroy();
+    flowing = [];
     if (!area) return;
     for (const { kind, x, y, w, h } of [...there].reverse()) {
       const texture = frames[kind === 'thin-ice' ? 'ground-plate' : `ground-${kind}` as const];
-      ground.addChild(new TilingSprite({ texture, x: Math.round(x / UNITS_PER_PIXEL), y: Math.round(y / UNITS_PER_PIXEL), width: Math.round(w / UNITS_PER_PIXEL), height: Math.round(h / UNITS_PER_PIXEL) }));
+      const tiles = new TilingSprite({ texture, x: Math.round(x / UNITS_PER_PIXEL), y: Math.round(y / UNITS_PER_PIXEL), width: Math.round(w / UNITS_PER_PIXEL), height: Math.round(h / UNITS_PER_PIXEL) });
+      ground.addChild(tiles);
+      if (kind === 'lava' || kind === 'water') flowing.push({ tiles, speed: kind === 'lava' ? 3 : 5 });
       // Lava and water also have an edge, which tells them from a floor of any colour.
       if (kind === 'lava' || kind === 'water') ground.addChild(new Graphics().rect(Math.round(x / UNITS_PER_PIXEL), Math.round(y / UNITS_PER_PIXEL), Math.round(w / UNITS_PER_PIXEL), Math.round(h / UNITS_PER_PIXEL)).stroke({ width: 2, color: kind === 'lava' ? 0x2a0804 : 0xa8dcf0, alignment: 1 }));
     }
@@ -720,7 +768,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
   // Everything on the map scrolls together: the scene is moved by the camera, in whole game pixels.
   const scene = new Container();
-  scene.addChild(floor, ground, cracks.root, signs, pads, walls, world.root, glow, playerLayer.root);
+  scene.addChild(floor, scenery, ground, cracks.root, signs, pads, walls, air, world.root, glow, playerLayer.root);
   app.stage.addChild(scene);
 
   /**
@@ -1115,12 +1163,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const world = state.game === 'adventure' ? theWorld() : null;
       const room = world && roomAt(world, focus);
       const theme = room?.theme ?? null;
-      drawFloor(area, theme);
-      drawGround(state, room && state.phase !== 'start' ? room : null);
-      drawSigns(room && state.phase !== 'start' ? room : null, touch ?? false);
+      // Nothing of a room is on the start screen, and no part of this is in Survival.
+      const shown = room && state.phase !== 'start' ? room : null;
+      const clock = calm.matches ? 0 : state.runTicks;
+      const camera = screenCamera(state, you);
+      drawFloor(area, theme, shown ? `floor-${lookOf(theme)}` : 'floor');
+      drawScenery(world, shown, clock, camera);
+      drawGround(state, shown);
+      drawFlow(clock);
+      drawSigns(shown, touch ?? false);
+      drawAir(shown, state.runTicks, camera, touch ?? false);
       pads.visible = world !== null;
       if (world) drawPads(state, area);
-      const camera = screenCamera(state, you);
       if (world && state.phase !== 'start') {
         drawCracks(state, camera);
         drawFrost(state);
