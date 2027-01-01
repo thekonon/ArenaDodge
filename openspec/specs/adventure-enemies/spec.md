@@ -70,7 +70,7 @@ A defeated enemy SHALL be gone for the whole group until the adventure starts ag
 - **THEN** every enemy is at its first place with full health
 
 ### Requirement: Two lives
-Every player SHALL begin an adventure with 2 lives, whatever their upgrades. Touching an enemy, its shot, a laser or a blast wave costs one, except in a practice room, and the player can't be hurt for the next 2 seconds. If a life is left, an enemy or shot that touched them disappears; bosses, lasers and blast waves stay. In a group a player can also be hurt with the menu or inventory open. Only defeating an arena's boss, and power-ups in its arena, give more lives.
+Every player SHALL begin an adventure with 2 lives, whatever their upgrades. Touching an enemy, its shot, a laser or a blast wave costs one, except in a practice room, and the player can't be hurt for the next 2 seconds. If a life is left, an enemy or shot that touched them disappears; bosses, lasers and blast waves stay. In a group a player can also be hurt with the menu or inventory open. Only an arena's boss and the power-ups in its arena give extra lives; a shop gives back lost ones.
 
 #### Scenario: First hit
 - **WHEN** a chaser touches a player with 2 lives
@@ -229,3 +229,26 @@ In a practice room, hits SHALL cost neither a life nor a shield. The player sees
 #### Scenario: No endless money
 - **WHEN** a player defeats the same enemies there ten times
 - **THEN** they have no more coins than before
+
+### Requirement: Full number of lives
+Each player of an adventure SHALL have a full number of lives: 2 when they begin it, and 1 more with every extra life they receive, from a boss, a power-up or as a gift, also while lives are missing. Losing lives, dying and being brought back leave it unchanged. It is 2 again when the adventure starts again or the player joins again. The lives on the screen show how many they have and how many are missing.
+
+#### Scenario: A boss's life
+- **WHEN** a player with 1 of 2 lives gets the life for a defeated boss
+- **THEN** they have 2 of 3 lives
+
+#### Scenario: Losing lives
+- **WHEN** a player with 4 of 4 lives is hit twice
+- **THEN** they have 2 of 4 lives, and see 2 full and 2 empty hearts
+
+#### Scenario: Many lives
+- **WHEN** a player has 2 of 7 lives
+- **THEN** the screen shows both numbers, without covering the room's name or a button, on a desktop or a phone
+
+#### Scenario: Brought back
+- **WHEN** a player whose full number is 5 dies and is brought back
+- **THEN** they have 2 of 5 lives
+
+#### Scenario: Playing again
+- **WHEN** a player whose full number was 6 starts the adventure again
+- **THEN** they have 2 of 2 lives
