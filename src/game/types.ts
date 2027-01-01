@@ -395,6 +395,8 @@ export interface Pickup extends Vec {
 /** An adventure's item lying where a player left it. */
 export interface DroppedItem extends Vec {
   item: number;
+  /** The slot of the member who died with it: they get it back when the group continues from a checkpoint. */
+  from?: number;
 }
 
 /** Dynamite burning in an adventure. */
@@ -406,6 +408,8 @@ export interface Fuse extends DroppedItem {
 /** Coins on the ground of an adventure. */
 export interface CoinPile extends Vec {
   value: number;
+  /** The slot of the member who died with them, as for an item. */
+  from?: number;
 }
 
 /** A fight under way in a room whose enemies come in waves. */
@@ -458,6 +462,8 @@ export interface GameState {
   /** Adventure: the number the next enemy that a boss brings gets, and the arenas and fight rooms (by room number) that are won. */
   nextFoe: number;
   beaten: number[];
+  /** Adventure: how often the group has continued from a checkpoint (see `src/adventure/checkpoints.ts`). */
+  continues: number;
   /** Adventure: fights under way in rooms whose enemies come in waves. */
   fights: Fight[];
   /** Adventure: what has been seen of each room (see `src/adventure/explored.ts`). */

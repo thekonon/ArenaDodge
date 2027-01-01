@@ -48,6 +48,8 @@ export interface Room extends Wall {
   theme: Theme | null;
   /** Hits cost nothing in it, and its enemies come back when nobody is there. */
   practice: boolean;
+  /** In an arena: the key of the teleport where players continue after its boss. */
+  checkpoint: string | null;
 }
 
 export interface Teleport extends Vec {
@@ -135,6 +137,12 @@ function placementMistakes(room: RoomPlan): string[] {
     for (const { what } of [...marks.filter((m) => m.what === 'the start'), ...shops]) mistakes.push(`${room.id}: ${what} can't be in the room of the ${special.kind}, which nobody can leave during the fight.`);
     if (!room.teleports.some((t) => leadsOut(room, t.to))) mistakes.push(`${room.id}: the room of the ${special.kind} needs a teleport that leads to another room, or players couldn't leave after the fight.`);
   }
+  const marked = room.teleports.filter((t) => t.checkpoint);
+  for (const t of marked) {
+    if (!special) mistakes.push(`${room.id}: the teleport "${t.name}" has "checkpoint", but only one in a room with an arena's boss can.`);
+    else if (!leadsOut(room, t.to)) mistakes.push(`${room.id}: the teleport "${t.name}" has "checkpoint", but it doesn't lead to another room.`);
+  }
+  if (special && marked.length > 1) mistakes.push(`${room.id}: only one teleport can have "checkpoint", but ${marked.length} do: ${marked.map((t) => `"${t.name}"`).join(', ')}.`);
   const waves = wavesOf(room);
   if (waves > 0) {
     for (const { what, p } of [...marks, ...shops, ...enemies.filter((e) => isBossKind(e.p.kind))]) mistakes.push(`${room.id}: ${what} at ${at(p)} can't be in a room whose enemies come in waves.`);
@@ -342,6 +350,13 @@ function reachMistakes(rooms: RoomPlan[], startRoom: RoomPlan): string[] {
   return mistakes;
 }
 
+/** Where players continue after an arena's boss: where its marked teleport leads, or else the first one that leads out. */
+function checkpointIn(room: RoomPlan): string | null {
+  if (!specialBoss(room)) return null;
+  const out = room.teleports.filter((t) => leadsOut(room, t.to));
+  return (out.find((t) => t.checkpoint) ?? out[0])?.to ?? null;
+}
+
 /** Puts the rooms side by side on the hidden map. */
 function lay(rooms: RoomPlan[]): World {
   const world: World = { width: 0, height: 0, rooms: [], walls: [], teleports: [], start: { x: 0, y: 0 }, exit: { x: 0, y: 0 }, items: [], gates: [], enemies: [], shops: [], signs: [], exitGuard: null };
@@ -350,7 +365,7 @@ function lay(rooms: RoomPlan[]): World {
     const x = left;
     const moved = (p: Vec): Vec => ({ x: p.x + x, y: p.y });
     const walls = plan.walls.map((wall) => ({ ...wall, x: wall.x + x }));
-    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan), theme: plan.theme, practice: plan.practice });
+    world.rooms.push({ id: plan.id, title: plan.title, x, y: 0, w: plan.w, h: plan.h, walls, waves: wavesOf(plan), theme: plan.theme, practice: plan.practice, checkpoint: checkpointIn(plan) });
     world.walls.push(...walls);
     world.teleports.push(...plan.teleports.map((t) => ({ ...moved(t), key: `${plan.id}/${t.name}`, to: t.to, closedBy: (specialBoss(plan) || wavesOf(plan) > 0) && leadsOut(plan, t.to) ? room : null })));
     const boss = plan.enemies.findIndex((e) => isBossKind(e.kind));

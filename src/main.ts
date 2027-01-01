@@ -1,3 +1,4 @@
+import { canContinue } from './adventure/checkpoints';
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { createAdventure } from './adventure/adventure';
@@ -139,7 +140,12 @@ function startGame(renderer: Renderer): void {
     onBuy: (key) => (purchases = { ...purchases, [key]: true }),
   });
   const adventureMenu = createAdventureMenu(stage, gameCanvas, {
-    onContinue: () => (panel = null),
+    // On the lost screen it stands for Space, and the other for R.
+    onContinue: () => {
+      if (current()?.state.phase === 'lost') tapFlags = { ...tapFlags, action: true };
+      panel = null;
+    },
+    onStartOver: () => (tapFlags = { ...tapFlags, reset: true }),
     onLeave: () => {
       panel = null;
       if (mode.kind === 'adventure') mode = { kind: 'solo' };
@@ -450,7 +456,8 @@ function startGame(renderer: Renderer): void {
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
       lobby.setVisible(!inGroup && mode.kind !== 'adventure' && solo.phase === 'start');
       renderer.setStartGame(lobby.selectedGame);
-      const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', current()?.state);
+      const game = current()?.state;
+      const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', game, !!game && canContinue(game));
       adventureMenu.show(menu, inGroup, current()?.state.difficulty);
       const carrier = panel === 'inventory' ? current() : null;
       inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);

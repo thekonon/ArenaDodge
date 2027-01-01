@@ -28,7 +28,7 @@ function randomWorld(seed: number): World {
   };
   for (let i = 0, x = 0; i < 1 + next(30); i++) {
     const w = 960 + 20 * next(200);
-    rooms.push({ id: `r${i}`, title: '', x, y: 0, w, h: 640 + 20 * next(100), walls: [], waves: 0, theme: null, practice: false });
+    rooms.push({ id: `r${i}`, title: '', x, y: 0, w, h: 640 + 20 * next(100), walls: [], waves: 0, theme: null, practice: false, checkpoint: null });
     x += w + 200;
     if (i > 0) join(next(i), i);
   }

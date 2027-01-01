@@ -145,6 +145,11 @@
        "name": "to",
        "type": "string",
        "value": "crossroads/T3"
+      },
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
       }
      ]
     },

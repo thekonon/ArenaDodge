@@ -18,6 +18,8 @@ export interface Prompts {
   /** Next to a shop. */
   openShop: string;
   playAgain: string;
+  /** On the lost screen, with a checkpoint (on touch there are only the buttons). */
+  continueOrStartOver: string;
   nextRun: string;
   whenReady: string;
   /** The pause shop's prompt (solo), and its ready prompt (group). */
@@ -55,6 +57,7 @@ const KEYS: Prompts = {
   mapHint: 'Drag to move  ·  Wheel to zoom  ·  Point at an item: its name  ·  M / Esc: close',
   openShop: `${KEY_CONTROLS.shop}: shop`,
   playAgain: 'Press Space to play again',
+  continueOrStartOver: 'Space: continue  ·  R: start over',
   nextRun: 'Press Space to start next run',
   whenReady: 'Press Space when ready',
   resume: 'Press P or Space to resume',
@@ -84,6 +87,7 @@ const TOUCH: Prompts = {
   mapHint: 'Drag to move  ·  + and − to zoom  ·  Tap an item: its name',
   openShop: 'Tap Shop to buy something',
   playAgain: 'Tap to play again',
+  continueOrStartOver: '',
   nextRun: 'Tap here to start next run',
   whenReady: 'Tap here when ready',
   resume: 'Tap here to resume',

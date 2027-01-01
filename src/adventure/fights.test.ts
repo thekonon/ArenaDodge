@@ -155,7 +155,7 @@ describe('A fight starts over', () => {
     expect(member(s, 0).out).toBe(true);
     expect([s.fights, s.coming, alive(s)]).toEqual([[], [], 0]);
     run(s, {}, 600);
-    expect([s.fights, alive(s), s.coins]).toEqual([[], 0, [{ ...p, value: 70 }]]);
+    expect([s.fights, alive(s), s.coins]).toEqual([[], 0, [{ ...p, value: 70, from: 1 }]]);
     put(s, 1, at(300, 200));
     run(s);
     expect(s.fights).toEqual([{ room: PIT, wave: 1 }]);

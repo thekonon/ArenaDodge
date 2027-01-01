@@ -8,6 +8,7 @@ import { createInitialState, DEFAULT_PROGRESS } from '../game/state';
 import type { Difficulty, GameMode, GameState, InputState, Member, Progress, Vec } from '../game/types';
 import { isClosed, updateArenas } from './arena';
 import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
+import { canContinue, continueAdventure } from './checkpoints';
 import { explore } from './explored';
 import { updateFights } from './fights';
 import { resetItems, updateDynamite, updateItemsOf } from './items';
@@ -66,6 +67,7 @@ export function startAdventure(state: GameState): void {
   state.shopTicks = 0;
   state.bullets = [];
   state.explored = [];
+  state.continues = 0;
   resetItems(state);
   placeEnemies(state);
   state.players.forEach((m, i) => placeAtStart(state, m, i, state.players.length));
@@ -91,7 +93,13 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
   if (state.phase === 'complete' || state.phase === 'lost') {
     state.shopTicks++;
     // Not at once, so someone still shooting doesn't skip the screen.
-    if (state.shopTicks >= SHOP_INPUT_GUARD_TICKS && state.players.some((_, i) => inputFor(i).action)) startAdventure(state);
+    if (state.shopTicks < SHOP_INPUT_GUARD_TICKS) return;
+    const possible = canContinue(state);
+    // The first one to choose counts for everyone.
+    const choice = state.players.map((_, i) => inputFor(i)).find((keys) => keys.action || (possible && keys.reset));
+    if (!choice) return;
+    if (possible && choice.action) continueAdventure(state);
+    else startAdventure(state);
     return;
   }
   if (state.players.length === 0) return;

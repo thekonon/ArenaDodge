@@ -217,6 +217,7 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss` or `main-boss` is an aren
   health. Players keep them until the adventure ends, so the next boss is easier.
 - **If everyone in it dies** while a teammate lives elsewhere, the boss gets all its health back.
 - **When the boss is defeated,** all enemies in the room disappear with it, and the teleports open.
+- **That is also a checkpoint:** see [Checkpoints](#checkpoints).
 
 **Bosses grow.** Players get stronger with each arena, and can choose their way. So the second `laser-boss`,
 `wave-boss` or `charge-boss` that players come to has 4 times the health you gave it, and the third and all later
@@ -243,6 +244,21 @@ For example, a small arena with a wave boss:
 2. Insert a point in the middle, with the class `enemy`, the property `kind` with the value `wave-boss`, and the
    property `hits`, of the type **int**, with the value `300`.
 3. Draw four walls of about 20 × 160 around it, 200 to 350 away, one on each side.
+
+## Checkpoints
+
+When everyone is dead, the group can go on from the last arena whose boss they defeated, instead of starting over.
+Everyone gets 2 lives and has back what they carried. Bosses that are still alive have all their health again, and fight
+rooms that weren't won begin with wave 1. On Easy a group can do that without limit, on Medium 3 times and on Hard once.
+
+You don't have to set anything: players continue where the first teleport in the arena that leads to another room takes
+them. If it has more than one, you can choose:
+
+1. Select the teleport that leads to the place where players should continue, such as the crossroads.
+2. Add the custom property `checkpoint`, choose the type **bool**, and switch it on.
+
+Let it lead to a quiet place, if possible near a shop: players arrive there with 2 lives. These are mistakes that the
+check reports: two such teleports in a room, one that doesn't lead to another room, and one outside of an arena.
 
 ## Fight rooms
 
@@ -294,6 +310,7 @@ Players choose one in the lobby. Your rooms are the same on all three, and you d
 | How far everyone in an arena walks to a player | 1500 | 4000 | 4000 |
 | Crowd at half health, main boss | none | 20, 30 | 30, 40 |
 | Power-ups in an arena's fight | about 10 | 6 | 3 |
+| How often a group can continue from a checkpoint | any number of times | 3 times | once |
 | A player's laser bot shoots | every second | every 3 s | every 3 s |
 | Fight rooms and doors for a cleared room | closed until cleared | closed until cleared | open |
 
@@ -448,4 +465,4 @@ A dead player can go on without a heart, also when everyone is dead and the scre
 
 Players stand up where they died, with all the lives they had at most, and are safe for 2 seconds. What they dropped
 still lies there, unless someone took it. A lost adventure goes on where it stopped. That only works until someone
-starts it again, so tell the others not to press Space, Enter or the screen. In a group, bring back one player after the other.
+continues from a checkpoint or starts it again, so tell the others not to press Space, Enter or the screen. In a group, bring back one player after the other.

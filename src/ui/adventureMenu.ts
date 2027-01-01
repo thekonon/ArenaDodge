@@ -1,9 +1,10 @@
-/** The adventure's menu: Continue and Leave, and on the complete and lost screens only Leave. It belongs to this browser; nobody else notices it. */
+/** The adventure's menu: Continue and Leave, on the complete and lost screens only Leave, and with a checkpoint Continue, Start over and Leave. It belongs to this browser; nobody else notices it. */
 import { DIFFICULTIES } from '../adventure/difficulty';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { Difficulty, GameState } from '../game/types';
 
-export type MenuView = 'menu' | 'complete' | null;
+/** `choice`: lost, and the group can continue from a checkpoint. */
+export type MenuView = 'menu' | 'complete' | 'choice' | null;
 
 /** What is open over an adventure: only one of them at a time. */
 export type Panel = 'menu' | 'inventory' | 'map' | 'shop' | null;
@@ -30,8 +31,9 @@ export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameS
 }
 
 /** What to show for a game: the open menu, Leave on the complete and lost screens, or nothing. */
-export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined): MenuView {
+export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined, canContinue = false): MenuView {
   if (state?.game !== 'adventure') return null;
+  if (state.phase === 'lost' && canContinue) return 'choice';
   return state.phase === 'complete' || state.phase === 'lost' ? 'complete' : open ? 'menu' : null;
 }
 
@@ -41,7 +43,7 @@ export interface AdventureMenu {
 }
 
 /** Builds the menu in `stage`, sized with the game canvas like the lobby (1em = 16 arena units). */
-export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onContinue(): void; onLeave(): void }): AdventureMenu {
+export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onContinue(): void; onStartOver(): void; onLeave(): void }): AdventureMenu {
   const root = Object.assign(document.createElement('div'), { id: 'adventure-menu', hidden: true });
   const title = Object.assign(document.createElement('h2'), { textContent: 'Menu' });
   const level = Object.assign(document.createElement('p'), { className: 'level' });
@@ -56,8 +58,9 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
     return b;
   };
   const again = button('Continue', 'primary', actions.onContinue);
+  const startOver = button('Start over', '', actions.onStartOver);
   const leave = button('Leave', '', actions.onLeave);
-  root.append(title, level, note, again, leave);
+  root.append(title, level, note, again, startOver, leave);
   stage.append(root);
 
   const fit = () => {
@@ -69,11 +72,14 @@ export function createAdventureMenu(stage: HTMLElement, canvas: HTMLCanvasElemen
   return {
     show(view, group, difficulty) {
       root.hidden = view === null;
-      root.classList.toggle('complete', view === 'complete');
+      root.classList.toggle('complete', view === 'complete' || view === 'choice');
+      root.classList.toggle('choice', view === 'choice');
+      startOver.hidden = view !== 'choice';
       level.hidden = view !== 'menu' || !difficulty;
       const name = difficulty ? DIFFICULTIES[difficulty].name : '';
       if (level.textContent !== name) level.textContent = name;
-      title.hidden = again.hidden = view !== 'menu';
+      title.hidden = view !== 'menu';
+      again.hidden = view !== 'menu' && view !== 'choice';
       note.hidden = view !== 'menu' || !group;
       const label = group ? 'Leave group' : 'Leave';
       if (leave.textContent !== label) leave.textContent = label;

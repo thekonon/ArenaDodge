@@ -123,6 +123,11 @@
        "name": "to",
        "type": "string",
        "value": "crossroads/T2"
+      },
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
       }
      ]
     },

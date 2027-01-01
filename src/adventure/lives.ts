@@ -7,7 +7,7 @@ import type { Boss, GameState, Member } from '../game/types';
 import { countOf, firstOf } from './carried';
 import { rulesOf } from './difficulty';
 import { inBusyRooms, isSpecialBoss } from './enemies';
-import { leaveItems, without } from './items';
+import { dropAtBody, without } from './items';
 import { sentryFires, sentryStrip } from './kingdomEnemies';
 import { inStrips, laserStrips, lasersOn } from './laserBoss';
 import { waveHits } from './waveBoss';
@@ -47,7 +47,7 @@ export function hurtPlayers(state: GameState): void {
     if (standUpAgain(state, m)) continue;
     m.lives = 0;
     m.placing = null;
-    leaveItems(state, m);
+    dropAtBody(state, m);
   }
 }
 

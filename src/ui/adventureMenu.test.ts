@@ -7,6 +7,10 @@ const lost = { game: 'adventure', phase: 'lost' } as const;
 const survival = { game: 'survival', phase: 'playing' } as const;
 
 describe('Adventure menu', () => {
+  it('offers to continue or start over only on the lost screen, and only with a checkpoint', () => {
+    expect([menuView(false, lost, true), menuView(false, lost, false), menuView(false, complete, true), menuView(false, playing, true)]).toEqual(['choice', 'complete', 'complete', null]);
+  });
+
   const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, map: false, shop: false, ...which });
 
   it('opens and closes with P or Esc while playing, and stays as it is without a press', () => {

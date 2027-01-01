@@ -4,7 +4,7 @@ import { areaAt } from '../game/maps';
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import { turretFits, turretTapPoint } from '../game/turrets';
-import type { GameState, InputState, Member, Turret, Vec } from '../game/types';
+import type { DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { countOf, firstOf, hasKey, isBuff, isSingle, itemOf } from './carried';
 import { gainExtraLife } from './lives';
@@ -148,13 +148,42 @@ function placeTurret(state: GameState, m: Member, p: Vec | null): void {
   m.placing = null;
 }
 
-/** Someone leaves or dies: all they carry but their buffs stays on the ground where they are, and their coins in one pile. */
-export function leaveItems(state: GameState, m: Member): void {
+/** All a member carries but their buffs stays on the ground where they are, and their coins in one pile. `from`: whose it stays, if they died. */
+function putDown(state: GameState, m: Member, from: Pick<DroppedItem, 'from'>): void {
   const left = m.items.filter((i) => !isBuff(i));
-  if (left.length > 0) state.dropped = [...state.dropped, ...left.map((item) => ({ item, x: m.x, y: m.y }))];
+  if (left.length > 0) state.dropped = [...state.dropped, ...left.map((item) => ({ item, x: m.x, y: m.y, ...from }))];
   m.items = m.items.filter(isBuff);
-  if (m.purse > 0) state.coins = [...state.coins, { x: m.x, y: m.y, value: m.purse }];
+  if (m.purse > 0) state.coins = [...state.coins, { x: m.x, y: m.y, value: m.purse, ...from }];
   m.purse = 0;
+}
+
+/** Someone dies. Their things lie at their body for anyone to take, and are theirs again if the group continues before that. */
+export const dropAtBody = (state: GameState, m: Member): void => putDown(state, m, { from: m.slot });
+
+/** Someone leaves the group: nothing on the ground is theirs any more, since the next one to join gets their slot. */
+export function leaveItems(state: GameState, m: Member): void {
+  putDown(state, m, {});
+  const nobodys = <T extends { from?: number }>(thing: T): T => {
+    if (thing.from !== m.slot) return thing;
+    const { from: _from, ...rest } = thing;
+    return rest as T;
+  };
+  state.dropped = state.dropped.map(nobodys);
+  state.coins = state.coins.map(nobodys);
+}
+
+/** Everyone has back what they died with, if it still lies there. What would do nothing for them stays on the ground. */
+export function giveBack(state: GameState): void {
+  for (const m of state.players) {
+    for (const lying of state.dropped.filter((d) => d.from === m.slot)) {
+      const kind = itemOf(lying.item)?.kind;
+      if (isSingle(kind) && countOf(m, kind!) > 0) continue;
+      m.items = [...m.items, lying.item];
+      state.dropped = state.dropped.filter((d) => d !== lying);
+    }
+    for (const c of state.coins) if (c.from === m.slot) m.purse += c.value;
+    state.coins = state.coins.filter((c) => c.from !== m.slot);
+  }
 }
 
 /** The key that a locked door next to the member needs and they don't have, or null. */

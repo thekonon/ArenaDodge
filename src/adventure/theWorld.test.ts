@@ -51,6 +51,18 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
   const enemiesIn = (id: string) => world.enemies.filter((e) => world.rooms[e.room]!.id === id);
   const coins = (list: typeof world.enemies) => list.reduce((n, e) => n + coinsOf(e), 0);
 
+  it('each of the four arenas is a checkpoint that leads to the crossroads', () => {
+    for (const [id, to] of [['laser-arena', 'crossroads/T2'], ['blast-arena', 'crossroads/T3'], ['grass-arena', 'crossroads/T4'], ['throne', 'crossroads/T5']] as const) {
+      const s = createAdventure(1);
+      s.beaten = [room(id)];
+      const m = s.players[0]!;
+      Object.assign(m, { ...pad('laser-1/T1'), out: true, lives: 0, outTick: 0 });
+      for (let t = 0; t < 40 && (s.phase as string) !== 'lost'; t++) step(s, input());
+      for (let t = 0; t < 40; t++) step(s, input({ action: t === 35 }));
+      expect([id, s.phase, s.continues, idAt(m), Math.round(m.x - pad(to).x), m.lives]).toEqual([id, 'playing', 1, 'crossroads', 0, 2]);
+    }
+  });
+
   it('has 19 rooms, and every kind of item, enemy, door and cracked wall', () => {
     expect(world.rooms.map((r) => r.id).sort()).toEqual([...OWN].sort());
     expect(ITEM_KINDS.filter((k) => !world.items.some((i) => i.kind === k))).toEqual([]);

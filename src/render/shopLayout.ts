@@ -2,6 +2,7 @@
  * Where things are on the shop screen, in arena units. The drawing (ui.ts) and tapping
  * (`shopTapAction`) both use these numbers, so a tap always lands on what is drawn there.
  */
+import { canContinue } from '../adventure/checkpoints';
 import { BUILT_WALL_HP, BUILT_WALL_LENGTH, BUILT_WALL_MAX, BUILT_WALL_THICKNESS, LAYOUT_CENTER, TURRET_HP, TURRET_MAX_HELD } from '../game/constants';
 import { standingWalls, wallCost } from '../game/builtWalls';
 import { heldTurrets, inShopScreen, outPlayers, restoreCost, reviveCost, turretCost } from '../game/shop';
@@ -151,8 +152,8 @@ const BUY_KEYS = ['buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buy7', 'buy8'
  * a card chooses that map, and the teleport setting beside it (group) switches. Empty when the tap hits nothing.
  */
 export function shopTapAction(state: GameState, you: number | undefined, point: Vec): Partial<InputState> {
-  // Anywhere on an adventure's complete or lost screen plays it again.
-  if (state.phase === 'complete' || state.phase === 'lost') return { action: true };
+  // Anywhere on an adventure's complete or lost screen plays it again, unless there is a choice: that has buttons.
+  if (state.phase === 'complete' || state.phase === 'lost') return canContinue(state) ? {} : { action: true };
   if (!inShopScreen(state)) return {};
   const me = viewer(state, you);
   // Placing a wall covers the shop: a tap there is the finger placing it (see main.ts), not a row.

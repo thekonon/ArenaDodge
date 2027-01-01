@@ -56,6 +56,8 @@ export interface TeleportPlan extends Vec {
   name: string;
   /** Where it leads, as `room/teleport`; null when it only receives players. */
   to: string | null;
+  /** In an arena: where it leads is where players continue after the boss there. */
+  checkpoint: boolean;
 }
 
 export interface Item extends Vec {
@@ -234,11 +236,11 @@ function readSign(o: Data, p: Vec, wrong: (what: string) => void): Sign | null {
   return { ...p, text, w: num(o.width) || SIGN_WIDTH, large: size === 'large', color: color ? `#${color[1]!.toLowerCase()}` : null };
 }
 
-/** Whether a map has this property switched on: a tick box in Tiled, or the word true. */
-function switchedOn(map: Data, name: string, wrong: (what: string) => void): boolean {
-  const value = list(map.properties).find((p) => p.name === name)?.value;
+/** Whether a map or object (`what` in a message) has this property switched on: a tick box in Tiled, or the word true. */
+function switchedOn(owner: Data, name: string, what: string, wrong: (what: string) => void): boolean {
+  const value = list(owner.properties).find((p) => p.name === name)?.value;
   if (value === undefined || value === '' || value === false || value === 'false') return false;
-  if (value !== true && value !== 'true') wrong(`the map property "${name}" is ${JSON.stringify(value)}, but it must be true or false.`);
+  if (value !== true && value !== 'true') wrong(`${what} "${name}" is ${JSON.stringify(value)}, but it must be true or false.`);
   return true;
 }
 
@@ -277,7 +279,7 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
   const themed = textProperty(map, 'theme');
   const theme = THEMES.find((t) => t === themed) ?? null;
   if (themed !== null && !theme) wrong(`the theme "${themed}" doesn't exist. Themes are: ${THEMES.join(', ')}.`);
-  const practice = switchedOn(map, 'practice', wrong);
+  const practice = switchedOn(map, 'practice', 'the map property', wrong);
 
   const room: RoomPlan = { id, title, w, h, walls: [], starts: [], exits: [], teleports: [], gates: [], items: [], enemies: [], shops: [], signs: [], theme, practice };
   /** The part of a drawn rectangle that is inside the room, or null after reporting why it can't be used. */
@@ -356,7 +358,7 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
         const name = typeof o.name === 'string' ? o.name.trim() : '';
         if (!name) wrong(`the teleport at ${at(centre)} needs a name.`);
         else if (room.teleports.some((t) => t.name === name)) wrong(`there are two teleports called "${name}".`);
-        else room.teleports.push({ name, to: textProperty(o, 'to'), ...centre });
+        else room.teleports.push({ name, to: textProperty(o, 'to'), checkpoint: switchedOn(o, 'checkpoint', `the teleport "${name}" has a property that is wrong:`, wrong), ...centre });
         break;
       }
       default:

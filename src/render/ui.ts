@@ -1,3 +1,4 @@
+import { canContinue } from '../adventure/checkpoints';
 import {
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
@@ -28,7 +29,7 @@ import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, PickupKind, Vec } from '../game/types';
-import { adventureHint, blastLine, createFightLine, heartsOf, shieldLine } from './adventureHud';
+import { checkpointLine, adventureHint, blastLine, createFightLine, heartsOf, shieldLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -663,13 +664,15 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         );
       } else if (state.phase === 'complete' || state.phase === 'lost') {
         const ready = state.shopTicks >= SHOP_INPUT_GUARD_TICKS;
+        const checkpoint = checkpointLine(state);
         drawOverlay(
           [
             state.phase === 'complete' ? ['ADVENTURE COMPLETE', 52, COLORS.shield] : ['ADVENTURE LOST', 52, COLORS.enemy],
             [`${rulesOf(state).name} · Time ${adventureTime(state)}`, 32, COLORS.text],
-            [prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
+            ...(checkpoint ? [[checkpoint, 20, COLORS.text] as [string, number, string]] : []),
+            [canContinue(state) ? prompts(touch).continueOrStartOver : prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
           ],
-          240,
+          checkpoint ? 220 : 240,
         );
       } else if (state.game === 'adventure') {
         drawAdventure(state, you);

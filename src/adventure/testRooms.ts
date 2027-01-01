@@ -62,6 +62,9 @@ export const start = (x: number, y: number): TestObject => ({ cls: 'start', x, y
 export const exit = (x: number, y: number): TestObject => ({ cls: 'exit', x, y });
 export const teleport = (name: string, x: number, y: number, to?: string): TestObject => ({ cls: 'teleport', name, x, y, ...(to ? { to } : {}) });
 
+/** The same teleport of an arena, marked as the one whose destination is the checkpoint. */
+export const marked = (o: TestObject, value: unknown = true): TestObject => ({ ...o, more: { ...o.more, properties: [...(o.to ? [property('to', o.to)] : []), { name: 'checkpoint', type: 'bool', value }] } });
+
 /**
  * Two rooms for the rule tests: `hall` (1920 × 1280, start at (300, 640), a wall at x 900–920 from the top
  * down to y 400) and `cellar` (960 × 640, exit at (700, 400)), joined both ways by their T1s; hall's T2 only

@@ -399,7 +399,7 @@ describe('A life for everyone', () => {
     // Everything starts anew with the adventure.
     s.phase = 'lost';
     run(s, {}, 40);
-    run(s, { action: true });
+    run(s, { reset: true });
     expect(s.players.map((m) => [m.lives, m.fullLives])).toEqual([[2, 2], [2, 2], [2, 2]]);
     expect(s.bosses).toHaveLength(2);
   });

@@ -101,6 +101,11 @@
        "name": "to",
        "type": "string",
        "value": "crossroads/T4"
+      },
+      {
+       "name": "checkpoint",
+       "type": "bool",
+       "value": true
       }
      ]
     },

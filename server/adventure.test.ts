@@ -14,6 +14,7 @@ import { laserStrips, lasersOn } from '../src/adventure/laserBoss';
 import { appears, clearedDoor, cracked, door, enemy, exit, inWave, item, mapProps, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { respawn } from '../src/adventure/respawn';
+import { addMember } from '../src/game/group';
 import { noise } from '../src/game/recordedRun';
 import { spawnWave } from '../src/game/enemies';
 import { DEFAULT_PROGRESS, startRun } from '../src/game/state';
@@ -1311,6 +1312,36 @@ describe('The kingdoms in groups, 200 ms from the server', () => {
       expect(n.players[0]!.me().x).toBeCloseTo(ana!.x, 3);
       expect(ben!.out).toBe(everyone);
     }
+  });
+
+  it('a group continues from a checkpoint without anyone gliding or going back, and who joined meanwhile comes along', () => {
+    const n = net([enemy('chaser', 1800, 1200, 4)], 2);
+    const arena = theWorld()!.rooms.findIndex((r) => r.id === 'den');
+    // As if the den were an arena that is won, with its checkpoint in the hall.
+    theWorld()!.rooms[arena]!.checkpoint = 'hall/T1';
+    place(n, 0, at(600, 300));
+    place(n, 1, at(600, 800));
+    n.server.beaten = [arena];
+    for (const m of n.server.players) Object.assign(m, { out: true, outTick: n.server.runTicks, lives: 0 });
+    n.run(60);
+    expect(n.players.map((p) => p.shown!.phase)).toEqual(['lost', 'lost']);
+    addMember(n.server, 'Cleo');
+    const pad = theWorld()!.teleports.find((t) => t.key === 'hall/T1')!;
+    const seen: Set<string>[] = [new Set(), new Set()];
+    n.tick((i) => ({ action: i === 1 }));
+    for (let t = 0; t < 60; t++) {
+      n.tick();
+      n.players.forEach((p, i) => p.shown!.players.slice(0, 2).forEach((m) => seen[i]!.add(`${m.slot} ${p.shown!.phase} ${Math.round(m.x)},${Math.round(m.y)}`)));
+    }
+    const places = [at(600, 300), at(600, 800)].map((p, i) => `${i + 1} lost ${p.x},${p.y}`);
+    for (const list of seen) expect([...list].sort()).toEqual([places[0], `1 playing ${pad.x},${pad.y}`, places[1], `2 playing ${pad.x},${pad.y}`].sort());
+    expect(n.server).toMatchObject({ phase: 'playing', continues: 1 });
+    expect(n.server.players[2]).toMatchObject({ x: pad.x, y: pad.y, lives: 2, out: false });
+    for (const p of n.players) p.worst = 0;
+    const from = n.players[1]!.me().x;
+    for (let t = 0; t < 60; t++) n.tick(() => ({ right: true }));
+    expect(n.players[1]!.me().x).toBeGreaterThan(from + 100);
+    expect(Math.max(...n.players.map((p) => p.worst))).toBeLessThan(1);
   });
 
   it('an update of an older server that knows no weapons is fine too', () => {

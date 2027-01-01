@@ -1,5 +1,6 @@
 /** What an adventure tells a player about lives, doors and dead teammates, as text. */
 import { isDead, missingLives, needsHeart } from '../adventure/lives';
+import { checkpointOf, continuesLeft } from '../adventure/checkpoints';
 import { clearedDoorHint } from '../adventure/enemies';
 import { atClosedTeleport } from '../adventure/arena';
 import { fightAt } from '../adventure/fights';
@@ -53,6 +54,15 @@ export function createFightLine(): { update(state: GameState, at: Vec): FightLin
       return fight && { wave: `Wave ${fight.wave} of ${fight.waves}`, left: `${fight.left} left` };
     },
   };
+}
+
+/** What the lost screen says about checkpoints: where the last one is and how often the group can still continue, or null when there is none. */
+export function checkpointLine(state: GameState): string | null {
+  const checkpoint = checkpointOf(state);
+  if (!checkpoint || state.phase !== 'lost') return null;
+  const left = continuesLeft(state);
+  if (left === 0) return 'You have used all your continues.';
+  return `Checkpoint: ${checkpoint.room.title}${left === null ? '' : `  ·  ${left} ${left === 1 ? 'continue' : 'continues'} left`}`;
 }
 
 /** How long the messages about a hit in a practice room and about a heart that was used stay. */

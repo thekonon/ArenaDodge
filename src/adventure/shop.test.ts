@@ -156,7 +156,7 @@ describe('Coins belong to the adventure', () => {
     s.enemies.push({ ...at(600, 900), tier: 1, awake: true, id: 1000, room: HALL } as GameState['enemies'][number]);
     run(s, {}, 2);
     expect([member(s, 1).out, member(s, 1).purse]).toEqual([true, 0]);
-    expect(s.coins).toEqual([{ ...at(600, 900), value: 80 }]);
+    expect(s.coins).toEqual([{ ...at(600, 900), value: 80, from: 2 }]);
     removeMember(s, 3);
     expect(s.coins[1]).toEqual({ ...at(300, 1200), value: 15 });
     put(s, 0, at(600, 900));
