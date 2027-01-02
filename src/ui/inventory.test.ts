@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { createAdventure } from '../adventure/adventure';
 import { itemOf, powerUpNumber } from '../adventure/carried';
-import { CRAFTED_KINDS } from '../adventure/room';
+import { ARMOUR_KINDS, CRAFTED_KINDS, FIRST_WEAPONS, ITEM_KINDS, type ItemKind } from '../adventure/room';
 import { door, exit, item, roomFile, shop, start } from '../adventure/testRooms';
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
@@ -10,7 +10,7 @@ import type { GameState, Member } from '../game/types';
 import { createPickupNotices } from '../render/pickupNotices';
 import { adventureButtons } from './adventureButtons';
 import { shopRows } from './adventureShop';
-import { inventoryLines, levelView, purseLine, slotLines } from './inventory';
+import { inventoryLines, levelView, purseLine, slotLines, tabAfter, tabLines, tabOf } from './inventory';
 
 useRooms({
   hall: roomFile(1920, 1280, [
@@ -51,6 +51,39 @@ describe('Inventory', () => {
     const s = solo([index('turret')]);
     s.turrets = [{ x: member(s, 0).x + 30, y: member(s, 0).y, hp: 20, owner: 1, cooldownTicks: 0, bossTouchTicks: 0, item: index('turret') }];
     expect(inventoryLines(s, member(s, 0))[0]!.use!.label).toBe('Take back the one here');
+  });
+});
+
+describe('Tabs of the inventory', () => {
+  it('has every kind of item on exactly the tab where it belongs', () => {
+    const on = (tab: string) => new Set(([...ITEM_KINDS, ...CRAFTED_KINDS, ...ARMOUR_KINDS, ...FIRST_WEAPONS, 'damage', 'health-potion', 'mana-potion'] as ItemKind[]).filter((k) => tabOf(k) === tab));
+    expect(on('wearable')).toEqual(new Set([
+      'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots', ...ARMOUR_KINDS,
+      ...FIRST_WEAPONS, 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster',
+    ]));
+    expect(on('materials')).toEqual(new Set(['steel', 'crystal', 'feather', 'hide', 'iron', 'gem']));
+    expect(on('notes')).toEqual(new Set(['letter']));
+    expect(on('other')).toEqual(new Set([
+      'speed', 'attack-speed', 'key', 'dynamite', 'turret', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds',
+      'master-rounds', 'power-core', 'damage', 'health-potion', 'mana-potion',
+    ]));
+  });
+
+  it('say how many things are on them, equal ones each, and what is worn or held not at all', () => {
+    const s = solo([index('letter'), index('speed'), index('speed'), index('speed'), index('key'), ...(['leather-cap', 'plate-armour', 'shotgun', 'health-potion', 'damage'] as const).map(powerUpNumber)]);
+    Object.assign(member(s, 0), { worn: { body: 'plate-armour' } });
+    s.stock = { ...s.stock, steel: 2 };
+    expect(tabLines(inventoryLines(s, member(s, 0))).map((t) => [t.name, t.count])).toEqual([['Wearable', 2], ['Materials', 2], ['Notes', 1], ['Other', 6]]);
+    expect(tabLines([]).map((t) => t.count)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('opens on the one chosen last, and a letter read with its key changes only what is open now', () => {
+    let tab = tabAfter({ now: 'wearable', chosen: 'wearable' }, 'open');
+    expect(tab.now).toBe('wearable');
+    const then = (...what: Parameters<typeof tabAfter>[1][]) => what.map((w) => (tab = tabAfter(tab, w)).now);
+    expect(then('materials', 'open')).toEqual(['materials', 'materials']);
+    expect(then('other', 'open', 'read', 'open')).toEqual(['other', 'other', 'notes', 'other']);
+    expect(then('open', 'read', 'notes', 'open')).toEqual(['other', 'notes', 'notes', 'notes']);
   });
 });
 

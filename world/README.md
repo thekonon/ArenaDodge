@@ -167,7 +167,7 @@ as the weapon does without any. Gear works only while it is worn, one piece for 
 4. Add the property `text`, also a string, and write your text in it (at most 1000 characters). For more
    than one line, click the **…** button next to the value: it opens a window where you can press Enter.
 
-Players read the newest letter with R or the Read button, and all of them in their inventory. A letter stays where it
+Players read the newest letter with R or the Read button, and all of them on the Notes tab of their inventory. A letter stays where it
 is, so that everyone in the group can take it. Each player keeps it until the adventure ends, also after death, unless they
 drop it. They can take it again at its place.
 

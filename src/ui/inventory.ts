@@ -9,7 +9,7 @@ import { armourDescription, itemDescription, itemName } from '../adventure/itemT
 import { canLearn, MAX_POINTS, PER_POINT, pointsGive, pointsLeft, STATS } from '../adventure/levels';
 import { maxMana, needsPotion } from '../adventure/skills';
 import { noStock } from '../adventure/recipes';
-import { ARMOUR_KINDS, CRAFTED_KINDS, FIRST_WEAPONS, GEAR_SLOTS, type GearSlot, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
+import { ARMOUR_KINDS, CRAFTED_KINDS, FIRST_WEAPONS, GEAR_SLOTS, type GearSlot, isMaterial, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { Drop, GameState, Member, Stat } from '../game/types';
 import atlas from '../render/assets/sprites.json';
@@ -168,6 +168,39 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock'>, me: 
   return [...lines.values()].sort((a, b) => place(a) - place(b) || (a.kind === 'letter' ? found.indexOf(b.id) - found.indexOf(a.id) : 0));
 }
 
+export const TABS = ['wearable', 'materials', 'notes', 'other'] as const;
+export type Tab = (typeof TABS)[number];
+const TAB_NAMES: Record<Tab, string> = { wearable: 'Wearable', materials: 'Materials', notes: 'Notes', other: 'Other' };
+const TAB_EMPTY: Record<Tab, string> = {
+  wearable: 'You have nothing else to put on or take in hand.',
+  materials: 'You have no materials yet.',
+  notes: 'You have no notes yet.',
+  other: 'You have nothing else yet.',
+};
+
+/** The tab that a kind of item is on. What fits nowhere else is on Other, so nothing is ever lost. */
+export function tabOf(kind: ItemKind): Tab {
+  if (kind === 'letter') return 'notes';
+  if (isMaterial(kind)) return 'materials';
+  return isWeapon(kind) || slotOf(kind) ? 'wearable' : 'other';
+}
+
+/** What the tabs say: their names, and how many things are on each, without the slots. */
+export const tabLines = (lines: readonly InventoryLine[]): { tab: Tab; name: string; count: number }[] =>
+  TABS.map((tab) => ({ tab, name: TAB_NAMES[tab], count: lines.reduce((sum, l) => sum + (tabOf(l.kind) === tab ? l.count : 0), 0) }));
+
+/** The tab that is open, and the one that the player chose last. */
+export interface OpenTab {
+  now: Tab;
+  chosen: Tab;
+}
+/** After the inventory opened, a letter was opened in it with its key, or the player chose a tab. Only the last is remembered. */
+export function tabAfter({ chosen }: OpenTab, what: 'open' | 'read' | Tab): OpenTab {
+  if (what === 'open') return { now: chosen, chosen };
+  if (what === 'read') return { now: 'notes', chosen };
+  return { now: what, chosen: what };
+}
+
 export interface Inventory {
   /** Shows the inventory with these lines and coins, or hides it (null). `group`: says that the others play on. */
   show(lines: InventoryLine[] | null, slots: SlotLine[], levels: LevelView | null, purse: PurseLine | null, group: boolean, touch: boolean): void;
@@ -213,6 +246,18 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   purseBox.append(coins, dropCoins);
   const foot = el('div', 'inv-foot');
   foot.append(purseBox, close);
+  const tabBox = el('div', 'inv-tabs');
+  tabBox.setAttribute('role', 'tablist');
+  const tabButtons = TABS.map((tab) => {
+    const button = Object.assign(el('button', 'inv-tab'), { type: 'button' });
+    button.setAttribute('role', 'tab');
+    button.addEventListener('click', () => {
+      button.blur();
+      toTab(tab);
+    });
+    tabBox.append(button);
+    return button;
+  });
   const body = el('div', 'inv-body');
   const slotBox = el('div', 'inv-slots');
   body.append(slotBox, grid, details);
@@ -237,13 +282,15 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
     return { cell, name, texts, spend };
   });
   levelBox.append(levelCell, ...statCells.map((c) => c.cell));
-  root.append(title, note, levelBox, body, foot);
+  root.append(title, note, levelBox, tabBox, body, foot);
   stage.append(root);
 
   let lines: InventoryLine[] = [];
   let slots: SlotLine[] = [];
-  /** Everything that can be chosen. */
-  const all = () => [...slots.flatMap((s) => s.line ?? []), ...lines];
+  let tab: OpenTab = { now: 'wearable', chosen: 'wearable' };
+  const linesHere = () => lines.filter((l) => tabOf(l.kind) === tab.now);
+  /** Everything that can be chosen on the open tab. */
+  const all = () => [...(tab.now === 'wearable' ? slots.flatMap((s) => s.line ?? []) : []), ...linesHere()];
   let hovered: string | null = null;
   let selected: string | null = null;
   /** The selected letter is being read. */
@@ -257,7 +304,9 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
     const cellOf = (line: InventoryLine) => {
         const cell = Object.assign(el('button', 'inv-item'), { type: 'button' });
         cell.setAttribute('aria-label', line.count > 1 ? `${line.name} ×${line.count}` : line.name);
-        cell.append(icon(line.kind, 0.22));
+        cell.append(icon(line.kind, line.kind === 'letter' ? 0.16 : 0.22));
+        // All letters look the same: their titles tell them apart.
+        if (line.kind === 'letter') cell.append(el('span', 'inv-title', line.name));
         if (line.count > 1) cell.append(el('span', 'inv-count', `×${line.count}`));
         const hover = (on: boolean) => (e: PointerEvent) => {
           if (e.pointerType === 'touch') return;
@@ -276,7 +325,14 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
         cells.set(line.id, cell);
         return cell;
     };
-    grid.replaceChildren(...lines.map(cellOf));
+    tabLines(lines).forEach(({ tab: of, name, count }, i) => {
+      const button = tabButtons[i]!;
+      button.textContent = count > 0 ? `${name} (${count})` : name;
+      button.setAttribute('aria-selected', String(of === tab.now));
+    });
+    body.dataset.tab = tab.now;
+    slotBox.hidden = tab.now !== 'wearable';
+    grid.replaceChildren(...linesHere().map(cellOf));
     slotBox.replaceChildren(
       ...slots.map(({ label, line }) => {
         const box = el('div', 'inv-slot');
@@ -284,6 +340,18 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
         return box;
       }),
     );
+  };
+
+  /** Shows another tab, with nothing chosen on it. */
+  const toTab = (what: 'read' | Tab) => {
+    const before = tab.now;
+    tab = tabAfter(tab, what);
+    if (tab.now === before) return;
+    hovered = selected = null;
+    reading = false;
+    drawGrid();
+    grid.scrollTop = 0;
+    drawDetails();
   };
 
   const open = (id: string) => {
@@ -299,11 +367,11 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
     for (const [id, cell] of cells) cell.classList.toggle('selected', id === selected);
     const line = all().find((l) => l.id === hovered) ?? all().find((l) => l.id === selected);
     // Only when it changes: a button replaced under the mouse would miss its click.
-    const key = JSON.stringify([line, line?.id === selected, reading, lines.length === 0, touchWords]);
+    const key = JSON.stringify([line, line?.id === selected, reading, tab.now, linesHere().length === 0, touchWords]);
     if (key === drawn) return;
     drawn = key;
     if (!line) {
-      const hint = lines.length === 0 ? "You don't carry anything yet." : touchWords ? 'Tap an item to see what it does.' : 'Point at an item to see what it does.';
+      const hint = linesHere().length === 0 ? TAB_EMPTY[tab.now] : touchWords ? 'Tap an item to see what it does.' : 'Point at an item to see what it does.';
       details.replaceChildren(el('p', 'inv-hint', hint));
       return;
     }
@@ -348,7 +416,10 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   fit();
 
   return {
-    read: (letter) => open(`letter ${letter}`),
+    read(letter) {
+      toTab('read');
+      open(`letter ${letter}`);
+    },
     show(next, nextSlots, levels, purse, group, touch) {
       const key = next === null ? '' : JSON.stringify([next, nextSlots, levels, purse, group, touch]);
       if (key === shown) return;
@@ -356,6 +427,8 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
         // Freshly opened: nothing chosen yet.
         hovered = selected = null;
         reading = false;
+        tab = tabAfter(tab, 'open');
+        cells.clear();
       }
       shown = key;
       root.hidden = next === null;

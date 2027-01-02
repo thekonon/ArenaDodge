@@ -148,11 +148,24 @@
       #inventory .inv-hint { color: #8a94a8; }
       /* Five rows of items; more scroll, with room for the scrollbar next to them. */
       .inv-body { display: grid; grid-template-columns: 9.6em calc(16.9em + 12px) 1fr; gap: 1em; height: 21.2em; }
+      /* Only Wearable has the slots. */
+      .inv-body[data-tab="materials"], .inv-body[data-tab="other"] { grid-template-columns: calc(16.9em + 12px) 1fr; }
+      .inv-body[data-tab="notes"] { grid-template-columns: 21em 1fr; }
+      .inv-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5em; }
+      .inv-tab { padding: 0.35em 0.5em; font: inherit; font-weight: 600; color: #8a94a8; background: #141824; border: 0; border-bottom: 3px solid #3a4560;
+        border-radius: 0.35em 0.35em 0 0; cursor: pointer; }
+      .inv-tab:hover { color: #e8ecf4; }
+      .inv-tab[aria-selected="true"] { color: #e8ecf4; border-color: #5ad1ff; background: #1d2435; }
       .inv-grid { display: grid; grid-template-columns: repeat(4, 4em); grid-auto-rows: 4em; gap: 0.3em; align-content: start; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #3a4560 transparent; }
       #inventory .inv-item { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; background: #141824;
         border: 2px solid #3a4560; border-radius: 0.4em; cursor: pointer; font: inherit; }
       #inventory .inv-item:hover { border-color: #8a94a8; }
       #inventory .inv-item.selected { border-color: #5ad1ff; }
+      /* Letters all look the same: one row each, with its title. */
+      .inv-body[data-tab="notes"] .inv-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 2.8em; padding-right: 12px; }
+      #inventory .inv-body[data-tab="notes"] .inv-item { justify-content: flex-start; gap: 0.6em; padding: 0 0.6em; color: #e8ecf4; }
+      .inv-body[data-tab="notes"] .inv-icon { flex: none; }
+      .inv-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .inv-slots { display: grid; grid-auto-rows: 4em; gap: 0.3em; align-content: start; }
       .inv-slot { display: grid; grid-template-columns: 4em 1fr; gap: 0.6em; align-items: center; height: 4em; font-size: 1em; color: #8a94a8; }
       .inv-slot > span { font-size: 0.85em; }
