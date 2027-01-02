@@ -207,108 +207,6 @@
      "y": 210
     },
     {
-     "height": 56,
-     "id": 16,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 460,
-     "x": 490,
-     "y": 452,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Choose a kingdom. The key of its boss opens one of the cells at the top, with a weapon in it."
-      }
-     ]
-    },
-    {
-     "height": 60,
-     "id": 17,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 170,
-     "y": 670,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "LASER KINGDOM"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff6b6b"
-      }
-     ]
-    },
-    {
-     "height": 60,
-     "id": 18,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 570,
-     "y": 670,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "BLAST KINGDOM"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff9f43"
-      }
-     ]
-    },
-    {
-     "height": 60,
-     "id": 19,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 970,
-     "y": 670,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "GRASSLANDS"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#7cff9b"
-      }
-     ]
-    },
-    {
      "height": 20,
      "id": 24,
      "name": "",
@@ -342,29 +240,6 @@
        "name": "kind",
        "type": "string",
        "value": "laser-bot"
-      }
-     ]
-    },
-    {
-     "height": 60,
-     "id": 26,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 180,
-     "x": 630,
-     "y": 270,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "LASER BOT\nLaser key"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff6b6b"
       }
      ]
     },
@@ -406,29 +281,6 @@
      ]
     },
     {
-     "height": 60,
-     "id": 29,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 180,
-     "x": 810,
-     "y": 270,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "BLAST WAVE\nBlast key"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff9f43"
-      }
-     ]
-    },
-    {
      "height": 20,
      "id": 30,
      "name": "",
@@ -466,71 +318,26 @@
      ]
     },
     {
-     "height": 60,
-     "id": 32,
-     "name": "",
+     "height": 0,
+     "id": 35,
+     "name": "Crossroads",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 180,
-     "x": 990,
-     "y": 270,
+     "width": 0,
+     "x": 260,
+     "y": 500,
+     "point": true,
      "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
       {
        "name": "text",
        "type": "string",
-       "value": "RING CANNON\nGrass key"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#7cff9b"
-      }
-     ]
-    },
-    {
-     "height": 50,
-     "id": 33,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 240,
-     "x": 1190,
-     "y": 180,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "MAIN BOSS"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ffd24a"
-      }
-     ]
-    },
-    {
-     "height": 150,
-     "id": 34,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 240,
-     "x": 1190,
-     "y": 230,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "waits behind the Old Fortress, far stronger than the others. Nobody gets out until it is defeated. Three weapons and the vaults on the way help."
+       "value": "Choose a kingdom. The circles along the bottom lead there:\nleft: Laser Kingdom\nmiddle: Blast Kingdom\nright: Grasslands\n\nThe boss of each one guards a key, and each key opens one cell up here:\nLaser key: laser bot (left)\nBlast key: blast wave (middle)\nGrass key: ring cannon (right)\n\nThe circle at the top right leads to the main boss. It waits behind the Old Fortress, far stronger than the others, and nobody gets out until it is defeated. Three weapons and what the vaults on the way hide will help you."
       }
      ]
     }
@@ -543,7 +350,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 35,
+ "nextobjectid": 36,
  "orientation": "orthogonal",
  "properties": [
   {

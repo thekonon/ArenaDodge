@@ -199,76 +199,6 @@
     },
     {
      "height": 0,
-     "id": 11,
-     "name": "Sooty note",
-     "point": true,
-     "rotation": 0,
-     "type": "item",
-     "visible": true,
-     "width": 0,
-     "x": 1640,
-     "y": 1200,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "letter"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Good work with the dynamite.\n\nThe master of this place sends out rings of fire. Nothing stops them but a wall, so never fight him in the open.\n\nAnd save some coins for the shop two rooms on."
-      }
-     ]
-    },
-    {
-     "height": 60,
-     "id": 12,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 470,
-     "y": 1010,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "BOMBERS"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff9f43"
-      }
-     ]
-    },
-    {
-     "height": 84,
-     "id": 13,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 470,
-     "y": 1070,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "walk up to you, swell and blow up. Shoot them first, or run out of their circle."
-      }
-     ]
-    },
-    {
-     "height": 0,
      "id": 14,
      "name": "",
      "point": true,
@@ -649,48 +579,45 @@
      ]
     },
     {
-     "height": 44,
-     "id": 36,
-     "name": "",
+     "height": 0,
+     "id": 38,
+     "name": "Powder Yard",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 400,
-     "x": 1310,
-     "y": 40,
+     "width": 0,
+     "x": 940,
+     "y": 1020,
+     "point": true,
      "properties": [
       {
-       "name": "color",
+       "name": "kind",
        "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
+       "value": "letter"
       },
       {
        "name": "text",
        "type": "string",
-       "value": "BLOCKS"
+       "value": "Bombers walk up to you, swell and blow up. Shoot them first, or run out of their circle.\n\nWalk against a block to push it. When a block lies on each of the two marks, the vault opens.\n\nThe cracked wall breaks when dynamite goes off beside it.\n\nSave some coins for the shop two rooms on."
       }
      ]
     },
     {
-     "height": 90,
-     "id": 37,
+     "height": 0,
+     "id": 39,
      "name": "",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 400,
-     "x": 1310,
-     "y": 84,
+     "width": 0,
+     "x": 180,
+     "y": 760,
+     "point": true,
      "properties": [
       {
-       "name": "text",
+       "name": "kind",
        "type": "string",
-       "value": "Walk against a block to push it. Both marks open the vault."
+       "value": "iron"
       }
      ]
     }
@@ -703,7 +630,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 38,
+ "nextobjectid": 40,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -367,6 +367,54 @@
        "value": "start/grass"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1200,
+     "y": 560,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gem"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "Bull Ring",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Step out of the strip, and then shoot: after each charge the beast is stunned for two seconds.\n\nWhen it is defeated, it leaves a key and an upgrade gem. The upper circle on the left takes you to the crossroads, the lower one to the portal yard, and the one between them back to Wolf Run."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -377,7 +425,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 18,
+ "nextobjectid": 20,
  "orientation": "orthogonal",
  "properties": [
   {

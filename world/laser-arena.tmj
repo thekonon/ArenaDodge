@@ -408,6 +408,54 @@
        "value": "start/laser"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1300,
+     "y": 560,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gem"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "Observatory",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The boss fires along the red strips, and only there.\n\nWhen it is defeated, it leaves a key and an upgrade gem. The upper circle on the left takes you to the crossroads, the lower one to the portal yard, and the one between them back to the Barracks."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -418,7 +466,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 21,
+ "nextobjectid": 23,
  "orientation": "orthogonal",
  "properties": [
   {

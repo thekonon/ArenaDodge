@@ -9,7 +9,7 @@ import { FINGER_REACH, inWindow, itemAt, MOUSE_REACH, nameBox } from '../render/
 import type { ItemPlace, MapView } from '../render/mapView';
 import { slotColor } from '../render/players';
 import { prompts } from '../render/prompts';
-import { itemFrame } from '../render/sprites';
+import { crafterFrame, itemFrame } from '../render/sprites';
 import { el } from './inventory';
 
 /** The canvas in arena units: everything is drawn in these, whatever the size of the window. */
@@ -224,7 +224,7 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
     }
     const ready = sheet.complete && sheet.naturalWidth > 0;
     ctx.imageSmoothingEnabled = false;
-    for (const [places, { frame: f }] of [[view.volcanoes, atlas.frames.volcano], [view.shops, atlas.frames.shop], [view.craftsmen, atlas.frames.craftsman]] as const) {
+    for (const [places, { frame: f }] of [[view.volcanoes, atlas.frames.volcano], [view.shops, atlas.frames.shop], ...view.craftsmen.map((c) => [[c], atlas.frames[crafterFrame(c.role)]] as const)] as const) {
       for (const p of places.map(at)) {
         const w = mark * 3.2;
         const h = (w * f.h) / f.w;

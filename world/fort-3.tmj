@@ -292,76 +292,6 @@
      "y": 1560
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "BLOCK YARD"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 660
-    },
-    {
-     "height": 90,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The watchman left a note. It tells how he made his round at night."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 720
-    },
-    {
-     "height": 0,
-     "id": 5,
-     "name": "Watchman's note",
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "letter"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "My round, each night the same:\n\nFirst up to the TOWER, then down to the WELL.\nAcross to the STABLE, back up to the KITCHEN,\nand last of all the CHAPEL.\n\nWhoever walks it differently finds the vault shut and the lamps out."
-      }
-     ],
-     "rotation": 0,
-     "type": "item",
-     "visible": true,
-     "width": 0,
-     "x": 300,
-     "y": 1160
-    },
-    {
      "height": 40,
      "id": 12,
      "name": "",
@@ -452,52 +382,6 @@
      "width": 0,
      "x": 1960,
      "y": 250
-    },
-    {
-     "height": 60,
-     "id": 20,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "BLOCKS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 960,
-     "y": 170
-    },
-    {
-     "height": 170,
-     "id": 21,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Walk against a block to push it onto the mark. Is it stuck? Keep pushing, and it goes back."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 320,
-     "x": 1400,
-     "y": 170
     },
     {
      "height": 20,
@@ -674,121 +558,6 @@
      "width": 0,
      "x": 1440,
      "y": 1340
-    },
-    {
-     "height": 40,
-     "id": 34,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "TOWER"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 200,
-     "x": 880,
-     "y": 1154
-    },
-    {
-     "height": 40,
-     "id": 35,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "WELL"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 200,
-     "x": 880,
-     "y": 1594
-    },
-    {
-     "height": 40,
-     "id": 36,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "STABLE"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 200,
-     "x": 1800,
-     "y": 1594
-    },
-    {
-     "height": 40,
-     "id": 37,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "KITCHEN"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 200,
-     "x": 1800,
-     "y": 1154
-    },
-    {
-     "height": 40,
-     "id": 38,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "CHAPEL"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 200,
-     "x": 1340,
-     "y": 1374
     },
     {
      "height": 0,
@@ -1480,6 +1249,30 @@
      "width": 0,
      "x": 2600,
      "y": 1000
+    },
+    {
+     "height": 0,
+     "id": 76,
+     "name": "Block Yard",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Blocks: walk against one to push it onto the mark. Is it stuck? Keep pushing, and it goes back to where it was.\n\nThe watchman's note, for the plates of the big vault:\n\n\"My round, each night the same. First up to the TOWER in the north-west, then down to the WELL in the south-west. Across to the STABLE in the south-east, back up to the KITCHEN in the north-east, and last of all the CHAPEL in the middle.\n\nWhoever walks it differently finds the vault shut and the lamps out.\""
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1490,7 +1283,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 76,
+ "nextobjectid": 77,
  "orientation": "orthogonal",
  "properties": [
   {

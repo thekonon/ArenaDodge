@@ -33,7 +33,7 @@ import {
 import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine, exitThere } from '../adventure/adventure';
-import { countOf, itemOf, staysThere } from '../adventure/carried';
+import { countOf, hasTaken, itemOf, staysThere } from '../adventure/carried';
 import { isClosed } from '../adventure/arena';
 import { blockWalls } from '../adventure/blocks';
 import { enemyRadius } from '../game/enemies';
@@ -70,7 +70,7 @@ import { SLOT_HUES, viewer } from './players';
 import { signText } from './prompts';
 import { frameAt, lookOf, particlesAt, sceneryOf, type Thing } from './scenery';
 import { fitZoom, VIEW_HEIGHT, VIEW_WIDTH } from './scale';
-import { enemyFrame, itemFrame, pickupFrame, runnerFrame, snowballFrame, tileFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
+import { crafterFrame, enemyFrame, itemFrame, pickupFrame, runnerFrame, snowballFrame, tileFrame, UNITS_PER_PIXEL, type FrameName } from './sprites';
 import { createUi } from './ui';
 
 /** World colours; the UI's own colours live in ui.ts. */
@@ -153,6 +153,21 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   'shoulder-pads': '#ff9f43',
   'leather-vest': '#ff9f43',
   'leather-boots': '#ff9f43',
+  'hunter-hood': '#a5dc98',
+  'hunter-cloak': '#a5dc98',
+  'hunter-coat': '#a5dc98',
+  'hunter-boots': '#a5dc98',
+  'mage-hat': '#cfc4ff',
+  'mage-mantle': '#cfc4ff',
+  'mage-robe': '#cfc4ff',
+  'mage-shoes': '#cfc4ff',
+  'warrior-helm': '#f2f6ff',
+  'warrior-pauldrons': '#f2f6ff',
+  'warrior-mail': '#f2f6ff',
+  'warrior-greaves': '#f2f6ff',
+  hide: '#dca46c',
+  iron: '#c8b4ac',
+  gem: '#ff8fc8',
 };
 /** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
 const ENEMY_RING = [
@@ -931,7 +946,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         const kind = itemOf(item)?.kind;
         if (!kind || !inView({ x, y })) continue;
         // It stays there for the others.
-        const taken = staysThere(kind) && me !== undefined && (countOf(me, kind) > 0 || (isWeapon(kind) && !canUse(me.role, kind)));
+        const taken = staysThere(kind) && me !== undefined && (hasTaken(me, item) || (isWeapon(kind) && !canUse(me.role, kind)));
         world.sprite(itemFrame(kind), x, y, taken ? 0.35 : 1);
         if (!taken) g.circle(x, y, 21 * pulse).stroke({ width: 2, color: ITEM_COLORS[kind], alpha: 0.55 });
       }
@@ -942,7 +957,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       }
       for (const p of theWorld()?.craftsmen ?? []) {
         if (!inView(p)) continue;
-        world.sprite('craftsman', p.x, p.y);
+        world.sprite(crafterFrame(p.role), p.x, p.y);
         g.circle(p.x, p.y, 42 * pulse).stroke({ width: 2, color: ITEM_COLORS['power-core'], alpha: 0.55 });
       }
       // Coins: a big pile shows several.

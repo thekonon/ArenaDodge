@@ -1,18 +1,21 @@
 /** Reads one room of the adventure world from the text of a Tiled map file (`.tmj`). */
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../game/constants';
-import type { Vec, Wall } from '../game/types';
+import type { PlayerRole, Vec, Wall } from '../game/types';
 
 /** The classes an object in a room may have. */
 export const ROOM_CLASSES = ['wall', 'door', 'cracked-wall', 'gate', 'block', 'spot', 'ground', 'start', 'teleport', 'exit', 'item', 'enemy', 'shop', 'craftsman', 'plate', 'target', 'lever', 'volcano', 'sign'] as const;
 /** The kinds an item may have. */
-export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'steel', 'crystal', 'feather', 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster', 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const;
-/** What a craftsman makes things of: counted for the whole group instead of carried. */
-export const MATERIALS = ['steel', 'crystal', 'feather'] as const;
+export const ITEM_KINDS = ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter', 'heart', 'piercing', 'shield', 'heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'steel', 'crystal', 'feather', 'hide', 'iron', 'gem', 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster', 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const;
+/** What a craftsman makes things of, what crafters of the classes do, and the gems of bosses: counted for the whole group instead of carried. */
+export const MATERIALS = ['steel', 'crystal', 'feather', 'hide', 'iron', 'gem'] as const;
 export type Material = (typeof MATERIALS)[number];
 export const isMaterial = (kind: ItemKind | undefined): kind is Material => MATERIALS.some((m) => m === kind);
 /** What he makes (`crafting.ts`). */
 export const CRAFTED_KINDS = ['master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots'] as const;
-export type CraftedKind = (typeof CRAFTED_KINDS)[number];
+/** What the crafters of the classes make (`armour.ts`). */
+export const ARMOUR_KINDS = ['hunter-hood', 'hunter-cloak', 'hunter-coat', 'hunter-boots', 'mage-hat', 'mage-mantle', 'mage-robe', 'mage-shoes', 'warrior-helm', 'warrior-pauldrons', 'warrior-mail', 'warrior-greaves'] as const;
+export type ArmourKind = (typeof ARMOUR_KINDS)[number];
+export type CraftedKind = (typeof CRAFTED_KINDS)[number] | ArmourKind;
 /** The weapons of the classes (`arms.ts`): the first of each is always there, the others lie in rooms. */
 export const FIRST_WEAPONS = ['pistol', 'wand', 'knife'] as const;
 export const FOUND_WEAPONS = ['shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster'] as const;
@@ -22,7 +25,7 @@ export const GEAR_SLOTS = ['head', 'shoulders', 'body', 'boots'] as const;
 export type GearSlot = (typeof GEAR_SLOTS)[number];
 /** The gear of the first levels (`gear.ts`). */
 export const LEATHER_KINDS = ['leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const;
-export const isCrafted = (kind: ItemKind | undefined): kind is CraftedKind => CRAFTED_KINDS.some((c) => c === kind);
+export const isCrafted = (kind: ItemKind | undefined): kind is CraftedKind => [...CRAFTED_KINDS, ...ARMOUR_KINDS].some((c) => c === kind);
 /** Damage and life are only found in arenas, crafted things only made, and first weapons always there: never in a room file. */
 export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | CraftedKind | WeaponKind;
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
@@ -69,7 +72,7 @@ export const SIGN_TEXT_MAX = 200;
 /** As wide as the text of a sign that is drawn as a point. */
 const SIGN_WIDTH = 300;
 /** What a sign can name in braces: it shows that control of the player's device. */
-export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash', 'upgrade', 'swap'] as const;
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash', 'upgrade', 'swap', 'read'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
 export const THEMES = ['laser', 'blast', 'grass', 'frost', 'fort', 'lava'] as const;
@@ -163,6 +166,12 @@ export interface Ground extends Wall {
   appears: boolean;
 }
 
+/** `role`: the class whose armour is made there; null: the craftsman with things for everyone. */
+export interface Crafter extends Vec {
+  role: PlayerRole | null;
+}
+const CRAFTER_ROLES: readonly PlayerRole[] = ['hunter', 'mage', 'warrior'];
+
 /** Text on the floor: its centre, and how wide its lines may be. */
 export interface Sign extends Vec {
   text: string;
@@ -187,7 +196,7 @@ export interface RoomPlan {
   items: Item[];
   enemies: EnemyPlan[];
   shops: Vec[];
-  craftsmen: Vec[];
+  craftsmen: Crafter[];
   plates: FloorPlate[];
   targets: TargetPlan[];
   blocks: Square[];
@@ -491,9 +500,13 @@ export function readRoom(id: string, text: string): { room: RoomPlan | null; mis
       case 'volcano':
         room.volcanoes.push(centre);
         break;
-      case 'craftsman':
-        room.craftsmen.push(centre);
+      case 'craftsman': {
+        const written = textProperty(o, 'role');
+        const role = CRAFTER_ROLES.find((r) => r === written) ?? null;
+        if (written !== null && role === null) wrong(`the craftsman at ${at(centre)} has the role "${written}". Roles are: ${CRAFTER_ROLES.join(', ')}.`);
+        else room.craftsmen.push({ ...centre, role });
         break;
+      }
       case 'sign': {
         const sign = readSign(o, centre, wrong);
         if (sign && (sign.x < 0 || sign.y < 0 || sign.x > w || sign.y > h)) wrong(`the sign at ${at(centre)} is outside the room.`);

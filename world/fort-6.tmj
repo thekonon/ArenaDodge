@@ -336,52 +336,6 @@
      "y": 960
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "INNER VAULTS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 660
-    },
-    {
-     "height": 90,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The last level, and the two best vaults. Behind it the craftsman waits."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 720
-    },
-    {
      "height": 20,
      "id": 13,
      "name": "first",
@@ -548,52 +502,6 @@
      "width": 0,
      "x": 1660,
      "y": 210
-    },
-    {
-     "height": 60,
-     "id": 22,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FOUR LEVERS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 560,
-     "y": 40
-    },
-    {
-     "height": 140,
-     "id": 23,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The lever out here opens the first gate, but closes the third. Each chamber has a lever that moves the gates on both its sides."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 560,
-     "y": 100
     },
     {
      "height": 100,
@@ -770,52 +678,6 @@
      "width": 0,
      "x": 1060,
      "y": 1780
-    },
-    {
-     "height": 60,
-     "id": 42,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "BLOCKS AND TARGETS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 1780,
-     "y": 1600
-    },
-    {
-     "height": 110,
-     "id": 43,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "First both blocks onto their marks. Then light both targets while the blocks lie there."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 1780,
-     "y": 1660
     },
     {
      "height": 0,
@@ -1603,6 +1465,30 @@
      "width": 0,
      "x": 2500,
      "y": 1300
+    },
+    {
+     "height": 0,
+     "id": 85,
+     "name": "Inner Vaults",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The last level, and the two best vaults.\n\nFour levers, at the top: the one outside opens the first gate, but closes the third. Each chamber has a lever that moves the gates on both its sides.\n\nBlocks and targets, at the bottom: first push both blocks onto their marks. Then light both targets while the blocks lie there.\n\nBehind the next circle the craftsman waits."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1613,7 +1499,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 85,
+ "nextobjectid": 86,
  "orientation": "orthogonal",
  "properties": [
   {

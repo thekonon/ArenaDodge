@@ -23,13 +23,13 @@ const sorted = (s: GameState) => {
   return JSON.parse(JSON.stringify({ ...s, enemies: byId(s.enemies), shooters: byId(s.shooters) })) as GameState;
 };
 
-it('the saved fields are those of version 3', () => {
+it('the saved fields are those of version 4', () => {
   // When this fails: saved adventures have other fields now. Raise SAVE_VERSION and change the lists.
   const s = createAdventure(1);
   const names = (o: object) => Object.keys(o).sort().join(' ');
-  expect(SAVE_VERSION).toBe(3);
+  expect(SAVE_VERSION).toBe(4);
   expect(names(s)).toMatchInlineSnapshot(`"away bankedScore beaten blasts boss bossBonus bossShots bosses botShots builtWalls bullets chosenMapId coins coming continues cracks difficulty dropped enemies explored fights frost fuses game grenades hits iceWalls laserBeams lastRunCoins levers mapId mode nextFoe opened paid paused phase pickup pickupTimerTicks playerWaves players progress progressRevision puzzles reached rng roundedUp runPlayerCount runTicks score shooterShots shooters shopTicks stabs stock taken teleportMode teleportTo thrown turrets walls wave waveTicks waves"`);
-  expect(names(member(s, 0))).toMatchInlineSnapshot(`"aimDir arrivedOn blastTicks botTicks bought crafted dash dashWait dragCannon dragChanged fireCooldownTicks fitted fullLives glide grenades heat inRun invulnerableTicks items killsTowardLife lasers layoutOpen lives mapMenuOpen name out outTick placing pointerWasDown purse pushing rank rapidFireTicks ready resetArmed ringTicks role savedTick shieldTicks shielded shotsFired slot sparedTick speedBoostTicks turrets wallVertical wavesTowardLife weapon worn x y"`);
+  expect(names(member(s, 0))).toMatchInlineSnapshot(`"aimDir arrivedOn blastTicks botTicks bought crafted dash dashWait dragCannon dragChanged fireCooldownTicks fitted fullLives gems glide grenades heat inRun invulnerableTicks items killsTowardLife lasers layoutOpen lives mapMenuOpen name out outTick placing pointerWasDown purse pushing rank rapidFireTicks ready resetArmed ringTicks role savedTick shieldTicks shielded shotsFired slot sparedTick speedBoostTicks turrets wallVertical wavesTowardLife weapon worn x y"`);
 });
 
 describe('A saved adventure', () => {

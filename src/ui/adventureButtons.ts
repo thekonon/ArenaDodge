@@ -17,10 +17,12 @@ export interface AdventureButtons {
   blast: string | null;
   dash: string | null;
   upgrade: string | null;
+  read: string | null;
 }
 
-export function adventureButtons(touchOn: boolean, state: GameState | undefined, me: Member | null | undefined): AdventureButtons {
-  const none: AdventureButtons = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null };
+/** `unread`: whether the letter they found last hasn't been opened yet. */
+export function adventureButtons(touchOn: boolean, state: GameState | undefined, me: Member | null | undefined, unread = false): AdventureButtons {
+  const none: AdventureButtons = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null };
   if (!touchOn || state?.game !== 'adventure' || state.phase !== 'playing' || !me) return none;
   // The dead can look at the map while they wait.
   if (!isActive(me)) return { ...none, map: 'Map' };
@@ -35,5 +37,6 @@ export function adventureButtons(touchOn: boolean, state: GameState | undefined,
     blast: countOf(me, 'blast-wave') === 0 ? null : me.blastTicks > 0 ? `Blast ${Math.ceil(me.blastTicks / TICKS_PER_SECOND)}` : 'Blast',
     dash: countOf(me, 'dash') === 0 ? null : me.dashWait > 0 ? `Dash ${Math.ceil(me.dashWait / TICKS_PER_SECOND)}` : 'Dash',
     upgrade: upgradesWaiting(me) > 0 ? `Upgrade ×${upgradesWaiting(me)}` : null,
+    read: unread ? 'Read' : null,
   };
 }

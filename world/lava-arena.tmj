@@ -126,52 +126,6 @@
      "y": 860
     },
     {
-     "height": 50,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "THE VOLCANO KING"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 1060
-    },
-    {
-     "height": 130,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Volcanoes grow where you stand: walk on. At half his health it gets hotter, and the edges melt. Use the pools."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 1110
-    },
-    {
      "height": 160,
      "id": 5,
      "name": "",
@@ -510,6 +464,54 @@
      "width": 0,
      "x": 960,
      "y": 960
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 820,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gem"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 27,
+     "name": "Volcano's Heart",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Volcanoes grow where you stand: walk on. At half his health it gets hotter, and the edges melt. Use the pools.\n\nWhen the Volcano King is defeated, the exit appears in the middle. Everyone who lives has to walk onto it. The circle at the bottom left leads to the portal yard."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -520,7 +522,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 26,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "properties": [
   {

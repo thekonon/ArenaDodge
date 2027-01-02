@@ -5,6 +5,7 @@
  */
 import { useWallsOf } from '../adventure/items';
 import { noStock } from '../adventure/recipes';
+import { unpackBullets } from '../adventure/packedBullets';
 import { unpackWaiting } from '../adventure/waiting';
 import { stepAhead } from '../game/step';
 import type { BuiltWall, GameState, InputState, Vec, Wall } from '../game/types';
@@ -109,8 +110,8 @@ export function createPrediction(): Prediction {
       let corrected: GameState | null = null;
       if (waiting) {
         const { ack } = waiting;
-        const { waiting: asleep, ...sent } = waiting.state;
-        const next: GameState = { ...sent, rng: 0, away: [], explored: waiting.state.explored ?? [], playerWaves: waiting.state.playerWaves ?? [], thrown: waiting.state.thrown ?? [], botShots: waiting.state.botShots ?? [], stabs: waiting.state.stabs ?? [], cracks: waiting.state.cracks ?? [], frost: waiting.state.frost ?? [], iceWalls: waiting.state.iceWalls ?? [], puzzles: waiting.state.puzzles ?? [], levers: waiting.state.levers ?? [], stock: waiting.state.stock ?? noStock() };
+        const { waiting: asleep, shots, ...sent } = waiting.state;
+        const next: GameState = { ...sent, bullets: shots ? unpackBullets(shots) : sent.bullets, rng: 0, away: [], explored: waiting.state.explored ?? [], playerWaves: waiting.state.playerWaves ?? [], thrown: waiting.state.thrown ?? [], botShots: waiting.state.botShots ?? [], stabs: waiting.state.stabs ?? [], cracks: waiting.state.cracks ?? [], frost: waiting.state.frost ?? [], iceWalls: waiting.state.iceWalls ?? [], puzzles: waiting.state.puzzles ?? [], levers: waiting.state.levers ?? [], stock: waiting.state.stock ?? noStock() };
         waiting = null;
         ticksSinceUpdate = 0;
         unpackWaiting(next, asleep);

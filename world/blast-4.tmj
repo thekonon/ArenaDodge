@@ -855,6 +855,49 @@
        "value": 3
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "Smelter",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 1040,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win here, and the next circle takes you to the boss of this kingdom. It sends out rings of fire. Nothing stops them but a wall, so never fight it in the open.\n\nYou can't leave before it is defeated."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1060,
+     "y": 1080,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hide"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -865,7 +908,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 37,
+ "nextobjectid": 39,
  "orientation": "orthogonal",
  "properties": [
   {

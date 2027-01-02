@@ -1,5 +1,7 @@
 /** What an adventure's items are called and do, in the words players see. */
-import type { Item, ItemKind } from './room';
+import { ARMOUR, bonusText, GEM_LEVELS, MAX_TIER, WEAPON_GEMS } from './armour';
+import { ROLES } from './arms';
+import { ARMOUR_KINDS, type ArmourKind, type Item, type ItemKind } from './room';
 
 const NAMES: Record<ItemKind, string> = {
   speed: 'Movement speed',
@@ -31,6 +33,9 @@ const NAMES: Record<ItemKind, string> = {
   steel: 'Steel',
   crystal: 'Crystal',
   feather: 'Feather',
+  hide: 'Hide',
+  iron: 'Iron',
+  gem: 'Upgrade gem',
   pistol: 'Pistol',
   shotgun: 'Shotgun',
   'sniper-rifle': 'Sniper rifle',
@@ -45,7 +50,24 @@ const NAMES: Record<ItemKind, string> = {
   'shoulder-pads': 'Shoulder pads',
   'leather-vest': 'Leather vest',
   'leather-boots': 'Leather boots',
+  'hunter-hood': "Hunter's hood",
+  'hunter-cloak': "Hunter's cloak",
+  'hunter-coat': "Hunter's coat",
+  'hunter-boots': "Hunter's boots",
+  'mage-hat': "Mage's hat",
+  'mage-mantle': "Mage's mantle",
+  'mage-robe': "Mage's robe",
+  'mage-shoes': "Mage's shoes",
+  'warrior-helm': "Warrior's helm",
+  'warrior-pauldrons': "Warrior's pauldrons",
+  'warrior-mail': "Warrior's mail",
+  'warrior-greaves': "Warrior's greaves",
 };
+
+const WORN = { head: 'Worn on your head', shoulders: 'Worn on your shoulders', body: 'Worn on your body', boots: 'Worn on your feet' };
+/** What a piece of class armour is and gives in a tier. */
+export const armourDescription = (kind: ArmourKind, tier: number): string =>
+  `For ${ROLES[ARMOUR[kind].role].plural}. ${WORN[ARMOUR[kind].slot]}. Tier ${tier} of ${MAX_TIER}: ${bonusText(kind, tier)[0]!.toLowerCase()}${bonusText(kind, tier).slice(1)}`;
 
 const DESCRIPTIONS: Record<ItemKind, string> = {
   speed: 'You walk 10% faster. It works all the time, and up to 5 add up.',
@@ -77,6 +99,9 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   steel: 'For the craftsman. A piece counts for everyone in the group.',
   crystal: 'For the craftsman. A piece counts for everyone in the group.',
   feather: 'For the craftsman. A piece counts for everyone in the group.',
+  hide: 'For the crafter of your class. A piece counts for everyone in the group.',
+  iron: 'For the crafter of your class. A piece counts for everyone in the group.',
+  gem: `From a boss, one for everyone in the group. Choose the weapon in your hand or class armour you wear, and use it there: ${GEM_LEVELS} more levels for a weapon, up to ${WEAPON_GEMS} times, or the next tier for armour.`,
   pistol: 'For hunters. A fast gun: 1 damage per bullet.',
   shotgun: 'For hunters. Once a second it fires 5 bullets in a fan, 2 damage each.',
   'sniper-rifle': 'For hunters. 10 damage per bullet, which is twice as fast and flies on through what it defeats.',
@@ -91,6 +116,7 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   'shoulder-pads': 'Worn on your shoulders: any weapon you hold is 1 level higher.',
   'leather-vest': 'Worn on your body: you have 1 more life.',
   'leather-boots': 'Worn on your feet: you walk 10% faster.',
+  ...(Object.fromEntries(ARMOUR_KINDS.map((kind) => [kind, armourDescription(kind, 1)])) as Record<ArmourKind, string>),
 };
 
 export const itemName = (item: Pick<Item, 'kind' | 'name'>): string => item.name || NAMES[item.kind];
@@ -157,6 +183,12 @@ export function itemPhrase(item: Item): string {
       return 'a crystal';
     case 'feather':
       return 'a feather';
+    case 'hide':
+      return 'a piece of hide';
+    case 'iron':
+      return 'a piece of iron';
+    case 'gem':
+      return 'an upgrade gem';
     case 'pistol':
       return 'the Pistol';
     case 'shotgun':
@@ -185,5 +217,29 @@ export function itemPhrase(item: Item): string {
       return 'a leather vest';
     case 'leather-boots':
       return 'leather boots';
+    case 'hunter-hood':
+      return "a Hunter's hood";
+    case 'hunter-cloak':
+      return "a Hunter's cloak";
+    case 'hunter-coat':
+      return "a Hunter's coat";
+    case 'hunter-boots':
+      return "Hunter's boots";
+    case 'mage-hat':
+      return "a Mage's hat";
+    case 'mage-mantle':
+      return "a Mage's mantle";
+    case 'mage-robe':
+      return "a Mage's robe";
+    case 'mage-shoes':
+      return "Mage's shoes";
+    case 'warrior-helm':
+      return "a Warrior's helm";
+    case 'warrior-pauldrons':
+      return "Warrior's pauldrons";
+    case 'warrior-mail':
+      return "Warrior's mail";
+    case 'warrior-greaves':
+      return "Warrior's greaves";
   }
 }

@@ -138,12 +138,12 @@ describe('Puzzles in groups, 200 ms from the server', () => {
 
   it('two who craft at the same time both get it, at once and for good', () => {
     const n = net(2);
-    n.server.stock = { steel: 2, crystal: 1, feather: 0 };
+    n.server.stock = { steel: 2, crystal: 1, feather: 0, hide: 0, iron: 0, gem: 0 };
     put(n, [1400, 840], [1400, 760]);
     for (const p of n.players) expect(atCraftsman(p.shown!, own(p))).toBe(true);
     n.tick(() => ({ buy1: true }));
     for (let t = 0; t < 60; t++) {
-      for (const p of n.players) expect([countOf(own(p), 'master-rounds'), materialsLeft(p.prediction.state!, own(p))], `tick ${t}`).toEqual([1, { steel: 0, crystal: 0, feather: 0 }]);
+      for (const p of n.players) expect([countOf(own(p), 'master-rounds'), materialsLeft(p.prediction.state!, own(p))], `tick ${t}`).toEqual([1, { steel: 0, crystal: 0, feather: 0, hide: 0, iron: 0, gem: 0 }]);
       n.tick(() => still);
     }
     expect(n.server.players.map((m) => countOf(m, 'master-rounds'))).toEqual([1, 1]);

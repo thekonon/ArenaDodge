@@ -160,52 +160,6 @@
      ]
     },
     {
-     "height": 60,
-     "id": 9,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 80,
-     "y": 310,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "RUNNERS"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#7cff9b"
-      }
-     ]
-    },
-    {
-     "height": 84,
-     "id": 10,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 80,
-     "y": 378,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "hunt in packs, almost as fast as you. Keep moving and shoot, or let them come through a gap one by one."
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 11,
      "name": "",
@@ -668,48 +622,45 @@
      ]
     },
     {
-     "height": 44,
-     "id": 37,
-     "name": "",
+     "height": 0,
+     "id": 39,
+     "name": "Meadow",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 380,
-     "x": 20,
-     "y": 690,
+     "width": 0,
+     "x": 260,
+     "y": 580,
+     "point": true,
      "properties": [
       {
-       "name": "color",
+       "name": "kind",
        "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
+       "value": "letter"
       },
       {
        "name": "text",
        "type": "string",
-       "value": "BLOCKS"
+       "value": "Runners hunt in packs, almost as fast as you. Keep moving and shoot, or let them come through a gap one by one.\n\nWalk against a block to push it. When a block lies on each of the two marks, the vault opens."
       }
      ]
     },
     {
-     "height": 90,
-     "id": 38,
+     "height": 0,
+     "id": 40,
      "name": "",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 380,
-     "x": 20,
-     "y": 734,
+     "width": 0,
+     "x": 1100,
+     "y": 840,
+     "point": true,
      "properties": [
       {
-       "name": "text",
+       "name": "kind",
        "type": "string",
-       "value": "Walk against a block to push it. Both marks open the vault."
+       "value": "hide"
       }
      ]
     }
@@ -722,7 +673,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 39,
+ "nextobjectid": 41,
  "orientation": "orthogonal",
  "properties": [
   {

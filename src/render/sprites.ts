@@ -2,7 +2,7 @@ import { BOSS_RADIUS, BOSS_SHOT_RADIUS, BULLET_RADIUS, PICKUP_RADIUS, PLAYER_RAD
 import { enemyRadius } from '../game/enemies';
 import { PRESS_RADIUS, TARGET_RADIUS } from '../adventure/puzzlePlan';
 import { BLOCK_SIZE, PLATE_SIZE, type ItemKind, type Theme } from '../adventure/room';
-import type { EnemyTier, PickupKind } from '../game/types';
+import type { EnemyTier, PickupKind, PlayerRole } from '../game/types';
 
 /** Arena units per game pixel: the game draws at 480×320 for a 960×640 arena. */
 export const UNITS_PER_PIXEL = 2;
@@ -19,6 +19,8 @@ export const runnerFrame = (tier: EnemyTier) => `runner-${tier}` as const;
 export const snowballFrame = (tier: EnemyTier) => `snowball-${tier}` as const;
 /** The tile of a room's floor, edge or walls in its theme. */
 export const tileFrame = <T extends 'floor' | 'border' | 'wall'>(tile: T, theme: Theme | null | undefined) => (theme ? (`${tile}-${theme}` as const) : tile);
+/** The craftsman, or the crafter of a class. */
+export const crafterFrame = (role: PlayerRole | null) => (role === null ? 'craftsman' : (`crafter-${role}` as const));
 export const itemFrame = (kind: ItemKind) => `item-${kind}` as const;
 
 /**
@@ -140,12 +142,31 @@ export const FRAME_SIZES = {
   'item-shoulder-pads': 12,
   'item-leather-vest': 12,
   'item-leather-boots': 12,
+  'item-hunter-hood': 12,
+  'item-hunter-cloak': 12,
+  'item-hunter-coat': 12,
+  'item-hunter-boots': 12,
+  'item-mage-hat': 12,
+  'item-mage-mantle': 12,
+  'item-mage-robe': 12,
+  'item-mage-shoes': 12,
+  'item-warrior-helm': 12,
+  'item-warrior-pauldrons': 12,
+  'item-warrior-mail': 12,
+  'item-warrior-greaves': 12,
+  'item-hide': 12,
+  'item-iron': 12,
+  'item-gem': 12,
   /** A laser bot flying around its owner (drawing only). */
   'laser-bot': 8,
   /** An adventure's money on the ground, and the stall of a shop. */
   coin: 8,
   shop: 28,
   craftsman: 28,
+  /** The crafters of the classes. */
+  'crafter-hunter': 28,
+  'crafter-mage': 28,
+  'crafter-warrior': 28,
   /** Wall tiles for cracked walls and doors, and what is in the middle of a door: a lock, or a skull when it opens for a cleared room. */
   'wall-cracked': 10,
   door: 10,

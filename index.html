@@ -174,6 +174,7 @@
       .inv-purse { display: flex; align-items: center; gap: 0.8em; grid-column: 1; }
       .inv-coins { color: #ffc93c; font-weight: 600; }
       #inventory .inv-details button.primary { border-color: #5ad1ff; background: #5ad1ff; color: #0b0d12; }
+      #inventory .inv-details button.inv-gem { border-color: #ff8fc8; color: #ff8fc8; text-align: left; }
       html.touch .inv-grid, html.touch .inv-letter { touch-action: pan-y; }
       /* An adventure's shop: one line for each thing it sells. */
       #adventure-shop, #craftsman { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 0.5em;
@@ -209,6 +210,7 @@
       .craft-row { display: grid; grid-template-columns: 0.8em 2.6em 1fr 4.6em; gap: 0.6em; align-items: center; padding: 0.3em 0.7em; background: #141824; border-radius: 0.4em; }
       html.touch .craft-row { grid-template-columns: 2.6em 1fr 4.6em; }
       html.touch .craft-row .shop-key { display: none; }
+      .craft-picture { display: flex; justify-content: center; }
       .craft-row h3 { margin: 0; font-size: 1em; }
       .craft-row.made { outline: 2px solid #4c8f5f; outline-offset: -2px; }
       #craftsman .craft-row.made button { color: #7cff9b; }
@@ -240,6 +242,11 @@
         padding: 0.4em 1em; border-radius: 0.35em; border: 2px solid #ffc93c; background: rgba(11, 13, 18, 0.6); color: #ffc93c;
         cursor: pointer; touch-action: none; }
       #upgrade[hidden] { display: none; }
+      /* Read: above Upgrade, until the letter found last was opened. */
+      #read { position: absolute; right: 1.25em; top: 36%; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 0.4em 1em; border-radius: 0.35em; border: 2px solid #f2f4f8; background: rgba(11, 13, 18, 0.6); color: #f2f4f8;
+        cursor: pointer; touch-action: none; }
+      #read[hidden] { display: none; }
       /* Rotate and Cancel: while placing a wall (touch mode), at the bottom centre above the hint line. */
       #rotate-wall, #cancel-wall { position: absolute; top: 80%; font: 600 0.95em system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 0.4em 1.2em; border-radius: 0.35em; border: 2px solid #5ad1ff; background: rgba(11, 13, 18, 0.6); color: #5ad1ff;

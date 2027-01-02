@@ -227,24 +227,6 @@
      ]
     },
     {
-     "height": 56,
-     "id": 13,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 990,
-     "y": 532,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The way on is behind the door. Its key is not far."
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 14,
      "name": "",
@@ -622,52 +604,6 @@
      ]
     },
     {
-     "height": 44,
-     "id": 36,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 1560,
-     "y": 700,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "LEVERS"
-      }
-     ]
-    },
-    {
-     "height": 110,
-     "id": 37,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 1560,
-     "y": 744,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Step on a lever to flip it. The one out here opens the first gate, but closes the second. Another one waits behind it."
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 38,
      "name": "",
@@ -723,6 +659,49 @@
        "value": "sword"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 41,
+     "name": "Mirror Halls",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 180,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The way on is behind the door. Its key is not far.\n\nThe vault has levers: step on one to flip it. The one out here opens the first gate, but closes the second. Another one waits behind it."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 42,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 460,
+     "y": 120,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hide"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -733,7 +712,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 41,
+ "nextobjectid": 43,
  "orientation": "orthogonal",
  "properties": [
   {

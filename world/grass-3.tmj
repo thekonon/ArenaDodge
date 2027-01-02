@@ -562,24 +562,6 @@
      ]
     },
     {
-     "height": 56,
-     "id": 29,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 1190,
-     "y": 932,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Opens when nobody is left in this room."
-      }
-     ]
-    },
-    {
      "height": 20,
      "id": 32,
      "name": "",
@@ -689,52 +671,6 @@
      ]
     },
     {
-     "height": 44,
-     "id": 38,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 250,
-     "x": 1450,
-     "y": 90,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "TARGETS"
-      }
-     ]
-    },
-    {
-     "height": 110,
-     "id": 39,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 250,
-     "x": 1450,
-     "y": 134,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Light all three: each stays lit for 6 seconds."
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 40,
      "name": "",
@@ -790,6 +726,49 @@
        "value": "sword"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 43,
+     "name": "Old Orchard",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 260,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The door without a key opens when no enemy is left in this room.\n\nLight all three targets with your shots to open the vault: each stays lit for 6 seconds."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 44,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 560,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hide"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -800,7 +779,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 43,
+ "nextobjectid": 45,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -253,52 +253,6 @@
      "y": 960
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "LEVER WORKS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 660
-    },
-    {
-     "height": 90,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "If everyone dies from here on, you continue from this room."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 720
-    },
-    {
      "height": 20,
      "id": 11,
      "name": "outer",
@@ -428,52 +382,6 @@
      "width": 0,
      "x": 1600,
      "y": 200
-    },
-    {
-     "height": 60,
-     "id": 18,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "LEVERS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 740,
-     "y": 40
-    },
-    {
-     "height": 170,
-     "id": 19,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Step on a lever to flip it. It opens the gates it belongs to, and closes them if they are open. One lever can move several gates."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 740,
-     "y": 100
     },
     {
      "height": 0,
@@ -1146,6 +1054,30 @@
      "width": 0,
      "x": 1380,
      "y": 1760
+    },
+    {
+     "height": 0,
+     "id": 59,
+     "name": "Lever Works",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "If everyone dies from here on, you continue from this room.\n\nStep on a lever to flip it. It opens the gates it belongs to, and closes them if they are open. One lever can move several gates."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1156,7 +1088,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 59,
+ "nextobjectid": 60,
  "orientation": "orthogonal",
  "properties": [
   {

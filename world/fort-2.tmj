@@ -215,52 +215,6 @@
      "y": 960
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "ARCHERY COURT"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 660
-    },
-    {
-     "height": 90,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Three waves. Win first, and then look at the vault in peace."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 720
-    },
-    {
      "height": 20,
      "id": 19,
      "name": "",
@@ -315,52 +269,6 @@
      "width": 0,
      "x": 1490,
      "y": 1820
-    },
-    {
-     "height": 60,
-     "id": 22,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "TARGETS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 820,
-     "y": 1600
-    },
-    {
-     "height": 140,
-     "id": 23,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "A hit lights a target for 5 seconds. Light all three at the same time. From in front of the door you can hit every one."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 820,
-     "y": 1660
     },
     {
      "height": 0,
@@ -1477,6 +1385,30 @@
      "width": 0,
      "x": 2120,
      "y": 1360
+    },
+    {
+     "height": 0,
+     "id": 63,
+     "name": "Archery Court",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Three waves come. Win first, and then look at the vault in peace.\n\nA hit lights a target for 5 seconds. Light all three at the same time. From in front of the door you can hit every one."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1487,7 +1419,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 63,
+ "nextobjectid": 64,
  "orientation": "orthogonal",
  "properties": [
   {

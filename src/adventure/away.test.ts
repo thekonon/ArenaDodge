@@ -66,11 +66,11 @@ describe('Coming back', () => {
     expect([roomTitle(back), s.away]).toEqual(['Cellar', []]);
   });
 
-  it('after Leave: the key, dynamite and letter lie there, and are picked up at once', () => {
+  it('after Leave: the key and dynamite lie there, and are picked up at once', () => {
     const s = group('Ana', 'Ben');
     const ana = rich(s);
     const mark = removeMember(s, 1)!;
-    expect(s.dropped).toEqual([0, 1, 2].map((i) => ({ item: i, ...where(ana) })));
+    expect(s.dropped).toEqual([0, 1].map((i) => ({ item: i, ...where(ana) })));
     returnMember(s, mark, 'Ana');
     expect(kinds(ana)).not.toContain('key');
     run(s);
@@ -78,16 +78,16 @@ describe('Coming back', () => {
     expect(s.dropped).toEqual([]);
   });
 
-  it('2 minutes after a lost connection the same three lie there, the rest stays', () => {
+  it('2 minutes after a lost connection the same two lie there, the rest stays', () => {
     const s = group('Ana', 'Ben');
     const ana = rich(s);
     const mark = removeMember(s, 1, true)!;
     run(s, AWAY_TICKS - 1);
     expect(s.dropped).toEqual([]);
     run(s);
-    expect(s.dropped.map((d) => d.item)).toEqual([0, 1, 2]);
+    expect(s.dropped.map((d) => d.item)).toEqual([0, 1]);
     run(s, 1000);
-    expect(s.dropped).toHaveLength(3);
+    expect(s.dropped).toHaveLength(2);
     returnMember(s, mark, 'Ana');
     expect([countOf(ana, 'heart'), countOf(ana, 'speed'), ana.purse, ana.lives]).toEqual([1, 2, 120, 4]);
   });
@@ -144,7 +144,7 @@ describe('Coming back', () => {
     run(s, 1, { action: true });
     returnMember(s, mark, 'Ana');
     expect(ana).toMatchObject({ lives: 2, purse: 120, ...where(at(1200, 150)) });
-    expect(ana.items).toHaveLength(5);
+    expect(ana.items).toHaveLength(6);
   });
 
   it('after it was started again: nobody is known any more', () => {
@@ -253,7 +253,7 @@ it('giving someone up leaves all but buffs and crafted things on the ground', ()
   const s = group('Ana', 'Ben');
   rich(s);
   giveUp(s, removeMember(s, 1, true)!);
-  expect([s.away, s.coins.map((c) => c.value), s.dropped.map((d) => itemOf(d.item)!.kind)]).toEqual([[], [120], ['key', 'dynamite', 'letter', 'heart', 'ring-cannon']]);
+  expect([s.away, s.coins.map((c) => c.value), s.dropped.map((d) => itemOf(d.item)!.kind)]).toEqual([[], [120], ['key', 'dynamite', 'heart', 'ring-cannon']]);
 });
 
 it('everyone has 5 minutes to join an adventure that was saved', () => {

@@ -83,116 +83,6 @@
      "y": 640
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#8fe3ff"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FROZEN KINGDOM"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 60,
-     "y": 90
-    },
-    {
-     "height": 84,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "If everyone dies in here, you continue from this room."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 60,
-     "y": 150
-    },
-    {
-     "height": 60,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#e8eef8"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "SNOWBALLS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 70,
-     "y": 760
-    },
-    {
-     "height": 84,
-     "id": 6,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "break into two small ones, which are harmless for a moment. Shoot them from afar."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 70,
-     "y": 820
-    },
-    {
-     "height": 84,
-     "id": 7,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Sliding ice ahead: start early to turn or stop."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 60,
-     "y": 440
-    },
-    {
      "height": 960,
      "id": 8,
      "name": "",
@@ -563,6 +453,30 @@
      "width": 0,
      "x": 1660,
      "y": 1160
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "Ice Gate",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Welcome to the Frozen Kingdom. If everyone dies in here, you continue from this room.\n\nSnowballs break into two small ones, which are harmless for a moment. Shoot them from afar.\n\nSliding ice lies ahead: start early to turn or stop."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -573,7 +487,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 26,
+ "nextobjectid": 27,
  "orientation": "orthogonal",
  "properties": [
   {

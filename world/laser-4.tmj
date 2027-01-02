@@ -830,6 +830,49 @@
        "value": 3
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "Barracks",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 300,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win here, and the next circle takes you to the boss of this kingdom. It marks three strips on the floor, and a second later lasers burn along them. Stand between them, or behind a wall.\n\nYou can't leave before it is defeated. The shop is one room back."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1160,
+     "y": 840,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "iron"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -840,7 +883,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 38,
+ "nextobjectid": 40,
  "orientation": "orthogonal",
  "properties": [
   {

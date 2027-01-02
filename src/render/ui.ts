@@ -21,7 +21,8 @@ import { arenaBoss } from '../adventure/arena';
 import { itemOf } from '../adventure/carried';
 import { rulesOf } from '../adventure/difficulty';
 import { itemsOnGround, turretToTake } from '../adventure/items';
-import { atCraftsman } from '../adventure/crafting';
+import { ROLES } from '../adventure/arms';
+import { atCraftsman, crafterAt } from '../adventure/crafting';
 import { atShop } from '../adventure/shop';
 import { itemDescription, itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
@@ -349,12 +350,12 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     }
     // Under the exit's line: who has just picked up what, or died.
     notices.update(state, me).forEach((n, i) => {
-      band(n.yours && n.item && i === 0 ? `${n.text}  ·  ${prompts(touch).openInventory}` : n.text, 124 + i * 28, 16, state.mode === 'group' ? slotColor(n.slot) : COLORS.text);
+      band(n.yours && n.item && i === 0 ? `${n.text}  ·  ${n.letter ? prompts(touch).readLetter : prompts(touch).openInventory}` : n.text, 124 + i * 28, 16, state.mode === 'group' ? slotColor(n.slot) : COLORS.text);
     });
     const hint = me ? adventureHint(state, me, touch) : null;
     if (hint) band(hint, SCREEN_HEIGHT - 66, 18, COLORS.warning);
     else if (atShop(state, me)) band(prompts(touch).openShop, SCREEN_HEIGHT - 66, 18, COLORS.coins);
-    else if (atCraftsman(state, me)) band(prompts(touch).openCraft, SCREEN_HEIGHT - 66, 18, COLORS.coins);
+    else if (atCraftsman(state, me)) band(crafterAt(me!)?.role ? prompts(touch).openCraft.replace('craftsman', `${ROLES[crafterAt(me!)!.role!].plural}' crafter`) : prompts(touch).openCraft, SCREEN_HEIGHT - 66, 18, COLORS.coins);
     const bottom = SCREEN_HEIGHT - 30;
     if (me?.placing === 'turret') band(prompts(touch).placeTurret, bottom, 16, COLORS.player);
     else if (me && prompts(touch).takeTurret && turretToTake(state, me)) band(prompts(touch).takeTurret, bottom, 16, COLORS.player);

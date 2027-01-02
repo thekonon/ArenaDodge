@@ -226,52 +226,6 @@
      "y": 960
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "GREAT HALL"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 660
-    },
-    {
-     "height": 90,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Four waves. The pillar in the middle gives cover."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 40,
-     "y": 720
-    },
-    {
      "height": 20,
      "id": 20,
      "name": "",
@@ -422,24 +376,6 @@
      "width": 0,
      "x": 1620,
      "y": 1200
-    },
-    {
-     "height": 170,
-     "id": 27,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Four targets, 6 seconds. Two are on this side of the pillar and two behind it: hit, run and hit again."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 1230,
-     "y": 1260
     },
     {
      "height": 0,
@@ -1716,6 +1652,30 @@
      "width": 0,
      "x": 640,
      "y": 1660
+    },
+    {
+     "height": 0,
+     "id": 72,
+     "name": "Great Hall",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Four waves come. The pillar in the middle gives cover.\n\nThe vault needs four targets lit at once, for 6 seconds each. Two are on this side of the pillar and two behind it: hit, run and hit again."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1726,7 +1686,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 72,
+ "nextobjectid": 73,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -12,7 +12,6 @@ import { openAtFirst } from './puzzles';
 import { DIFFICULTIES } from './difficulty';
 import { groundAt } from './ground';
 import { enoughFor, leftAfter, RECIPES, stockOf } from './recipes';
-import { isMaterial } from './room';
 import { theWorld } from './theWorld';
 import { roomAt, roomWallsWith } from './world';
 
@@ -20,7 +19,7 @@ const world = theWorld()!;
 const room = (id: string) => world.rooms.findIndex((r) => r.id === id);
 const idAt = (p: Vec) => roomAt(world, p)?.id;
 const pad = (key: string) => world.teleports.find((t) => t.key === key)!;
-const signs = (id: string) => world.signs.filter((p) => idAt(p) === id).map((p) => p.text);
+const letter = (id: string) => world.items.find((i) => i.kind === 'letter' && idAt(i) === id)!.text;
 const enemiesIn = (id: string) => world.enemies.filter((e) => world.rooms[e.room]!.id === id);
 const LEVELS = ['lava-1', 'lava-2', 'lava-3', 'lava-4'];
 const KINGDOMS = ['laser', 'blast', 'grass'];
@@ -68,23 +67,23 @@ describe.skipIf([...LEVELS, ...ARENAS, ...VAULTS, 'start'].some((id) => room(id)
       expect(world.items.filter((i) => i.kind === 'heart' && idAt(i)!.startsWith('lava')).map(idAt).sort()).toEqual(['lava-1', 'lava-3', 'lava-arena']);
     });
 
-    it('begins with water in sight, nobody near, and a sign about heat', () => {
+    it('begins with water in sight, nobody near, and a letter about heat', () => {
       const from = pad('lava-1/T1');
       const water = world.ground.filter((g) => g.kind === 'water' && idAt(g) === 'lava-1').map((g) => ({ x: g.x + g.w / 2, y: g.y + g.h / 2 }));
       expect(water.some((p) => Math.abs(p.x - from.x) < 480 && Math.abs(p.y - from.y) < 320 && clearLine(world.rooms[room('lava-1')]!.walls, from, p))).toBe(true);
       expect(enemiesIn('lava-1').every((e) => Math.hypot(e.x - from.x, e.y - from.y) > 480)).toBe(true);
-      expect(signs('lava-1').some((t) => /how hot you are.*lose a life.*Water cools/.test(t))).toBe(true);
+      expect(letter('lava-1')).toMatch(/how hot you are.*lose a life.*Water cools/);
     });
 
     it('explains each enemy and volcanoes where they first appear', () => {
-      for (const [kind, first, word] of [['hound', 'lava-1', 'FIRE HOUNDS'], ['spitter', 'lava-2', 'FIRE SPITTERS'], ['golem', 'lava-3', 'MAGMA GOLEMS']] as const) {
+      for (const [kind, first, word] of [['hound', 'lava-1', 'Fire hounds'], ['spitter', 'lava-2', 'Fire spitters'], ['golem', 'lava-3', 'Magma golems']] as const) {
         expect(LEVELS.filter((id) => enemiesIn(id).some((e) => e.kind === kind))[0]).toBe(first);
-        expect(signs(first)).toContain(word);
+        expect(letter(first)).toContain(word);
         expect(enemiesIn('lava-4').some((e) => e.kind === kind)).toBe(true);
         expect(world.enemies.filter((e) => e.kind === kind).every((e) => e.hits >= 100)).toBe(true);
       }
       expect([...new Set(world.volcanoes.map((v) => world.rooms[v.room]!.id))]).toEqual(['lava-3', 'lava-4']);
-      expect(signs('lava-3')).toContain('VOLCANOES');
+      expect(letter('lava-3')).toContain('Volcanoes');
     });
 
     it.each([...LEVELS, 'lava-arena'])('from everywhere in %s, water is within 900 units without crossing lava, also once more has melted', (id) => {
@@ -150,11 +149,11 @@ describe.skipIf([...LEVELS, ...ARENAS, ...VAULTS, 'start'].some((id) => room(id)
   });
 
   it('the Ice Throne names the way into the volcano', () => {
-    expect(signs('ice-arena').join(' ')).toMatch(/VOLCANO/i);
+    expect(letter('ice-arena')).toContain('Volcano Kingdom');
   });
 
   describe('the portal yard', () => {
-    it('has the craftsman and a portal to each of the six arenas, with a sign each, and one back', () => {
+    it('has the craftsman and a portal to each of the six arenas, named in a letter in their order, and one back', () => {
       const middle = world.rooms[room('start')]!.x + 960;
       const portals = world.teleports.filter((t) => t.portal !== undefined && idAt(t) === 'start');
       expect(portals.map((t) => world.rooms[t.portal!]!.id).sort()).toEqual([...ARENAS].sort());
@@ -162,8 +161,10 @@ describe.skipIf([...LEVELS, ...ARENAS, ...VAULTS, 'start'].some((id) => room(id)
       for (const t of portals) {
         expect(pad(t.to!).to).toBe(t.key);
         const title = world.rooms[t.portal!]!.title;
-        expect([title, world.signs.some((p) => idAt(p) === 'start' && p.text.toLowerCase().includes(title.toLowerCase()) && Math.hypot(p.x - t.x, p.y - t.y) < 100)]).toEqual([title, true]);
+        expect(letter('start')).toContain(title);
       }
+      const inOrder = [...portals].sort((a, b) => a.y - b.y || a.x - b.x).map((t) => letter('start').indexOf(world.rooms[t.portal!]!.title));
+      expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
     });
 
     it('takes a group straight back to a boss they have met, and after the fight to the yard', () => {
@@ -188,10 +189,10 @@ describe.skipIf([...LEVELS, ...ARENAS, ...VAULTS, 'start'].some((id) => room(id)
   });
 
   describe('the early vaults', () => {
-    const materialIn = (id: string) => world.items.filter((i) => isMaterial(i.kind) && idAt(i) === id);
+    const materialIn = (id: string) => world.items.filter((i) => NEEDS.includes(i.kind) && idAt(i) === id);
     const NEEDS = ['steel', 'crystal', 'feather'];
 
-    it('are one in each of levels 1, 2 and 3: steel, a crystal and a feather, with a sign, and nobody needs them to get on', () => {
+    it('are one in each of levels 1, 2 and 3: steel, a crystal and a feather, and nobody needs them to get on', () => {
       for (const id of VAULTS) {
         expect([id, materialIn(id).map((i) => i.kind)]).toEqual([id, [NEEDS[Number(id.slice(-1)) - 1]]]);
         // Everything else of the room can be had without it: where a door needs a key or a clear room, that is another matter.
@@ -266,11 +267,11 @@ describe.skipIf([...LEVELS, ...ARENAS, ...VAULTS, 'start'].some((id) => room(id)
       Object.assign(m, { x: material!.x, y: material!.y });
       step(s, input());
     };
-    it.each(KINGDOMS)('those of the %s kingdom, solved as their signs say, give enough for one of several items', (kingdom) => {
+    it.each(KINGDOMS)('those of the %s kingdom, solved as their letters say, give enough for one of several items', (kingdom) => {
       const s = createAdventure(1);
       for (const n of [1, 2, 3]) solve(s, `${kingdom}-${n}`);
       const { stock } = s;
-      expect(stock).toEqual({ steel: 1, crystal: 1, feather: 1 });
+      expect(stock).toEqual({ steel: 1, crystal: 1, feather: 1, hide: 0, iron: 0, gem: 0 });
       expect(RECIPES.filter((r) => enoughFor(stock, r.needs)).length).toBeGreaterThan(1);
     });
 
@@ -278,7 +279,7 @@ describe.skipIf([...LEVELS, ...ARENAS, ...VAULTS, 'start'].some((id) => room(id)
       const stock = stockOf(world.items.filter((i) => !idAt(i)!.startsWith(kingdom)));
       expect(Object.values(leftAfter(stock, RECIPES.map((r) => r.kind))).every((n) => n >= 0)).toBe(true);
       expect(RECIPES).toHaveLength(8);
-      expect(stockOf(world.items)).toEqual({ steel: 9, crystal: 8, feather: 8 });
+      expect(stockOf(world.items)).toEqual({ steel: 9, crystal: 8, feather: 8, hide: 6, iron: 6, gem: 6 });
     });
   });
 });

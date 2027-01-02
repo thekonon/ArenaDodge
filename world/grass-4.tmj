@@ -884,6 +884,49 @@
        "value": 3
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "Wolf Run",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 300,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win here, and the next circle takes you to the boss of this kingdom. It marks a strip and charges along it. Step aside, and shoot while it is stunned at the end.\n\nYou can't leave before it is defeated."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 840,
+     "y": 700,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "iron"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -894,7 +937,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 38,
+ "nextobjectid": 40,
  "orientation": "orthogonal",
  "properties": [
   {

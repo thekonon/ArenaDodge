@@ -270,52 +270,6 @@
      "y": 960
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "THE OLD FORTRESS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 460,
-     "x": 40,
-     "y": 660
-    },
-    {
-     "height": 120,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Six levels lie before the main boss. Puzzles guard their vaults. You can walk past them, but a craftsman at the end needs what is inside."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 460,
-     "x": 40,
-     "y": 720
-    },
-    {
      "height": 20,
      "id": 24,
      "name": "",
@@ -369,52 +323,6 @@
      "visible": true,
      "width": 0,
      "x": 1390,
-     "y": 100
-    },
-    {
-     "height": 60,
-     "id": 27,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FLOOR PLATES"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 760,
-     "y": 40
-    },
-    {
-     "height": 140,
-     "id": 28,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Step on all of them in the right order. A wrong one puts them all out. Here it is: left, right, middle."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 400,
-     "x": 760,
      "y": 100
     },
     {
@@ -1064,6 +972,30 @@
      "width": 0,
      "x": 2200,
      "y": 1560
+    },
+    {
+     "height": 0,
+     "id": 56,
+     "name": "Fallen Gate",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 940,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Welcome to the Old Fortress. Six levels lie before the main boss. Puzzles guard their vaults. You can walk past them, but the craftsman at the end needs what is inside.\n\nThe vault up here has floor plates. Step on all of them in the right order; a wrong one puts them all out. Here it is: left, right, middle."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1074,7 +1006,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 56,
+ "nextobjectid": 57,
  "orientation": "orthogonal",
  "properties": [
   {

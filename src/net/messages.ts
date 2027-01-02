@@ -4,6 +4,7 @@
  */
 import { parseRole } from '../adventure/arms';
 import { parseDifficulty } from '../adventure/difficulty';
+import { packBullets, type PackedBullet } from '../adventure/packedBullets';
 import { packWaiting, type Waiting } from '../adventure/waiting';
 import { DEFAULT_MAP_ID, isMapId, maxMapSize } from '../game/maps';
 import type { Difficulty, Drop, GameKind, GameState, InputState, MapId, PlayerRole } from '../game/types';
@@ -65,6 +66,8 @@ export interface GroupInfo {
 export type Snapshot = Omit<GameState, 'rng' | 'away'> & {
   /** An adventure's enemies in rooms without players (see `src/adventure/waiting.ts`); they aren't in the lists. */
   waiting?: Waiting;
+  /** An adventure's bullets, in short (see `src/adventure/packedBullets.ts`); `bullets` is empty then. */
+  shots?: PackedBullet[];
 };
 
 export type ServerMessage =
@@ -239,5 +242,5 @@ export function toSnapshot(state: GameState): Snapshot {
   const { rng: _rng, away, ...rest } = state;
   if (state.game !== 'adventure') return rest;
   const awayNames = away.filter((a) => a.ticks > 0).map((a) => a.member.name);
-  return { ...rest, walls: [], ...packWaiting(state), ...(awayNames.length > 0 ? { awayNames } : {}) };
+  return { ...rest, walls: [], bullets: [], shots: packBullets(rest.bullets), ...packWaiting(state), ...(awayNames.length > 0 ? { awayNames } : {}) };
 }

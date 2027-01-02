@@ -83,70 +83,6 @@
      "y": 640
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#8fe3ff"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "ICE GUARDS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 40,
-     "y": 90
-    },
-    {
-     "height": 130,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Their shield stops every shot. Run round them: they turn slowly. A blast wave knocks it down: {blast}"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 40,
-     "y": 150
-    },
-    {
-     "height": 110,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Breaking ice: your way back may be gone. The edge of the lake holds."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 40,
-     "y": 1000
-    },
-    {
      "height": 800,
      "id": 6,
      "name": "",
@@ -780,6 +716,30 @@
      "width": 0,
      "x": 1580,
      "y": 840
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "Frozen Lake",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win the fight first.\n\nThe shield of ice guards stops every shot. Run round them: they turn slowly. With a blast wave you can knock it down.\n\nThe ice in the middle breaks behind you, so your way back may be gone. The edge of the lake holds."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -790,7 +750,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 31,
+ "nextobjectid": 32,
  "orientation": "orthogonal",
  "properties": [
   {

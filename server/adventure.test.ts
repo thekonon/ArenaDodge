@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
+import { ARMOUR } from '../src/adventure/armour';
 import { ARMS, WEAPON_KINDS } from '../src/adventure/arms';
 import { countOf, extraDamage, itemOf, type NumberedKind, powerUpNumber } from '../src/adventure/carried';
+import { gainCrafted } from '../src/adventure/crafting';
 import { EXPLORE_CELL, explore } from '../src/adventure/explored';
 import { useGear } from '../src/adventure/gear';
 import { isHole } from '../src/adventure/ground';
@@ -14,6 +16,7 @@ import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear, placeFoe } from '../src/adventure/enemies';
 import { sentryFires } from '../src/adventure/kingdomEnemies';
 import { laserStrips, lasersOn } from '../src/adventure/laserBoss';
+import { ARMOUR_KINDS } from '../src/adventure/room';
 import { appears, clearedDoor, cracked, door, enemy, exit, ground, inWave, item, mapProps, roomFile, shop, start as startAt, teleport, testRooms, wall } from '../src/adventure/testRooms';
 import { theWorld, useRooms } from '../src/adventure/theWorld';
 import { respawn } from '../src/adventure/respawn';
@@ -48,7 +51,13 @@ function knowEverything(state: GameState): void {
   const world = theWorld()!;
   state.explored = world.rooms.map((r) => 'f'.repeat(Math.ceil((Math.ceil(r.w / EXPLORE_CELL) * Math.ceil(r.h / EXPLORE_CELL)) / 4)));
   state.opened = world.gates.map((_, i) => i);
-  state.stock = { steel: 7, crystal: 6, feather: 6 };
+  state.stock = { steel: 9, crystal: 8, feather: 8, hide: 6, iron: 6, gem: 6 };
+  // Everyone has every letter, armour of their class, and their gems in use.
+  for (const m of state.players) {
+    m.items = [...m.items, ...world.items.flatMap((item, i) => (item.kind === 'letter' ? [i] : []))];
+    for (const kind of ARMOUR_KINDS) if (ARMOUR[kind].role === m.role) gainCrafted(m, kind);
+    m.gems = { [m.weapon]: 3, [m.worn.body!]: 2, [m.worn.head!]: 1 };
+  }
 }
 
 describe('an adventure group', () => {

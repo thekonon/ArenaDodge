@@ -105,144 +105,6 @@
      "y": 640
     },
     {
-     "height": 50,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "VOLCANO KINGDOM"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 60
-    },
-    {
-     "height": 110,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "If everyone dies in here, you continue from this room."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 110
-    },
-    {
-     "height": 50,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ffd24a"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "HEAT"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 370
-    },
-    {
-     "height": 130,
-     "id": 6,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The bar below shows how hot you are. When it is full, you lose a life. Water cools you down, lava heats you up fast."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 420
-    },
-    {
-     "height": 50,
-     "id": 7,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FIRE HOUNDS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 1000
-    },
-    {
-     "height": 110,
-     "id": 8,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "are faster than you, and take more than one shot. Keep your back free."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 420,
-     "x": 40,
-     "y": 1050
-    },
-    {
      "height": 440,
      "id": 9,
      "name": "",
@@ -718,6 +580,30 @@
      "width": 0,
      "x": 1820,
      "y": 120
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "Ember Pass",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Welcome to the Volcano Kingdom. If everyone dies in here, you continue from this room.\n\nThe bar below shows how hot you are. When it is full, you lose a life. Water cools you down, lava heats you up fast.\n\nFire hounds are faster than you, and take more than one shot. Keep your back free."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -728,7 +614,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 37,
+ "nextobjectid": 38,
  "orientation": "orthogonal",
  "properties": [
   {

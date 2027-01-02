@@ -5,11 +5,11 @@
 import { PLAYER_RADIUS } from '../game/constants';
 import type { Vec, Wall } from '../game/types';
 import { distanceToRect } from '../game/walls';
-import { enoughFor, RECIPES, stockOf } from './recipes';
+import { enoughFor, recipesOf, type Stock, stockOf } from './recipes';
 import { LeverCheck, PuzzleCheck } from './puzzleCheck';
 import { blockRoomOf, type BlockRoom, type Puzzle, puzzleMistakes, puzzlesOf } from './puzzlePlan';
 import { CELL, Walker } from './walker';
-import { at, isBossKind, isSpecialKind, makesWaves, readRoom, type EnemyPlan, type Gate, type Ground, type Item, MATERIALS, PLATE_SIZE, type RoomPlan, type Sign, type Theme } from './room';
+import { at, isBossKind, isSpecialKind, makesWaves, readRoom, type Crafter, type EnemyPlan, type Gate, type Ground, type Item, PLATE_SIZE, type RoomPlan, type Sign, type Theme } from './room';
 
 /** Empty space between two rooms on the hidden map: more than a move that is smoothed (MAX_GLIDE). */
 export const ROOM_GAP = 200;
@@ -117,7 +117,7 @@ export interface World {
   plates: Plate[];
   enemies: PlacedEnemy[];
   shops: Vec[];
-  craftsmen: Vec[];
+  craftsmen: Crafter[];
   /** The game state refers to puzzles and levers by their place in these lists. */
   puzzles: PlacedPuzzle[];
   levers: PlacedLever[];
@@ -369,7 +369,7 @@ function lay(rooms: RoomPlan[]): World {
     }
     world.enemies.push(...plan.enemies.map((enemy) => ({ ...enemy, ...moved(enemy), room })));
     world.shops.push(...plan.shops.map(moved));
-    world.craftsmen.push(...plan.craftsmen.map(moved));
+    world.craftsmen.push(...plan.craftsmen.map((p) => ({ ...moved(p), role: p.role })));
     world.volcanoes.push(...plan.volcanoes.map((p) => ({ ...moved(p), room })));
     if (plan.starts[0]) world.start = moved(plan.starts[0]);
     world.signs.push(...plan.signs.map((sign) => ({ ...sign, ...moved(sign) })));
@@ -413,10 +413,16 @@ export function buildWorld(files: Readonly<Record<string, string>>): { world: Wo
   if (items.length > MAX_ITEMS) mistakes.push(`The world may have ${MAX_ITEMS} items, but has ${items.length}.`);
   if (unread.size === 0) {
     const stock = stockOf(items);
-    const some = MATERIALS.filter((m) => stock[m] > 0);
-    const crafts = rooms.some((room) => room.craftsmen.length > 0);
-    if (some.length > 0 && !crafts) mistakes.push(`The world has ${some.join(', ')}, but no craftsman who makes something of it.`);
-    if (crafts && !RECIPES.some((r) => enoughFor(stock, r.needs))) mistakes.push('The world has a craftsman, but not enough steel, crystals and feathers for anything he makes.');
+    const have = (...kinds: (keyof Stock)[]) => kinds.filter((m) => stock[m] > 0);
+    const roles = new Set(rooms.flatMap((room) => room.craftsmen.map((c) => c.role)));
+    const forHim = have('steel', 'crystal', 'feather');
+    if (forHim.length > 0 && !roles.has(null)) mistakes.push(`The world has ${forHim.join(', ')}, but no craftsman who makes something of it.`);
+    const forClasses = have('hide', 'iron');
+    if (forClasses.length > 0 && ![...roles].some((r) => r !== null)) mistakes.push(`The world has ${forClasses.join(', ')}, but no craftsman with a "role" who makes something of it.`);
+    for (const role of roles) {
+      if (recipesOf(role).some((r) => enoughFor(stock, r.needs))) continue;
+      mistakes.push(role === null ? 'The world has a craftsman, but not enough steel, crystals and feathers for anything he makes.' : `The world has a craftsman with the role "${role}", but not enough hide and iron for anything made there.`);
+    }
   }
   const enemies = rooms.flatMap((room) => room.enemies);
   if (enemies.length > MAX_ENEMIES) mistakes.push(`The world may have ${MAX_ENEMIES} enemies, but has ${enemies.length}.`);

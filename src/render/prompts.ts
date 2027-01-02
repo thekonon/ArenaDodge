@@ -10,6 +10,8 @@ export interface Prompts {
   adventureHelp: string;
   /** In an adventure: how to open the inventory (after what you picked up), and to take back a turret. */
   openInventory: string;
+  /** After a letter that you picked up. */
+  readLetter: string;
   takeTurret: string;
   /** At a cracked wall, with dynamite. */
   lightDynamite: string;
@@ -44,8 +46,8 @@ export interface Prompts {
   placeWallTitle: string;
 }
 
-const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', craft: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2', dash: 'Q', upgrade: 'U', swap: 'X' };
-const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', craft: 'Craft button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button', dash: 'Dash button', upgrade: 'Upgrade button', swap: 'Bag button' };
+const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', craft: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2', dash: 'Q', upgrade: 'U', swap: 'X', read: 'R' };
+const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', craft: 'Craft button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button', dash: 'Dash button', upgrade: 'Upgrade button', swap: 'Bag button', read: 'Read button' };
 
 const KEYS: Prompts = {
   controls: KEY_CONTROLS,
@@ -53,6 +55,7 @@ const KEYS: Prompts = {
   help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
   adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Map: ${KEY_CONTROLS.map}  ·  Menu: ${KEY_CONTROLS.menu}`,
   openInventory: `${KEY_CONTROLS.bag}: inventory`,
+  readLetter: `${KEY_CONTROLS.read}: read it`,
   takeTurret: `${KEY_CONTROLS.turret}: take back the turret`,
   lightDynamite: `Press ${KEY_CONTROLS.dynamite} to light your dynamite.`,
   mapHint: 'Drag to move  ·  Wheel to zoom  ·  Point at an item: its name  ·  M / Esc: close',
@@ -84,6 +87,7 @@ const TOUCH: Prompts = {
   help: 'Left thumb: move  ·  Right thumb: aim and fire',
   adventureHelp: 'Left thumb: move  ·  Right thumb: aim and fire',
   openInventory: 'Bag: inventory',
+  readLetter: 'Read: read it',
   takeTurret: '',
   lightDynamite: 'Tap Dynamite to light it.',
   mapHint: 'Drag to move  ·  + and − to zoom  ·  Tap an item: its name',

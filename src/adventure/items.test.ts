@@ -299,19 +299,19 @@ describe('Turrets from the ground', () => {
 });
 
 describe('Leaving with items', () => {
-  it('leaves keys, dynamite and letters where the player was, for anyone, and the rest stays theirs', () => {
+  it('leaves keys and dynamite where the player was, for anyone, and the rest stays theirs', () => {
     const s = group('Ana', 'Ben');
     for (const kind of ['speed', 'attack-speed', 'key', 'dynamite', 'turret', 'letter'] as const) give(s, 0, kind);
     put(s, 0, at(600, 1000));
     removeMember(s, 1);
-    expect(s.dropped.map((d) => itemOf(d.item)!.kind)).toEqual(['key', 'dynamite', 'letter']);
+    expect(s.dropped.map((d) => itemOf(d.item)!.kind)).toEqual(['key', 'dynamite']);
     expect(s.dropped[0]).toMatchObject(at(600, 1000));
     put(s, 0, at(600, 1000));
     run(s, {});
-    expect(kinds(s, 0)).toEqual(['key', 'dynamite', 'letter']);
+    expect(kinds(s, 0)).toEqual(['key', 'dynamite']);
     expect(s.dropped).toEqual([]);
     expect(addMember(s, 'Cy')!.items).toEqual([]);
-    expect(s.away[0]!.member.items.map((i) => itemOf(i)!.kind)).toEqual(['speed', 'attack-speed', 'turret']);
+    expect(s.away[0]!.member.items.map((i) => itemOf(i)!.kind)).toEqual(['speed', 'attack-speed', 'turret', 'letter']);
   });
 
   it('brings dynamite that was left behind back to its first place after it exploded', () => {

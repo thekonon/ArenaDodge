@@ -31,7 +31,7 @@ export const blastLine = (m: Pick<Member, 'items' | 'blastTicks'>): string | nul
   countOf(m, 'blast-wave') === 0 ? null : m.blastTicks > 0 ? `Blast wave in ${Math.ceil(m.blastTicks / TICKS_PER_SECOND)} s` : 'Blast wave ready';
 
 /** The weapon in the member's hands with its level: "Pistol +5". */
-export const weaponLine = (m: Pick<Member, 'weapon' | 'fitted' | 'worn'>): string => {
+export const weaponLine = (m: Pick<Member, 'weapon' | 'fitted' | 'worn' | 'gems'>): string => {
   const level = weaponLevel(m, m.weapon);
   return itemName({ kind: m.weapon, name: '' }) + (level > 0 ? ` +${level}` : '');
 };

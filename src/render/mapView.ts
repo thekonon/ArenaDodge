@@ -5,13 +5,13 @@
 import { exitThere } from '../adventure/adventure';
 import { blockWalls } from '../adventure/blocks';
 import { cellExplored, cellsAcross, cellsDown, EXPLORE_CELL, placeExplored, roomExplored } from '../adventure/explored';
-import { itemOf } from '../adventure/carried';
+import { hasTaken, itemOf } from '../adventure/carried';
 import { groundThere } from '../adventure/ground';
 import { itemsOnGround } from '../adventure/items';
 import { itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
 import { mapLayout } from '../adventure/mapLayout';
-import type { GroundKind, ItemKind, Theme } from '../adventure/room';
+import type { Crafter, GroundKind, ItemKind, Theme } from '../adventure/room';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea, type Room } from '../adventure/world';
 import type { GameState, Member, Vec, Wall } from '../game/types';
@@ -34,7 +34,7 @@ export interface MapView {
   /** `portal`: one of those between the start and the bosses. */
   teleports: (Vec & { kind: MapTeleportKind; portal?: true })[];
   shops: Vec[];
-  craftsmen: Vec[];
+  craftsmen: Crafter[];
   volcanoes: Vec[];
   /** Each place where items lie. */
   items: ItemPlace[];
@@ -75,11 +75,12 @@ function common(a: Wall, b: Wall): Wall | null {
 }
 
 /** What lies on the ground anywhere, by place, with a key on top if there is one. The same name is there once, with its number. */
-function itemPlaces(state: GameState): ItemPlace[] {
+function itemPlaces(state: GameState, me: Member | undefined): ItemPlace[] {
   const places = new Map<string, { at: Vec; kinds: ItemKind[]; counts: Map<string, number> }>();
   for (const { item: index, x, y } of itemsOnGround(state)) {
     const item = itemOf(index);
-    if (!item) continue;
+    // A letter that the viewer has is no news to them.
+    if (!item || (item.kind === 'letter' && me && hasTaken(me, index))) continue;
     const key = `${x} ${y}`;
     const place = places.get(key) ?? { at: { x, y }, kinds: [], counts: new Map<string, number>() };
     places.set(key, place);
@@ -147,9 +148,12 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     view.lines.push({ from: at, to: other });
   }
   view.shops = world.shops.flatMap((p) => seen(p) ?? []);
-  view.craftsmen = world.craftsmen.flatMap((p) => seen(p) ?? []);
+  view.craftsmen = world.craftsmen.flatMap((p) => {
+    const at = seen(p);
+    return at ? [{ ...at, role: p.role }] : [];
+  });
   view.volcanoes = world.volcanoes.flatMap((p) => seen(p) ?? []);
-  view.items = itemPlaces(state).flatMap((i) => {
+  view.items = itemPlaces(state, me).flatMap((i) => {
     const at = seen(i);
     return at ? [{ ...i, ...at }] : [];
   });

@@ -50,6 +50,7 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     fitted: {},
     purse: 0,
     crafted: [],
+    gems: {},
     botTicks: 0,
     blastTicks: 0,
     ringTicks: 0,

@@ -430,6 +430,54 @@
        "value": "start/blast"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 560,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gem"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 24,
+     "name": "Old Foundry",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Get behind a wall before the ring comes.\n\nWhen the boss is defeated, it leaves a key and an upgrade gem. The upper circle on the left takes you to the crossroads, the lower one to the portal yard, and the one between them back to the Smelter."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -440,7 +488,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 23,
+ "nextobjectid": 25,
  "orientation": "orthogonal",
  "properties": [
   {

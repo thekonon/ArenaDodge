@@ -89,88 +89,6 @@
      "y": 240
     },
     {
-     "height": 60,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#f0d78c"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "THE WORKSHOP"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 500,
-     "x": 230,
-     "y": 70
-    },
-    {
-     "height": 150,
-     "id": 6,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The craftsman makes six things of steel, crystals and feathers from the vaults. He takes no coins. Talk to him: {craft}"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 190,
-     "y": 300
-    },
-    {
-     "height": 110,
-     "id": 7,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "The main boss waits behind the portal."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 200,
-     "x": 560,
-     "y": 300
-    },
-    {
-     "height": 84,
-     "id": 8,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "If everyone dies in the Throne Room, you continue from here. You can also go back for a vault."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 560,
-     "x": 200,
-     "y": 450
-    },
-    {
      "height": 0,
      "id": 9,
      "name": "",
@@ -226,6 +144,30 @@
        "value": "spear"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "Workshop",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 260,
+     "y": 380,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The craftsman makes eight things of steel, crystals and feathers from the vaults. He takes no coins: talk to him.\n\nThe main boss waits behind the next circle. If everyone dies there, you continue from here. You can also go back for a vault."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -236,7 +178,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 12,
+ "nextobjectid": 13,
  "orientation": "orthogonal",
  "properties": [
   {

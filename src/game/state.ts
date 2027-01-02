@@ -75,7 +75,7 @@ export function createInitialState(
     taken: [],
     dropped: [],
     opened: [],
-    stock: { steel: 0, crystal: 0, feather: 0 },
+    stock: { steel: 0, crystal: 0, feather: 0, hide: 0, iron: 0, gem: 0 },
     puzzles: [],
     levers: [],
     fuses: [],

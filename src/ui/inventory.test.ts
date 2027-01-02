@@ -43,7 +43,8 @@ describe('Inventory', () => {
     const lines = inventoryLines(s, member(s, 0));
     expect(lines[0]!.description).toContain('You walk 10% faster');
     expect(lines.map((l) => l.use?.label ?? null)).toEqual([null, null, null, null, 'Light it here', 'Place it', 'Read', 'Read']);
-    expect(lines[6]!.text).toBe('<b>Run!</b>');
+    expect(lines[6]!.text).toBe('two');
+    expect(lines[7]!.text).toBe('<b>Run!</b>');
   });
 
   it('offers to take back a turret next to you', () => {
@@ -65,13 +66,14 @@ describe('Dropping from the inventory', () => {
   it('offers it in a group for each thing that can be dropped, with the number of the first of its kind', () => {
     const s = group(all());
     const lines = inventoryLines(s, member(s, 0));
-    for (const l of lines) expect([l.name, itemOf(l.drop!)!.kind, l.drop]).toEqual([l.name, l.kind, member(s, 0).items.find((i) => itemOf(i)!.kind === l.kind && (l.kind !== 'letter' || l.drop === i) && (l.kind !== 'key' || itemOf(i)!.name === l.name))]);
-    expect(new Set(lines.map((l) => l.drop)).size).toBe(lines.length);
+    expect(lines.filter((l) => l.drop === null).map((l) => l.kind)).toEqual(['letter', 'letter']);
+    for (const l of lines.filter((x) => x.kind !== 'letter')) expect([l.name, itemOf(l.drop!)!.kind, l.drop]).toEqual([l.name, l.kind, member(s, 0).items.find((i) => itemOf(i)!.kind === l.kind && (l.kind !== 'key' || itemOf(i)!.name === l.name))]);
+    expect(new Set(lines.map((l) => l.drop)).size).toBe(lines.length - 1);
   });
 
   it('never for Dash, crafted things and materials, and never alone', () => {
     const s = group([powerUpNumber('dash'), ...CRAFTED_KINDS.map(powerUpNumber)]);
-    s.stock = { steel: 2, crystal: 1, feather: 1 };
+    s.stock = { steel: 2, crystal: 1, feather: 1, hide: 0, iron: 0, gem: 0 };
     expect(drops(s)).toEqual(Array(12).fill(null));
     const alone = solo(all());
     member(alone, 0).purse = 130;
@@ -90,9 +92,9 @@ describe('Touch buttons in an adventure', () => {
   it('are shown only on touch, in an adventure being played, when there is something to use or take', () => {
     const s = solo([]);
     const me = member(s, 0);
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null });
     me.items = [index('dynamite'), index('turret')];
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1', blast: null, dash: null, upgrade: null });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1', blast: null, dash: null, upgrade: null, read: null });
     me.items = [...me.items, powerUpNumber('blast-wave')];
     expect(adventureButtons(true, s, me).blast).toBe('Blast');
     me.blastTicks = 121;
@@ -103,7 +105,7 @@ describe('Touch buttons in an adventure', () => {
     expect(adventureButtons(true, s, me).dash).toBe('Dash 4');
     s.turrets = [{ x: me.x, y: me.y, hp: 20, owner: 1, cooldownTicks: 0, bossTouchTicks: 0 }];
     expect(adventureButtons(true, s, me).turret).toBe('Take turret');
-    const none = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null };
+    const none = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null };
     Object.assign(me, { x: 800, y: 950 });
     expect(adventureButtons(true, s, me).shop).toBe('Shop');
     expect(adventureButtons(false, s, me)).toEqual(none);

@@ -1,12 +1,13 @@
 /** The adventure's inventory: what you carry, what it does, and buttons to use it. Like the menu, it belongs to this browser. */
+import { bonusText, GEM_LEVELS, isArmour, tierOf } from '../adventure/armour';
 import { ARMS, hitDamage, isWeapon, ROLES } from '../adventure/arms';
 import { isDroppable, isUpgrade, itemOf, weaponLevel, wears } from '../adventure/carried';
 import { materialsLeft } from '../adventure/crafting';
-import { slotOf, weaponsOf } from '../adventure/gear';
+import { slotOf, takesGem, weaponsOf } from '../adventure/gear';
 import { COINS_DROPPED, turretToTake } from '../adventure/items';
-import { itemDescription, itemName } from '../adventure/itemText';
+import { armourDescription, itemDescription, itemName } from '../adventure/itemText';
 import { noStock } from '../adventure/recipes';
-import { CRAFTED_KINDS, FIRST_WEAPONS, GEAR_SLOTS, type GearSlot, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
+import { ARMOUR_KINDS, CRAFTED_KINDS, FIRST_WEAPONS, GEAR_SLOTS, type GearSlot, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { Drop, GameState, Member } from '../game/types';
 import atlas from '../render/assets/sprites.json';
@@ -26,6 +27,8 @@ export interface InventoryLine {
   /** What a letter says; '' for the others. */
   text: string;
   use: { kind: ItemUse; label: string } | null;
+  /** What a gem would do with it, if the player has one and it takes one. */
+  gem?: { kind: ItemUse; label: string };
   /** The number of the item that Drop drops, or null without that button. */
   drop: number | null;
 }
@@ -50,18 +53,27 @@ export interface SlotLine {
   line: InventoryLine | null;
 }
 
+/** What a thing does for this member: armour in the tier it has. */
+const describe = (me: Member, kind: ItemKind): string => (isArmour(kind) ? armourDescription(kind, tierOf(me, kind)) : itemDescription({ kind }));
+
 const SLOT_LABELS: Record<GearSlot, string> = { head: 'Head', shoulders: 'Shoulders', body: 'Body', boots: 'Boots' };
 
-/** What the member wears and holds. */
-export function slotLines(me: Member | undefined): SlotLine[] {
+/** What the member wears and holds. `gems`: how many they can use. */
+export function slotLines(me: Member | undefined, gems = 0): SlotLine[] {
   if (!me) return [];
+  const gemFor = (kind: ItemKind): Pick<InventoryLine, 'gem'> => {
+    if (gems <= 0 || !takesGem(me, kind)) return {};
+    const what = isArmour(kind) ? `tier ${tierOf(me, kind) + 1}. ${bonusText(kind, tierOf(me, kind) + 1)}` : `${GEM_LEVELS} more levels, for good.`;
+    return { gem: { kind: `gear gem:${kind}`, label: `Use a gem: ${what}` } };
+  };
   const line = (kind: ItemKind, use: InventoryLine['use'], more = ''): InventoryLine => ({
-    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: itemDescription({ kind }) + more, count: 1, text: '', use, drop: null,
+    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: describe(me, kind) + more, count: 1, text: '', use, drop: null, ...gemFor(kind),
   });
   const arm = ARMS[me.weapon];
   const level = weaponLevel(me, me.weapon);
   const inside = me.fitted[me.weapon]?.length ?? 0;
-  const now = `\n\nLevel ${level}: ${hitDamage(arm, level)} damage per hit${arm.burst ? `, ${hitDamage(arm.burst, level)} around it` : ''}.${inside > 0 ? ` ${inside} ${inside === 1 ? 'upgrade' : 'upgrades'} inside.` : ''}`;
+  const inGems = me.gems[me.weapon] ?? 0;
+  const now = `\n\nLevel ${level}: ${hitDamage(arm, level)} damage per hit${arm.burst ? `, ${hitDamage(arm.burst, level)} around it` : ''}.${inside > 0 ? ` ${inside} ${inside === 1 ? 'upgrade' : 'upgrades'} inside.` : ''}${inGems > 0 ? ` ${inGems} ${inGems === 1 ? 'gem' : 'gems'} in it.` : ''}`;
   return [
     ...GEAR_SLOTS.map((slot): SlotLine => ({ slot, label: SLOT_LABELS[slot], line: me.worn[slot] ? line(me.worn[slot], { kind: `gear off:${slot}`, label: 'Take off' }) : null })),
     { slot: 'weapon', label: 'Weapon', line: line(me.weapon, inside > 0 ? { kind: `gear out:${me.weapon}`, label: 'Take upgrades out' } : null, now) },
@@ -93,7 +105,7 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mod
       continue;
     }
     const use = useOf(state, me, item.kind);
-    lines.set(id, { id, kind: item.kind, name: itemName(item), description: itemDescription(item), count: 1, text: item.text, use, drop: state.mode === 'group' && isDroppable(index) ? index : null });
+    lines.set(id, { id, kind: item.kind, name: itemName(item), description: describe(me, item.kind), count: 1, text: item.text, use, drop: state.mode === 'group' && isDroppable(index) ? index : null });
   }
   // The first weapon of a class isn't an item, but it is theirs.
   const first = me && ROLES[me.role].first;
@@ -107,13 +119,18 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mod
   // What is left for the craftsman isn't carried, but this is where players look for it.
   const left = me ? materialsLeft(state, me) : noStock();
   for (const kind of MATERIALS) if (left[kind] > 0) lines.set(kind, { id: kind, kind, name: itemName({ kind, name: '' }), description: itemDescription({ kind }), count: left[kind], text: '', use: null, drop: null });
-  const order: readonly ItemKind[] = [...FIRST_WEAPONS, 'damage', ...CRAFTED_KINDS, ...ITEM_KINDS];
-  return [...lines.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const place = (l: InventoryLine) => (l.kind === 'letter' ? order.length : order.indexOf(l.kind));
+  const order: readonly ItemKind[] = [...FIRST_WEAPONS, 'damage', ...ARMOUR_KINDS, ...CRAFTED_KINDS, ...ITEM_KINDS];
+  // Letters come last, the newest first, as there are many in the end.
+  const found = [...lines.keys()];
+  return [...lines.values()].sort((a, b) => place(a) - place(b) || (a.kind === 'letter' ? found.indexOf(b.id) - found.indexOf(a.id) : 0));
 }
 
 export interface Inventory {
   /** Shows the inventory with these lines and coins, or hides it (null). `group`: says that the others play on. */
   show(lines: InventoryLine[] | null, slots: SlotLine[], purse: PurseLine | null, group: boolean, touch: boolean): void;
+  /** Opens a letter's page in the shown inventory, by its number. */
+  read(letter: number): void;
 }
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] =>
@@ -133,7 +150,7 @@ export function icon(kind: ItemKind, scale: number): HTMLElement {
 }
 
 /** Builds the inventory in `stage`, sized with the game canvas like the menu (1em = 16 arena units). */
-export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onClose(): void; onUse(use: 'light' | 'place'): void; onGear(action: string): void; onDrop(what: Drop): void }): Inventory {
+export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onClose(): void; onUse(use: 'light' | 'place'): void; onGear(action: string): void; onDrop(what: Drop): void; onRead(letter: number): void }): Inventory {
   const root = Object.assign(document.createElement('div'), { id: 'inventory', hidden: true });
   const title = el('h2', '', 'Inventory');
   const note = el('p', 'inv-note', 'The others play on while you are here.');
@@ -206,6 +223,14 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
     );
   };
 
+  const open = (id: string) => {
+    selected = id;
+    hovered = null;
+    reading = true;
+    actions.onRead(Number(id.split(' ')[1]));
+    drawDetails();
+  };
+
   let drawn = '';
   const drawDetails = () => {
     for (const [id, cell] of cells) cell.classList.toggle('selected', id === selected);
@@ -232,14 +257,22 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
         button.addEventListener('click', () => {
           button.blur();
           if (use.kind === 'read') {
-            reading = true;
-            drawDetails();
+            open(line.id);
           } else if (use.kind === 'light' || use.kind === 'place') actions.onUse(use.kind);
           else actions.onGear(use.kind.slice('gear '.length));
         });
         buttons.append(button);
       } else if (use || drop !== null) {
         parts.push(el('p', 'inv-hint', use?.kind === 'read' ? 'Click to read it.' : use ? 'Click to use it.' : 'Click to drop it.'));
+      }
+      const { gem } = line;
+      if (gem && line.id === selected) {
+        const button = Object.assign(el('button', 'inv-gem', gem.label), { type: 'button' });
+        button.addEventListener('click', () => {
+          button.blur();
+          actions.onGear(gem.kind.slice('gear '.length));
+        });
+        buttons.append(button);
       }
       if (drop !== null && line.id === selected) {
         const button = Object.assign(el('button', '', line.count > 1 ? 'Drop one' : 'Drop'), { type: 'button' });
@@ -261,6 +294,7 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   fit();
 
   return {
+    read: (letter) => open(`letter ${letter}`),
     show(next, nextSlots, purse, group, touch) {
       const key = next === null ? '' : JSON.stringify([next, nextSlots, purse, group, touch]);
       if (key === shown) return;

@@ -57,6 +57,8 @@ export interface Keyboard {
   takeInventory(): boolean;
   /** The same for E, an adventure's shop. */
   takeShop(): boolean;
+  /** The same for R, an adventure's newest letter. */
+  takeRead(): boolean;
   dispose(): void;
 }
 
@@ -88,6 +90,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let dashPressed = false;
   let inventoryPressed = false;
   let shopPressed = false;
+  let readPressed = false;
   let gear: string[] = [];
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -114,8 +117,8 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (MAP_MENU_KEYS.has(e.code)) mapMenuPressed = true;
       if (TELEPORT_KEYS.has(e.code)) teleportPressed = true;
       if (CLOSE_KEYS.has(e.code)) closePressed = true;
-      // R resets progress in the shop and turns a wall being placed.
-      if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = true;
+      // R resets progress in the shop, turns a wall being placed, and opens a letter in an adventure.
+      if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = readPressed = true;
       if (PAUSE_KEYS.has(e.code)) pausePressed = true;
       if (DASH_KEYS.has(e.code)) dashPressed = true;
       if (INVENTORY_KEYS.has(e.code)) inventoryPressed = true;
@@ -204,6 +207,11 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
     takeShop() {
       const was = shopPressed;
       shopPressed = false;
+      return was;
+    },
+    takeRead() {
+      const was = readPressed;
+      readPressed = false;
       return was;
     },
     dispose() {

@@ -1,23 +1,29 @@
-/** The craftsman: whoever stands at one makes things of the materials that the group has found. Each player can use every piece once. */
+/** The craftsman and the crafters of the classes: whoever stands at one makes things of the materials that the group has found. Each player can use every piece once. */
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
-import type { GameState, InputState, Member } from '../game/types';
+import type { GameState, InputState, Member, Vec } from '../game/types';
 import { ownedOf, powerUpNumber } from './carried';
-import { wearNew } from './gear';
-import { enoughFor, leftAfter, RECIPES, type Recipe, type Stock } from './recipes';
-import type { CraftedKind } from './room';
+import { gemsUsed, wearNew } from './gear';
+import { enoughFor, leftAfter, type Recipe, recipesOf, type Stock } from './recipes';
+import type { CraftedKind, Crafter } from './room';
 import { theWorld } from './theWorld';
 import { SHOP_REACH } from './world';
 
+/** The craftsman or crafter that someone at this place can use. */
+export const crafterAt = (m: Vec): Crafter | undefined => theWorld()?.craftsmen.find((p) => distance(p, m) <= SHOP_REACH);
+
 /** Whether the member stands at a craftsman. */
 export const atCraftsman = (state: Pick<GameState, 'game' | 'phase'>, m: Member | undefined): m is Member =>
-  state.game === 'adventure' && state.phase === 'playing' && m !== undefined && isActive(m) && (theWorld()?.craftsmen ?? []).some((p) => distance(p, m) <= SHOP_REACH);
+  state.game === 'adventure' && state.phase === 'playing' && m !== undefined && isActive(m) && crafterAt(m) !== undefined;
 
 /** What the member can still use of the group's materials. */
-export const materialsLeft = (state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted'>): Stock => leftAfter(state.stock, m.crafted);
+export const materialsLeft = (state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted' | 'gems'>): Stock => {
+  const left = leftAfter(state.stock, m.crafted);
+  return { ...left, gem: left.gem - gemsUsed(m) };
+};
 
 /** How a recipe is for the member now. */
-export function craftState(state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted' | 'items' | 'fitted'>, recipe: Recipe): 'made' | 'possible' | 'missing' {
+export function craftState(state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted' | 'items' | 'fitted' | 'gems'>, recipe: Recipe): 'made' | 'possible' | 'missing' {
   if (ownedOf(m, recipe.kind) > 0) return 'made';
   return enoughFor(materialsLeft(state, m), recipe.needs) ? 'possible' : 'missing';
 }
@@ -32,7 +38,10 @@ export function gainCrafted(m: Member, kind: CraftedKind): void {
 export function craftFrom(state: GameState, input: InputState, m: Member): void {
   const wanted = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5, input.buy6, input.buy7, input.buy8];
   if (!wanted.includes(true) || !atCraftsman(state, m)) return;
-  for (const [i, recipe] of RECIPES.entries()) {
+  const { role } = crafterAt(m)!;
+  // Each class has its own.
+  if (role !== null && role !== m.role) return;
+  for (const [i, recipe] of recipesOf(role).entries()) {
     if (!wanted[i] || craftState(state, m, recipe) !== 'possible') continue;
     m.crafted = [...m.crafted, recipe.kind];
     gainCrafted(m, recipe.kind);

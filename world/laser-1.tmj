@@ -160,52 +160,6 @@
      ]
     },
     {
-     "height": 60,
-     "id": 9,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 60,
-     "y": 400,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "SENTRIES"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff6b6b"
-      }
-     ]
-    },
-    {
-     "height": 84,
-     "id": 10,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 60,
-     "y": 478,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "never move. A red strip marks where they will shoot: step out of it, and hit them while they wait."
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 11,
      "name": "",
@@ -582,48 +536,45 @@
      ]
     },
     {
-     "height": 44,
-     "id": 32,
-     "name": "",
+     "height": 0,
+     "id": 34,
+     "name": "Red Gate",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 340,
-     "x": 20,
-     "y": 850,
+     "width": 0,
+     "x": 260,
+     "y": 620,
+     "point": true,
      "properties": [
       {
-       "name": "color",
+       "name": "kind",
        "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
+       "value": "letter"
       },
       {
        "name": "text",
        "type": "string",
-       "value": "A VAULT"
+       "value": "Sentries never move. A red strip marks where they will shoot: step out of it, and hit them while they wait.\n\nThere is a vault with steel for the craftsman. Shoot both targets beside it: each stays lit for 5 seconds."
       }
      ]
     },
     {
-     "height": 90,
-     "id": 33,
+     "height": 0,
+     "id": 35,
      "name": "",
      "rotation": 0,
-     "type": "sign",
+     "type": "item",
      "visible": true,
-     "width": 340,
-     "x": 20,
-     "y": 894,
+     "width": 0,
+     "x": 1040,
+     "y": 320,
+     "point": true,
      "properties": [
       {
-       "name": "text",
+       "name": "kind",
        "type": "string",
-       "value": "Steel for the craftsman! Shoot both targets: each stays lit for 5 seconds."
+       "value": "hide"
       }
      ]
     }
@@ -636,7 +587,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 34,
+ "nextobjectid": 36,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -42,7 +42,7 @@ class in the Properties panel:
 | `volcano` | Insert Point (I) | Hurls rocks at players, in hot rooms. See [Heat, lava and water](#heat-lava-and-water). |
 | `enemy` | Insert Point (I) | An enemy. See [Enemies](#enemies). |
 | `shop` | Insert Point (I) | A shop. See [Coins and shops](#coins-and-shops). |
-| `craftsman` | Insert Point (I) | Makes things of materials. See [Materials and the craftsman](#materials-and-the-craftsman). |
+| `craftsman` | Insert Point (I) | Makes things of materials. With the property `role`, armour for one class. See [Materials and the craftsman](#materials-and-the-craftsman). |
 | `plate`, `target`, `lever` | Insert Point (I) | Parts of puzzles. See [Puzzles](#puzzles). |
 | `block`, `spot`, `gate` | Insert Rectangle (R) | The same. |
 | `sign` | Insert Rectangle (R) | Text on the floor. See [Signs](#signs). |
@@ -89,6 +89,7 @@ whoever reads it:
 | `{dash}` | Q | Dash button |
 | `{upgrade}` | U | Upgrade button |
 | `{swap}` | X | Bag button |
+| `{read}` | R | Read button |
 
 For example, `Move: {move}`.
 
@@ -144,6 +145,8 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `leather-vest` | Gear for the body: 1 more life. | |
 | `leather-boots` | Gear for the feet: walk 10% faster. | |
 | `steel`, `crystal`, `feather` | Material for the craftsman. Nobody carries it: each piece counts for everyone in the group. | a `craftsman` somewhere in the world |
+| `hide`, `iron` | Material for the crafters of the classes, counted in the same way. | a `craftsman` with a `role` somewhere in the world |
+| `gem` | An upgrade gem, counted in the same way. Give it `appears` = `boss-defeated` in a boss's room. | |
 | `letter` | A piece of paper with your text. | the property `text` |
 | `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
 
@@ -163,8 +166,13 @@ as the weapon does without any. Gear works only while it is worn, one piece for 
 4. Add the property `text`, also a string, and write your text in it (at most 1000 characters). For more
    than one line, click the **…** button next to the value: it opens a window where you can press Enter.
 
-Players open their inventory with B and choose the letter to read it. Only the player who picked it up can
-read it, so put several copies in the room if everyone should.
+Players read the newest letter with R or the Read button, and all of them in their inventory. A letter stays where it
+is, so that everyone in the group can take it. Each player has it until the adventure ends, also after death, and can't
+drop it.
+
+In the sample world, signs are only in the tutorial: the left half of the start, the combat guide and the Ice Trial.
+Every other room has one letter near the way in, with the room's title as its name. It says which enemies wait, how the
+puzzles are solved and where the teleports lead. Whoever doesn't read it has to find out the hard way.
 
 ## Enemies
 
@@ -518,6 +526,23 @@ so put the pieces where they have to be earned.
 To add a craftsman, insert a point and give it the class `craftsman`. The rules for its place are those for a shop, and it
 needs 120 to one. A world with materials needs a craftsman, and one with a craftsman enough for at least one thing.
 
+### Crafters of the classes and upgrade gems
+
+A `craftsman` with the property `role` = `hunter`, `mage` or `warrior` makes armour for that class, one of each piece
+for every player. Others can only look. Head needs 1 hide and 1 iron, shoulders 2 iron, body 2 hide and 1 iron, boots
+2 hide: 5 hide and 4 iron for a whole set. The sample world has 6 of each, lying openly in the levels of the three
+kingdoms, and the three crafters stand in the portal yard.
+
+| | Head | Shoulders | Body | Boots |
+|---|---|---|---|---|
+| Hunter | attacks +15 / 25 / 35% | +2 / 3 / 4 levels | 1 / 2 / 3 lives, attacks +5 / 10 / 15% | speed +15 / 25 / 35% |
+| Mage | +2 / 3 / 4 levels | attacks +10 / 20 / 30% | 1 / 2 / 3 lives | speed +15 / 25 / 35% |
+| Warrior | 1 / 2 / 3 lives | +2 / 3 / 4 levels | 2 / 3 / 4 lives | speed +15 / 20 / 25% |
+
+These are the tiers 1, 2 and 3. Crafters make tier 1, and each upgrade gem raises a worn piece by one. Or it gives the
+weapon in hand 2 levels for good, 3 times at most. Players use gems in their inventory, and can't take them back. One
+`gem` counts for everyone in the group.
+
 ## Puzzles
 
 A puzzle opens a door, for example one of a room with something good in it. Its parts belong together by a name that you
@@ -621,7 +646,8 @@ has an id. These are always the same:
 | `google-blaster` | Google blaster, for everyone |
 | `leather-cap`, `shoulder-pads`, `leather-vest`, `leather-boots` | Gear. It is put on at once if nothing else is worn there |
 | `master-rounds`, `power-core`, `winged-boots`, `snowshoes`, `plate-armour`, `guardian-helmet`, `heat-cloak`, `obsidian-boots` | What a craftsman makes. It uses no material |
-| `steel`, `crystal`, `feather` | One piece, for everyone in the group |
+| `hunter-hood`, `hunter-cloak`, `hunter-coat`, `hunter-boots`, `mage-hat`, `mage-mantle`, `mage-robe`, `mage-shoes`, `warrior-helm`, `warrior-pauldrons`, `warrior-mail`, `warrior-greaves` | Armour of a class, in tier 1. Only that class gets it |
+| `steel`, `crystal`, `feather`, `hide`, `iron`, `gem` | One piece, for everyone in the group |
 
 Keys and letters get their id from their name: `Laser key` is `laser-key`. A second letter of the same name is
 `torn-note-2`.
@@ -642,7 +668,7 @@ Keys and letters get their id from their name: `Laser key` is `laser-key`. A sec
 This doesn't work in a group: there only the host can give items.
 
 **Everything at once** is for trying out whether all rewards work. `all` tops the player up to 5 of each speed buff,
-2 upgrades for damage, one of every other item, of the weapons of their class and of what a craftsman makes, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
+2 upgrades for damage, one of every other item, of the weapons and armour of their class and of what a craftsman makes, all keys and letters, the lives of all arena bosses, and 1000 coins. It only adds
 what is missing, so lost lives stay lost, and typing it twice changes nothing. Bosses and doors stay as they are.
 
 ## Move a player

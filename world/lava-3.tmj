@@ -127,98 +127,6 @@
      "y": 640
     },
     {
-     "height": 50,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "VOLCANOES"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 40,
-     "y": 60
-    },
-    {
-     "height": 110,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "hurl rocks at whoever is near. Leave the circles at once: they turn to lava."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 40,
-     "y": 110
-    },
-    {
-     "height": 50,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#b4c0d8"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "MAGMA GOLEMS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 40,
-     "y": 1030
-    },
-    {
-     "height": 110,
-     "id": 6,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "are slow and tough. Where one falls, there is lava."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 40,
-     "y": 1080
-    },
-    {
      "height": 300,
      "id": 7,
      "name": "",
@@ -722,6 +630,30 @@
      "width": 0,
      "x": 1500,
      "y": 960
+    },
+    {
+     "height": 0,
+     "id": 41,
+     "name": "Obsidian Cave",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Volcanoes hurl rocks at whoever is near. Leave the circles at once: they turn to lava.\n\nMagma golems are slow and tough. Where one falls, there is lava.\n\nA shop and a craftsman are in the top right corner."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -732,7 +664,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 41,
+ "nextobjectid": 42,
  "orientation": "orthogonal",
  "properties": [
   {

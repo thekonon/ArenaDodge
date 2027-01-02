@@ -1,4 +1,4 @@
-import type { CraftedKind, GearSlot, ItemKind, Material, WeaponKind } from '../adventure/room';
+import type { ArmourKind, CraftedKind, GearSlot, ItemKind, Material, WeaponKind } from '../adventure/room';
 
 /** An adventure ends `complete` when everyone alive has reached the exit, or `lost` when nobody is alive. */
 export type Phase = 'start' | 'playing' | 'shop' | 'complete' | 'lost';
@@ -217,6 +217,8 @@ export interface Member extends Player {
   purse: number;
   /** Adventure: what they have made of the group's materials (see `src/adventure/crafting.ts`). */
   crafted: CraftedKind[];
+  /** Adventure: how many upgrade gems they have put into which weapon or piece of armour. */
+  gems: Partial<Record<WeaponKind | ArmourKind, number>>;
   /** Adventure: ticks until their laser bot, blast wave and ring cannon are ready again. */
   botTicks: number;
   blastTicks: number;

@@ -2,8 +2,8 @@
 import { countNumber, isPowerUp, itemOf } from '../adventure/carried';
 import { checkpoints as checkpointsOf } from '../adventure/checkpoints';
 import { itemPhrase } from '../adventure/itemText';
-import { noStock, type Stock } from '../adventure/recipes';
-import { MATERIALS, type Material } from '../adventure/room';
+import { amountOf, noStock, type Stock } from '../adventure/recipes';
+import { isMaterial, type ItemKind, MATERIALS, type Material } from '../adventure/room';
 import { isDead } from '../adventure/lives';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState, Member } from '../game/types';
@@ -17,6 +17,8 @@ export interface PickupNotice {
   yours: boolean;
   /** About an item, not a death. */
   item: boolean;
+  /** About a letter, which only its owner is told of. */
+  letter?: boolean;
 }
 
 export interface PickupNotices {
@@ -65,7 +67,9 @@ export function createPickupNotices(): PickupNotices {
         const count = stock ? state.stock[kind] - stock[kind] : 0;
         if (me && count > 0) recent = [{ slot: me.slot, name: me.name, item: kind, at: now, count: count + (recent.find((r) => r.item === kind)?.count ?? 0) }, ...recent.filter((r) => r.item !== kind)];
       }
-      stock = stock ? { steel: Math.max(stock.steel, state.stock.steel), crystal: Math.max(stock.crystal, state.stock.crystal), feather: Math.max(stock.feather, state.stock.feather) } : { ...noStock(), ...state.stock };
+      const most = { ...noStock(), ...state.stock };
+      if (stock) for (const kind of MATERIALS) most[kind] = Math.max(stock[kind], most[kind]);
+      stock = most;
       const next = new Map<number, readonly number[]>();
       for (const m of state.players) {
         const before = carried.get(m.slot);
@@ -82,6 +86,7 @@ export function createPickupNotices(): PickupNotices {
         }
         for (const item of new Set(m.items)) {
           if (countNumber(m.items, item) <= countNumber(before, item)) continue;
+          if (itemOf(item)?.kind === 'letter' && m.slot !== me?.slot) continue;
           // The server may give an item to someone else than this screen first thought. (Power-ups of a kind are many.)
           recent = [{ slot: m.slot, name: m.name, item, at: now }, ...recent.filter((r) => r.item !== item || (isPowerUp(item) && r.slot !== m.slot))];
         }
@@ -95,13 +100,14 @@ export function createPickupNotices(): PickupNotices {
         if (item === 'life') return [{ slot, yours, item: false, text: count > 1 ? `${count} extra lives` : '1 extra life' }];
         if (item === 'reward') return [{ slot, yours, item: false, text: 'Boss defeated: 1 extra life' }];
         if (item === 'checkpoint') return [{ slot, yours, item: false, text: 'Checkpoint reached' }];
-        if (item === 'steel' || item === 'crystal' || item === 'feather') {
-          const found = `${count} ${item}${count > 1 && item !== 'steel' ? 's' : ''}`;
+        if (isMaterial(item as ItemKind)) {
+          const found = amountOf([item as Material, count]);
           return [{ slot, yours, item: false, text: state.mode === 'group' ? `Found for everyone: ${found}` : `You found ${found}` }];
         }
         if (item === 'restored') return [{ slot, yours, item: false, text: 'All lives restored' }];
         if (item === 'died') return [{ slot, yours, item: false, text: yours ? 'You died' : `${name} died` }];
-        const what = itemOf(item);
+        const what = itemOf(item as number);
+        if (what?.kind === 'letter') return [{ slot, yours, item: true, letter: true, text: `You have ${itemPhrase(what)}` }];
         return what ? [{ slot, yours, item: true, text: `${yours ? 'You have' : `${name} has`} ${itemPhrase(what)}` }] : [];
       });
     },

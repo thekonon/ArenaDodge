@@ -725,52 +725,6 @@
      ]
     },
     {
-     "height": 44,
-     "id": 34,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 20,
-     "y": 590,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#dfe6f5"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "TARGETS"
-      }
-     ]
-    },
-    {
-     "height": 90,
-     "id": 35,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 340,
-     "x": 20,
-     "y": 634,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Win first. Then light all three: each stays lit for 6 seconds."
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 36,
      "name": "",
@@ -788,6 +742,49 @@
        "value": "shoulder-pads"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "Furnace",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 300,
+     "y": 460,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Win the fight first.\n\nThen shoot the three targets. Each stays lit for 6 seconds, and when all three are lit, the vault opens."
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 920,
+     "y": 760,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "hide"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -798,7 +795,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 37,
+ "nextobjectid": 39,
  "orientation": "orthogonal",
  "properties": [
   {

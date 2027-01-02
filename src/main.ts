@@ -7,7 +7,8 @@ import { findGift, give, giveAll, giftList, isEverything } from './adventure/gif
 import { respawn } from './adventure/respawn';
 import { resume } from './adventure/save';
 import { findRoom, roomList, sendTo } from './adventure/sendTo';
-import { atCraftsman, craftFrom } from './adventure/crafting';
+import { newestLetter } from './adventure/carried';
+import { atCraftsman, craftFrom, materialsLeft } from './adventure/crafting';
 import { useGear } from './adventure/gear';
 import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
@@ -184,6 +185,8 @@ function startGame(renderer: Renderer): void {
   let drops: Drop[] = [];
   /** What was done with gear in it. */
   let gearUse: string[] = [];
+  /** The letter that was opened last, by number. */
+  let lastRead: number | undefined;
   const inventory = createInventory(stage, gameCanvas, {
     onClose: () => (panel = null),
     onUse: (use) => {
@@ -192,6 +195,7 @@ function startGame(renderer: Renderer): void {
     },
     onGear: (action) => gearUse.push(action),
     onDrop: (what) => drops.push(what),
+    onRead: (letter) => (lastRead = letter),
   });
   const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
   /** What was clicked in the shop's or the craftsman's window, for the next tick. */
@@ -255,6 +259,7 @@ function startGame(renderer: Renderer): void {
   const shopButton = createTapButton(stage, gameCanvas, 'shop', () => 'Shop');
   const dashButton = createTapButton(stage, gameCanvas, 'dash', () => 'Dash');
   const upgradeButton = createTapButton(stage, gameCanvas, 'upgrade', () => 'Upgrade');
+  const readButton = createTapButton(stage, gameCanvas, 'read', () => 'Read');
   const turretButton = createTurretButton(stage, gameCanvas);
   const wallButtons = createWallButtons(stage, gameCanvas);
 
@@ -424,6 +429,7 @@ function startGame(renderer: Renderer): void {
         keyboard.consume();
         keyboard.takeInventory();
         keyboard.takeShop();
+        keyboard.takeRead();
         tapFlags = {};
         return;
       }
@@ -511,7 +517,14 @@ function startGame(renderer: Renderer): void {
       const shopKey = keyboard.takeShop();
       const shopTapped = shopButton.takeTap();
       const mapTapped = mapButton.takeTap();
-      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped, map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)), !!view && atCraftsman(view.state, viewer(view.state, view.you)));
+      // R and the Read button open the letter found last, and close the inventory again.
+      const readKey = keyboard.takeRead();
+      const reads = readButton.takeTap() || readKey;
+      const letter = you ? newestLetter(you) : undefined;
+      if (letter === undefined) lastRead = undefined;
+      const wasOpen = panel === 'inventory';
+      panel = panelAfter(panel, { menu: input.pause, close: input.close && !(you?.placing && !panel), inventory: bag || bagTapped || (reads && (wasOpen || letter !== undefined)), map: input.mapMenu || mapTapped, shop: shopKey || shopTapped }, view?.state, !!view && atShop(view.state, viewer(view.state, view.you)), !!view && atCraftsman(view.state, viewer(view.state, view.you)));
+      const opensLetter = reads && !wasOpen && panel === 'inventory' ? letter : undefined;
       // Only the open window buys: the same keys use items otherwise.
       const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, buy6: input.buy6, buy7: input.buy7, buy8: input.buy8, ...purchases };
       purchases = {};
@@ -527,7 +540,7 @@ function startGame(renderer: Renderer): void {
         groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : { ...(panel ? NO_INPUT : input), drop, gear });
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
-        else if (panel === 'inventory') useGear(mode.state.players[0]!, gear);
+        else if (panel === 'inventory') useGear(mode.state.players[0]!, gear, mode.state.stock.gem);
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
         else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying }, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
@@ -557,7 +570,10 @@ function startGame(renderer: Renderer): void {
       const saving = inGroup ? groupSaveNote(groups.find((g) => g.id === yourGroup)?.savedFor) : saver.note;
       adventureMenu.show(menu, inGroup, current()?.state.difficulty, saving);
       const carrier = panel === 'inventory' ? current() : null;
-      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), slotLines(carrier ? viewer(carrier.state, carrier.you) : undefined), carrier && purseLine(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
+      const carrierMe = carrier && viewer(carrier.state, carrier.you);
+      const carrierGems = carrier && carrierMe ? materialsLeft(carrier.state, carrierMe).gem : 0;
+      inventory.show(carrier && inventoryLines(carrier.state, viewer(carrier.state, carrier.you)), slotLines(carrier ? viewer(carrier.state, carrier.you) : undefined, carrierGems), carrier && purseLine(carrier.state, viewer(carrier.state, carrier.you)), inGroup, touchMode.on);
+      if (opensLetter !== undefined) inventory.read(opensLetter);
       const explorer = panel === 'map' ? current() : null;
       worldMap.show(explorer && mapView(explorer.state, viewer(explorer.state, explorer.you)), inGroup, touchMode.on);
       const buyer = panel === 'shop' ? current() : null;
@@ -574,12 +590,13 @@ function startGame(renderer: Renderer): void {
       // The auto-fire toggle: touch mode only, on the start screen, in the shop (not over a popup), and with an adventure's menu or end.
       const shown = current();
       const phase = shown?.state.phase;
-      const inAdventure = adventureButtons(touchMode.on && !panel, shown?.state, shown ? viewer(shown.state, shown.you) : null);
+      const inAdventure = adventureButtons(touchMode.on && !panel, shown?.state, shown ? viewer(shown.state, shown.you) : null, letter !== undefined && letter !== lastRead);
       bagButton.show(inAdventure.bag);
       mapButton.show(inAdventure.map);
       shopButton.show(inAdventure.shop);
       dashButton.show(inAdventure.dash);
       upgradeButton.show(inAdventure.upgrade);
+      readButton.show(inAdventure.read);
       grenadeButton.show(inAdventure.dynamite ?? grenadeButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       laserButton.show(inAdventure.blast ?? laserButtonCount(touchMode.on, shown?.state, shown ? viewer(shown.state, shown.you) : null));
       pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));

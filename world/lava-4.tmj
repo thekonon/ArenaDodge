@@ -127,70 +127,6 @@
      "y": 640
     },
     {
-     "height": 50,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "CALDERA"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 60
-    },
-    {
-     "height": 110,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Four waves around the volcano. It never rests."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 110
-    },
-    {
-     "height": 130,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Behind the far teleport waits the Volcano King, who guards the exit. Nobody gets out until he is defeated."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 380,
-     "x": 40,
-     "y": 1050
-    },
-    {
      "height": 0,
      "id": 6,
      "name": "",
@@ -1121,6 +1057,30 @@
      "width": 0,
      "x": 1680,
      "y": 1020
+    },
+    {
+     "height": 0,
+     "id": 53,
+     "name": "Caldera",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Four waves come, around the volcano. It never rests.\n\nBehind the far circle waits the Volcano King, who guards the exit. Nobody gets out until he is defeated."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1131,7 +1091,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 53,
+ "nextobjectid": 54,
  "orientation": "orthogonal",
  "properties": [
   {

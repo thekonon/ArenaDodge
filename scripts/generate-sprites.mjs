@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { armourSprites } from './armour-sprites.mjs';
 import { scenerySprites } from './scenery-sprites.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1680,6 +1681,7 @@ const SPRITES = {
   'main-boss': mainBoss(),
   ...Object.fromEntries(Object.keys(THEMES).map((t) => [`border-${t}`, themed(border, t)])),
   ...scenerySprites(ink),
+  ...armourSprites(ink),
   'ground-snow': groundSnow(),
   'ground-ice': groundIce(),
   'ground-plate': groundPlate(),

@@ -317,52 +317,6 @@
      ]
     },
     {
-     "height": 60,
-     "id": 19,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 1600,
-     "y": 700,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#8fe3ff"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FROZEN KINGDOM"
-      }
-     ]
-    },
-    {
-     "height": 130,
-     "id": 20,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 1600,
-     "y": 760,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "opens when the main boss is defeated. The way goes on through the ice: the Frost King at its end guards the way into the volcano. Dash: {dash}"
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 21,
      "name": "yard",
@@ -385,6 +339,54 @@
        "value": "start/throne"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 960,
+     "y": 560,
+     "point": true,
+     "properties": [
+      {
+       "name": "appears",
+       "type": "string",
+       "value": "boss-defeated"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gem"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "Throne Room",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "The main boss knows all three attacks. Red strips: stand between them. A ring: get behind a wall. One broad strip: step aside, and shoot while it is stunned. With half its health gone, a ring follows each charge.\n\nWhen it is defeated, the circle on the right opens, and the way goes on through the ice, into the Frozen Kingdom. The Frost King at its end guards the way into the volcano. Take the Dash beside the circle with you. The lower circle on the left leads to the portal yard."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -395,7 +397,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 22,
+ "nextobjectid": 24,
  "orientation": "orthogonal",
  "properties": [
   {

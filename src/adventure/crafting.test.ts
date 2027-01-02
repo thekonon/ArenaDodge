@@ -45,7 +45,7 @@ const group = (...names: string[]): GameState => {
   for (const name of names) addMember(s, name);
   return s;
 };
-const stock = (steel: number, crystal: number, feather: number): Stock => ({ steel, crystal, feather });
+const stock = (steel: number, crystal: number, feather: number): Stock => ({ steel, crystal, feather, hide: 0, iron: 0, gem: 0 });
 const key = (kind: CraftedKind) => ({ [`buy${RECIPES.findIndex((r) => r.kind === kind) + 1}`]: true }) as Partial<InputState>;
 /** The member makes it at the craftsman, of what they have. */
 const make = (s: GameState, kind: CraftedKind, i = 0) => {
@@ -383,5 +383,5 @@ it('tells players at a puzzle door and at a stuck block what is going on', () =>
   expect(adventureHint(s, me)).toBeNull();
   run(s, { up: true }, TICKS_PER_SECOND);
   expect(adventureHint(s, me)).toMatch(/blocks go back/);
-  expect(MATERIALS).toHaveLength(3);
+  expect(MATERIALS).toHaveLength(6);
 });

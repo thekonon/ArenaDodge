@@ -7,7 +7,7 @@ import { turretFits, turretTapPoint } from '../game/turrets';
 import type { CoinPile, Drop, DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { everyone } from './away';
-import { countOf, firstOf, hasKey, hasShieldPower, isBuff, isDroppable, isSingle, itemOf, ownedOf, staysThere } from './carried';
+import { countOf, firstOf, hasKey, hasTaken, hasShieldPower, isBuff, isDroppable, isSingle, itemOf, ownedOf, staysThere } from './carried';
 import { canUse, isWeapon, ROLES } from './arms';
 import { useGear, wearNew } from './gear';
 import { gainExtraLife } from './lives';
@@ -44,7 +44,7 @@ export function resetItems(state: GameState): void {
   state.coins = [];
   state.roundedUp = false;
   state.paid = [];
-  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], bought: {} });
+  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, bought: {} });
   useWallsOf(state);
 }
 
@@ -75,7 +75,7 @@ export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'boss
 /** What one player does with items in a tick, after they have moved. `decides`: not in a browser running ahead, which gives no lives. */
 export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
   forgetDropped(state, m);
-  useGear(m, input.gear ?? []);
+  useGear(m, input.gear ?? [], state.stock.gem);
   for (const what of input.drop ?? []) drop(state, m, what);
   pickUp(state, m, decides);
   open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && hasKey(m, g.key)));
@@ -122,7 +122,7 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
     const { item } = lying;
     if (lying.by === m.slot || distance(m, lying) > PICKUP_REACH) continue;
     const kind = itemOf(item)?.kind;
-    if (kind && isSingle(kind) && ownedOf(m, kind) > 0) continue;
+    if ((kind && isSingle(kind) && ownedOf(m, kind) > 0) || hasTaken(m, item)) continue;
     if (isWeapon(kind) && !canUse(m.role, kind)) continue;
     // Every piece is there once for each player, now and later.
     if (isMaterial(kind)) state.stock = { ...state.stock, [kind]: state.stock[kind] + 1 };
@@ -232,7 +232,7 @@ function nobodys(state: GameState, m: Member): void {
 }
 
 /** Without these a group could be stuck while their owner is gone. */
-const NEEDED: readonly (ItemKind | undefined)[] = ['key', 'dynamite', 'letter'];
+const NEEDED: readonly (ItemKind | undefined)[] = ['key', 'dynamite'];
 
 /** Someone is gone while others play on: what these may need lies where the one was. The rest waits for them, but what lay at their body is anyone's. */
 export function leaveNeeded(state: GameState, m: Member): void {

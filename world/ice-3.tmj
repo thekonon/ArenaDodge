@@ -94,52 +94,6 @@
      "y": 140
     },
     {
-     "height": 60,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#c9a6ff"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FROST MAGES"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 320,
-     "x": 40,
-     "y": 780
-    },
-    {
-     "height": 130,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "mark a circle where you stand. Leave it within a second. Snow stays there."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 320,
-     "x": 40,
-     "y": 840
-    },
-    {
      "height": 420,
      "id": 5,
      "name": "",
@@ -596,6 +550,30 @@
      "width": 0,
      "x": 1700,
      "y": 860
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "Crystal Cave",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 1120,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Frost mages mark a circle where you stand. Leave it within a second. The snow they drop stays there, and slows you down.\n\nThe shop is at the other end of the cave."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -606,7 +584,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 29,
+ "nextobjectid": 30,
  "orientation": "orthogonal",
  "properties": [
   {

@@ -274,6 +274,6 @@ describe('Nothing is lost or doubled', () => {
       expect(coins(), `step ${i}`).toBe(2000);
     }
     expect([dropped > 100, left > 20, died > 20, back > 15, went > 5], `${[dropped, left, died, back, went]}`).toEqual([true, true, true, true, true]);
-    expect(theWorld()!.items.every((_, i) => isDroppable(i))).toBe(true);
+    expect(theWorld()!.items.every((x, i) => isDroppable(i) === (x.kind !== 'letter'))).toBe(true);
   });
 });

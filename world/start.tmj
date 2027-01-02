@@ -159,20 +159,20 @@
      ]
     },
     {
-     "height": 112,
+     "height": 134,
      "id": 7,
      "name": "",
      "rotation": 0,
      "type": "sign",
      "visible": true,
-     "width": 360,
-     "x": 50,
+     "width": 400,
+     "x": 30,
      "y": 450,
      "properties": [
       {
        "name": "text",
        "type": "string",
-       "value": "The main boss guards the way into the ice, the Frost King the way into the volcano, the Volcano King the exit."
+       "value": "The main boss guards the way into the ice, the Frost King the way into the volcano, the Volcano King the exit.\nAll else stands in letters: read them!"
       }
      ]
     },
@@ -315,7 +315,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Portals and craftsman"
+       "value": "Portals and crafters"
       }
      ]
     },
@@ -330,98 +330,6 @@
      "x": 1440,
      "y": 310,
      "point": true
-    },
-    {
-     "height": 40,
-     "id": 17,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 290,
-     "x": 1020,
-     "y": 240,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#d2a8ff"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "PORTALS"
-      }
-     ]
-    },
-    {
-     "height": 80,
-     "id": 18,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 290,
-     "x": 1020,
-     "y": 282,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Each one opens once you have been there on foot."
-      }
-     ]
-    },
-    {
-     "height": 40,
-     "id": 19,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 310,
-     "x": 1550,
-     "y": 240,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff9f43"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "CRAFTSMAN"
-      }
-     ]
-    },
-    {
-     "height": 80,
-     "id": 20,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 310,
-     "x": 1550,
-     "y": 282,
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "See what he can make. Vaults hide what he needs."
-      }
-     ]
     },
     {
      "height": 0,
@@ -444,29 +352,6 @@
        "name": "to",
        "type": "string",
        "value": "laser-arena/yard"
-      }
-     ]
-    },
-    {
-     "height": 36,
-     "id": 22,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 990,
-     "y": 148,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff6b6b"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Observatory"
       }
      ]
     },
@@ -495,29 +380,6 @@
      ]
     },
     {
-     "height": 36,
-     "id": 24,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 1310,
-     "y": 148,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff9f43"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Old Foundry"
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 25,
      "name": "grass",
@@ -538,29 +400,6 @@
        "name": "to",
        "type": "string",
        "value": "grass-arena/yard"
-      }
-     ]
-    },
-    {
-     "height": 36,
-     "id": 26,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 1630,
-     "y": 148,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#7cff9b"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Bull Ring"
       }
      ]
     },
@@ -589,29 +428,6 @@
      ]
     },
     {
-     "height": 36,
-     "id": 28,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 990,
-     "y": 548,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ffd24a"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Throne Room"
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 29,
      "name": "ice",
@@ -632,29 +448,6 @@
        "name": "to",
        "type": "string",
        "value": "ice-arena/yard"
-      }
-     ]
-    },
-    {
-     "height": 36,
-     "id": 30,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 1310,
-     "y": 548,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#8fe3ff"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Ice Throne"
       }
      ]
     },
@@ -683,29 +476,6 @@
      ]
     },
     {
-     "height": 36,
-     "id": 32,
-     "name": "",
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 260,
-     "x": 1630,
-     "y": 548,
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Volcano's Heart"
-      }
-     ]
-    },
-    {
      "height": 0,
      "id": 33,
      "name": "",
@@ -725,20 +495,101 @@
      ]
     },
     {
-     "height": 56,
+     "height": 84,
      "id": 34,
      "name": "",
      "rotation": 0,
      "type": "sign",
      "visible": true,
-     "width": 260,
-     "x": 480,
-     "y": 300,
+     "width": 340,
+     "x": 450,
+     "y": 286,
      "properties": [
       {
        "name": "text",
        "type": "string",
-       "value": "Upgrade weapon: {upgrade}\nNext weapon: {swap}"
+       "value": "Upgrade weapon: {upgrade}\nNext weapon: {swap}\nRead letter: {read}"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "",
+     "rotation": 0,
+     "type": "craftsman",
+     "visible": true,
+     "width": 0,
+     "x": 1080,
+     "y": 310,
+     "point": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "hunter"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "",
+     "rotation": 0,
+     "type": "craftsman",
+     "visible": true,
+     "width": 0,
+     "x": 1260,
+     "y": 310,
+     "point": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "mage"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "craftsman",
+     "visible": true,
+     "width": 0,
+     "x": 1620,
+     "y": 310,
+     "point": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "warrior"
+      }
+     ]
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "Portal yard",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 1040,
+     "y": 420,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Six portals lead straight to the arenas of the bosses. Each one opens once you have been there on foot.\n\nAt the top, from left to right:\nObservatory (Laser Kingdom)\nOld Foundry (Blast Kingdom)\nBull Ring (Grasslands)\nAt the bottom:\nThrone Room (main boss)\nIce Throne (Frost King)\nVolcano's Heart (Volcano King)\n\nIn the middle the crafters stand, from left to right: for hunters, for mages, the craftsman for everyone, and for warriors. Armour of a class needs hide and iron. Both lie about in the levels of the kingdoms. The craftsman needs steel, crystals and feathers from the vaults.\n\nEach of these bosses leaves an upgrade gem. Use it in your bag, on your weapon or on armour of your class. Choose well: it stays there."
       }
      ]
     }
@@ -751,7 +602,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 35,
+ "nextobjectid": 39,
  "orientation": "orthogonal",
  "properties": [
   {

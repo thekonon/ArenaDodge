@@ -127,70 +127,6 @@
      "y": 640
     },
     {
-     "height": 50,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#ff8a3d"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FIRE SPITTERS"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 60
-    },
-    {
-     "height": 130,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "swell, then spit five fireballs side by side. Get behind a wall, or go between them. Blast wave: {blast}"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 110
-    },
-    {
-     "height": 110,
-     "id": 5,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Three waves. Use the pools before you are too hot."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 360,
-     "x": 40,
-     "y": 1060
-    },
-    {
      "height": 200,
      "id": 6,
      "name": "",
@@ -904,6 +840,30 @@
      "width": 0,
      "x": 1100,
      "y": 640
+    },
+    {
+     "height": 0,
+     "id": 43,
+     "name": "Magma Hall",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Three waves come. Use the pools before you are too hot.\n\nFire spitters swell, then spit five fireballs side by side. Get behind a wall, or go between them. A blast wave throws them back."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -914,7 +874,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 43,
+ "nextobjectid": 44,
  "orientation": "orthogonal",
  "properties": [
   {

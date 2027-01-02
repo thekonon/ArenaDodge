@@ -86,70 +86,6 @@
      "y": 640
     },
     {
-     "height": 60,
-     "id": 2,
-     "name": "",
-     "properties": [
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#8fe3ff"
-      },
-      {
-       "name": "size",
-       "type": "string",
-       "value": "large"
-      },
-      {
-       "name": "text",
-       "type": "string",
-       "value": "FROST KEEP"
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 40,
-     "y": 90
-    },
-    {
-     "height": 84,
-     "id": 3,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Three waves. The middle of the room is solid ground."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 40,
-     "y": 150
-    },
-    {
-     "height": 130,
-     "id": 4,
-     "name": "",
-     "properties": [
-      {
-       "name": "text",
-       "type": "string",
-       "value": "Behind the far teleport waits the Frost King, who guards the way into the volcano. Nobody gets on until he is defeated."
-      }
-     ],
-     "rotation": 0,
-     "type": "sign",
-     "visible": true,
-     "width": 300,
-     "x": 40,
-     "y": 1060
-    },
-    {
      "height": 320,
      "id": 5,
      "name": "",
@@ -1127,6 +1063,30 @@
        "value": "ice-arena/T1"
       }
      ]
+    },
+    {
+     "height": 0,
+     "id": 45,
+     "name": "Frost Keep",
+     "rotation": 0,
+     "type": "item",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 620,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "letter"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Three waves come. The middle of the room is solid ground.\n\nBehind the far circle waits the Frost King, who guards the way into the volcano. Nobody gets on until he is defeated."
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -1137,7 +1097,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 45,
+ "nextobjectid": 46,
  "orientation": "orthogonal",
  "properties": [
   {
