@@ -7,7 +7,7 @@ Defines the world that comes with the game: a starting area that explains how to
 ## Requirements
 
 ### Requirement: Starting area
-The adventure SHALL begin on the left half of a room of two screens without enemies. Signs on its floor say which controls there are (moving, aiming, shooting, bag, map, shop, using items, menu), what the goal is, and how teleports work. All of them can be read from the start point, on a desktop and a phone, and nothing covers them. A teleport on the right of that half leads to the crossroads and back, and one at the bottom to the combat guide and back. The portal yard is on the right half.
+The adventure SHALL begin on the left half of a room of two screens without enemies. Signs on its floor say which controls there are (moving, aiming, shooting, bag, map, shop, reading letters, menu), what the goal is, and how teleports work. All of them can be read from the start point, on a desktop and a phone, and nothing covers them. A teleport on the right of that half leads to the crossroads and back, and one at the bottom to the combat guide and back. The portal yard is on the right half.
 
 #### Scenario: Reading the controls
 - **WHEN** a player starts an adventure and doesn't move
@@ -29,7 +29,7 @@ The combat guide SHALL be a practice room (see `adventure-enemies`) that shows t
 - **THEN** it takes them to the starting area
 
 ### Requirement: Crossroads
-The crossroads SHALL have no enemies. There are a shop at the top left, the portals to the Laser kingdom, the Blast kingdom and the Grasslands along the bottom, the portal to the main boss at the top right, and next to it the three weapon cells. A sign in the colour of its kingdom names each portal. The kingdoms can be visited in any order, and left again to play in another one.
+The crossroads SHALL have no enemies. There are a shop at the top left, the portals to the Laser kingdom, the Blast kingdom and the Grasslands along the bottom, the portal to the main boss at the top right, and next to it the three weapon cells. A letter says which portal leads where and what each key opens. The kingdoms can be visited in any order, and left again to play in another one.
 
 #### Scenario: Free choice
 - **WHEN** a player arrives at the crossroads for the first time
@@ -40,7 +40,7 @@ The crossroads SHALL have no enemies. There are a shop at the top left, the port
 - **THEN** both play there at the same time
 
 ### Requirement: Kingdoms
-Each kingdom SHALL have 4 levels one after another and then the arena of its boss. Levels 1 and 3 are for exploring, 2 and 4 are fight rooms, and level 3 also has a shop. The kingdom has its own floor and wall colours, and its own enemy from level 1 on, next to chasers and shooters: sentries in the Laser kingdom, bombers in the Blast kingdom, runners in the Grasslands. A sign in level 1 explains that enemy.
+Each kingdom SHALL have 4 levels one after another and then the arena of its boss. Levels 1 and 3 are for exploring, 2 and 4 are fight rooms, and level 3 also has a shop. The kingdom has its own floor and wall colours, and its own enemy from level 1 on, next to chasers and shooters: sentries in the Laser kingdom, bombers in the Blast kingdom, runners in the Grasslands. The letter in level 1 explains that enemy.
 
 #### Scenario: The way to a boss
 - **WHEN** a player goes from the crossroads to a kingdom's boss by the shortest way
@@ -67,7 +67,7 @@ The Volcano King SHALL wait in the Volcano's Heart, an arena behind the Caldera 
 
 #### Scenario: After the main boss
 - **WHEN** the main boss is defeated
-- **THEN** there is no exit in the Throne Room, and a sign there says that the way goes on through the ice
+- **THEN** there is no exit in the Throne Room, and the letter there says that the way goes on through the ice
 
 ### Requirement: A fair way for one player
 A player alone SHALL be able to complete the adventure in any order of the kingdoms with what they find, earn and buy in it. Before the shop in level 3 of any kingdom, the enemies on the way there leave at least 300 coins on Easy, and 150 on Medium and Hard. A dead player's teammates find at least one heart in each kingdom.
@@ -96,7 +96,7 @@ The crossroads SHALL have three cells, each with a locked door and one weapon (s
 - **THEN** Ben can walk in and take it
 
 ### Requirement: The way to the main boss
-The portal to the main boss SHALL work from the start of the adventure, without any key, and lead to the first level of the Old Fortress. A sign in front of it says that the main boss is behind the fortress and far stronger than the others, that nobody gets out of his arena until he is defeated, and that the three weapons and what the fortress hides help.
+The portal to the main boss SHALL work from the start of the adventure, without any key, and lead to the first level of the Old Fortress. The letter at the crossroads says that the main boss is behind the fortress and far stronger than the others, that nobody gets out of his arena until he is defeated, and that the three weapons and what the fortress hides help.
 
 #### Scenario: At once
 - **WHEN** a player goes to that portal without having visited a kingdom
@@ -118,7 +118,7 @@ A second teleport at the end of the combat guide SHALL lead to the Ice Trial and
 - **THEN** they have seen neither the combat guide nor the Ice Trial
 
 ### Requirement: The way into the frozen kingdom
-The Throne Room SHALL have a teleport to the frozen kingdom and back. Like every one in an arena it is closed until the boss there is defeated. A sign names it. Players who continue after the main boss begin in the first frozen room. Next to the teleport lies Dash once the boss is defeated.
+The Throne Room SHALL have a teleport to the frozen kingdom and back. Like every one in an arena it is closed until the boss there is defeated. The letter there names it. Players who continue after the main boss begin in the first frozen room. Next to the teleport lies Dash once the boss is defeated.
 
 #### Scenario: Before
 - **WHEN** a player arrives in the Throne Room for the first time
@@ -133,7 +133,7 @@ The Throne Room SHALL have a teleport to the frozen kingdom and back. Like every
 - **THEN** they are in the Ice Gate
 
 ### Requirement: Frozen kingdom
-The frozen kingdom SHALL have 4 rooms in the colours of frost, one after another: the Ice Gate with sliding ice and snowballs, the Frozen Lake, a fight room with breaking ice and ice guards, the Crystal Cave with deep snow, frost mages, a shop and a heart, and the Frost Keep, a fight room with all of these. A sign explains each enemy where it first appears. Ricochet lies in the Frozen Lake and Frost rounds in the Crystal Cave.
+The frozen kingdom SHALL have 4 rooms in the colours of frost, one after another: the Ice Gate with sliding ice and snowballs, the Frozen Lake, a fight room with breaking ice and ice guards, the Crystal Cave with deep snow, frost mages, a shop and a heart, and the Frost Keep, a fight room with all of these. A letter explains each enemy where it first appears. Ricochet lies in the Frozen Lake and Frost rounds in the Crystal Cave.
 
 #### Scenario: One thing at a time
 - **WHEN** a player enters the Ice Gate for the first time
@@ -175,7 +175,7 @@ The Ice Throne SHALL have some walls to hide behind, fields of deep snow with us
 - **AND** on Medium and Hard a fight takes about as long as the one with the main boss there, at most a quarter longer
 
 ### Requirement: A goal that is told
-Signs SHALL tell players where the adventure ends: in the starting area that the main boss guards the way into the ice, the Frost King the way into the volcano and the Volcano King the exit, and in the Throne Room and the Ice Throne that the way goes on.
+A sign in the starting area SHALL tell players where the adventure ends: that the main boss guards the way into the ice, the Frost King the way into the volcano and the Volcano King the exit, and letters in the Throne Room and the Ice Throne that the way goes on.
 
 #### Scenario: New player
 - **WHEN** a player reads the sign about the goal in the starting area
@@ -197,7 +197,7 @@ Behind the portal to the main boss SHALL lie the Old Fortress: 6 levels one afte
 - **THEN** their teleports are open, as in every fight room there
 
 ### Requirement: Vaults of the fortress
-The fortress SHALL have 8 vaults with 2 pieces of material each, together 6 steel, 5 crystals and 5 feathers. Level 1 has one behind floor plates, level 2 one behind targets, level 3 one behind blocks and one behind plates, level 4 one behind levers, level 5 one behind targets, and level 6 one behind levers and one that needs blocks and targets. Players can see what lies in a vault from outside. Each puzzle has a hint in its own room or the one before.
+The fortress SHALL have 8 vaults with 2 pieces of material each, together 6 steel, 5 crystals and 5 feathers. Level 1 has one behind floor plates, level 2 one behind targets, level 3 one behind blocks and one behind plates, level 4 one behind levers, level 5 one behind targets, and level 6 one behind levers and one that needs blocks and targets. Players can see what lies in a vault from outside. The letter of a room says how its puzzles are solved.
 
 #### Scenario: Every vault
 - **WHEN** a player alone solves all puzzles of the fortress and no others
@@ -205,7 +205,7 @@ The fortress SHALL have 8 vaults with 2 pieces of material each, together 6 stee
 
 #### Scenario: One thing at a time
 - **WHEN** a player meets a kind of puzzle for the first time
-- **THEN** it is an easy one, and a sign next to it says how that kind works
+- **THEN** it is an easy one, and the letter of the room says how that kind works
 
 #### Scenario: The order of plates
 - **WHEN** a player who doesn't know the order reads the hint for the plates of level 3
@@ -216,7 +216,7 @@ The fortress SHALL have 8 vaults with 2 pieces of material each, together 6 stee
 - **THEN** players can solve its puzzle in peace
 
 ### Requirement: The Workshop
-Between level 6 and the Throne Room SHALL be the Workshop, a room without enemies, with the craftsman, a shop, a heart in the room before it, and a sign that says what he needs. Reaching level 4 and reaching the Workshop are checkpoints. After the main boss is defeated, players can go back there and craft.
+Between level 6 and the Throne Room SHALL be the Workshop, a room without enemies, with the craftsman, a shop, a heart in the room before it, and a letter that says what he needs. Reaching level 4 and reaching the Workshop are checkpoints. After the main boss is defeated, players can go back there and craft.
 
 #### Scenario: Dying at the main boss
 - **WHEN** everyone dies in the Throne Room after coming through the fortress
@@ -242,7 +242,7 @@ A player alone SHALL be able to get through the fortress with what they have aft
 - **THEN** no fight takes less than 30 seconds
 
 ### Requirement: Portal yard
-The right half of the starting area SHALL be a yard with a craftsman and six portals, to the arenas of the three kingdoms, the Throne Room, the Ice Throne and the Volcano's Heart. A sign in the colour of its level names each, and another says when they open. Each of those arenas has a portal back to the yard, which works once its boss is defeated.
+The right half of the starting area SHALL be a yard with the craftsman, the three class crafters and six portals, to the arenas of the three kingdoms, the Throne Room, the Ice Throne and the Volcano's Heart. A letter says which is which and when they open, and who the crafters are. Each of those arenas has a portal back to the yard, which works once its boss is defeated.
 
 #### Scenario: Back to a boss
 - **WHEN** a group died at the laser boss, continues at the crossroads and walks to the yard
@@ -257,7 +257,7 @@ The right half of the starting area SHALL be a yard with a craftsman and six por
 - **THEN** they see all that can be made and what it needs
 
 ### Requirement: Early vaults
-Levels 1, 2 and 3 of each of the three kingdoms SHALL have one vault with a piece of material that can be seen from outside: steel in level 1, crystal in level 2 and a feather in level 3. An easy puzzle opens it, and a sign beside it says how. Nobody has to solve one to get on. With those of the fortress, the world has one piece of each material more than all recipes need.
+Levels 1, 2 and 3 of each of the three kingdoms SHALL have one vault with a piece of material that can be seen from outside: steel in level 1, crystal in level 2 and a feather in level 3. An easy puzzle opens it, and the letter of the room says how. Nobody has to solve one to get on. With those of the fortress, the world has one piece of each material more than all recipes need.
 
 #### Scenario: One kingdom
 - **WHEN** a player alone opens the three vaults of the kingdom they visit first
@@ -272,7 +272,7 @@ Levels 1, 2 and 3 of each of the three kingdoms SHALL have one vault with a piec
 - **THEN** players can solve its puzzle in peace
 
 ### Requirement: The way into the volcano kingdom
-The Ice Throne SHALL have a teleport to the volcano kingdom and back, closed until the Frost King is defeated. A sign names it and says that the way goes on. Players who continue after the Frost King begin in the first level there.
+The Ice Throne SHALL have a teleport to the volcano kingdom and back, closed until the Frost King is defeated. The letter there names it and says that the way goes on. Players who continue after the Frost King begin in the first level there.
 
 #### Scenario: After the Frost King
 - **WHEN** the Frost King is defeated
@@ -283,11 +283,11 @@ The Ice Throne SHALL have a teleport to the volcano kingdom and back, closed unt
 - **THEN** they are in the Ember Pass
 
 ### Requirement: Volcano kingdom
-The volcano kingdom SHALL have 4 hot levels in the colours of lava, one after another: the Ember Pass with water, lava and fire hounds, the Magma Hall, a fight room with fire spitters, the Obsidian Cave with volcanoes, magma golems, a shop, a craftsman and a heart, and the Caldera, a fight room with all of these. Signs explain heat at the way in, and each enemy and volcanoes where they first appear.
+The volcano kingdom SHALL have 4 hot levels in the colours of lava, one after another: the Ember Pass with water, lava and fire hounds, the Magma Hall, a fight room with fire spitters, the Obsidian Cave with volcanoes, magma golems, a shop, a craftsman and a heart, and the Caldera, a fight room with all of these. Letters explain heat at the way in, and each enemy and volcanoes where they first appear.
 
 #### Scenario: One thing at a time
 - **WHEN** a player enters the Ember Pass for the first time
-- **THEN** water is in sight, no enemy is near, and a sign says what heat does
+- **THEN** water is in sight, no enemy is near, and a letter says what heat does
 
 #### Scenario: The way through
 - **WHEN** a player goes from the Ice Throne to the Volcano's Heart on Easy or Medium
@@ -318,3 +318,22 @@ The Volcano's Heart SHALL be a hot arena with some walls, four pools of water, o
 #### Scenario: Solo
 - **WHEN** a test player that hits with half its shots fights him 10 times on Easy with what it has by then
 - **THEN** it takes 60 to 300 seconds in most tries, and it wins at least 5 without continuing
+
+### Requirement: Letters instead of signs
+Signs SHALL be only where players learn to play: in the left half of the starting area, in the combat guide and in the Ice Trial. Each other room with something to tell has a letter with its name as title, near where players arrive and off the enemies' ways at first. It says in a few sentences which enemies or boss wait and how to beat them, how its puzzles are solved, and where its teleports lead. No order of plates and no name of a portal is written on a floor.
+
+#### Scenario: Every room
+- **WHEN** the rooms of the sample world are searched for signs
+- **THEN** only the starting area's left half, the combat guide and the Ice Trial have any
+
+#### Scenario: Reading pays
+- **WHEN** a player reads the letter of a room with a vault
+- **THEN** they can open the vault without trying things out
+
+#### Scenario: Not reading
+- **WHEN** a player walks past the letter of the Guard Room
+- **THEN** nothing on the screen tells the order of its plates
+
+#### Scenario: Safe to take
+- **WHEN** a player enters a room that isn't a fight room or arena and walks straight to its letter
+- **THEN** no enemy reaches them before they have it

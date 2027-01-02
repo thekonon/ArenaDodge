@@ -7,7 +7,7 @@ Defines the materials that a group finds in an adventure, the craftsman who make
 ## Requirements
 
 ### Requirement: Materials
-There SHALL be three materials: steel, crystal and feathers. A piece that any player picks up counts for everyone in the adventure, also for those who are dead or join later: each of them can use it once. Everyone sees what was found. Materials aren't carried: they aren't lost by dying, leaving or continuing, and they are gone when the adventure starts over. The bag shows how many of each a player has left.
+There SHALL be steel, crystal and feathers for the craftsman, hide and iron for crafters, and gems (see `adventure-class-armour`). A piece that any player picks up counts for everyone in the adventure, also for those who are dead or join later: each of them can use it once. Everyone sees what was found. Materials aren't carried: they aren't lost by dying, leaving or continuing, and they are gone when the adventure starts over. The bag shows how many of each a player has left.
 
 #### Scenario: For everyone
 - **WHEN** Ana picks up 2 steel while Ben is in the Grasslands

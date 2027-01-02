@@ -184,7 +184,7 @@ The game SHALL come with the world described in `adventure-kingdoms`: 37 connect
 - **THEN** all of them work that way in the game
 
 ### Requirement: Items in a room
-An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave`, `ring-cannon`, `dash`, `ricochet`, `frost-rounds`, `steel`, `crystal`, `feather`, or one of the next requirement. A key needs a name, and a letter the property `text` with 1 to 1000 characters. Names have at most 24 characters. Anything else is a reported mistake. At most 200 items.
+An object of class `item` SHALL have the property `kind`: `speed`, `attack-speed`, `key`, `dynamite`, `turret`, `letter`, `heart`, `piercing`, `shield`, `heavy-rounds`, `laser-bot`, `blast-wave`, `ring-cannon`, `dash`, `ricochet`, `frost-rounds`, `steel`, `crystal`, `feather`, `hide`, `iron`, `gem`, or one of the next requirement. A key needs a name, a letter a `text` of 1 to 1000 characters. Names: at most 24 characters. Anything else is a mistake. At most 200 items.
 
 #### Scenario: A letter
 - **WHEN** an `item` has the kind `letter`, the name "Torn note" and a `text` of three lines
@@ -363,7 +363,7 @@ An `item` SHALL be able to have the kind `heavy-rounds`, but only with `appears`
 - **THEN** it is reported that only bosses can leave them
 
 ### Requirement: Signs in a room file
-An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}`, `{blast}` and `{dash}` stand for that control on the player's device. No text, a longer one, other words in braces, or a place outside the room is a mistake.
+An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}`, `{blast}`, `{dash}` and `{read}` stand for the player's controls. No text, a longer one, other words in braces, or a place outside the room is a mistake.
 
 #### Scenario: A sign
 - **WHEN** a room has a `sign` with `text` = "Move: {move}"
@@ -501,7 +501,15 @@ The check SHALL report every plate, target, lever and material that players can'
 - **THEN** the check takes less than 10 seconds
 
 ### Requirement: Craftsman in a room file
-An object of class `craftsman` SHALL be a point that follows the rules for a shop, and keeps at least 120 units from one. A world with materials but no craftsman, or a craftsman but fewer materials than his cheapest item needs, is a mistake.
+An object of class `craftsman` SHALL be a point that follows the rules for a shop, and keeps at least 120 units from one. A world with materials but no craftsman, or a craftsman but fewer materials than his cheapest item needs, is a mistake. With the property `role` = `hunter`, `mage` or `warrior` it is the crafter of that class. The same holds for hide and iron and crafters. Two of them keep 120 units from each other.
+
+#### Scenario: A crafter
+- **WHEN** a `craftsman` has the `role` `mage`
+- **THEN** the Mages' crafter stands there in the game
+
+#### Scenario: Unknown role
+- **WHEN** a `craftsman` has the `role` "smith"
+- **THEN** it is reported with the roles that exist
 
 #### Scenario: In an arena
 - **WHEN** a craftsman is in the room of a boss

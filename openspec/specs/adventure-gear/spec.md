@@ -7,7 +7,7 @@ Defines the places on a player's body where weapons and gear are worn in an adve
 ## Requirements
 
 ### Requirement: Five slots
-Every player SHALL have five slots: head, shoulders, body, boots and weapon. Each holds one thing. The Guardian helmet and leather cap go on the head, the Heat cloak and shoulder pads on the shoulders, Plate armour and the leather vest on the body, and leather, Winged and Obsidian boots and Snowshoes on the feet. Gear works only while it is worn. The weapon slot is never empty.
+Every player SHALL have five slots: head, shoulders, body, boots and weapon. Each holds one thing. The Guardian helmet and leather cap go on the head, the Heat cloak and shoulder pads on the shoulders, Plate armour and the leather vest on the body, and leather, Winged and Obsidian boots and Snowshoes on the feet; each piece of class armour (see `adventure-class-armour`) on the part it is made for. Gear works only while it is worn. The weapon slot is never empty.
 
 #### Scenario: Two pairs of boots
 - **WHEN** a player who wears Winged boots puts on Obsidian boots
@@ -18,7 +18,7 @@ Every player SHALL have five slots: head, shoulders, body, boots and weapon. Eac
 - **THEN** they have no shield
 
 ### Requirement: Putting gear on
-Found gear SHALL be put on at once when its slot is empty, and lie in the inventory otherwise. What a player makes at the craftsman is put on at once in any case. In the inventory gear has a button "Put on", and worn gear "Take off". Gear stays with its owner until the adventure ends, also after death, and can't be dropped.
+Found gear SHALL be put on at once when its slot is empty, and lie in the inventory otherwise. What a player makes at a craftsman or crafter is put on at once in any case. In the inventory gear has a button "Put on", and worn gear "Take off". Gear stays with its owner until the adventure ends, also after death, and can't be dropped.
 
 #### Scenario: Empty slot
 - **WHEN** a player without boots walks over leather boots
@@ -52,11 +52,15 @@ Four simple pieces SHALL lie in the sample world: leather boots in the starting 
 - **THEN** it still lies there for Ben, and looks faded to Ana
 
 ### Requirement: Lives of armour
-Plate armour and the leather vest SHALL give 2 lives and 1 life to a player who puts them on by making or finding them, and raise the most that player can have while they are worn. Taking armour off lowers the most again, and lives beyond it are gone; putting it on again gives back none.
+Plate armour and the leather vest SHALL give 2 lives and 1 life, and class armour those of its tier, to a player who puts them on by making or finding them, and raise the most that player can have while worn. Taking armour off lowers the most again, and lives beyond it are gone; putting it on again gives back none.
 
 #### Scenario: Off and on
 - **WHEN** a player with 5 of 5 lives takes off a leather vest and puts it on again
 - **THEN** they have 4 of 5 lives
+
+#### Scenario: Two pieces
+- **WHEN** a Warrior with 5 of 5 lives wears a helm and mail of tier 1 that they have just made
+- **THEN** they have 8 of 8 lives
 
 #### Scenario: Hurt
 - **WHEN** a player with 2 of 5 lives takes off a leather vest and puts it on again
