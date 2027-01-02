@@ -60,7 +60,7 @@ When no living player is left in a fight room that isn't won, and someone in the
 
 #### Scenario: Second try
 - **WHEN** Ana dies during the third wave, and Ben enters the room a minute later
-- **THEN** the first wave comes, and Ana's body and her coins are where she died
+- **THEN** the first wave comes, and Ana's body is where she died, with the coins that enemies had left around it
 
 #### Scenario: Solo
 - **WHEN** a solo player dies in a fight room

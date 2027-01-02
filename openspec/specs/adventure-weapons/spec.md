@@ -7,7 +7,7 @@ Defines the three weapons of an adventure that exist only once, the laser bot, t
 ## Requirements
 
 ### Requirement: Weapons that exist once
-The laser bot, the blast wave and the ring cannon SHALL be picked up like items: the first living player there gets it, and it works for them from then on. A player can have all three. When its owner dies, the weapon lies where they were, for anyone to take; an owner who leaves the group or loses the connection keeps it. A player who already has one doesn't pick up a second of its kind. When the adventure starts again, all three are back at their first places.
+The laser bot, the blast wave and the ring cannon SHALL be picked up like items: the first living player there gets it, and it works for them from then on. A player can have all three. An owner keeps it when they die, leave the group or lose the connection. A player who already has one doesn't pick up a second of its kind. When the adventure starts again, all three are back at their first places.
 
 #### Scenario: First one there
 - **WHEN** Ana walks into an open cell and takes the laser bot, and Ben walks in after her
@@ -19,7 +19,7 @@ The laser bot, the blast wave and the ring cannon SHALL be picked up like items:
 
 #### Scenario: The owner dies
 - **WHEN** Ana dies with the blast wave, and Ben walks to her body
-- **THEN** Ben has the blast wave, and Ana doesn't have it when she is brought back
+- **THEN** Ben gets nothing, and Ana still has the blast wave when she is brought back
 
 #### Scenario: The owner leaves
 - **WHEN** Ana leaves the group with the ring cannon and joins again

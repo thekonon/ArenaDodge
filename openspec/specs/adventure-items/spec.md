@@ -37,7 +37,7 @@ A movement speed buff SHALL make its owner walk 10% faster, and an attack speed 
 - **THEN** Ben walks at 240 units per second
 
 ### Requirement: Keys and locked doors
-A locked door SHALL stop characters and bullets like a wall. It opens when a player who has the key it needs comes within 5 units of touching it, and then stays open for everyone. The key is kept and opens every door that needs it. A player next to a locked door without its key sees which key it needs.
+A locked door SHALL stop characters and bullets like a wall. It opens when a player who has the key it needs comes within 5 units of touching it, and then stays open for everyone. The key is kept and opens every door that needs it. The key of a dead teammate in the group opens doors for the living too, as if they had it, so that nobody is stuck while it can't be taken from the body. A player next to a locked door whose key neither they nor a dead teammate has sees which one it needs.
 
 #### Scenario: Opening
 - **WHEN** Ana walks against a door that needs the "Cellar key", and she has it
@@ -50,6 +50,14 @@ A locked door SHALL stop characters and bullets like a wall. It opens when a pla
 #### Scenario: Teammate has the key
 - **WHEN** Ana has the key but is in another room, and Ben stands at the door
 - **THEN** it stays closed
+
+#### Scenario: The one with the key is dead
+- **WHEN** Ben dies with the Copper key, and Ana walks against the door that needs it
+- **THEN** it opens, and Ben still has the key
+
+#### Scenario: Alive but elsewhere
+- **WHEN** Ben is alive in another room with the Copper key, and Ana walks against the door
+- **THEN** it stays locked, and she sees that it needs the Copper key
 
 ### Requirement: Dynamite and cracked walls
 A player with dynamite SHALL light it with key 1, from the inventory or with the touch button. It lies where they stand and explodes 3 seconds later. Every cracked wall in that room with any part within 120 units of it is gone for everyone. The blast goes through other walls, and hurts nobody and nothing else. Until then a cracked wall stops characters and bullets like a wall, and looks different from one.

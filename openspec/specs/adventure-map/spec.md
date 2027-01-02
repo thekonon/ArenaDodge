@@ -146,8 +146,8 @@ The map SHALL show each item that lies on the ground in an explored part of a ro
 - **THEN** it disappears from her map
 
 #### Scenario: Left behind
-- **WHEN** Ben dies with a key in an explored part of a room
-- **THEN** the key is on everyone's map where he died
+- **WHEN** Ben dies with a key and a heart in an explored part of a room
+- **THEN** the heart is on everyone's map where he died, and the key isn't
 
 #### Scenario: Guarded by a boss
 - **WHEN** a player has explored an arena and its boss is alive
