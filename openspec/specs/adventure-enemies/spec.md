@@ -134,7 +134,7 @@ A living player who carries a heart and whose centre comes within 30 units of a 
 - **THEN** exactly one of the two is brought back
 
 ### Requirement: Losing the adventure
-When no player is alive, the adventure SHALL be lost; one who lost the connection alive counts for 2 more minutes of play (5 after a restore). Everyone sees "Adventure lost" with the time played. From half a second later the group can continue from a checkpoint (see `adventure-checkpoints`) or start again, and players can leave. A player who joins meanwhile sees this screen too. Until it is started again, a player can be respawned by command, and it goes on (see `respawn-command`).
+When no player is alive, the adventure SHALL be lost; one who lost the connection alive counts for 2 more minutes of play (5 after a restore). Everyone sees "Adventure lost" with the time played. From half a second later the group can continue with what everyone carries (see `adventure-checkpoints`) or start again, and players can leave. A player who joins meanwhile sees this screen too. Until it is started again, a player can be respawned by command, and it goes on (see `respawn-command`).
 
 #### Scenario: Solo
 - **WHEN** a solo player loses their last life and carries no heart
@@ -142,7 +142,7 @@ When no player is alive, the adventure SHALL be lost; one who lost the connectio
 
 #### Scenario: Last one alive leaves
 - **WHEN** Ben is dead and Ana, the only one alive, leaves the group
-- **THEN** Ben sees "Adventure lost" and can start again, or continue if there is a checkpoint
+- **THEN** Ben sees "Adventure lost" and can continue or start again
 
 #### Scenario: Last one alive reloads
 - **WHEN** Ben is dead and Ana, the only one alive, reloads and joins again after 20 seconds

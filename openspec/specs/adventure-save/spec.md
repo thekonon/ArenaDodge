@@ -37,7 +37,7 @@ A signed-in player's solo adventure SHALL be saved by itself: at least every 5 s
 - **THEN** she plays on, the menu says that the adventure isn't being saved, and it is saved again once the server is back
 
 ### Requirement: Continuing a solo adventure
-With Adventure selected, the start screen SHALL show "Continue adventure" with the difficulty, room and time of the saved solo adventure; Space does the same. The player goes on where they were, with the same lives, items, coins, crafted items, opened doors, solved puzzles, defeated enemies, explored parts, used continues and time, and is safe for a moment as after a teleport.
+With Adventure selected, the start screen SHALL show "Continue adventure" with the difficulty, room and time of the saved solo adventure; Space does the same. The player goes on where they were, with the same lives, items, coins, crafted items, opened doors, solved puzzles, defeated enemies, explored parts and time, and is safe for a moment as after a teleport.
 
 #### Scenario: Everything as before
 - **WHEN** a player with 3 lives, the Cellar key and 120 coins reloads at 12:30 in the room "Cellar" on Hard
@@ -48,8 +48,8 @@ With Adventure selected, the start screen SHALL show "Continue adventure" with t
 - **THEN** the boss still has half its health, and the player loses no life during the first second
 
 #### Scenario: Lost
-- **WHEN** a player reloads on the "Adventure lost" screen with a checkpoint and a continue left, and continues the saved adventure
-- **THEN** they see that screen again, with the same number of continues
+- **WHEN** a player reloads on the "Adventure lost" screen and continues the saved adventure
+- **THEN** they see that screen again, and can continue from the same place
 
 #### Scenario: Still open elsewhere
 - **WHEN** Ana continues on her phone while the same adventure is still open on her PC
@@ -109,15 +109,15 @@ While a saved adventure of the same kind exists, Play solo and Create group with
 - **THEN** the older one stays saved, and the menu says why the new one isn't
 
 ### Requirement: When a saved adventure ends
-A saved adventure SHALL be removed when it is completed, and when it is lost and can't be continued from a checkpoint. If players then start again from that screen, the new adventure is saved.
+A saved adventure SHALL be removed when it is completed. A lost one stays, as it can always be continued. If players start again from either screen, the new adventure is saved in its place.
 
 #### Scenario: Completed
 - **WHEN** a group completes its adventure
 - **THEN** its leader isn't offered to continue it
 
 #### Scenario: No continues left
-- **WHEN** a solo player on Hard is lost without a continue left and reloads the page
-- **THEN** the start screen offers nothing to continue
+- **WHEN** a solo player on Hard is lost for the third time and reloads the page
+- **THEN** the start screen offers to continue that adventure
 
 ### Requirement: Saves that can't be used
 A saved adventure from other rooms or from a version of the game with other rules SHALL not be continued. The start screen says "Your saved adventure is from another version of the game and can't be continued.", and a new one can be started at the first press. A damaged save counts as none, never stops the server, and doesn't affect other saves.
@@ -125,6 +125,10 @@ A saved adventure from other rooms or from a version of the game with other rule
 #### Scenario: Changed rooms
 - **WHEN** the game is updated with a changed room, and Ana has a saved adventure
 - **THEN** she reads that it can't be continued, and Play solo starts a new one at the first press
+
+#### Scenario: Saved before this change
+- **WHEN** Ana has an adventure saved by the version just before players could always continue, and its rooms are the same
+- **THEN** she can go on with it
 
 #### Scenario: Damaged
 - **WHEN** one account's saved adventure can't be read

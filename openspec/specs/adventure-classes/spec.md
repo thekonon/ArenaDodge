@@ -101,7 +101,7 @@ The Google blaster SHALL be a weapon for every class. Every 2 seconds it shoots 
 - **THEN** he loses no life
 
 ### Requirement: Finding weapons
-Weapons SHALL lie on the ground like items. Only a player of their class picks one up, and only the first of its kind; it then still lies there for the others. In the sample world the second weapon of each class lies in the third level of each kingdom, the third one in the Workshop, and the Google blaster at the Ice Throne once the Frost King is defeated. Weapons stay with their owner until the adventure ends, also after death, and can't be dropped.
+Weapons SHALL lie on the ground like items. Only a player of their class picks one up, and only the first of its kind; it then still lies there for the others. In the sample world the second weapon of each class lies in the third level of each kingdom, the third one in the Workshop, and the Google blaster at the Ice Throne once the Frost King is defeated. Weapons stay with their owner until the adventure ends, also after death, unless they drop them (see `adventure-items`).
 
 #### Scenario: Other class
 - **WHEN** a Mage walks over a Shotgun

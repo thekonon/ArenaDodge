@@ -245,7 +245,7 @@ A player alone SHALL be able to get through the fortress with what they have aft
 The right half of the starting area SHALL be a yard with the craftsman, the three class crafters and six portals, to the arenas of the three kingdoms, the Throne Room, the Ice Throne and the Volcano's Heart. A letter says which is which and when they open, who the crafters are, and that they use the gems of bosses. Each of those arenas has a portal back to the yard, which works once its boss is defeated.
 
 #### Scenario: Back to a boss
-- **WHEN** a group died at the laser boss, continues at the crossroads and walks to the yard
+- **WHEN** a group died at the laser boss, continues before it, and walks back to the yard to craft something
 - **THEN** its portal takes them straight into the Observatory, and the fight begins
 
 #### Scenario: After a boss
