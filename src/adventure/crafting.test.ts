@@ -294,7 +294,9 @@ describe('Crafted speed', () => {
     expect(worldMistakes()).toEqual([]);
     const s = createAdventure(5);
     const me = member(s, 0);
-    wear(me, 'speed', 'speed', 'speed', 'speed', 'speed', 'winged-boots', 'dash');
+    wear(me, 'speed', 'speed', 'speed', 'speed', 'speed', 'hunter-boots', 'dash');
+    Object.assign(me, { merged: { 'hunter-boots': 'winged-boots' }, gems: { 'hunter-boots': 2 }, points: { ...me.points, speed: 5 } });
+    expect(walkFactor(me)).toBeCloseTo(2.35);
     me.speedBoostTicks = 1e6;
     let random = 7;
     const next = (n: number) => (random = (random * 48271) % 2147483647) % n;

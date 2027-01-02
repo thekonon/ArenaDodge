@@ -208,8 +208,8 @@ it('you see that a shop gave your lives back, and an extra life right after it a
 it('the shield says whether it is ready', () => {
   expect(shieldLine(ana())).toBeNull();
   const items = [theWorld()!.items.findIndex((i) => i.kind === 'shield')];
-  expect(shieldLine({ items, shielded: true, shieldTicks: 0, worn: {} })).toBe('Shield ready');
-  expect(shieldLine({ items, shielded: false, shieldTicks: 61, worn: {} })).toBe('Shield in 2 s');
+  expect(shieldLine({ items, shielded: true, shieldTicks: 0, worn: {}, merged: {} })).toBe('Shield ready');
+  expect(shieldLine({ items, shielded: false, shieldTicks: 61, worn: {}, merged: {} })).toBe('Shield in 2 s');
 });
 
 it('a tap on the complete screen starts again, and one on the lost screen chooses nothing', () => {

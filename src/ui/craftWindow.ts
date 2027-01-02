@@ -5,6 +5,7 @@ import { crafterAt, craftState, materialsLeft } from '../adventure/crafting';
 import { ROLES } from '../adventure/arms';
 import { takesGem } from '../adventure/gear';
 import { armourDescription, itemDescription, itemName } from '../adventure/itemText';
+import { armourFor, gearName, MERGE_KINDS, MERGE_PRICE, type MergeKind, mergeable, mergeRefusal, togetherText } from '../adventure/merging';
 import { amountOf, missingFor, recipesOf, type Stock } from '../adventure/recipes';
 import { type ItemKind, type Material } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
@@ -32,6 +33,23 @@ export interface CraftView {
   left: Stock;
   rows: CraftRow[];
   /** What is said below the items. */
+  note: string;
+  /** The second page, at the crafter of their own class. */
+  merge: MergeView | null;
+}
+
+/** A piece that could go into the armour of their class. */
+export interface MergeRow {
+  kind: MergeKind;
+  name: string;
+  description: string;
+  /** Why it can't be merged now, or null. */
+  why: string | null;
+}
+
+export interface MergeView {
+  coins: number;
+  rows: MergeRow[];
   note: string;
 }
 
@@ -61,6 +79,23 @@ const weaponRow = (me: Member, gems: number): CraftRow => ({
   ...gemRow(me, me.weapon, gems),
 });
 
+/** What the member could merge. */
+export function mergeView(me: Member): MergeView {
+  const rows = mergeable(me).map((kind): MergeRow => ({
+    kind,
+    name: `${itemName({ kind, name: '' })} into ${itemName({ kind: armourFor(me.role, kind), name: '' })}`,
+    description: `Together: ${togetherText(me, kind).replace(/^./, (c) => c.toLowerCase())}`,
+    why: mergeRefusal(me, kind),
+  }));
+  return {
+    coins: me.purse,
+    rows,
+    note: rows.length > 0
+      ? 'You wear both as one and have what both give. This is for good: a piece never comes out again, and each armour takes only one.'
+      : 'You have nothing to merge. Each armour of your class takes one other piece for the same part of the body: simple gear that lies in the first levels, or what the craftsman makes.',
+  };
+}
+
 /** What the craftsman, or the crafter of this class, shows this player. */
 export function craftView(state: Pick<GameState, 'stock' | 'mode'>, me: Member, role: PlayerRole | null = crafterAt(me)?.role ?? null): CraftView {
   const left = materialsLeft(state, me);
@@ -78,7 +113,7 @@ export function craftView(state: Pick<GameState, 'stock' | 'mode'>, me: Member, 
       const how = other ? 'missing' : craftState(state, me, recipe);
       return {
         kind: recipe.kind,
-        name: itemName(item),
+        name: other ? itemName(item) : gearName(me, recipe.kind),
         description: isArmour(recipe.kind) && !other ? armourDescription(recipe.kind, Math.max(1, tierOf(me, recipe.kind))) : itemDescription(item),
         needs: Object.entries(recipe.needs) as [Material, number][],
         state: how,
@@ -94,26 +129,52 @@ export function craftView(state: Pick<GameState, 'stock' | 'mode'>, me: Member, 
       : state.mode === 'group'
         ? 'What anyone finds counts for everyone: each of you can use every piece once.'
         : 'Vaults in the three kingdoms and the Old Fortress hold all that he needs.',
+    merge: role !== null && role === me.role ? mergeView(me) : null,
   };
 }
 
 /** Right after a piece is made, its key and button use a gem on it. For so long they wait: pressing twice must not use one. */
 const WAIT_MS = 700;
 
+/** A merge is for good, so its button asks first. For so long it does, and a second press this soon is still the first. */
+const ASKS_MS = 3000;
+const DOUBLE_MS = 400;
+export interface Asked {
+  kind: MergeKind;
+  at: number;
+}
+/** Whether it still asks about this. */
+export const asks = (asked: Asked | null, now: number): asked is Asked => asked !== null && now - asked.at < ASKS_MS;
+/** After a press on the button of this piece: what is asked now, and whether to merge. */
+export function pressMerge(asked: Asked | null, kind: MergeKind, now: number): { asked: Asked | null; merges: boolean } {
+  if (!asks(asked, now) || asked.kind !== kind) return { asked: { kind, at: now }, merges: false };
+  return now - asked.at < DOUBLE_MS ? { asked, merges: false } : { asked: null, merges: true };
+}
+
 export interface CraftWindow {
-  /** Whether this key does something now. */
-  allows(key: CraftKey): boolean;
+  /** A number key was pressed, or what it stands for clicked. Whether something is to be made with it: on the Merge page it presses a button there. */
+  press(key: CraftKey): boolean;
   /** Shows the window, or hides it (null). `group`: says that the others play on. */
   show(view: CraftView | null, group: boolean, touch: boolean): void;
 }
 
 /** Builds the window in `stage`, sized with the game canvas like the inventory (1em = 16 arena units). */
-export function createCraftWindow(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onClose(): void; onCraft(key: CraftKey): void }): CraftWindow {
+export function createCraftWindow(stage: HTMLElement, canvas: HTMLCanvasElement, actions: { onClose(): void; onCraft(key: CraftKey): void; onMerge(kind: MergeKind): void }): CraftWindow {
   const root = Object.assign(document.createElement('div'), { id: 'craftsman', hidden: true });
   const have = el('span', 'craft-have');
   const title = el('h2', '');
   const heading = el('span', '');
-  title.append(heading, have);
+  const pages = el('span', 'craft-pages');
+  const pageButtons = (['make', 'merge'] as const).map((page) => {
+    const button = Object.assign(el('button', '', page === 'make' ? 'Make' : 'Merge'), { type: 'button' });
+    button.addEventListener('click', () => {
+      button.blur();
+      toPage(page);
+    });
+    pages.append(button);
+    return { page, button };
+  });
+  title.append(heading, pages, have);
   const group = el('p', '', 'The others play on while you are here.');
   const note = el('p', '');
   // Made once and only changed afterwards: a button replaced under the mouse would miss its click.
@@ -143,7 +204,27 @@ export function createCraftWindow(stage: HTMLElement, canvas: HTMLCanvasElement,
   });
   const list = el('div', 'craft-rows');
   list.append(...rows.map((r) => r.row));
-  root.append(title, group, list, note, close);
+  const merges = MERGE_KINDS.map((_, i) => {
+    const row = el('div', 'craft-row');
+    const key = el('span', 'shop-key');
+    const picture = el('span', 'craft-picture');
+    const name = el('h3', '');
+    const description = el('p', '');
+    const price = el('div', 'craft-needs', `${MERGE_PRICE} coins`);
+    const why = el('p', 'shop-why');
+    const texts = el('div', '');
+    texts.append(name, description, price, why);
+    const button = Object.assign(el('button', ''), { type: 'button' });
+    button.addEventListener('click', () => {
+      button.blur();
+      pressRow(i);
+    });
+    row.append(key, picture, texts, button);
+    return { row, key, picture, name, description, why, button };
+  });
+  const mergeList = el('div', 'craft-rows');
+  mergeList.append(...merges.map((r) => r.row));
+  root.append(title, group, list, mergeList, note, close);
   stage.append(root);
 
   const fit = () => {
@@ -156,23 +237,67 @@ export function createCraftWindow(stage: HTMLElement, canvas: HTMLCanvasElement,
   let states: CraftRow['state'][] = [];
   const madeAt: number[] = KEYS.map(() => -Infinity);
   const allows = (i: number) => performance.now() - madeAt[i]! > WAIT_MS;
+  let page: 'make' | 'merge' = 'make';
+  let asked: Asked | null = null;
+  let mergeRows: MergeRow[] = [];
+  const toPage = (to: typeof page) => {
+    page = to;
+    asked = null;
+  };
+  const pressRow = (i: number) => {
+    const row = mergeRows[i];
+    if (!row || row.why !== null) return;
+    const next = pressMerge(asked, row.kind, performance.now());
+    asked = next.asked;
+    if (next.merges) actions.onMerge(row.kind);
+  };
   return {
-    allows: (key) => allows(KEYS.indexOf(key)),
+    press(key) {
+      const i = KEYS.indexOf(key);
+      if (page === 'make') return allows(i);
+      pressRow(i);
+      return false;
+    },
     show(view, inGroup, touch) {
+      // It opens on the first page, and only the crafter of their class has another.
+      if (!view?.merge) toPage('make');
+      if (!asks(asked, performance.now())) asked = null;
+      mergeRows = view?.merge?.rows ?? [];
       view?.rows.forEach((r, i) => {
         if (states[i] === 'possible' && r.state === 'gem') madeAt[i] = performance.now();
       });
       states = view?.rows.map((r) => r.state) ?? [];
-      const now = view === null ? '' : JSON.stringify([view, inGroup, touch]);
+      const now = view === null ? '' : JSON.stringify([view, inGroup, touch, page, asked?.kind]);
       if (now === shown) return;
       shown = now;
       root.hidden = view === null;
       if (view === null) return;
       heading.textContent = view.title;
-      have.replaceChildren(...view.materials.flatMap((m) => [icon(m, 0.13), el('span', '', amountOf([m, view.left[m]]))]));
+      const merging = page === 'merge' ? view.merge : null;
+      pages.hidden = view.merge === null;
+      for (const p of pageButtons) p.button.setAttribute('aria-pressed', String(p.page === page));
+      have.replaceChildren(...(merging ? [el('span', 'shop-coins', `${merging.coins} coins`)] : view.materials.flatMap((m) => [icon(m, 0.13), el('span', '', amountOf([m, view.left[m]]))])));
+      list.hidden = merging !== null;
+      mergeList.hidden = merging === null;
       rows.forEach(({ row }, i) => (row.hidden = i >= view.rows.length));
       group.hidden = !inGroup;
-      note.textContent = view.note;
+      note.textContent = merging?.note ?? view.note;
+      merges.forEach((line, i) => {
+        const r = merging?.rows[i];
+        line.row.hidden = r === undefined;
+        if (!r) return;
+        line.key.textContent = touch || i >= KEYS.length ? '' : String(i + 1);
+        line.picture.replaceChildren(icon(r.kind, 0.2));
+        line.name.textContent = r.name;
+        line.description.textContent = r.description;
+        line.why.textContent = r.why ?? '';
+        line.why.hidden = r.why === null;
+        const asking = asked?.kind === r.kind;
+        line.button.textContent = asking ? 'For good?' : 'Merge';
+        line.button.classList.toggle('asking', asking);
+        line.button.disabled = r.why !== null;
+        line.button.setAttribute('aria-label', `${asking ? 'For good? ' : ''}Merge ${r.name}, ${MERGE_PRICE} coins`);
+      });
       view.rows.forEach((r, i) => {
         const line = rows[i]!;
         line.row.classList.toggle('made', r.state === 'made' || r.state === 'gem');

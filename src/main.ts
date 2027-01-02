@@ -207,6 +207,8 @@ function startGame(renderer: Renderer): void {
   const worldMap = createWorldMap(stage, gameCanvas, { onClose: () => (panel = null) });
   /** What was clicked in the shop's or the craftsman's window, for the next tick. */
   let purchases: Partial<Pick<InputState, CraftKey>> = {};
+  /** What was merged there. */
+  let merges: string[] = [];
   const adventureShop = createAdventureShop(stage, gameCanvas, {
     onClose: () => (panel = null),
     onBuy: (key) => (purchases = { ...purchases, [key]: true }),
@@ -214,6 +216,7 @@ function startGame(renderer: Renderer): void {
   const craftWindow = createCraftWindow(stage, gameCanvas, {
     onClose: () => (panel = null),
     onCraft: (key) => (purchases = { ...purchases, [key]: true }),
+    onMerge: (kind) => merges.push(`merge:${kind}`),
   });
   const adventureMenu = createAdventureMenu(stage, gameCanvas, {
     // On the lost screen it stands for Space, and the other for R.
@@ -577,7 +580,9 @@ function startGame(renderer: Renderer): void {
       // Only the open window buys: the same keys use items otherwise.
       const buying = { buy1: input.buy1, buy2: input.buy2, buy3: input.buy3, buy4: input.buy4, buy5: input.buy5, buy6: input.buy6, buy7: input.buy7, buy8: input.buy8, ...purchases };
       purchases = {};
-      if (panel === 'craft') for (const key of Object.keys(buying) as CraftKey[]) if (!craftWindow.allows(key)) buying[key] = false;
+      if (panel === 'craft') for (const key of Object.keys(buying) as CraftKey[]) if (buying[key] && !craftWindow.press(key)) buying[key] = false;
+      const merging = panel === 'craft' ? { gear: merges } : {};
+      merges = [];
       // With no window open 4 and 5 drink a potion instead.
       if (view?.state.game === 'adventure' && !panel) gearUse.push(...(input.buy4 ? ['drink:health'] : []), ...(input.buy5 ? ['drink:mana'] : []));
       if (view?.state.game === 'adventure') Object.assign(input, { mapMenu: false, buy1: false, buy2: false, buy3: false, buy4: false, buy5: false, buy6: false, buy7: false, buy8: false });
@@ -589,7 +594,7 @@ function startGame(renderer: Renderer): void {
       gearUse = [];
       input.gear = gear;
       if (mode.kind === 'group') {
-        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : { ...(panel ? NO_INPUT : input), drop, gear });
+        groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying, ...merging } : { ...(panel ? NO_INPUT : input), drop, gear });
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
         else if (panel === 'inventory') {
@@ -597,7 +602,7 @@ function startGame(renderer: Renderer): void {
           dropThings(mode.state, mode.state.players[0]!, drop);
         }
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
-        else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying }, mode.state.players[0]!);
+        else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying, ...merging }, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
         if (input.action) lobby.startAdventure();
       } else if (mode.kind === 'solo') {

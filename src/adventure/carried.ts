@@ -1,6 +1,6 @@
 /** What a player carries in an adventure: numbers of items in the world's list. */
 import type { Member } from '../game/types';
-import { armourBonus, GEM_LEVELS } from './armour';
+import { armourBonus, GEM_LEVELS, isArmour } from './armour';
 import { isWeapon } from './arms';
 import { pointsGive } from './levels';
 import { ARMOUR_KINDS, CRAFTED_KINDS, FOUND_WEAPONS, type Item, type ItemKind, LEATHER_KINDS, MATERIALS, type WeaponKind } from './room';
@@ -50,21 +50,23 @@ export const countOf = (m: Pick<Member, 'items'>, kind: ItemKind): number => m.i
 /** What lies there for everyone: each player can take one of their own. */
 export const staysThere = (kind: ItemKind): boolean => kind === 'dash' || kind === 'letter' || isWeapon(kind) || LEATHER_KINDS.some((k) => k === kind);
 
+const isMerged = (m: Pick<Member, 'merged'>, kind: ItemKind): boolean => Object.values(m.merged).includes(kind);
+
 /** Whether the member has already taken theirs of what stays there: of letters this very one. */
-export const hasTaken = (m: Pick<Member, 'items'>, item: number): boolean => {
+export const hasTaken = (m: Pick<Member, 'items' | 'merged'>, item: number): boolean => {
   const kind = itemOf(item)?.kind;
-  return kind !== undefined && staysThere(kind) && (kind === 'letter' ? m.items.includes(item) : countOf(m, kind) > 0);
+  return kind !== undefined && staysThere(kind) && (kind === 'letter' ? m.items.includes(item) : countOf(m, kind) > 0 || isMerged(m, kind));
 };
 
 /** The letter that the member found last, by number, or undefined. */
 export const newestLetter = (m: Pick<Member, 'items'>): number | undefined => m.items.filter((i) => itemOf(i)?.kind === 'letter').at(-1);
 
-/** The same with those inside their weapons. */
-export const ownedOf = (m: Pick<Member, 'items' | 'fitted'>, kind: ItemKind): number =>
-  countOf(m, kind) + Object.values(m.fitted).reduce((n, upgrades) => n + countOf({ items: upgrades }, kind), 0);
+/** The same with those inside their weapons or merged into armour. */
+export const ownedOf = (m: Pick<Member, 'items' | 'fitted' | 'merged'>, kind: ItemKind): number =>
+  countOf(m, kind) + (isMerged(m, kind) ? 1 : 0) + Object.values(m.fitted).reduce((n, upgrades) => n + countOf({ items: upgrades }, kind), 0);
 
-/** Whether they have it on. */
-export const wears = (m: Pick<Member, 'worn'>, kind: ItemKind): boolean => Object.values(m.worn).includes(kind);
+/** Whether they have it on, by itself or merged into armour that they have on. */
+export const wears = (m: Pick<Member, 'worn' | 'merged'>, kind: ItemKind): boolean => Object.values(m.worn).some((on) => on === kind || (isArmour(on) && m.merged[on] === kind));
 
 export const hasKey = (m: Pick<Member, 'items'>, name: string): boolean => m.items.some((i) => itemOf(i)?.kind === 'key' && itemOf(i)?.name === name);
 
@@ -73,13 +75,13 @@ const UPGRADES: Partial<Record<ItemKind, number>> = { damage: 1, piercing: 1, 'h
 export const isUpgrade = (kind: ItemKind | undefined): boolean => kind !== undefined && kind in UPGRADES;
 const PADS_LEVEL = 1;
 /** The level of one of the member's weapons: what its upgrades and gems add, and what they wear. */
-export function weaponLevel(m: Pick<Member, 'fitted' | 'worn' | 'gems'>, weapon: WeaponKind): number {
+export function weaponLevel(m: Pick<Member, 'fitted' | 'worn' | 'gems' | 'merged'>, weapon: WeaponKind): number {
   const inside = { items: m.fitted[weapon] ?? [] };
   const levels = Object.entries(UPGRADES).reduce((sum, [kind, level]) => sum + level * (kind === 'damage' ? countOf(inside, kind) : Math.min(1, countOf(inside, kind as ItemKind))), 0);
   return levels + GEM_LEVELS * (m.gems[weapon] ?? 0) + armourBonus(m, 'levels') + (wears(m, 'shoulder-pads') ? PADS_LEVEL : 0);
 }
 /** The level of the weapon in the member's hands. Everything else that hurts enemies grows with it too. */
-export const extraDamage = (m: Pick<Member, 'fitted' | 'worn' | 'weapon' | 'gems'>): number => weaponLevel(m, m.weapon);
+export const extraDamage = (m: Pick<Member, 'fitted' | 'worn' | 'weapon' | 'gems' | 'merged'>): number => weaponLevel(m, m.weapon);
 
 /** With a Power core in the weapon every shot with a number that this divides is so many times as strong. */
 const STRONG_EVERY = 4;
@@ -87,12 +89,12 @@ export const STRONG_FACTOR = 3;
 export const isStrongShot = (m: Pick<Member, 'fitted' | 'weapon'>, shot: number): boolean => shot % STRONG_EVERY === 0 && countOf({ items: m.fitted[m.weapon] ?? [] }, 'power-core') > 0;
 
 /** Whether the member has a shield that comes back. */
-export const hasShieldPower = (m: Pick<Member, 'items' | 'worn'>): boolean => countOf(m, 'shield') > 0 || wears(m, 'guardian-helmet');
+export const hasShieldPower = (m: Pick<Member, 'items' | 'worn' | 'merged'>): boolean => countOf(m, 'shield') > 0 || wears(m, 'guardian-helmet');
 
 const BOOTS_SPEED = 0.25;
 const SIMPLE_BOOTS_SPEED = 0.1;
 const CAP_FIRE_RATE = 0.1;
 /** How many times faster the member walks, and how many times more often they shoot, with the buffs they found, what they wear and their skill points. */
-export const walkFactor = (m: Pick<Member, 'items' | 'worn' | 'gems' | 'points'>): number =>
+export const walkFactor = (m: Pick<Member, 'items' | 'worn' | 'gems' | 'merged' | 'points'>): number =>
   1 + SPEED_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'speed')) + (wears(m, 'winged-boots') ? BOOTS_SPEED : wears(m, 'snowshoes') || wears(m, 'leather-boots') ? SIMPLE_BOOTS_SPEED : 0) + armourBonus(m, 'speed') + pointsGive(m, 'speed');
-export const fireRateFactor = (m: Pick<Member, 'items' | 'worn' | 'gems' | 'points'>): number => 1 + FIRE_RATE_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'attack-speed')) + (wears(m, 'leather-cap') ? CAP_FIRE_RATE : 0) + armourBonus(m, 'attacks') + pointsGive(m, 'attacks');
+export const fireRateFactor = (m: Pick<Member, 'items' | 'worn' | 'gems' | 'merged' | 'points'>): number => 1 + FIRE_RATE_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'attack-speed')) + (wears(m, 'leather-cap') ? CAP_FIRE_RATE : 0) + armourBonus(m, 'attacks') + pointsGive(m, 'attacks');

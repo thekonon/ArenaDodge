@@ -46,7 +46,7 @@ export function resetItems(state: GameState): void {
   state.coins = [];
   state.roundedUp = false;
   state.paid = [];
-  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, shed: [], level: 1, points: noPoints() });
+  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, merged: {}, shed: [], level: 1, points: noPoints() });
   useWallsOf(state);
 }
 

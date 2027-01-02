@@ -4,6 +4,7 @@ import { ARMS, hitDamage, isWeapon, ROLES } from '../adventure/arms';
 import { firstOf, isDroppable, isUpgrade, itemOf, weaponLevel, wears } from '../adventure/carried';
 import { materialsLeft } from '../adventure/crafting';
 import { slotOf, weaponsOf } from '../adventure/gear';
+import { gearName, insideText, isMergeKind } from '../adventure/merging';
 import { COINS_DROPPED, turretToTake } from '../adventure/items';
 import { armourDescription, itemDescription, itemName } from '../adventure/itemText';
 import { canLearn, MAX_POINTS, PER_POINT, pointsGive, pointsLeft, STATS } from '../adventure/levels';
@@ -53,11 +54,12 @@ export interface SlotLine {
   line: InventoryLine | null;
 }
 
+const MERGES = '\n\nThe crafter of your class can merge it into your armour.';
 /** What a thing does for this member: armour in the tier it has. */
 const describe = (me: Member, kind: ItemKind): string => {
-  if (isArmour(kind)) return armourDescription(kind, tierOf(me, kind));
+  if (isArmour(kind)) return [armourDescription(kind, tierOf(me, kind)), insideText(me, kind)].filter(Boolean).join('\n\n');
   const full = kind === 'health-potion' && !needsPotion(me, 'health') ? '\n\nYou have all your lives now.' : kind === 'mana-potion' && !needsPotion(me, 'mana') ? '\n\nYour mana is full now.' : '';
-  return itemDescription({ kind }) + full;
+  return itemDescription({ kind }) + (isMergeKind(kind) ? MERGES : '') + full;
 };
 
 const SLOT_LABELS: Record<GearSlot, string> = { head: 'Head', shoulders: 'Shoulders', body: 'Body', boots: 'Boots' };
@@ -66,7 +68,7 @@ const SLOT_LABELS: Record<GearSlot, string> = { head: 'Head', shoulders: 'Should
 export function slotLines(me: Member | undefined): SlotLine[] {
   if (!me) return [];
   const line = (kind: ItemKind, use: InventoryLine['use'], more = ''): InventoryLine => ({
-    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: describe(me, kind) + more, count: 1, text: '', use, drop: firstOf(me.items, kind) ?? null,
+    id: `slot ${kind}`, kind, name: gearName(me, kind), description: describe(me, kind) + more, count: 1, text: '', use, drop: firstOf(me.items, kind) ?? null,
   });
   const arm = ARMS[me.weapon];
   const level = weaponLevel(me, me.weapon);
@@ -147,7 +149,7 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock'>, me: 
       continue;
     }
     const use = useOf(state, me, item.kind);
-    lines.set(id, { id, kind: item.kind, name: itemName(item), description: describe(me, item.kind), count: 1, text: item.text, use, drop: isDroppable(index) ? index : null });
+    lines.set(id, { id, kind: item.kind, name: isArmour(item.kind) ? gearName(me, item.kind) : itemName(item), description: describe(me, item.kind), count: 1, text: item.text, use, drop: isDroppable(index) ? index : null });
   }
   // The first weapon of a class isn't an item, but it is theirs.
   const first = me && ROLES[me.role].first;

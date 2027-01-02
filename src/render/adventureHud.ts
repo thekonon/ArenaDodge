@@ -25,7 +25,7 @@ export const heartsOf = (m: Pick<Member, 'lives' | 'fullLives'>): string =>
   m.fullLives > 6 ? `♥ ${m.lives}/${m.fullLives}` : '♥'.repeat(m.lives) + '♡'.repeat(missingLives(m));
 
 /** Whether the shield power has its shield ready, or in how many seconds; null without the power. */
-export const shieldLine = (m: Pick<Member, 'items' | 'worn' | 'shielded' | 'shieldTicks'>): string | null =>
+export const shieldLine = (m: Pick<Member, 'items' | 'worn' | 'merged' | 'shielded' | 'shieldTicks'>): string | null =>
   !hasShieldPower(m) ? null : m.shielded || m.shieldTicks === 0 ? 'Shield ready' : `Shield in ${Math.ceil(m.shieldTicks / TICKS_PER_SECOND)} s`;
 
 /** Whether the blast wave is ready, or in how many seconds; null without it. */
@@ -33,7 +33,7 @@ export const blastLine = (m: Pick<Member, 'items' | 'blastTicks'>): string | nul
   countOf(m, 'blast-wave') === 0 ? null : m.blastTicks > 0 ? `Blast wave in ${Math.ceil(m.blastTicks / TICKS_PER_SECOND)} s` : 'Blast wave ready';
 
 /** The weapon in the member's hands with its level: "Pistol +5". */
-export const weaponLine = (m: Pick<Member, 'weapon' | 'fitted' | 'worn' | 'gems'>): string => {
+export const weaponLine = (m: Pick<Member, 'weapon' | 'fitted' | 'worn' | 'gems' | 'merged'>): string => {
   const level = weaponLevel(m, m.weapon);
   return itemName({ kind: m.weapon, name: '' }) + (level > 0 ? ` +${level}` : '');
 };

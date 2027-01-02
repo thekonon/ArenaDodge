@@ -224,6 +224,8 @@ export interface Member extends Player {
   crafted: CraftedKind[];
   /** Adventure: how many upgrade gems they have put into which weapon or piece of armour. */
   gems: Partial<Record<WeaponKind | ArmourKind, number>>;
+  /** Adventure: what is merged into which piece of their class's armour (see `src/adventure/merging.ts`). It isn't in `items`, and stays theirs without the piece. */
+  merged: Partial<Record<ArmourKind, ItemKind>>;
   /** Adventure: the kinds of gear they have dropped, which never again fill their lives when picked up. */
   shed: ItemKind[];
   /** Adventure: ticks until their laser bot, blast wave and ring cannon are ready again. */

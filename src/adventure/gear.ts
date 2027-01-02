@@ -5,7 +5,7 @@ import { canUse, isWeapon, ROLES, WEAPON_KINDS } from './arms';
 import { countOf, hasShieldPower, isUpgrade, itemOf } from './carried';
 import { learn, STATS } from './levels';
 import { drink, POTIONS } from './skills';
-import { ARMOUR_KINDS, GEAR_SLOTS, type GearSlot, type ItemKind, type WeaponKind } from './room';
+import { ARMOUR_KINDS, type ArmourKind, GEAR_SLOTS, type GearSlot, type ItemKind, type WeaponKind } from './room';
 
 const SLOT_OF: Partial<Record<ItemKind, GearSlot>> = {
   'leather-cap': 'head',
@@ -25,9 +25,10 @@ export const slotOf = (kind: ItemKind): GearSlot | undefined => SLOT_OF[kind];
 
 /** So many lives come with it. */
 const LIVES: Partial<Record<ItemKind, number>> = { 'leather-vest': 1, 'plate-armour': 2 };
-const livesOf = (m: Pick<Member, 'gems'>, kind: ItemKind | undefined): number => (isArmour(kind) ? givenBy(kind, tierOf(m, kind), 'lives') : kind ? (LIVES[kind] ?? 0) : 0);
+const livesOf = (m: Pick<Member, 'gems' | 'merged'>, kind: ItemKind | undefined): number =>
+  isArmour(kind) ? givenBy(kind, tierOf(m, kind), 'lives') + (LIVES[m.merged[kind] ?? kind] ?? 0) : kind ? (LIVES[kind] ?? 0) : 0;
 /** The lives of what the member wears. */
-export const armourLives = (m: Pick<Member, 'worn' | 'gems'>): number => Object.values(m.worn).reduce((sum, kind) => sum + livesOf(m, kind), 0);
+export const armourLives = (m: Pick<Member, 'worn' | 'gems' | 'merged'>): number => Object.values(m.worn).reduce((sum, kind) => sum + livesOf(m, kind), 0);
 
 /** How many gems the member has used. */
 export const gemsUsed = (m: Pick<Member, 'gems'>): number => Object.values(m.gems).reduce<number>((sum, n) => sum + (n ?? 0), 0);
@@ -68,6 +69,17 @@ export function wearNew(m: Member, kind: ItemKind, always: boolean): void {
   if (!slot || (m.worn[slot] && !always)) return;
   putOn(m, kind, slot);
   if (!m.shed.includes(kind)) m.lives += livesOf(m, kind);
+}
+
+/** The piece goes into the class armour for the same part, which is then on. The lives that the most grows by are there at once: this happens once for each armour. */
+export function mergeInto(m: Member, kind: ItemKind, into: ArmourKind): void {
+  const slot = slotOf(into)!;
+  const { lives, fullLives } = m;
+  takeOff(m, slot);
+  m.items = m.items.filter((i) => itemOf(i)?.kind !== kind);
+  m.merged = { ...m.merged, [into]: kind };
+  putOn(m, into, slot);
+  m.lives = lives + m.fullLives - fullLives;
 }
 
 /** The member's weapons, in the order of X. */

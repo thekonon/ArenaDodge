@@ -49,7 +49,10 @@ const WORDS: Record<Bonus, (n: number) => string> = {
   speed: (n) => `you walk ${Math.round(n * 100)}% faster`,
 };
 /** "You have 1 more life, and you attack 5% more often." */
-export function bonusText(kind: ArmourKind, tier: number): string {
-  const text = (Object.keys(WORDS) as Bonus[]).filter((what) => ARMOUR[kind].gives[what]).map((what) => WORDS[what](givenBy(kind, tier, what))).join(', and ');
+export const bonusText = (kind: ArmourKind, tier: number): string => givesText((what) => givenBy(kind, tier, what));
+
+/** The same for any amounts, and what else there is to say. */
+export function givesText(given: (what: Bonus) => number, also: readonly string[] = []): string {
+  const text = [...(Object.keys(WORDS) as Bonus[]).filter((what) => given(what) > 0).map((what) => WORDS[what](given(what))), ...also].join(', and ');
   return `${text[0]!.toUpperCase()}${text.slice(1)}.`;
 }

@@ -121,7 +121,8 @@ export interface Watcher {
 }
 
 const distance = (a: Vec, b: Vec): number => Math.hypot(a.x - b.x, a.y - b.y);
-const gemsOf = (m: Member): number => Object.values(m.gems).reduce((sum, n) => sum + (n ?? 0), 0);
+/** All that crafters have done for them. */
+const workOn = (m: Member): number => m.crafted.length + Object.keys(m.merged).length + Object.values(m.gems).reduce((sum, n) => sum + (n ?? 0), 0);
 const shotOf = (state: GameState, weapon: WeaponKind): EffectKind => {
   if (state.game !== 'adventure' || ARMS[weapon].attack === 'bullet') return 'shot-gun';
   if (weapon === 'google-blaster') return 'shot-goo';
@@ -170,7 +171,7 @@ export function createWatcher(): Watcher {
 
   const knownOf = (m: Member): Known => ({
     x: m.x, y: m.y, lives: m.lives, shielded: m.shielded, out: m.out, savedTick: m.savedTick, deniedTick: m.denied?.tick ?? -1, level: m.level, purse: m.purse,
-    items: [...m.items], crafted: m.crafted.length + gemsOf(m), grenades: m.grenades, lasers: m.lasers, rapidFireTicks: m.rapidFireTicks, speedBoostTicks: m.speedBoostTicks,
+    items: [...m.items], crafted: workOn(m), grenades: m.grenades, lasers: m.lasers, rapidFireTicks: m.rapidFireTicks, speedBoostTicks: m.speedBoostTicks,
     dashWait: m.dashWait, skillTicks: m.skillTicks, blastTicks: m.blastTicks,
     shots: { top: m.shotsFired, lowSince: null }, coins: { top: m.purse, lowSince: null }, told: new Map(),
   });
@@ -329,7 +330,8 @@ export function createWatcher(): Watcher {
       gained = true;
       once(`level ${m.level}`, 'level');
     }
-    if (m.crafted.length + gemsOf(m) > was.crafted) {
+    const worked = workOn(m) > was.crafted;
+    if (worked) {
       gained = true;
       once('craft', 'craft', SAME_END_TICKS);
     }
@@ -340,7 +342,7 @@ export function createWatcher(): Watcher {
       once(`item ${item}`, bought ? 'buy' : kind === 'letter' ? 'letter' : isPowerUp(item) && kind !== 'health-potion' && kind !== 'mana-potion' ? 'power' : 'item', isPowerUp(item) ? SAME_END_TICKS : SETTLES_TICKS);
     }
     if (m.lives > was.lives && !back && !was.out) {
-      if (bought) once('buy', 'buy', SAME_END_TICKS);
+      if (bought && !worked) once('buy', 'buy', SAME_END_TICKS);
       // A potion has its own sound, and what was picked up too.
       else if (!gained && was.told.get('health-potion') !== calls) once('life', 'life');
     } else if (bought && gained && m.level === was.level) once('buy', 'buy', SAME_END_TICKS);
