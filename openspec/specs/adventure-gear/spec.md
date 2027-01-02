@@ -67,7 +67,7 @@ Plate armour and the leather vest SHALL give 2 lives and 1 life, and class armou
 - **THEN** they have 2 of 5 lives
 
 ### Requirement: Slots in the inventory
-The inventory SHALL show the five slots with their names beside the items, each with what is in it or empty. What is worn or held isn't among the items. Choosing a slot shows what the thing in it does and its buttons; for a weapon also its level, what it deals per hit, and a button to take its upgrades out.
+The inventory's Wearable tab SHALL show the five slots with their names beside the gear and weapons, each with what is in it or empty. What is worn or held isn't among the items. Choosing a slot shows what the thing in it does and its buttons; for a weapon also its level, what it deals per hit, and a button to take its upgrades out.
 
 #### Scenario: At the start
 - **WHEN** a Mage opens the inventory right after the start
