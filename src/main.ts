@@ -1,4 +1,3 @@
-import { canContinue } from './adventure/checkpoints';
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { createSoloSaver } from './account/soloSaver';
@@ -10,6 +9,7 @@ import { findRoom, roomList, sendTo } from './adventure/sendTo';
 import { newestLetter } from './adventure/carried';
 import { atCraftsman, craftFrom } from './adventure/crafting';
 import { useGear } from './adventure/gear';
+import { dropThings } from './adventure/items';
 import { atShop, buyFrom } from './adventure/shop';
 import { theWorld } from './adventure/theWorld';
 import { inputAim } from './game/maps';
@@ -551,7 +551,10 @@ function startGame(renderer: Renderer): void {
         groupTick(!sendingInput ? NO_INPUT : panel === 'shop' || panel === 'craft' ? { ...NO_INPUT, ...buying } : { ...(panel ? NO_INPUT : input), drop, gear });
       } else if (mode.kind === 'adventure') {
         if (!panel) step(mode.state, input);
-        else if (panel === 'inventory') useGear(mode.state.players[0]!, gear, mode.state);
+        else if (panel === 'inventory') {
+          useGear(mode.state.players[0]!, gear, mode.state);
+          dropThings(mode.state, mode.state.players[0]!, drop);
+        }
         else if (panel === 'shop') buyFrom(mode.state, buying, mode.state.players[0]!);
         else if (panel === 'craft') craftFrom(mode.state, { ...NO_INPUT, ...buying }, mode.state.players[0]!);
       } else if (mode.kind === 'solo' && solo.phase === 'start' && lobby.selectedGame === 'adventure') {
@@ -576,7 +579,7 @@ function startGame(renderer: Renderer): void {
       lobby.setVisible(!inGroup && mode.kind !== 'adventure' && solo.phase === 'start');
       renderer.setStartGame(lobby.selectedGame);
       const game = current()?.state;
-      const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', game, !!game && canContinue(game));
+      const menu = mode.kind === 'leaving' ? null : menuView(panel === 'menu', game);
       if (mode.kind === 'adventure') saver.tick(mode.state);
       const saving = inGroup ? groupSaveNote(groups.find((g) => g.id === yourGroup)?.savedFor) : saver.note;
       adventureMenu.show(menu, inGroup, current()?.state.difficulty, saving);

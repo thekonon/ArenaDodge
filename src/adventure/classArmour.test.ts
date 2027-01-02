@@ -64,6 +64,21 @@ describe('The crafters of the classes', () => {
     expect(me.crafted).toEqual(kinds);
   });
 
+  it('a dropped piece can not be made again nor take a gem until its owner has it back', () => {
+    const s = solo('hunter', { ...all, hide: 20, iron: 20, gem: 3 });
+    const me = member(s, 0);
+    make(s, 'hunter-hood');
+    run(s, { drop: [powerUpNumber('hunter-hood')] });
+    me.x += 35;
+    run(s, { buy1: true });
+    expect([me.items, me.gems, materialsLeft(s, me).gem]).toEqual([[], {}, 3]);
+    expect(craftView(s, me).rows[0]).toMatchObject({ state: 'made', missing: expect.stringContaining('dropped') });
+    me.x -= 35;
+    run(s);
+    run(s, { buy1: true });
+    expect([me.worn.head, me.gems]).toEqual(['hunter-hood', { 'hunter-hood': 1 }]);
+  });
+
   it('others can look but get nothing, whatever they send', () => {
     const s = solo('mage');
     for (const role of ['hunter', 'warrior'] as const) {

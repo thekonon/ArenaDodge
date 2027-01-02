@@ -5,7 +5,7 @@ import { addMember } from '../game/group';
 import { step } from '../game/step';
 import { input, member } from '../game/testUtils';
 import type { GameState } from '../game/types';
-import { continueAdventure, canContinue } from './checkpoints';
+import { continueAdventure } from './checkpoints';
 import { createAdventure } from './adventure';
 import { isClosed } from './arena';
 import { mapLayout } from './mapLayout';
@@ -58,7 +58,6 @@ describe('Portals', () => {
     go(s, 0, 'way/T2');
     s.reached = [theWorld()!.rooms.findIndex((r) => r.id === 'arena')];
     s.phase = 'lost';
-    expect(canContinue(s)).toBe(true);
     continueAdventure(s);
     expect(isClosed(s, pad('hall/boss'))).toBe(false);
     expect(isClosed(createAdventure(1), pad('hall/boss'))).toBe(true);

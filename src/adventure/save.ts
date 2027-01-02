@@ -14,7 +14,9 @@ import { packWaiting, unpackWaiting, type Waiting } from './waiting';
  * Raise this when a saved adventure would no longer go on rightly: when the state or its members get or lose a field
  * (a test notices), or a field, or the number of a kind of item, means something else than before.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
+/** Those since this one still go on: what they don't have yet is filled in (see `withNewFields`). */
+const OLDEST_VERSION = 5;
 
 /** `world`: whose rooms the numbers in the state belong to. */
 export interface SavedAdventure {
@@ -40,7 +42,7 @@ export function packAdventure(state: GameState): SavedAdventure {
 }
 
 /** Whether a save is from this game and its rooms. */
-export const isUsable = (save: Pick<SavedAdventure, 'version' | 'world'>): boolean => save.version === SAVE_VERSION && save.world === worldPrint();
+export const isUsable = (save: Pick<SavedAdventure, 'version' | 'world'>): boolean => save.version >= OLDEST_VERSION && save.version <= SAVE_VERSION && save.world === worldPrint();
 
 export const summaryOf = (state: GameState): SaveSummary => ({
   version: SAVE_VERSION,
@@ -62,10 +64,17 @@ const sameKind = (a: unknown, b: unknown): boolean => a === null || b === null |
 /** Whether everything in `like` is in `raw`, of the same kind. */
 const hasAll = (raw: unknown, like: object): boolean => isObject(raw) && Object.entries(like).every(([k, v]) => raw[k] !== undefined && sameKind(raw[k], v));
 
+/** Version 5 had neither the boss that the group met last nor the gear that players have dropped. */
+function withNewFields(state: Record<string, unknown>): Record<string, unknown> {
+  const member = (m: unknown) => (isObject(m) ? { ...m, shed: [] } : m);
+  const list = (raw: unknown, change: (x: unknown) => unknown) => (Array.isArray(raw) ? raw.map(change) : raw);
+  return { ...state, facing: null, players: list(state.players, member), away: list(state.away, (a) => (isObject(a) ? { ...a, member: member(a.member) } : a)) };
+}
+
 /** The adventure of a save, or null when it isn't a usable one. */
 export function unpackAdventure(raw: unknown): GameState | null {
   if (!isObject(raw) || !isObject(raw.state) || !isUsable(raw as unknown as SavedAdventure)) return null;
-  const { waiting, ...saved } = raw.state as unknown as SavedAdventure['state'];
+  const { waiting, ...saved } = (raw.version === SAVE_VERSION ? raw.state : withNewFields(raw.state)) as unknown as SavedAdventure['state'];
   const fresh = createAdventure(0, undefined, 'solo', parseDifficulty(saved.difficulty));
   const { walls: _walls, ...like } = fresh;
   if (!hasAll(saved, like) || saved.game !== 'adventure' || !isObject(waiting)) return null;

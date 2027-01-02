@@ -7,9 +7,10 @@ import { turretFits, turretTapPoint } from '../game/turrets';
 import type { CoinPile, Drop, DroppedItem, GameState, InputState, Member, Turret, Vec } from '../game/types';
 import { distanceToRect } from '../game/walls';
 import { everyone } from './away';
-import { countOf, firstOf, hasKey, hasTaken, hasShieldPower, isBuff, isDroppable, isSingle, itemOf, ownedOf, staysThere } from './carried';
+import { countOf, firstOf, hasKey, hasTaken, hasShieldPower, isBuff, isDroppable, isPowerUp, isSingle, itemOf, ownedOf, staysThere } from './carried';
 import { canUse, isWeapon, ROLES } from './arms';
-import { useGear, wearNew } from './gear';
+import { ARMOUR, isArmour } from './armour';
+import { letGo, useGear, wearNew } from './gear';
 import { gainExtraLife, isDead } from './lives';
 import { noPoints } from './levels';
 import { noStock } from './recipes';
@@ -45,7 +46,7 @@ export function resetItems(state: GameState): void {
   state.coins = [];
   state.roundedUp = false;
   state.paid = [];
-  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, level: 1, points: noPoints() });
+  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, shed: [], level: 1, points: noPoints() });
   useWallsOf(state);
 }
 
@@ -80,7 +81,7 @@ const canUnlock = (state: GameState, m: Member, key: string): boolean => hasKey(
 export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
   forgetDropped(state, m);
   useGear(m, input.gear ?? [], state);
-  for (const what of input.drop ?? []) drop(state, m, what);
+  dropThings(state, m, input.drop ?? []);
   pickUp(state, m, decides);
   open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && canUnlock(state, m, g.key)));
   if (input.grenade) lightDynamite(state, m);
@@ -102,15 +103,22 @@ function forgetDropped(state: GameState, m: Member): void {
   if (state.coins.some(away)) state.coins = state.coins.map((c) => (away(c) ? unmarked(c, 'by', m.slot) : c));
 }
 
-/** In a group: puts an item or some coins on the ground where the member stands, for a teammate. */
+/** Puts items, and in a group coins, on the ground where the member stands. */
+export function dropThings(state: GameState, m: Member, things: readonly Drop[]): void {
+  for (const what of things) drop(state, m, what);
+}
+
 function drop(state: GameState, m: Member, what: Drop): void {
-  if (state.mode !== 'group') return;
-  if (what === 'coins') return dropCoins(state, m);
-  if (!m.items.includes(what) || !isDroppable(what)) return;
+  if (what === 'coins') return state.mode === 'group' ? dropCoins(state, m) : undefined;
+  const kind = itemOf(what)?.kind;
+  if (!kind || !m.items.includes(what) || !isDroppable(what)) return;
+  if (countOf(m, kind) === 1) letGo(m, kind);
   without(m, what);
+  // One still lies at its first place for everyone, so this one needn't be there more than once.
+  if (staysThere(kind) && !isPowerUp(what)) state.dropped = state.dropped.filter((d) => d.item !== what);
   state.dropped = [...state.dropped, { item: what, x: m.x, y: m.y, by: m.slot }];
   // How long it takes until it is back stays theirs, for when they have the power again.
-  if (itemOf(what)?.kind === 'shield' && !hasShieldPower(m)) m.shielded = false;
+  if (!hasShieldPower(m)) m.shielded = false;
 }
 
 function dropCoins(state: GameState, m: Member): void {
@@ -127,7 +135,7 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
     if (lying.by === m.slot || distance(m, lying) > PICKUP_REACH) continue;
     const kind = itemOf(item)?.kind;
     if ((kind && isSingle(kind) && ownedOf(m, kind) > 0) || hasTaken(m, item)) continue;
-    if (isWeapon(kind) && !canUse(m.role, kind)) continue;
+    if ((isWeapon(kind) && !canUse(m.role, kind)) || (isArmour(kind) && ARMOUR[kind].role !== m.role)) continue;
     // Every piece is there once for each player, now and later.
     if (isMaterial(kind)) state.stock = { ...state.stock, [kind]: state.stock[kind] + 1 };
     else if (kind === 'life') {
@@ -137,11 +145,10 @@ function pickUp(state: GameState, m: Member, decides: boolean): void {
       m.items = [...m.items, item];
       if (kind) wearNew(m, kind, false);
     }
-    // It stays there for everyone else.
-    if (kind && staysThere(kind)) continue;
     // Only this one: power-ups of a kind all have the same number.
     if (state.dropped.includes(lying)) state.dropped = state.dropped.filter((d) => d !== lying);
-    else state.taken = [...state.taken, item];
+    // At its first place it stays for everyone else.
+    else if (!kind || !staysThere(kind)) state.taken = [...state.taken, item];
   }
 }
 

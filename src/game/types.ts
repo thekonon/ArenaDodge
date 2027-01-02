@@ -224,6 +224,8 @@ export interface Member extends Player {
   crafted: CraftedKind[];
   /** Adventure: how many upgrade gems they have put into which weapon or piece of armour. */
   gems: Partial<Record<WeaponKind | ArmourKind, number>>;
+  /** Adventure: the kinds of gear they have dropped, which never again fill their lives when picked up. */
+  shed: ItemKind[];
   /** Adventure: ticks until their laser bot, blast wave and ring cannon are ready again. */
   botTicks: number;
   blastTicks: number;
@@ -610,7 +612,9 @@ export interface GameState {
   beaten: number[];
   /** Adventure: the rooms of the checkpoints up to the last one that was reached by arriving, by number, in that order. */
   reached: number[];
-  /** Adventure: how often the group has continued from a checkpoint (see `src/adventure/checkpoints.ts`). */
+  /** Adventure: the arena with a living boss that someone entered last, by room number, or null once a checkpoint was reached since: the group continues right before it. */
+  facing: number | null;
+  /** Adventure: how often the group has continued (see `src/adventure/checkpoints.ts`). */
   continues: number;
   /** Adventure: fights under way in rooms whose enemies come in waves. */
   fights: Fight[];

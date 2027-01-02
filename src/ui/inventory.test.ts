@@ -10,7 +10,7 @@ import type { GameState, Member } from '../game/types';
 import { createPickupNotices } from '../render/pickupNotices';
 import { adventureButtons } from './adventureButtons';
 import { shopRows } from './adventureShop';
-import { inventoryLines, levelView, purseLine } from './inventory';
+import { inventoryLines, levelView, purseLine, slotLines } from './inventory';
 
 useRooms({
   hall: roomFile(1920, 1280, [
@@ -63,21 +63,30 @@ describe('Dropping from the inventory', () => {
   };
   const drops = (s: GameState) => inventoryLines(s, member(s, 0)).map((l) => l.drop);
 
-  it('offers it in a group for each thing that can be dropped, with the number of the first of its kind', () => {
+  it('offers it for each thing that is carried, with the number of the first of its kind', () => {
     const s = group(all());
     const lines = inventoryLines(s, member(s, 0));
-    expect(lines.filter((l) => l.drop === null).map((l) => l.kind)).toEqual(['letter', 'letter']);
     for (const l of lines.filter((x) => x.kind !== 'letter')) expect([l.name, itemOf(l.drop!)!.kind, l.drop]).toEqual([l.name, l.kind, member(s, 0).items.find((i) => itemOf(i)!.kind === l.kind && (l.kind !== 'key' || itemOf(i)!.name === l.name))]);
-    expect(new Set(lines.map((l) => l.drop)).size).toBe(lines.length - 1);
+    expect([new Set(lines.map((l) => l.drop)).size, lines.some((l) => l.drop === null)]).toEqual([lines.length, false]);
   });
 
-  it('never for Dash, crafted things and materials, and never alone', () => {
-    const s = group([powerUpNumber('dash'), ...CRAFTED_KINDS.map(powerUpNumber)]);
+  it('never for materials and the first weapon; alone as well, but not for coins', () => {
+    const s = group([powerUpNumber('dash'), ...CRAFTED_KINDS.map(powerUpNumber), powerUpNumber('shotgun')]);
+    member(s, 0).weapon = 'shotgun';
     s.stock = { steel: 2, crystal: 1, feather: 1, hide: 0, iron: 0, gem: 0 };
-    expect(drops(s)).toEqual(Array(12).fill(null));
+    expect(inventoryLines(s, member(s, 0)).filter((l) => l.drop === null).map((l) => l.kind)).toEqual(['pistol', 'steel', 'crystal', 'feather']);
     const alone = solo(all());
     member(alone, 0).purse = 130;
-    expect([new Set(drops(alone)), purseLine(alone, member(alone, 0))]).toEqual([new Set([null]), null]);
+    expect([drops(alone), purseLine(alone, member(alone, 0))]).toEqual([drops(group(all())), null]);
+  });
+
+  it('also for what is worn and the weapon in hand, but not for the first one', () => {
+    const s = solo([powerUpNumber('plate-armour'), powerUpNumber('shotgun')]);
+    Object.assign(member(s, 0), { worn: { body: 'plate-armour' }, weapon: 'shotgun' });
+    const slots = () => slotLines(member(s, 0)).flatMap((l) => (l.line ? [[l.line.kind, l.line.drop]] : []));
+    expect(slots()).toEqual([['plate-armour', powerUpNumber('plate-armour')], ['shotgun', powerUpNumber('shotgun')]]);
+    member(s, 0).weapon = 'pistol';
+    expect(slots()[1]).toEqual(['pistol', null]);
   });
 
   it('shows the coins with a button for 50, or for the rest, and none without coins', () => {

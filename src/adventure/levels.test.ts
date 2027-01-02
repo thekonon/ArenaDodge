@@ -73,7 +73,7 @@ describe('Skill points', () => {
     step(s, [input()]);
     expect([s.phase, m.level, pointsLeft(m)]).toEqual(['lost', 5, 2]);
     for (let t = 0; t < 120; t++) step(s, [input()]);
-    step(s, [input({ action: true })]);
+    step(s, [input({ reset: true })]);
     const now = member(s, 0);
     expect([s.phase, now.level, now.points]).toEqual(['playing', 1, noPoints()]);
   });

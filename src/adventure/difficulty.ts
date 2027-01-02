@@ -50,8 +50,6 @@ export interface DifficultyRules {
   openRooms: boolean;
   /** Ticks from one shot of a laser bot to the next. */
   botEvery: number;
-  /** How often a group can continue from a checkpoint in one adventure, or null: without limit. */
-  continues: number | null;
   /** In a hot room, how long it takes from no heat to the most. */
   heatTicks: number;
   boss: BossRules;
@@ -75,9 +73,9 @@ const HARD_BOSS: BossRules = {
 };
 
 export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyRules>> = {
-  easy: { name: 'Easy', about: "Bosses don't heal, and enemies leave all their coins.", bossesHeal: false, halfCoins: false, openRooms: false, botEvery: seconds(1), continues: null, heatTicks: seconds(50), boss: EASY_BOSS },
-  medium: { name: 'Medium', about: 'Bosses are stronger and heal, and enemies leave half the coins.', bossesHeal: true, halfCoins: true, openRooms: false, botEvery: seconds(3), continues: 3, heatTicks: seconds(40), boss: MEDIUM_BOSS },
-  hard: { name: 'Hard', about: 'Like Medium with even stronger bosses, but you can run past fights: only arenas lock you in.', bossesHeal: true, halfCoins: true, openRooms: true, botEvery: seconds(3), continues: 1, heatTicks: seconds(30), boss: HARD_BOSS },
+  easy: { name: 'Easy', about: "Bosses don't heal, and enemies leave all their coins.", bossesHeal: false, halfCoins: false, openRooms: false, botEvery: seconds(1), heatTicks: seconds(50), boss: EASY_BOSS },
+  medium: { name: 'Medium', about: 'Bosses are stronger and heal, and enemies leave half the coins.', bossesHeal: true, halfCoins: true, openRooms: false, botEvery: seconds(3), heatTicks: seconds(40), boss: MEDIUM_BOSS },
+  hard: { name: 'Hard', about: 'Like Medium with even stronger bosses, but you can run past fights: only arenas lock you in.', bossesHeal: true, halfCoins: true, openRooms: true, botEvery: seconds(3), heatTicks: seconds(30), boss: HARD_BOSS },
 };
 export const DIFFICULTY_ORDER: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 

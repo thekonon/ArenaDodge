@@ -6,7 +6,7 @@ import type { Boss, Enemy, FrostCircle, GameState, Shooter, Vec } from '../game/
 import { chaseStep, clearLine } from '../game/walls';
 import { blockWalls } from './blocks';
 import { roomOf } from './enemies';
-import { withMoreWalls } from './iceWalls';
+import { FROST_RADIUS, withMoreWalls } from './iceWalls';
 import { theWorld } from './theWorld';
 import { fireballsFrom, VOLCANO_FIREBALLS, volcanoThrows } from './fireballs';
 import { inRoomArea, roomWallsWith } from './world';
@@ -33,7 +33,6 @@ export const MAGE_STOPS = 350;
 export const MAGE_REACH = 500;
 export const MAGE_EVERY_TICKS = 4 * TICKS_PER_SECOND;
 
-export const FROST_RADIUS = 90;
 /** A circle is marked for this long, strikes, and leaves snow for so long. */
 export const FROST_MARK_TICKS = TICKS_PER_SECOND;
 export const FROST_SNOW_TICKS = 6 * TICKS_PER_SECOND;

@@ -1,5 +1,4 @@
 /** Saves the solo adventure to the player's account while it is played. No timers or page events in here. */
-import { canContinue } from '../adventure/checkpoints';
 import { packAdventure, summaryOf } from '../adventure/save';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { GameState } from '../game/types';
@@ -56,7 +55,7 @@ export function createSoloSaver(api: Pick<AccountApi, 'saveSolo' | 'endSolo'>): 
 
   const send = async (state: GameState, closing: boolean) => {
     const mine = ticket;
-    const over = state.phase === 'complete' || (state.phase === 'lost' && !canContinue(state));
+    const over = state.phase === 'complete';
     if (over) {
       // Starting again from the end screen is a new adventure.
       ticket = randomKey();

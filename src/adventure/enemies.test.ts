@@ -411,7 +411,7 @@ describe('Full number of lives', () => {
     expect([now(s, 0), now(s, 1)]).toEqual([[3, 6], [2, 2]]);
     s.phase = 'lost';
     run(s, {}, 40);
-    run(s, { action: true });
+    run(s, { reset: true });
     expect(now(s, 0)).toEqual([2, 2]);
   });
 });
@@ -586,7 +586,7 @@ describe('A heart when playing alone', () => {
     shoot(s);
     run(s);
     expect([s.phase, member(s, 0).out]).toEqual(['lost', true]);
-    run(s, { action: true }, 40);
+    run(s, { reset: true }, 40);
     expect(member(s, 0)).toMatchObject({ lives: 2, items: [], savedTick: null });
   });
 
@@ -630,9 +630,9 @@ describe('Losing the adventure', () => {
     run(s);
     expect(s.phase).toBe('lost');
     const time = s.runTicks;
-    run(s, { action: true }, 29);
+    run(s, { reset: true }, 29);
     expect(s).toMatchObject({ phase: 'lost', runTicks: time });
-    run(s, { action: true });
+    run(s, { reset: true });
     expect(s).toMatchObject({ phase: 'playing', runTicks: 0, taken: [] });
     expect(member(s, 0)).toMatchObject({ lives: 2, out: false, items: [], ...theWorld()!.start });
     expect(s.enemies).toHaveLength(1);

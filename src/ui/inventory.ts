@@ -1,7 +1,7 @@
 /** The adventure's inventory: what you carry, what it does, and buttons to use it. Like the menu, it belongs to this browser. */
 import { isArmour, tierOf } from '../adventure/armour';
 import { ARMS, hitDamage, isWeapon, ROLES } from '../adventure/arms';
-import { isDroppable, isUpgrade, itemOf, weaponLevel, wears } from '../adventure/carried';
+import { firstOf, isDroppable, isUpgrade, itemOf, weaponLevel, wears } from '../adventure/carried';
 import { materialsLeft } from '../adventure/crafting';
 import { slotOf, weaponsOf } from '../adventure/gear';
 import { COINS_DROPPED, turretToTake } from '../adventure/items';
@@ -66,7 +66,7 @@ const SLOT_LABELS: Record<GearSlot, string> = { head: 'Head', shoulders: 'Should
 export function slotLines(me: Member | undefined): SlotLine[] {
   if (!me) return [];
   const line = (kind: ItemKind, use: InventoryLine['use'], more = ''): InventoryLine => ({
-    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: describe(me, kind) + more, count: 1, text: '', use, drop: null,
+    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: describe(me, kind) + more, count: 1, text: '', use, drop: firstOf(me.items, kind) ?? null,
   });
   const arm = ARMS[me.weapon];
   const level = weaponLevel(me, me.weapon);
@@ -135,7 +135,7 @@ function useOf(state: Pick<GameState, 'turrets'>, me: Member, kind: ItemKind): I
 }
 
 /** What the member carries and neither wears nor holds: kinds in a fixed order, equal items together, each letter on its own. */
-export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mode'>, me: Member | undefined): InventoryLine[] {
+export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock'>, me: Member | undefined): InventoryLine[] {
   const lines = new Map<string, InventoryLine>();
   for (const index of me?.items ?? []) {
     const item = itemOf(index);
@@ -147,7 +147,7 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mod
       continue;
     }
     const use = useOf(state, me, item.kind);
-    lines.set(id, { id, kind: item.kind, name: itemName(item), description: describe(me, item.kind), count: 1, text: item.text, use, drop: state.mode === 'group' && isDroppable(index) ? index : null });
+    lines.set(id, { id, kind: item.kind, name: itemName(item), description: describe(me, item.kind), count: 1, text: item.text, use, drop: isDroppable(index) ? index : null });
   }
   // The first weapon of a class isn't an item, but it is theirs.
   const first = me && ROLES[me.role].first;

@@ -6,15 +6,15 @@ import { step } from '../game/step';
 import { input, member } from '../game/testUtils';
 import type { Difficulty, GameState, InputState, Member, Vec } from '../game/types';
 import { distanceToRect, gapBetween } from '../game/walls';
+import { continueAdventure } from './checkpoints';
 import { createAdventure } from './adventure';
 import { arenaBoss } from './arena';
 import { powerUpNumber } from './carried';
-import { canContinue } from './checkpoints';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from './difficulty';
-import { FROST_RADIUS, marked, shieldStops } from './frostEnemies';
+import { marked, shieldStops } from './frostEnemies';
 import { CIRCLES_APART } from './frostKing';
 import { groundAt, isHole, plateThere } from './ground';
-import { wallGlows, wallStands } from './iceWalls';
+import { FROST_RADIUS, wallGlows, wallStands } from './iceWalls';
 import { appears, enemy, exit, ground, roomFile, start, teleport, type TestObject, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 
@@ -474,11 +474,13 @@ describe('The Frost King on Medium and Hard', () => {
     expect(s.dropped).toHaveLength(3);
   });
 
-  it('when everyone dies there is nothing of his left, and nothing to continue from but earlier arenas', () => {
+  it('when everyone dies there is nothing of his left, also after continuing', () => {
     const s = arena('easy', () => [at(300, 640)]);
     until(s, () => s.iceWalls.some(wallStands));
     Object.assign(member(s, 0), { lives: 1, invulnerableTicks: 0 }, { x: king(s).x, y: king(s).y });
     run(s, 2);
-    expect([s.phase, canContinue(s)]).toEqual(['lost', false]);
+    expect(s.phase).toBe('lost');
+    continueAdventure(s);
+    expect([s.phase, s.iceWalls, s.frost]).toEqual(['playing', [], []]);
   });
 });

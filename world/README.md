@@ -168,8 +168,8 @@ as the weapon does without any. Gear works only while it is worn, one piece for 
    than one line, click the **…** button next to the value: it opens a window where you can press Enter.
 
 Players read the newest letter with R or the Read button, and all of them in their inventory. A letter stays where it
-is, so that everyone in the group can take it. Each player has it until the adventure ends, also after death, and can't
-drop it.
+is, so that everyone in the group can take it. Each player keeps it until the adventure ends, also after death, unless they
+drop it. They can take it again at its place.
 
 In the sample world, signs are only in the tutorial: the left half of the start, the combat guide and the Ice Trial.
 Every other room has one letter near the way in, with the room's title as its name. It says which enemies wait, how the
@@ -318,11 +318,18 @@ For example, a small arena with a wave boss:
 
 ## Checkpoints
 
-When everyone is dead, the group can go on from the last arena whose boss they defeated, instead of starting over.
-Everyone gets 2 lives and has back what they carried. Bosses that are still alive have all their health again, and fight
-rooms that weren't won begin with wave 1. On Easy a group can do that without limit, on Medium 3 times and on Hard once.
+When everyone is dead, they can always go on instead of starting over, as often as they like, alone and in a group.
+Everyone gets 2 lives and keeps what they carried. Bosses that are still alive have all their health again, and fight
+rooms that weren't won begin with wave 1. Players continue at the first of these that there is:
 
-You don't have to set anything: players continue where the first teleport in the arena that leads to another room takes
+1. **Right before the boss** they met last, on the teleport that leads into its arena, if that boss is still alive. That
+   is the first teleport to the arena that isn't a portal, also for who came through a portal.
+2. **At the last checkpoint:** the last arena whose boss they defeated, or a checkpoint without a boss (see below).
+3. **At the start point** of the world.
+
+So let the teleport into an arena stand in a quiet place, too.
+
+You don't have to set anything: after an arena, players continue where its first teleport that leads to another room takes
 them. If it has more than one, you can choose:
 
 1. Select the teleport that leads to the place where players should continue, such as the crossroads.
@@ -391,7 +398,6 @@ Players choose one in the lobby. Your rooms are the same on all three, and you d
 | How far everyone in an arena walks to a player | 1500 | 4000 | 4000 |
 | Crowd at half health, the three great bosses | none | 20, 30 | 30, 40 |
 | Power-ups in an arena's fight | about 10 | 6 | 3 |
-| How often a group can continue from a checkpoint | any number of times | 3 times | once |
 | A player's laser bot shoots | every second | every 3 s | every 3 s |
 | Fight rooms and doors for a cleared room | closed until cleared | closed until cleared | open |
 
@@ -713,4 +719,4 @@ A dead player can go on without a heart, also when everyone is dead and the scre
 
 Players stand up where they died, with all the lives they had at most, and are safe for 2 seconds. They still have
 their things; their hearts lie there, unless someone took them. A lost adventure goes on where it stopped. That only works until someone
-continues from a checkpoint or starts it again, so tell the others not to press Space, Enter or the screen. In a group, bring back one player after the other.
+continues or starts it again, so tell the others not to press Space, Enter or the screen. In a group, bring back one player after the other.

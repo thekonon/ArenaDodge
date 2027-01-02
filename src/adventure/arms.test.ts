@@ -56,7 +56,7 @@ describe('Classes', () => {
   it('starting again keeps the class, and only its first weapon', () => {
     const s = den('spear', [], ['damage']);
     Object.assign(s, { phase: 'lost', shopTicks: 1000 });
-    run(s, { action: true });
+    run(s, { reset: true });
     expect(member(s, 0)).toMatchObject({ role: 'warrior', weapon: 'knife', items: [], fitted: {}, worn: {}, lives: 4 });
   });
 

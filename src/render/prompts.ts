@@ -21,7 +21,7 @@ export interface Prompts {
   openShop: string;
   openCraft: string;
   playAgain: string;
-  /** On the lost screen, with a checkpoint (on touch there are only the buttons). */
+  /** On the lost screen (on touch there are only the buttons). */
   continueOrStartOver: string;
   nextRun: string;
   whenReady: string;

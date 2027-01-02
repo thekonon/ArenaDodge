@@ -1,6 +1,6 @@
 /** The window of the craftsman and the crafters of the classes: what is made there, what it needs, and what this player has. Like the shop's, it belongs to this browser. */
 import { GEM_LEVELS, isArmour, MAX_TIER, tierOf, WEAPON_GEMS } from '../adventure/armour';
-import { itemOf, powerUpNumber, weaponLevel } from '../adventure/carried';
+import { itemOf, ownedOf, powerUpNumber, weaponLevel } from '../adventure/carried';
 import { crafterAt, craftState, materialsLeft } from '../adventure/crafting';
 import { ROLES } from '../adventure/arms';
 import { takesGem } from '../adventure/gear';
@@ -83,7 +83,8 @@ export function craftView(state: Pick<GameState, 'stock' | 'mode'>, me: Member, 
         needs: Object.entries(recipe.needs) as [Material, number][],
         state: how,
         missing: how === 'missing' && !other ? `Missing: ${missingFor(left, recipe.needs).map(amountOf).join(', ')}` : '',
-        ...(how === 'made' && role !== null ? gemRow(me, recipe.kind, left.gem) : {}),
+        ...(how === 'made' && ownedOf(me, recipe.kind) === 0 ? { missing: 'You have made and dropped it. Each can be made only once.' } : {}),
+        ...(how === 'made' && role !== null && ownedOf(me, recipe.kind) > 0 ? gemRow(me, recipe.kind, left.gem) : {}),
       };
     }), ...(role !== null && role === me.role ? [weaponRow(me, left.gem)] : [])],
     note: role !== null

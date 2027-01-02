@@ -54,6 +54,7 @@ export function createInitialState(
     nextFoe: 0,
     beaten: [],
     reached: [],
+    facing: null,
     continues: 0,
     fights: [],
     explored: [],

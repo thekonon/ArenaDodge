@@ -45,16 +45,19 @@ describe('Letters', () => {
     expect([shown(ana), shown(ben)]).toEqual([['First', 'Key'], ['First', 'Second', 'Key']]);
   });
 
-  it('are never dropped, and stay with their owner who dies, leaves and comes back', () => {
+  it('can be dropped, and otherwise stay with their owner who dies, leaves and comes back', () => {
     const s = two();
     const ana = member(s, 0);
     for (const x of [400, 600, 800]) go(s, 0, x);
     go(s, 0, 1000, { drop: [0, 1] });
-    expect([ana.items, s.dropped]).toEqual([[0, 1, 2], []]);
+    expect([ana.items, s.dropped.map((d) => d.item)]).toEqual([[2], [0, 1]]);
+    go(s, 0, 1200);
+    go(s, 0, 1000);
+    expect([[...ana.items].sort(), s.dropped]).toEqual([[0, 1, 2], []]);
     Object.assign(ana, { lives: 1, invulnerableTicks: 0 });
     s.shooterShots = [{ x: ana.x, y: ana.y, vx: 1, vy: 0 }];
     step(s, s.players.map(() => input()));
-    expect([ana.out, ana.items, s.dropped]).toEqual([true, [0, 1, 2], []]);
+    expect([ana.out, ana.items, s.dropped]).toEqual([true, [2, 0, 1], []]);
     removeMember(s, ana.slot);
     expect([s.away[0]!.member.items, s.dropped.length]).toEqual([[0, 1], 1]);
   });

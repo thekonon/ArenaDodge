@@ -10,7 +10,7 @@ import { isClosed, updateArenas } from './arena';
 import { someoneMayReturn, updateAway } from './away';
 import { bossNear, callEnemies, inBusyRooms, openClearedDoors, placeEnemies, resetPractice, updateEnemies, updateRoomBullets } from './enemies';
 import { craftFrom } from './crafting';
-import { canContinue, continueAdventure, reachCheckpoints } from './checkpoints';
+import { continueAdventure, meetBoss, reachCheckpoints } from './checkpoints';
 import { explore } from './explored';
 import { leaveLava } from './fireEnemies';
 import { updateFights } from './fights';
@@ -84,6 +84,7 @@ export function startAdventure(state: GameState): void {
   state.shopTicks = 0;
   state.bullets = [];
   state.explored = [];
+  state.facing = null;
   state.continues = 0;
   state.away = [];
   resetItems(state);
@@ -113,11 +114,11 @@ export function stepAdventure(state: GameState, inputFor: InputFor): void {
     state.shopTicks++;
     // Not at once, so someone still shooting doesn't skip the screen.
     if (state.shopTicks < SHOP_INPUT_GUARD_TICKS) return;
-    const possible = canContinue(state);
+    const lost = state.phase === 'lost';
     // The first one to choose counts for everyone.
-    const choice = state.players.map((_, i) => inputFor(i)).find((keys) => keys.action || (possible && keys.reset));
+    const choice = state.players.map((_, i) => inputFor(i)).find((keys) => keys.action || (lost && keys.reset));
     if (!choice) return;
-    if (possible && choice.action) continueAdventure(state);
+    if (lost && choice.action) continueAdventure(state);
     else startAdventure(state);
     return;
   }
@@ -203,7 +204,9 @@ function useTeleport(state: GameState, m: Member): void {
   }
   const pad = teleports.find((t) => t.to !== null && !isClosed(state, t) && t.key !== m.arrivedOn && distance(m, t) <= TELEPORT_RADIUS);
   const to = pad && teleports.find((t) => t.key === pad.to);
-  if (to) arrive(m, to, to);
+  if (!to) return;
+  arrive(m, to, to);
+  meetBoss(state, m);
 }
 
 /** Puts the member at p, safe for a moment. `pad`: the teleport there, which doesn't take them on until they have left it. */

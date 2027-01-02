@@ -8,8 +8,8 @@ import type { Boss, FrostCircle, GameState, IceWall, Vec, Wall } from '../game/t
 import { chaseStep, distanceToRect, gapBetween, pushOutOfWalls } from '../game/walls';
 import { arenaPlaces } from './arena';
 import { rulesOf } from './difficulty';
-import { facingOnArrival, FROST_MARK_TICKS, FROST_RADIUS, markedFrost, turnShield } from './frostEnemies';
-import { ICE_WALL_LENGTH, ICE_WALL_MARK_TICKS, ICE_WALL_STAND_TICKS, ICE_WALL_TICKS, ICE_WALL_WIDTH } from './iceWalls';
+import { facingOnArrival, FROST_MARK_TICKS, markedFrost, turnShield } from './frostEnemies';
+import { FROST_RADIUS, ICE_WALL_LENGTH, ICE_WALL_MARK_TICKS, ICE_WALL_STAND_TICKS, ICE_WALL_TICKS, ICE_WALL_WIDTH } from './iceWalls';
 import { useWallsOf } from './items';
 import { theWorld } from './theWorld';
 import { inRoomArea, type Room, roomWallsWith } from './world';

@@ -174,7 +174,7 @@ describe('A fight starts over', () => {
     run(s, {}, 2);
     expect(s.phase).toBe('lost');
     s.shopTicks = 1000;
-    run(s, { action: true });
+    run(s, { reset: true });
     expect([s.phase, s.beaten, s.fights]).toEqual(['playing', [], []]);
   });
 });

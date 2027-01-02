@@ -22,9 +22,9 @@ export const materialsLeft = (state: Pick<GameState, 'stock'>, m: Pick<Member, '
   return { ...left, gem: left.gem - gemsUsed(m) };
 };
 
-/** How a recipe is for the member now. */
+/** How a recipe is for the member now. What they made and dropped since they can't make again. */
 export function craftState(state: Pick<GameState, 'stock'>, m: Pick<Member, 'crafted' | 'items' | 'fitted' | 'gems'>, recipe: Recipe): 'made' | 'possible' | 'missing' {
-  if (ownedOf(m, recipe.kind) > 0) return 'made';
+  if (ownedOf(m, recipe.kind) > 0 || m.crafted.includes(recipe.kind)) return 'made';
   return enoughFor(materialsLeft(state, m), recipe.needs) ? 'possible' : 'missing';
 }
 

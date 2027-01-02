@@ -23,13 +23,13 @@ const sorted = (s: GameState) => {
   return JSON.parse(JSON.stringify({ ...s, enemies: byId(s.enemies), shooters: byId(s.shooters) })) as GameState;
 };
 
-it('the saved fields are those of version 5', () => {
+it('the saved fields are those of version 6', () => {
   // When this fails: saved adventures have other fields now. Raise SAVE_VERSION and change the lists.
   const s = createAdventure(1);
   const names = (o: object) => Object.keys(o).sort().join(' ');
-  expect(SAVE_VERSION).toBe(5);
-  expect(names(s)).toMatchInlineSnapshot(`"away bankedScore beaten blasts boss bossBonus bossShots bosses botShots builtWalls bullets chosenMapId coins coming continues cracks difficulty dropped enemies explored fights frost fuses game grenades hits iceWalls laserBeams lastRunCoins levers mapId mode nextFoe opened paid paused phase pickup pickupTimerTicks playerWaves players progress progressRevision puzzles reached rng roundedUp runPlayerCount runTicks score shooterShots shooters shopTicks stabs stock taken teleportMode teleportTo thrown turrets walls wave waveTicks waves"`);
-  expect(names(member(s, 0))).toMatchInlineSnapshot(`"aimDir arrivedOn blastTicks botTicks crafted dash dashWait denied dragCannon dragChanged fireCooldownTicks fitted fullLives gems glide grenades heat inRun invulnerableTicks items killsTowardLife lasers layoutOpen level lives mana mapMenuOpen name out outTick placing pointerWasDown points purse pushing rank rapidFireTicks ready resetArmed ringTicks role savedTick shieldTicks shielded shotsFired skillTicks slot sparedTick speedBoostTicks turrets wallVertical wavesTowardLife weapon worn x y"`);
+  expect(SAVE_VERSION).toBe(6);
+  expect(names(s)).toMatchInlineSnapshot(`"away bankedScore beaten blasts boss bossBonus bossShots bosses botShots builtWalls bullets chosenMapId coins coming continues cracks difficulty dropped enemies explored facing fights frost fuses game grenades hits iceWalls laserBeams lastRunCoins levers mapId mode nextFoe opened paid paused phase pickup pickupTimerTicks playerWaves players progress progressRevision puzzles reached rng roundedUp runPlayerCount runTicks score shooterShots shooters shopTicks stabs stock taken teleportMode teleportTo thrown turrets walls wave waveTicks waves"`);
+  expect(names(member(s, 0))).toMatchInlineSnapshot(`"aimDir arrivedOn blastTicks botTicks crafted dash dashWait denied dragCannon dragChanged fireCooldownTicks fitted fullLives gems glide grenades heat inRun invulnerableTicks items killsTowardLife lasers layoutOpen level lives mana mapMenuOpen name out outTick placing pointerWasDown points purse pushing rank rapidFireTicks ready resetArmed ringTicks role savedTick shed shieldTicks shielded shotsFired skillTicks slot sparedTick speedBoostTicks turrets wallVertical wavesTowardLife weapon worn x y"`);
 });
 
 describe('A saved adventure', () => {
@@ -99,6 +99,21 @@ describe('A save that can not be used', () => {
     // The same rooms in another order and with other line ends are the same world.
     useRooms(Object.fromEntries(Object.entries(testRooms()).reverse()));
     expect(isUsable(save)).toBe(true);
+  });
+
+  it('unless it is of version 5, which had neither the last boss met nor dropped gear', () => {
+    useRooms(testRooms());
+    const s = createAdventure(1, undefined, 'group', 'hard');
+    for (const name of ['Ana', 'Ben']) addMember(s, name);
+    removeMember(s, 2, true);
+    const now = saved(s);
+    const old = structuredClone(now) as unknown as { version: number; state: Record<string, unknown> & { players: Record<string, unknown>[]; away: { member: Record<string, unknown> }[] } };
+    old.version = 5;
+    delete old.state.facing;
+    for (const m of [...old.state.players, ...old.state.away.map((a) => a.member)]) delete m.shed;
+    expect(unpackAdventure(old)).toEqual(unpackAdventure(now));
+    expect(unpackAdventure({ ...old, version: 4 })).toBeNull();
+    for (const change of [{ players: [null] }, { players: 3 }, { away: [{}] }, { away: [null] }]) expect(unpackAdventure({ ...old, state: { ...old.state, ...change } })).toBeNull();
   });
 
   it('is damaged or incomplete', () => {

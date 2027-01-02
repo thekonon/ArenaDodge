@@ -1,6 +1,6 @@
 /** What an adventure tells a player about lives, doors and dead teammates, as text. */
 import { isDead, missingLives, needsHeart } from '../adventure/lives';
-import { checkpointOf, continuesLeft } from '../adventure/checkpoints';
+import { bossAhead, checkpointOf } from '../adventure/checkpoints';
 import { clearedDoorHint } from '../adventure/enemies';
 import { closedTeleportAt, isUnknownPortal } from '../adventure/arena';
 import { pushesInVain } from '../adventure/blocks';
@@ -102,13 +102,13 @@ export function createFightLine(): { update(state: GameState, at: Vec): FightLin
   };
 }
 
-/** What the lost screen says about checkpoints: where the last one is and how often the group can still continue, or null when there is none. */
+/** What the lost screen says about where the group continues, or null on any other. */
 export function checkpointLine(state: GameState): string | null {
+  if (state.phase !== 'lost') return null;
+  const boss = bossAhead(state);
+  if (boss) return `Continue right before the boss: ${boss.room.title}`;
   const checkpoint = checkpointOf(state);
-  if (!checkpoint || state.phase !== 'lost') return null;
-  const left = continuesLeft(state);
-  if (left === 0) return 'You have used all your continues.';
-  return `Checkpoint: ${checkpoint.room.title}${left === null ? '' : `  ·  ${left} ${left === 1 ? 'continue' : 'continues'} left`}`;
+  return checkpoint ? `Checkpoint: ${checkpoint.room.title}` : 'Continue at the start, with all you have';
 }
 
 /** The heat bar in a hot room and until the member has cooled down: how full it is, whether they have to hurry, and the blinking then. */

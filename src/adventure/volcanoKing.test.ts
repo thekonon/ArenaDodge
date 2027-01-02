@@ -8,7 +8,8 @@ import type { Difficulty, GameState, InputState, Member, Vec } from '../game/typ
 import { createAdventure } from './adventure';
 import { arenaBoss } from './arena';
 import { DIFFICULTY_ORDER, rulesOf } from './difficulty';
-import { FROST_MARK_TICKS, FROST_RADIUS, marked } from './frostEnemies';
+import { FROST_MARK_TICKS, marked } from './frostEnemies';
+import { FROST_RADIUS } from './iceWalls';
 import { CIRCLES_APART } from './frostKing';
 import { groundAt } from './ground';
 import { lasersOf, lasersOn, laserStrips } from './laserBoss';

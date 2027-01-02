@@ -11,7 +11,7 @@ import { createAdventure } from './adventure';
 import { countOf, hasKey, powerUpNumber } from './carried';
 import { pointsLeft } from './levels';
 import { manaOf } from './skills';
-import { canContinue, checkpointOf, continuesLeft } from './checkpoints';
+import { bossAhead, checkpointOf } from './checkpoints';
 import { ARRIVAL_SAFETY_TICKS, gainExtraLife, missingLives } from './lives';
 import { sendTo } from './sendTo';
 import { respawn } from './respawn';
@@ -345,31 +345,130 @@ describe('What stays and what starts over', () => {
   });
 });
 
-describe('How often', () => {
-  const again = (s: GameState) => (run(s), kill(s, 0), wait(s), canContinue(s));
+describe('Continuing before a boss', () => {
+  /** The member steps on this teleport. */
+  const through = (s: GameState, i: number, key: string) => {
+    const pad = theWorld()!.teleports.find((p) => p.key === key)!;
+    put(s, i, pad);
+    run(s);
+    expect(member(s, i).arrivedOn).toBe(pad.to);
+  };
+  const place = (m: Member) => [m.arrivedOn, m.x, m.y];
+  const before = (key: string) => {
+    const pad = theWorld()!.teleports.find((p) => p.key === key)!;
+    return [key, pad.x, pad.y];
+  };
 
-  it('without limit on Easy, 3 times on Medium, once on Hard', () => {
-    for (const [d, most] of [['easy', Infinity], ['medium', 3], ['hard', 1]] as const) {
-      const s = solo(d);
-      defeat(s, 0, 'laser');
-      let times = 0;
-      while (times < 20 && again(s)) run(s, 1, { action: true }), times++;
-      expect([d, times]).toEqual([d, Math.min(most, 20)]);
-      expect(continuesLeft(s)).toBe(d === 'easy' ? null : 0);
-      if (d === 'easy') continue;
-      expect(checkpointLine(s)).toBe('You have used all your continues.');
-      // Starting over gives them back.
-      run(s, 1, { action: true });
-      expect([s.runTicks, s.beaten, continuesLeft(s)]).toEqual([0, [], most]);
-    }
+  it.each(['easy', 'medium', 'hard'] as const)('at the first one on %s: with everything they have, and the boss has full health again', (d) => {
+    const s = solo(d);
+    through(s, 0, 'hall/T1');
+    const m = member(s, 0);
+    m.items = [keyItem(), ...(['damage', 'damage', 'damage', 'damage', 'mana-potion', 'mana-potion', 'winged-boots', 'speed', 'dynamite', 'turret', 'dash', 'laser-bot', 'shotgun', 'leather-cap'] as const).map(powerUpNumber)];
+    s.taken = [keyItem()];
+    Object.assign(m, { purse: 200, level: 4, points: { attacks: 1, speed: 1, mana: 0, lives: 0 }, crafted: ['winged-boots'], worn: { boots: 'winged-boots', head: 'leather-cap' }, weapon: 'shotgun', fitted: { shotgun: [powerUpNumber('damage')] }, gems: { shotgun: 1 } });
+    const has = () => structuredClone([m.items, m.purse, m.level, m.points, m.crafted, m.worn, m.weapon, m.fitted, m.gems, m.fullLives]);
+    const had = has();
+    bossOf(s, 'laser')!.hp = 100;
+    kill(s, 0);
+    expect(checkpointLine(s)).toBe('Continue right before the boss: Observatory');
+    go(s);
+    expect([s.phase, m.lives, has()]).toEqual(['playing', 2, had]);
+    expect(place(m)).toEqual(before('hall/T1'));
+    // Who stands still stays there; who steps off and on again is taken in.
+    run(s, 200);
+    expect(place(m)).toEqual(before('hall/T1'));
+    expect(bossOf(s, 'laser')!.hp).toBe(1000);
+    put(s, 0, at(150, 400));
+    run(s);
+    through(s, 0, 'hall/T1');
   });
 
-  it('being respawned by command uses none', () => {
-    const s = solo('hard');
+  it('at a later one too, until it is defeated', () => {
+    const s = solo();
     defeat(s, 0, 'laser');
+    through(s, 0, 'hall/T2');
     kill(s, 0);
-    respawn(s, member(s, 0));
-    expect([s.phase, again(s)]).toEqual(['playing', true]);
+    go(s);
+    expect(place(member(s, 0))).toEqual(before('hall/T2'));
+    put(s, 0, at(300, 300, 'wave'));
+    bossOf(s, 'wave')!.hp = 1;
+    defeat(s, 0, 'wave');
+    expect(bossAhead(s)).toBeNull();
+    kill(s, 0);
+    expect(checkpointLine(s)).toBe('Checkpoint: Foundry');
+  });
+
+  it('the last arena entered counts, whoever it was, also by command, and a checkpoint reached after it', () => {
+    const s = group('Ana', 'Ben');
+    through(s, 0, 'hall/T1');
+    through(s, 1, 'hall/T2');
+    expect(bossAhead(s)!.room.title).toBe('Foundry');
+    // While she fights on, he wins: that is the last one.
+    defeat(s, 1, 'wave');
+    expect([bossAhead(s), checkpointOf(s)!.room.title]).toEqual([null, 'Foundry']);
+    run(s, 30);
+    expect(bossAhead(s)).toBeNull();
+    put(s, 1, at(600, 600));
+    sendTo(s, member(s, 1), { member: member(s, 0) });
+    expect(bossAhead(s)!.room.title).toBe('Observatory');
+    kill(s, 0, 1);
+    go(s);
+    expect(s.players.map(place)).toEqual([before('hall/T1'), before('hall/T1')]);
+  });
+
+  it('not at plain bosses, in fight rooms or in an arena that is won, and starting over forgets it', () => {
+    const s = solo();
+    through(s, 0, 'hall/T4');
+    through(s, 0, 'hall/T3');
+    defeat(s, 0, 'laser');
+    through(s, 0, 'hall/T1');
+    expect(s.facing).toBeNull();
+    through(s, 0, 'hall/T2');
+    expect(s.facing).not.toBeNull();
+    kill(s, 0);
+    wait(s);
+    run(s, 1, { reset: true });
+    expect([s.facing, s.beaten, member(s, 0).items]).toEqual([null, [], []]);
+  });
+});
+
+describe('Without a checkpoint or a boss met', () => {
+  it('players continue at the start with all they have, and the world stays as it was', () => {
+    const s = solo('hard');
+    const m = put(s, 0, at(500, 800, 'den'));
+    Object.assign(m, { purse: 130, level: 3, items: [keyItem()] });
+    s.taken = [keyItem()];
+    s.enemies = s.enemies.slice(1);
+    const [foes, time] = [s.enemies.length, s.runTicks];
+    kill(s, 0);
+    expect([checkpointOf(s), checkpointLine(s)]).toEqual([null, 'Continue at the start, with all you have']);
+    go(s);
+    expect([s.phase, where(m), m.lives, m.purse, m.level, m.items]).toEqual(['playing', where(at(200, 1000)), 2, 130, 3, [keyItem()]]);
+    expect([s.enemies.length, s.runTicks > time]).toEqual([foes, true]);
+  });
+
+  it('a group stands around the start, also those who are gone', () => {
+    const s = group('Ana', 'Ben', 'Cy');
+    removeMember(s, 3, true);
+    kill(s, 0, 1);
+    for (const a of s.away) a.ticks = 0;
+    run(s);
+    go(s);
+    const all = [...s.players, s.away[0]!.member].map(where);
+    expect(new Set(all.map((p) => `${p.x},${p.y}`)).size).toBe(3);
+    for (const p of all) expect(Math.hypot(p.x - at(200, 0).x, p.y - 1000)).toBeLessThan(100);
+  });
+});
+
+describe('How often', () => {
+  it.each(['easy', 'medium', 'hard'] as const)('without limit on %s', (d) => {
+    const s = solo(d);
+    for (let times = 1; times <= 10; times++) {
+      run(s);
+      kill(s, 0);
+      go(s);
+      expect([s.phase, s.continues]).toEqual(['playing', times]);
+    }
   });
 });
 
@@ -389,22 +488,21 @@ describe('Choosing on the lost screen', () => {
     expect([s.phase, s.beaten.length]).toEqual(['playing', 1]);
   });
 
-  it('R starts over, and does nothing without a checkpoint', () => {
+  it('R starts over, with and without a checkpoint', () => {
     const s = lost();
     wait(s);
     run(s, 1, { reset: true });
     expect([s.phase, s.runTicks, s.beaten]).toEqual(['playing', 0, []]);
     kill(s, 0);
     wait(s);
-    expect([canContinue(s), checkpointLine(s)]).toEqual([false, null]);
+    member(s, 0).items = [powerUpNumber('speed')];
     run(s, 1, { reset: true });
-    expect(s.phase).toBe('lost');
-    run(s, 1, { action: true });
+    expect(member(s, 0).items).toEqual([]);
     expect([s.phase, s.runTicks, s.continues]).toEqual(['playing', 0, 0]);
   });
 
-  it('says where the checkpoint is and how many are left, and a tap beside the buttons does nothing', () => {
-    expect([lost('easy'), lost('medium'), lost('hard')].map(checkpointLine)).toEqual(['Checkpoint: Observatory', 'Checkpoint: Observatory  ·  3 continues left', 'Checkpoint: Observatory  ·  1 continue left']);
+  it('says where the checkpoint is, and a tap beside the buttons does nothing', () => {
+    expect([lost('easy'), lost('medium'), lost('hard')].map(checkpointLine)).toEqual(Array(3).fill('Checkpoint: Observatory'));
     expect(shopTapAction(lost(), 1, { x: 10, y: 10 })).toEqual({});
   });
 

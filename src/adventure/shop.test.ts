@@ -170,7 +170,7 @@ describe('Coins belong to the adventure', () => {
     s.coins = [{ ...at(500, 800), value: 10 }];
     Object.assign(member(s, 0), { level: 5, points: { attacks: 2, speed: 1, mana: 0, lives: 0 } });
     Object.assign(s, { phase: 'lost', shopTicks: 1000 });
-    run(s, { action: true });
+    run(s, { reset: true });
     expect([s.phase, s.coins, member(s, 0).purse, member(s, 0).level, member(s, 0).points]).toEqual(['playing', [], 0, 1, noPoints()]);
   });
 });

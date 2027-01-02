@@ -110,11 +110,11 @@ describe('The solo adventure is saved', () => {
     expect([puts.length, one.note]).toEqual([1, UNSAVED_TEXT[why]]);
   });
 
-  it.each(['complete', 'lost'] as const)('until it is %s for good; starting again is a new one', async (phase) => {
+  it('until it is complete; starting again is a new one', async () => {
     const one = saver();
     one.begin(true, false);
     await play(one, 1);
-    s.phase = phase;
+    s.phase = 'complete';
     await play(one, 2 * SAVE_EVERY_TICKS);
     expect([ended, puts.length]).toEqual([[puts[0]!.ticket], 1]);
     s.phase = 'playing';

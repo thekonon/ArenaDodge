@@ -1,4 +1,4 @@
-/** Dropping items and coins for a teammate. */
+/** Dropping items, and coins for a teammate. */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { nextRandom } from '../game/rng';
 import { addMember, removeMember, returnMember } from '../game/group';
@@ -7,11 +7,13 @@ import { step } from '../game/step';
 import { input, member } from '../game/testUtils';
 import type { Drop, GameState, InputState, Member } from '../game/types';
 import { createAdventure } from './adventure';
+import { ARMOUR, isArmour, tierOf } from './armour';
+import { ARMS, isWeapon } from './arms';
 import { everyone } from './away';
 import { countOf, isDroppable, itemOf, type NumberedKind, powerUpNumber } from './carried';
 import { dropAtBody, giveBack, itemsOnGround } from './items';
 import { revive, SHIELD_BACK_TICKS } from './lives';
-import { CRAFTED_KINDS, type ItemKind, MATERIALS } from './room';
+import { ARMOUR_KINDS, CRAFTED_KINDS, FOUND_WEAPONS, type ItemKind, LEATHER_KINDS, MATERIALS } from './room';
 import { door, exit, item, roomFile, shop, start, teleport } from './testRooms';
 import { theWorld, useRooms } from './theWorld';
 
@@ -76,24 +78,22 @@ describe('Dropping items', () => {
     expect([countOf(ana, 'heart'), countOf(ben, 'heart'), s.dropped]).toEqual([0, 1, []]);
   });
 
-  it('works for keys, dynamite, turrets, hearts, boss weapons and every buff and power, but not for Dash, crafted things, materials and lives', () => {
-    const all: NumberedKind[] = ['damage', 'attack-speed', 'speed', 'shield', 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'ricochet', 'frost-rounds'];
+  it('works for every kind of item, which can be taken again, but not for materials and lives', () => {
+    const all: NumberedKind[] = ['damage', 'attack-speed', 'speed', 'shield', 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'ricochet', 'frost-rounds', 'dash', 'health-potion', 'mana-potion', ...CRAFTED_KINDS, ...LEATHER_KINDS, ...ARMOUR_KINDS, ...FOUND_WEAPONS];
     for (const kind of all) {
-      ana.items = [n(kind)];
+      Object.assign(ana, { items: [n(kind)], worn: {}, role: isArmour(kind) ? ARMOUR[kind].role : isWeapon(kind) ? (ARMS[kind].role ?? 'hunter') : 'hunter' });
       drop(n(kind));
       expect([kind, ana.items.length, lying()]).toEqual([kind, 0, [kind]]);
-      s.dropped = [];
+      go(ana, 660);
+      go(ana, 600);
+      expect([kind, ana.items, lying()]).toEqual([kind, [n(kind)], []]);
     }
-    for (const kind of ['dash', ...CRAFTED_KINDS] as const) {
-      ana.items = [n(kind)];
-      drop(n(kind));
-      expect([kind, ana.items.length, lying()]).toEqual([kind, 1, []]);
-    }
+    ana.items = [];
     for (const kind of [...MATERIALS, 'life'] as const) drop(n(kind));
     expect(lying()).toEqual([]);
   });
 
-  it('does nothing with what they do not have, while dead, or alone', () => {
+  it('does nothing with what they do not have, while dead, and alone not with coins', () => {
     drop(KEY, 999, 99999, n('speed'), 'coins');
     expect([s.dropped, s.coins]).toEqual([[], []]);
     give(ana, n('speed'));
@@ -102,8 +102,130 @@ describe('Dropping items', () => {
     expect([countOf(ana, 'speed'), ana.purse, s.dropped, s.coins]).toEqual([1, 90, [], []]);
     const alone = createAdventure(1);
     Object.assign(member(alone, 0), { items: [n('speed')], purse: 90 });
-    step(alone, input({ drop: [n('speed'), 'coins'] }));
-    expect([member(alone, 0).items.length, member(alone, 0).purse, alone.dropped, alone.coins]).toEqual([1, 90, [], []]);
+    step(alone, input({ drop: ['coins'] }));
+    expect([member(alone, 0).purse, alone.coins]).toEqual([90, []]);
+  });
+});
+
+describe('Playing alone', () => {
+  it('what is dropped lies there until they come back for it', () => {
+    const alone = createAdventure(1);
+    const me = Object.assign(member(alone, 0), { items: [n('turret')], x: 600, y: 600 });
+    step(alone, input({ drop: [n('turret')] }));
+    expect([me.items, alone.dropped.map((d) => d.item)]).toEqual([[], [n('turret')]]);
+    for (const x of [1200, 600]) {
+      me.x = x;
+      step(alone, input());
+    }
+    expect([me.items, alone.dropped]).toEqual([[n('turret')], []]);
+  });
+});
+
+describe('Dropping gear and weapons', () => {
+  const lives = (m: Member) => [m.lives, m.fullLives];
+
+  it('worn gear comes off with its lives', () => {
+    Object.assign(ana, { items: [n('plate-armour')], worn: { body: 'plate-armour' }, lives: 5, fullLives: 5 });
+    drop(n('plate-armour'));
+    expect([ana.worn, ana.items, lives(ana), lying()]).toEqual([{}, [], [3, 3], ['plate-armour']]);
+  });
+
+  it('what is only in the bag leaves what is worn', () => {
+    Object.assign(ana, { items: [n('leather-boots'), n('winged-boots')], worn: { boots: 'winged-boots' } });
+    drop(n('leather-boots'));
+    expect([ana.worn, ana.items]).toEqual([{ boots: 'winged-boots' }, [n('winged-boots')]]);
+  });
+
+  it('a weapon leaves its upgrades in the bag, and the first one is in hand', () => {
+    const upgrades = Array(3).fill(n('damage'));
+    Object.assign(ana, { role: 'warrior', items: [n('sword')], weapon: 'sword', fitted: { sword: upgrades, knife: [n('piercing')] } });
+    drop(n('sword'));
+    expect([ana.weapon, ana.items, ana.fitted, lying()]).toEqual(['knife', upgrades, { knife: [n('piercing')] }, ['sword']]);
+    // Also when another one is in hand.
+    Object.assign(ana, { items: [n('sword'), n('spear')], weapon: 'spear', fitted: { sword: upgrades } });
+    drop(n('sword'));
+    expect([ana.weapon, ana.items, ana.fitted]).toEqual(['spear', [n('spear'), ...upgrades], {}]);
+  });
+
+  it('never fills lives by being dropped and taken again, but the first time for a teammate', () => {
+    Object.assign(ana, { items: [n('plate-armour')], worn: { body: 'plate-armour' }, lives: 1, fullLives: 5 });
+    for (let i = 0; i < 3; i++) {
+      drop(n('plate-armour'));
+      go(ana, 660);
+      go(ana, 600);
+      expect([ana.worn.body, lives(ana)]).toEqual(['plate-armour', [1, 5]]);
+    }
+    drop(n('plate-armour'));
+    go(ana, 400);
+    Object.assign(ben, { lives: 1, fullLives: 2 });
+    go(ben, 600);
+    expect([ben.worn.body, lives(ben)]).toEqual(['plate-armour', [3, 4]]);
+  });
+
+  it('nobody takes a second one or what their class can not use', () => {
+    Object.assign(ana, { items: [n('winged-boots'), n('warrior-helm'), n('sword')] });
+    Object.assign(ben, { role: 'mage', items: [n('winged-boots')] });
+    drop(n('winged-boots'), n('warrior-helm'), n('sword'));
+    go(ana, 400);
+    go(ben, 600);
+    expect([ben.items, lying()]).toEqual([[n('winged-boots')], ['winged-boots', 'warrior-helm', 'sword']]);
+    Object.assign(ben, { role: 'warrior', items: [] });
+    tick();
+    expect([ben.items.length, ben.worn, lying()]).toEqual([3, { boots: 'winged-boots', head: 'warrior-helm' }, []]);
+  });
+
+  it('gems used on a piece count again once its owner has it back, and for nobody else', () => {
+    Object.assign(ana, { items: [n('hunter-coat')], worn: { body: 'hunter-coat' }, crafted: ['hunter-coat'], gems: { 'hunter-coat': 2 } });
+    const tier = tierOf(ana, 'hunter-coat');
+    drop(n('hunter-coat'));
+    go(ana, 400);
+    go(ben, 600);
+    expect([tierOf(ben, 'hunter-coat') < tier, ana.gems]).toEqual([true, { 'hunter-coat': 2 }]);
+    drop();
+    tick({}, { drop: [n('hunter-coat')] });
+    go(ben, 800);
+    go(ana, 600);
+    expect([ana.worn.body, tierOf(ana, 'hunter-coat')]).toEqual(['hunter-coat', tier]);
+  });
+});
+
+describe("Dropped pieces don't pile up", () => {
+  const LETTER = 2;
+
+  it('of a letter one copy lies somewhere, and the first stays at its place', () => {
+    for (const x of [500, 700, 900]) {
+      go(ana, 300, 100);
+      expect(ana.items).toEqual([LETTER]);
+      go(ana, x);
+      drop(LETTER);
+      expect([ana.items, s.dropped.map((d) => [d.item, d.x])]).toEqual([[], [[LETTER, x]]]);
+    }
+    go(ben, 900);
+    expect([ben.items, s.dropped]).toEqual([[LETTER], []]);
+    go(ana, 300, 100);
+    expect(ana.items).toEqual([LETTER]);
+  });
+
+  it('given weapons, which lie nowhere else, all stay, and go to the first who can take them', () => {
+    give(ana, n('shotgun'));
+    give(ben, n('shotgun'));
+    tick({ drop: [n('shotgun')] }, { drop: [n('shotgun')] });
+    expect(lying()).toEqual(['shotgun', 'shotgun']);
+    go(ana, 800);
+    go(ben, 600);
+    expect([ana.items, ben.items, s.dropped]).toEqual([[n('shotgun')], [n('shotgun')], []]);
+  });
+
+  it('in 1000 random drops and pick-ups there is never more than one of each', () => {
+    const random = { rng: 5 } as GameState;
+    const any = (k: number) => Math.floor(nextRandom(random) * k);
+    let most = 0;
+    for (let i = 0; i < 1000; i++) {
+      for (const m of [ana, ben]) Object.assign(m, any(2) ? { x: 300, y: 100 } : { x: 400 + 50 * any(10), y: 600 });
+      tick({ drop: any(2) ? [LETTER] : [] }, { drop: any(2) ? [LETTER] : [] });
+      most = Math.max(most, s.dropped.length);
+    }
+    expect(most).toBe(1);
   });
 });
 
@@ -307,6 +429,6 @@ describe('Nothing is lost or doubled', () => {
       expect(coins(), `step ${i}`).toBe(2000);
     }
     expect([dropped > 100, left > 20, died > 20, back > 15, went > 5, used > 10], `${[dropped, left, died, back, went, used]}`).toEqual([true, true, true, true, true, true]);
-    expect(theWorld()!.items.every((x, i) => isDroppable(i) === (x.kind !== 'letter'))).toBe(true);
+    expect(theWorld()!.items.every((x, i) => isDroppable(i) === (x.kind !== 'life'))).toBe(true);
   });
 });

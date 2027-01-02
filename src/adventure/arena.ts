@@ -213,6 +213,7 @@ export function updateArenas(state: GameState, defeated: readonly Boss[]): void 
     const room = world.rooms[index]!;
     const elsewhere = (foe: { id?: number; room?: number }) => roomOf(world, foe) !== index;
     state.beaten = [...state.beaten, index];
+    state.facing = null;
     state.enemies = state.enemies.filter(elsewhere);
     state.shooters = state.shooters.filter(elsewhere);
     state.coming = state.coming.filter(elsewhere);

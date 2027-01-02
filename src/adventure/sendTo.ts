@@ -3,6 +3,7 @@ import { distance } from '../game/math';
 import { activePlayers } from '../game/members';
 import type { GameState, Member, Vec } from '../game/types';
 import { arrive } from './adventure';
+import { meetBoss } from './checkpoints';
 import { explore } from './explored';
 import { unavailable } from './gifts';
 import { isSpecialKind } from './room';
@@ -75,6 +76,7 @@ export function sendTo(state: GameState, m: Member, target: Target, who = ''): s
     // A teleport they come to stand on would otherwise take them on at once.
     arrive(m, target.member, world.teleports.find((t) => distance(t, target.member) <= TELEPORT_LEAVE_RADIUS));
   }
+  meetBoss(state, m);
   // At once, for a solo player who has the map open: the adventure stands still then.
   explore(state);
   const room = world.rooms[to];

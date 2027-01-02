@@ -23,7 +23,6 @@ import {
   type ServerMessage,
 } from '../src/net/messages';
 import { rankForTotal } from '../src/game/ranks';
-import { canContinue } from '../src/adventure/checkpoints';
 import { isUsable, unpackAdventure } from '../src/adventure/save';
 import { createAccountStore, viewOf, type AccountStore } from './accounts';
 import { createAdventureStore } from './adventures';
@@ -190,11 +189,10 @@ export function startServer(options: ServerOptions): Promise<RunningServer> {
     return saved && state ? { state, who: saved.who } : undefined;
   };
   let closing = false;
-  /** Saves the group's adventure for its leader, or removes it once it is over for good. */
+  /** Saves the group's adventure for its leader, or removes it once it is complete. */
   const keepAdventure = (group: GroupSession) => {
     if (group.leader === null || closing) return;
-    const { phase } = group.state;
-    if (phase === 'complete' || (phase === 'lost' && !canContinue(group.state))) {
+    if (group.state.phase === 'complete') {
       if (adventures.get('group', group.leader)?.groupId === group.id) adventures.remove('group', group.leader);
     } else adventures.put('group', group.leader, group.save());
   };

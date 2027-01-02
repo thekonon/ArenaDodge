@@ -62,12 +62,12 @@ function putOn(m: Member, kind: ItemKind, slot: GearSlot): void {
   m.fullLives += livesOf(m, kind);
 }
 
-/** Gear that the member has just got: on at once if its slot is empty, or `always`. Its lives come with it only now. */
+/** Gear that the member has just got: on at once if its slot is empty, or `always`. Its lives come with it only now, and not for gear they once dropped: that would heal them again and again. */
 export function wearNew(m: Member, kind: ItemKind, always: boolean): void {
   const slot = slotOf(kind);
   if (!slot || (m.worn[slot] && !always)) return;
   putOn(m, kind, slot);
-  m.lives += livesOf(m, kind);
+  if (!m.shed.includes(kind)) m.lives += livesOf(m, kind);
 }
 
 /** The member's weapons, in the order of X. */
@@ -89,6 +89,18 @@ function takeOut(m: Member, weapon: WeaponKind): void {
   const { [weapon]: upgrades = [], ...rest } = m.fitted;
   m.fitted = rest;
   m.items = [...m.items, ...upgrades];
+}
+
+/** Before the member drops their only one of this kind: worn gear comes off, and a weapon leaves its upgrades and their hands. */
+export function letGo(m: Member, kind: ItemKind): void {
+  const slot = slotOf(kind);
+  if (slot) {
+    if (m.worn[slot] === kind) takeOff(m, slot);
+    if (!m.shed.includes(kind)) m.shed = [...m.shed, kind];
+  }
+  if (!isWeapon(kind)) return;
+  takeOut(m, kind);
+  if (m.weapon === kind) m.weapon = ROLES[m.role].first;
 }
 
 /**

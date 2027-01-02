@@ -68,6 +68,29 @@ describe.skipIf(OWN.some((id) => room(id) < 0))('the sample world', () => {
     }
   });
 
+  it.each([['laser-arena', 'laser-4/T2', 'start/laser'], ['blast-arena', 'blast-4/T2', 'start/blast'], ['grass-arena', 'grass-4/T2', 'start/grass'], ['throne', 'workshop/T2', 'start/throne'], ['ice-arena', 'ice-4/T2', 'start/ice'], ['lava-arena', 'lava-4/T2', 'start/lava']])(
+    'who dies in %s continues before it, on %s, and can go in again, whether they came on foot or through the yard', (id, before, portal) => {
+      for (const way of [before, portal]) {
+        const s = createAdventure(1);
+        // All fights on the way are won, and the portal is open.
+        s.beaten = world.rooms.flatMap((r, i) => (r.waves > 0 ? [i] : []));
+        s.explored[room(id)] = '1'.repeat(s.explored[room(id)]?.length ?? 9);
+        const m = s.players[0]!;
+        Object.assign(m, pad(way), { arrivedOn: null });
+        step(s, input());
+        expect([way, idAt(m)]).toEqual([way, id]);
+        Object.assign(m, { out: true, lives: 0, outTick: 0 });
+        for (let t = 0; t < 40 && (s.phase as string) !== 'lost'; t++) step(s, input());
+        for (let t = 0; t < 40; t++) step(s, input({ action: t === 35 }));
+        expect([s.phase, m.arrivedOn, m.x, m.y, m.lives]).toEqual(['playing', before, pad(before).x, pad(before).y, 2]);
+        Object.assign(m, { x: m.x, y: m.y + (m.y > 200 ? -80 : 80) });
+        step(s, input());
+        Object.assign(m, pad(before));
+        step(s, input());
+        expect(idAt(m)).toBe(id);
+      }
+    });
+
   it('has 37 rooms, and every kind of item, enemy, ground, door and cracked wall', () => {
     expect(world.rooms.map((r) => r.id).sort()).toEqual([...OWN].sort());
     expect(ITEM_KINDS.filter((k) => !world.items.some((i) => i.kind === k))).toEqual([]);

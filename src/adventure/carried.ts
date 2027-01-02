@@ -31,15 +31,15 @@ export const itemOf = (index: number): Item | undefined => (isPowerUp(index) ? P
 export const isBuff = (index: number): boolean => BUFFS.includes(itemOf(index)?.kind ?? 'speed');
 const BUFFS: readonly ItemKind[] = ['speed', 'attack-speed', 'piercing', 'shield', 'damage', 'heavy-rounds', 'dash', 'ricochet', 'frost-rounds', 'letter', ...CRAFTED_KINDS, ...FOUND_WEAPONS, ...LEATHER_KINDS, ...ARMOUR_KINDS];
 
-/** Whether its owner can drop it for a teammate: all but what every player can get for themselves. */
+/** Whether its owner can drop it: all but what counts for everyone, and lives. */
 export const isDroppable = (index: number): boolean => {
   const kind = itemOf(index)?.kind;
   return kind !== undefined && !NOT_DROPPED.includes(kind);
 };
-const NOT_DROPPED: readonly ItemKind[] = ['dash', 'letter', ...CRAFTED_KINDS, ...FOUND_WEAPONS, ...LEATHER_KINDS, ...ARMOUR_KINDS];
+const NOT_DROPPED: readonly ItemKind[] = [...MATERIALS, 'life'];
 
-const SINGLES: readonly (ItemKind | undefined)[] = ['heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...FOUND_WEAPONS, ...LEATHER_KINDS];
-/** Weapons, gear, ammunition, and the frozen kingdom's power-ups: a second one would do nothing, so it stays for a teammate. */
+const SINGLES: readonly (ItemKind | undefined)[] = ['heavy-rounds', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...FOUND_WEAPONS, ...LEATHER_KINDS, ...CRAFTED_KINDS, ...ARMOUR_KINDS];
+/** Weapons, gear, crafted items, ammunition, and the frozen kingdom's power-ups: a second one would do nothing, so it stays for a teammate. */
 export const isSingle = (kind: ItemKind | undefined): boolean => SINGLES.includes(kind);
 
 /** The first of these items that is of this kind, or undefined. */

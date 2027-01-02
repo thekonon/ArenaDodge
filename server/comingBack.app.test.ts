@@ -308,10 +308,17 @@ describe('The leader and the saved adventure', () => {
     expect(quest().leader).not.toBeNull();
   });
 
-  it.each(['complete', 'lost'] as const)('is removed when it is %s, and the next one is saved', async (phase) => {
+  it('stays when it is lost, as it can go on', async () => {
+    await both();
+    await until(() => files().length === 1);
+    quest().state.phase = 'lost';
+    await until(() => readFileSync(join(root, 'data', 'adventures', files()[0]!), 'utf8').includes('"phase":"lost"'));
+  });
+
+  it('is removed when it is complete, and the next one is saved', async () => {
     const { token, ana } = await both();
     await until(() => files().length === 1);
-    quest().state.phase = phase;
+    quest().state.phase = 'complete';
     await until(() => files().length === 0);
     ana.send({ t: 'input', input: { action: true } });
     quest().state.shopTicks = 1000;

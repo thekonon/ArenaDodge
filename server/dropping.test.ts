@@ -41,6 +41,22 @@ describe('Dropping, 200 ms from the server', () => {
     expect(n.players[0]!.worst).toBe(0);
   });
 
+  it('worn gear and the weapon in hand are gone at once, and never jump back into their places', () => {
+    const [mail, shotgun, damage] = (['plate-armour', 'shotgun', 'damage'] as const).map(powerUpNumber) as [number, number, number];
+    const n = net([mail, shotgun], 0, [600, 600], [1500, 300]);
+    Object.assign(n.server.players[0]!, { worn: { body: 'plate-armour' }, weapon: 'shotgun', fitted: { shotgun: [damage] }, lives: 4, fullLives: 4 });
+    n.run(40);
+    for (const p of n.players) p.worst = 0;
+    n.tick(dropping(mail, shotgun));
+    const now = ({ items, worn, weapon, fitted, lives, fullLives, shed }: GameState['players'][number]) => ({ items, worn, weapon, fitted, lives, fullLives, shed });
+    const after = { items: [damage], worn: {}, weapon: 'pistol', fitted: {}, lives: 2, fullLives: 2, shed: ['plate-armour'] };
+    for (let t = 0; t < 60; t++) {
+      expect(now(own(n, 0)), `tick ${t}`).toEqual(after);
+      n.tick();
+    }
+    expect([now(n.server.players[0]!), n.players[1]!.prediction.state!.dropped.map((d) => d.item), n.players[0]!.worst]).toEqual([after, [mail, shotgun], 0]);
+  });
+
   it('two quick presses drop two of three hearts, also when they reach the server together', () => {
     for (const gap of [0, 1, 5]) {
       const n = net([HEART, HEART, HEART], 0, [600, 600], [1500, 300]);

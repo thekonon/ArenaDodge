@@ -2,6 +2,9 @@
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { IceWall, Wall } from '../game/types';
 
+/** Of a marked circle. Here, where no import leads back, as the Frost King's file needs it while it loads. */
+export const FROST_RADIUS = 90;
+
 export const ICE_WALL_LENGTH = 120;
 export const ICE_WALL_WIDTH = 20;
 /** A wall is marked for this long, stands for so long, and glows before it shatters. */

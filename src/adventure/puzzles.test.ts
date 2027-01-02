@@ -138,7 +138,7 @@ describe('Puzzles and their doors', () => {
     run(s);
     expect(s.phase).toBe('lost');
     run(s, {}, 40);
-    run(s, { action: true });
+    run(s, { reset: true });
     expect([s.phase, s.opened, s.levers, s.puzzles]).toEqual(['playing', [], [], []]);
   });
 });

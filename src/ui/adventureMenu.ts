@@ -1,9 +1,9 @@
-/** The adventure's menu: Continue and Leave, on the complete and lost screens only Leave, and with a checkpoint Continue, Start over and Leave. It belongs to this browser; nobody else notices it. */
+/** The adventure's menu: Continue and Leave, on the complete screen only Leave, and on the lost one Continue, Start over and Leave. It belongs to this browser; nobody else notices it. */
 import { DIFFICULTIES } from '../adventure/difficulty';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { Difficulty, GameState } from '../game/types';
 
-/** `choice`: lost, and the group can continue from a checkpoint. */
+/** `choice`: lost, to continue or start over. */
 export type MenuView = 'menu' | 'complete' | 'choice' | null;
 
 /** What is open over an adventure: only one of them at a time. */
@@ -32,11 +32,11 @@ export function panelAfter(open: Panel, pressed: PanelPresses, state: Pick<GameS
   return open;
 }
 
-/** What to show for a game: the open menu, Leave on the complete and lost screens, or nothing. */
-export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined, canContinue = false): MenuView {
+/** What to show for a game: the open menu, Leave on the complete screen, the choice on the lost one, or nothing. */
+export function menuView(open: boolean, state: Pick<GameState, 'game' | 'phase'> | null | undefined): MenuView {
   if (state?.game !== 'adventure') return null;
-  if (state.phase === 'lost' && canContinue) return 'choice';
-  return state.phase === 'complete' || state.phase === 'lost' ? 'complete' : open ? 'menu' : null;
+  if (state.phase === 'lost') return 'choice';
+  return state.phase === 'complete' ? 'complete' : open ? 'menu' : null;
 }
 
 export interface AdventureMenu {

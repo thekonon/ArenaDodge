@@ -212,8 +212,10 @@ it('the shield says whether it is ready', () => {
   expect(shieldLine({ items, shielded: false, shieldTicks: 61, worn: {} })).toBe('Shield in 2 s');
 });
 
-it('a tap on the lost screen starts again', () => {
+it('a tap on the complete screen starts again, and one on the lost screen chooses nothing', () => {
   s.phase = 'lost';
+  expect(shopTapAction(s, 1, { x: 10, y: 10 })).toEqual({});
+  s.phase = 'complete';
   expect(shopTapAction(s, 1, { x: 10, y: 10 })).toEqual({ action: true });
 });
 

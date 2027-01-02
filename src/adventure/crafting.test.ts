@@ -65,6 +65,25 @@ const die = (s: GameState, i = 0) => {
   expect(m.out).toBe(true);
 };
 
+describe('A crafted item that was dropped', () => {
+  it('can not be made again, which the craftsman says, but taken again', () => {
+    const s = createAdventure(1);
+    s.stock = stock(6, 5, 5);
+    const me = member(s, 0);
+    make(s, 'winged-boots');
+    run(s, { drop: [powerUpNumber('winged-boots')] });
+    expect([me.items, me.worn, me.crafted]).toEqual([[], {}, ['winged-boots']]);
+    const left = materialsLeft(s, me);
+    put(s, 0, at(shopAt.x + 40, shopAt.y));
+    run(s, key('winged-boots'));
+    expect([me.items, materialsLeft(s, me)]).toEqual([[], left]);
+    expect(craftView(s, me).rows.find((r) => r.kind === 'winged-boots')).toMatchObject({ state: 'made', missing: 'You have made and dropped it. Each can be made only once.' });
+    put(s, 0, at(shopAt.x, shopAt.y));
+    run(s);
+    expect([me.worn, me.crafted]).toEqual([{ boots: 'winged-boots' }, ['winged-boots']]);
+  });
+});
+
 describe('Materials', () => {
   it('what one picks up is there for everyone, wherever they are, and everyone is told', () => {
     const s = group('Ana', 'Ben');
@@ -114,7 +133,7 @@ describe('Materials', () => {
     make(s, 'winged-boots');
     die(s);
     s.shopTicks = 1000;
-    run(s, { action: true });
+    run(s, { reset: true });
     expect([s.phase, s.stock, member(s, 0).crafted, member(s, 0).items, itemsOnGround(s).length]).toEqual(['playing', stock(0, 0, 0), [], [], 16]);
   });
 

@@ -1,4 +1,3 @@
-import { canContinue } from '../adventure/checkpoints';
 import {
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
@@ -741,7 +740,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
             state.phase === 'complete' ? ['ADVENTURE COMPLETE', 52, COLORS.shield] : ['ADVENTURE LOST', 52, COLORS.enemy],
             [`${rulesOf(state).name} · Time ${adventureTime(state)}`, 32, COLORS.text],
             ...(checkpoint ? [[checkpoint, 20, COLORS.text] as [string, number, string]] : []),
-            [canContinue(state) ? prompts(touch).continueOrStartOver : prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
+            [state.phase === 'lost' ? prompts(touch).continueOrStartOver : prompts(touch).playAgain, 24, ready ? COLORS.player : COLORS.dim],
           ],
           checkpoint ? 220 : 240,
         );

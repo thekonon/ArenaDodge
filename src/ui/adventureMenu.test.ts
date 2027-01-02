@@ -7,8 +7,8 @@ const lost = { game: 'adventure', phase: 'lost' } as const;
 const survival = { game: 'survival', phase: 'playing' } as const;
 
 describe('Adventure menu', () => {
-  it('offers to continue or start over only on the lost screen, and only with a checkpoint', () => {
-    expect([menuView(false, lost, true), menuView(false, lost, false), menuView(false, complete, true), menuView(false, playing, true)]).toEqual(['choice', 'complete', 'complete', null]);
+  it('offers to continue or start over only on the lost screen', () => {
+    expect([menuView(false, lost), menuView(false, complete), menuView(false, playing)]).toEqual(['choice', 'complete', null]);
   });
 
   const press = (which: Partial<PanelPresses> = {}): PanelPresses => ({ menu: false, close: false, inventory: false, map: false, shop: false, ...which });
@@ -63,11 +63,10 @@ describe('Adventure menu', () => {
     }
   });
 
-  it('shows the menu, Leave on the complete and lost screens, or nothing', () => {
+  it('shows the menu, Leave on the complete screen, or nothing', () => {
     expect(menuView(true, playing)).toBe('menu');
     expect(menuView(false, playing)).toBeNull();
     expect(menuView(false, complete)).toBe('complete');
-    expect(menuView(false, lost)).toBe('complete');
     expect(menuView(true, survival)).toBeNull();
     expect(menuView(false, null)).toBeNull();
   });
