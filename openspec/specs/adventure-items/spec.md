@@ -192,7 +192,7 @@ When a player goes while others play on, their keys and dynamite SHALL lie on th
 - **THEN** she still has the key
 
 ### Requirement: Items start fresh
-When an adventure starts, or starts again, every item SHALL lie at its first place, every door is locked, every cracked wall stands every inventory and purse is empty, and everyone has only the first weapon of their class. Apart from the saved adventure itself (see `adventure-save`), nothing from an adventure is kept: it never changes the saved progress, a wallet or an account's total score.
+When an adventure starts, or starts again, every item SHALL lie at its first place, every door is locked, every cracked wall stands, every inventory and purse is empty, and everyone is level 1 with only the first weapon of their class. Apart from the saved adventure itself (see `adventure-save`), nothing from an adventure is kept: it never changes the saved progress, a wallet or an account's total score.
 
 #### Scenario: Playing again
 - **WHEN** a group completes the adventure and plays it again
@@ -407,7 +407,7 @@ Ricochet and Frost rounds SHALL go to the first player who walks over them, and 
 - **THEN** Ben's bullets bounce
 
 ### Requirement: Dropping items
-In a group's adventure a living player SHALL drop an item with the Drop button in the inventory. One piece of it then lies where they stand, like any item on the ground, and is theirs no more. Keys, dynamite, turrets, hearts, boss weapons, buffs and powers can be dropped; Dash, letters, weapons and gear of the slots, crafted items, materials and upgrades inside a weapon can't. The inventory stays open.
+In a group's adventure a living player SHALL drop an item with the Drop button in the inventory. One piece of it then lies where they stand, like any item on the ground, and is theirs no more. Keys, dynamite, turrets, hearts, potions, boss weapons, buffs and powers can be dropped; Dash, letters, weapons and gear of the slots, crafted items, materials and upgrades inside a weapon can't. The inventory stays open.
 
 #### Scenario: A key for Ben
 - **WHEN** Ana drops the Cellar key and Ben walks over it
@@ -434,7 +434,7 @@ In a group's adventure a living player SHALL drop an item with the Drop button i
 - **THEN** nothing happens
 
 ### Requirement: Dropped buffs and powers
-A buff or power that is dropped SHALL stop working for its old owner at once and work for whoever takes it. A player who has dropped their only shield power has no shield; the time until it is back is each player's own. Dropping something bought doesn't let a player buy more of it. A player who already has a power that works only once leaves it on the ground.
+A buff or power that is dropped SHALL stop working for its old owner at once and work for whoever takes it. A player who has dropped their only shield power has no shield; the time until it is back is each player's own. A player who already has a power that works only once leaves it on the ground.
 
 #### Scenario: Speed
 - **WHEN** Ana with 1 movement speed buff drops it and Ben, who has none, takes it
@@ -449,8 +449,8 @@ A buff or power that is dropped SHALL stop working for its old owner at once and
 - **THEN** the shield isn't ready at once
 
 #### Scenario: Bought damage
-- **WHEN** Ana has bought both levels of damage in the shop and drops one
-- **THEN** damage is still sold out for her
+- **WHEN** Ana, who has put a skill point into attack speed, drops her only attack speed buff
+- **THEN** she still attacks 10% more often, and her skill point can't be dropped
 
 #### Scenario: Ben has it already
 - **WHEN** Ana drops heavy rounds and Ben, who has some, walks over them

@@ -99,46 +99,46 @@ A shop SHALL be a place in a room that looks different from everything else. A l
 - **THEN** nothing happens
 
 ### Requirement: What a shop sells
-Every shop SHALL sell the same goods, with a click, a tap or the number keys, in this order:
+Every shop SHALL sell the same, with a click, a tap or the number keys, in this order:
 
-- attack speed: 2 levels, 60 and 120 coins
-- movement speed: 2 levels, 40 and 80 coins
-- damage: 2 levels, 80 and 160 coins
-- a heart, in groups only: 60 coins, as often as wanted
-- restore lives: 100 coins per missing life
+1. the next character level (see `adventure-levels`): 50 coins for the first, 25 more each time
+2. a health potion (see `adventure-skills`): 150 coins
+3. a mana potion: 40 coins
+4. 1 lost life, back at once: 100 coins
+5. a heart, in groups only: 60 coins
 
-A level is the same buff or power-up that bosses or rooms have, only for its buyer. The 2 levels count per player in all shops together, whatever they found.
+All but levels can be bought as often as wanted, with at most 5 of each potion in the bag. Shops sell no buffs and no damage.
 
 #### Scenario: First level
-- **WHEN** a player with 100 coins buys attack speed
-- **THEN** they have 40 coins, fire 20% more often from then on, and its next level costs 120
+- **WHEN** a player with 100 coins buys their first level
+- **THEN** they have 50 coins and 1 skill point, and the next level costs 75
 
 #### Scenario: Teammate
-- **WHEN** Ana, a Hunter with a Pistol, has bought both levels of damage and put them in, and Ben has bought none
-- **THEN** each of Ana's bullets deals 2 more damage, Ben's deal as much as before, and Ben can buy both levels
+- **WHEN** Ana has bought 4 levels and Ben none
+- **THEN** Ben's next level still costs 50
 
 #### Scenario: The other shop
-- **WHEN** a player who bought both levels of movement speed in one shop opens another one
-- **THEN** movement speed is sold out for them there too
+- **WHEN** a player who bought two levels in one shop opens another one
+- **THEN** the next level costs 100 there too
 
 #### Scenario: Found ones don't count
 - **WHEN** a player who has found 2 movement speed buffs opens a shop
-- **THEN** they can still buy both levels, and with them walk 40% faster
+- **THEN** they still have both buffs, and the prices are the same as without them
 
 #### Scenario: Keys alone and in a group
-- **WHEN** a player who misses 1 life and has 100 coins presses the key next to "Restore lives"
-- **THEN** it is key 4 in a solo adventure and key 5 in a group, and they have the life back
+- **WHEN** a player who misses 1 life and has 100 coins presses 4 in a shop
+- **THEN** they have the life back, in a solo adventure as in a group
 
 ### Requirement: When something can't be bought
-A shop SHALL sell nothing that the player can't pay for, has bought twice, or has no use for: a buff of which 5 count already, or restored lives when none is missing. It shows why, and that better powers come from bosses. Hearts aren't shown to solo players at all. One press buys at most one thing, and coins never fall below 0.
+A shop SHALL sell nothing that the player can't pay for, or has no use for: a level above the highest, a sixth potion of a kind, or a life when none is missing. It shows why. Hearts aren't shown to solo players at all. One press buys at most one thing, and coins never fall below 0.
 
 #### Scenario: Too expensive
-- **WHEN** a player with 50 coins presses 1 for attack speed at 60
-- **THEN** they still have 50 coins and no buff, and see that they need 10 more
+- **WHEN** a player with 50 coins presses 1 for a level at 75
+- **THEN** they still have 50 coins and the same level, and see that they need 25 more
 
 #### Scenario: Sold out
-- **WHEN** a player has bought 2 levels of damage
-- **THEN** it says that there is no more here and that bosses leave more, and pressing 3 does nothing
+- **WHEN** a player with 5 health potions and 500 coins presses 2
+- **THEN** they still have 500 coins, and it says that they can't carry more
 
 #### Scenario: Heart alone
 - **WHEN** a solo player opens a shop
@@ -149,29 +149,29 @@ A shop SHALL sell nothing that the player can't pay for, has bought twice, or ha
 - **THEN** the shop opens and nothing is bought
 
 #### Scenario: No life missing
-- **WHEN** a player with 3 of 3 lives and 500 coins presses the key of "Restore lives"
+- **WHEN** a player with 3 of 3 lives and 500 coins presses 4
 - **THEN** they still have 500 coins, and it says that they have all their lives
 
 ### Requirement: Keeping what was bought
-What a player bought SHALL be kept and lost like the same things found on the ground: everything stays with the dead but their hearts, which lie at the body for anyone to take, and all of it stays with a player who leaves the group and joins again. Leaving never lets a player buy a level again.
+What a player bought SHALL be kept and lost like the same things found on the ground: everything, also level and potions, stays with the dead but their hearts, which lie at the body for anyone to take, and all of it stays with a player who leaves the group and joins again. Leaving never makes a level cheaper.
 
 #### Scenario: Brought back
-- **WHEN** a player who bought 2 levels of damage dies and is brought back
-- **THEN** they still have both, and damage is still sold out for them
+- **WHEN** a player of level 3 with 2 health potions dies and is brought back
+- **THEN** they are still level 3 and have both potions
 
 #### Scenario: Two bought hearts
 - **WHEN** a player who bought 2 hearts brings back a teammate
 - **THEN** they have 1 heart left
 
 #### Scenario: Joining again
-- **WHEN** a player who bought 2 levels of damage leaves the group and joins again
-- **THEN** they still have both, and damage is still sold out for them
+- **WHEN** a player of level 3 leaves the group and joins again
+- **THEN** they are level 3, and the next level costs 100
 
 ### Requirement: Buying reacts at once in groups
 In a group, taking coins and buying SHALL show on your own screen as quickly as in solo. The server alone decides where enemies leave coins, who gets them and what is bought, and corrects your screen when it differs.
 
 #### Scenario: Slow connection
-- **WHEN** a player whose round trip to the server takes 200 ms buys damage with enough coins
+- **WHEN** a player whose round trip to the server takes 200 ms buys a level with enough coins
 - **THEN** their coins and level change at once on their screen, and stay so when the server replies
 
 #### Scenario: Teammate was first
@@ -183,30 +183,30 @@ In a group, taking coins and buying SHALL show on your own screen as quickly as 
 - **THEN** the server sells nothing
 
 ### Requirement: Restoring lives in a shop
-Buying "Restore lives" SHALL give the buyer, and nobody else, all their missing lives at once, up to their full number (see `adventure-enemies`), for 100 coins per missing life. It can be bought again whenever lives are missing. The shop shows how many are missing and the price for all of them. It is no item: nothing is added to the inventory, and the player sees that their lives are restored, not that they got an extra life.
+Buying "Restore 1 life" SHALL give the buyer, and nobody else, one missing life at once for 100 coins. It can be bought again as long as lives are missing, up to their full number (see `adventure-enemies`). The shop shows how many are missing. It is no item: nothing is added to the bag, and the player sees that they have a life back, not that they got an extra life.
 
 #### Scenario: Two of seven
-- **WHEN** a player with 2 of 7 lives and 620 coins buys it
-- **THEN** they have 7 of 7 lives and 120 coins
+- **WHEN** a player with 2 of 7 lives and 620 coins buys it once
+- **THEN** they have 3 of 7 lives and 520 coins
 
 #### Scenario: Again later
-- **WHEN** they then lose 1 life and open a shop
-- **THEN** it costs 100 coins
+- **WHEN** they buy it again
+- **THEN** they have 4 of 7 lives and 420 coins
 
 #### Scenario: Everything fits
 - **WHEN** a player without coins opens a shop in a group, on a desktop or a phone
 - **THEN** the whole window with all its goods and Close is inside the screen
 
 #### Scenario: Only the buyer
-- **WHEN** Ana and Ben both have 1 of 3 lives, and Ana buys it
-- **THEN** Ana has 3 lives and Ben still has 1
+- **WHEN** Ana and Ben both have 1 of 3 lives, and Ana buys it once
+- **THEN** Ana has 2 lives and Ben still has 1
 
 #### Scenario: Not enough for all
-- **WHEN** a player with 2 of 7 lives and 450 coins presses its key
-- **THEN** they still have 2 lives and 450 coins, and see that they need 50 more
+- **WHEN** a player with 2 of 7 lives and 250 coins presses 4 three times
+- **THEN** they have 4 lives and 50 coins, and see that they need 50 more for the next one
 
 #### Scenario: Pressed twice
-- **WHEN** a player in a group with a slow connection presses 5 twice quickly
+- **WHEN** a player in a group with a slow connection misses 1 life and presses 4 twice quickly
 - **THEN** they pay once
 
 ### Requirement: Fewer coins on Medium and Hard

@@ -7,7 +7,7 @@ Defines how the host of the server, or a solo player in their own browser, lists
 ## Requirements
 
 ### Requirement: Item ids
-Every item of an adventure SHALL have an id of lower-case words joined by `-`. Items that are all alike have the ids `speed`, `attack-speed`, `damage`, `piercing`, `heavy-rounds`, `shield`, `life`, `heart`, `dynamite`, `turret`, `laser-bot`, `blast-wave` and `ring-cannon`. Each key and letter has an id made from its name, such as `laser-key`. Two items never have the same id: a later letter of the same name gets `-2`. Several keys of one name open the same doors and share one id.
+Every item of an adventure SHALL have an id of lower-case words joined by `-`. Those that are all alike have `speed`, `attack-speed`, `damage`, `piercing`, `heavy-rounds`, `shield`, `life`, `heart`, `dynamite`, `turret`, `laser-bot`, `blast-wave`, `ring-cannon`, `health-potion` and `mana-potion`. Keys and letters have one made from their name, such as `laser-key`. Ids are never the same: a later letter of the same name gets `-2`. Several keys of one name open the same doors and share one id.
 
 #### Scenario: A key
 - **WHEN** the world has a key named "Laser key"
@@ -112,7 +112,7 @@ A player in a group SHALL NOT be able to give items, neither from the game nor f
 - **THEN** the console says that only the host can do that in the server window, and nobody gets anything
 
 ### Requirement: Giving everything at once
-`give all <player>`, and `adventure.give("all")` in solo, SHALL top the player up to: 5 `speed` and `attack-speed`, 2 `damage`, one of every other item, crafted item, piece of gear, weapon of their class, key and letter, but no materials, the lives of their class plus one per arena boss and 2 for the Plate armour, which they then wear, and 1000 coins. What they have beyond that stays. Nothing else changes, and no item has the id `all`.
+`give all <player>`, and `adventure.give("all")` in solo, SHALL top the player up to: 5 `speed` and `attack-speed`, 2 `damage`, level 16 with its skill points to spend, one of every other item, crafted item, piece of gear, weapon of their class, key and letter, but no materials, the lives of their class plus one per arena boss and 2 for the Plate armour, which they then wear, and 1000 coins. What they have beyond that stays. Nothing else changes, and no item has the id `all`.
 
 #### Scenario: New player
 - **WHEN** a solo player has just started the adventure and types `adventure.give("all")`

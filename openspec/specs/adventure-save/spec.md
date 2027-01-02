@@ -131,7 +131,7 @@ A saved adventure from other rooms or from a version of the game with other rule
 - **THEN** that player's start screen works as without one, and everyone else's adventures can be continued
 
 ### Requirement: Coming back into a group's adventure
-Whoever is gone from a group's adventure, by Leave, a reload or a lost connection, and joins it again SHALL be where they were, with their lives, items, buffs, weapons, coins, bought and crafted items, letters, used gems, and safe for a moment as after a teleport; keys and dynamite as in `adventure-items`. If something stands there now, they are at the nearest free place. This holds without a time limit until the adventure starts again, and for guests as well.
+Whoever is gone from a group's adventure, by Leave, a reload or a lost connection, and joins it again SHALL be where they were, with their lives, mana, level, skill points, items, buffs, weapons, coins, crafted items, used gems, and safe for a moment as after a teleport; keys and dynamite as in `adventure-items`. If something stands there now, they are at the nearest free place. This holds without a time limit until the adventure starts again, and for guests as well.
 
 #### Scenario: Reload
 - **WHEN** Ana reloads in "Cellar" with 4 lives, the Laser key, 2 speed buffs and Winged boots, and joins again 20 seconds later

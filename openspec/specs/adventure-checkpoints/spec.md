@@ -34,7 +34,7 @@ While the adventure is lost, there is a checkpoint and the group may still conti
 
 #### Scenario: More lives before
 - **WHEN** a player who had 5 lives at most continues and visits a shop
-- **THEN** they have 2 lives, and the shop offers to restore 3
+- **THEN** they have 2 lives, and the shop says that 3 are missing and sells them one by one
 
 #### Scenario: Time
 - **WHEN** the adventure was lost at 12:30, and someone continues a minute later

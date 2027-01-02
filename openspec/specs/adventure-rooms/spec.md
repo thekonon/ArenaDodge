@@ -161,7 +161,7 @@ The game SHALL come with the world described in `adventure-kingdoms`: 37 connect
 
 #### Scenario: Enough coins
 - **WHEN** a solo player takes the coins of all enemies on the way through two kingdoms, bosses included, without touching any
-- **THEN** they had at least 300 coins at the shop of the first one, and at least 540 in all, enough for all levels
+- **THEN** they had at least 300 coins at the shop of the first one, and at least 540 in all, enough for 5 character levels
 
 #### Scenario: Building a fight room
 - **WHEN** the user follows the guide to add a room with two waves of enemies and a shop next to its way out in another room
@@ -363,7 +363,7 @@ An `item` SHALL be able to have the kind `heavy-rounds`, but only with `appears`
 - **THEN** it is reported that only bosses can leave them
 
 ### Requirement: Signs in a room file
-An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}`, `{blast}`, `{dash}` and `{read}` stand for the player's controls. No text, a longer one, other words in braces, or a place outside the room is a mistake.
+An object of class `sign` SHALL have the property `text`, 1 to 200 characters. Drawn as a rectangle, its text is as wide as that; as a point, 300 units. The property `size` = `large` makes it a heading, and `color` gives it a colour. In the text, `{move}`, `{aim}`, `{shoot}`, `{bag}`, `{map}`, `{shop}`, `{menu}`, `{dynamite}`, `{turret}`, `{blast}`, `{dash}`, `{skill}` and `{read}` stand for the player's controls. No or longer text, other words in braces or a place outside the room is a mistake.
 
 #### Scenario: A sign
 - **WHEN** a room has a `sign` with `text` = "Move: {move}"
@@ -388,6 +388,10 @@ An object of class `sign` SHALL have the property `text`, 1 to 200 characters. D
 #### Scenario: The dash's key
 - **WHEN** a sign has the text "Dash: {dash}"
 - **THEN** a player with a keyboard reads "Dash: Q", and one on a phone "Dash: Dash button"
+
+#### Scenario: The skill's key
+- **WHEN** a sign has the text "Skill: {skill}"
+- **THEN** a player with a keyboard reads "Skill: F", and one on a phone "Skill: Skill button"
 
 ### Requirement: Theme and practice room
 A room SHALL be able to have the map property `theme`: `laser`, `blast`, `grass`, `frost`, `fort` or `lava`, and the map property `practice`, true or false. A practice room needs at least one enemy, none with `wave`, and has no boss. Anything else is a mistake, reported with its room.
