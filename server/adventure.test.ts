@@ -598,6 +598,38 @@ describe('Fighting in a group reacts at once', () => {
     expect(copy().opened).toEqual([0]);
   });
 
+  it('200 ms from the server, the key of a dead teammate opens a door for good, and only their heart is taken', () => {
+    const n = fight([door(1000, 0, 20, 1280, 'Cellar key'), item('key', 300, 100, 'Cellar key')], 2, () => 6);
+    const [ana, ben] = n.server.players;
+    n.server.taken = [0];
+    Object.assign(ben!, { items: [0, powerUpNumber('laser-bot'), powerUpNumber('heart')], purse: 80, lives: 1, invulnerableTicks: 0 });
+    place(n, 0, at(900, 640));
+    place(n, 1, at(700, 300));
+    n.run(12);
+    n.server.shooterShots.push({ x: ben!.x, y: ben!.y, vx: 0.001, vy: 0 });
+    n.run(20);
+    expect([ben!.out, n.server.dropped.length]).toEqual([true, 1]);
+    const copies = n.players.map((p) => () => p.prediction.state!);
+    for (const copy of copies) expect([copy().players[1]!.items, copy().players[1]!.purse]).toEqual([[0, powerUpNumber('laser-bot')], 80]);
+    let shut = 0;
+    let opened = false;
+    for (let t = 0; t < 90; t++) {
+      n.tick((i) => (i === 0 ? { right: true } : {}));
+      const now = copies[0]!().opened.length > 0;
+      if (opened && !now) shut++;
+      opened ||= now;
+    }
+    expect([opened, shut, n.server.opened]).toEqual([true, 0, [0]]);
+    expect(copies[0]!().players[0]!.x).toBeGreaterThan(at(1050, 0).x);
+    place(n, 0, at(700, 300));
+    n.run(20);
+    for (const state of [n.server, ...copies.map((c) => c())]) {
+      expect(state.players.map((m) => [m.out, m.items, m.purse])).toEqual([[false, [], 0], [false, [0, powerUpNumber('laser-bot')], 80]]);
+      expect(state.dropped).toEqual([]);
+    }
+    expect(ana!.items).toEqual([]);
+  });
+
   it('enemies glide on every screen, and both sides end up the same', () => {
     const uneven = (t: number, i: number) => 1 + Math.floor(noise(t * 7 + i) * 6);
     const n = fight([enemy('chaser', 900, 300, 4), enemy('chaser', 900, 900, 4), enemy('shooter', 1200, 640, 4), enemy('boss', 1500, 640, 200)], 2, uneven);

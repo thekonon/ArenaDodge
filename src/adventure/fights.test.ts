@@ -149,18 +149,20 @@ describe('A fight starts over', () => {
     expect(s.shooters).toHaveLength(2);
     Object.assign(member(s, 0), { purse: 70, lives: 1, invulnerableTicks: 0 });
     const p = { x: member(s, 0).x, y: member(s, 0).y };
+    const left = { x: 300, y: 600, value: 5 };
+    s.coins = [left];
     s.shooterShots = [];
     s.enemies.push({ ...p, tier: 1, awake: true, id: 1 } as GameState['enemies'][number]);
     run(s, {}, 2);
     expect(member(s, 0).out).toBe(true);
     expect([s.fights, s.coming, alive(s)]).toEqual([[], [], 0]);
     run(s, {}, 600);
-    expect([s.fights, alive(s), s.coins]).toEqual([[], 0, [{ ...p, value: 70, from: 1 }]]);
+    expect([s.fights, alive(s), s.coins]).toEqual([[], 0, [left]]);
     put(s, 1, at(300, 200));
     run(s);
     expect(s.fights).toEqual([{ room: PIT, wave: 1 }]);
     expect(s.coming).toHaveLength(3);
-    expect(member(s, 0)).toMatchObject({ ...p, out: true });
+    expect(member(s, 0)).toMatchObject({ ...p, out: true, purse: 70 });
   });
 
   it('is new after the adventure is lost and starts again', () => {

@@ -54,7 +54,7 @@ describe('Letters', () => {
     Object.assign(ana, { lives: 1, invulnerableTicks: 0 });
     s.shooterShots = [{ x: ana.x, y: ana.y, vx: 1, vy: 0 }];
     step(s, s.players.map(() => input()));
-    expect([ana.out, ana.items, s.dropped.map((d) => d.item)]).toEqual([true, [0, 1], [2]]);
+    expect([ana.out, ana.items, s.dropped]).toEqual([true, [0, 1, 2], []]);
     removeMember(s, ana.slot);
     expect([s.away[0]!.member.items, s.dropped.length]).toEqual([[0, 1], 1]);
   });

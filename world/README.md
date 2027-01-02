@@ -707,6 +707,6 @@ A dead player can go on without a heart, also when everyone is dead and the scre
 
 - `adventure.respawn()`
 
-Players stand up where they died, with all the lives they had at most, and are safe for 2 seconds. What they dropped
-still lies there, unless someone took it. A lost adventure goes on where it stopped. That only works until someone
+Players stand up where they died, with all the lives they had at most, and are safe for 2 seconds. They still have
+their things; their hearts lie there, unless someone took them. A lost adventure goes on where it stopped. That only works until someone
 continues from a checkpoint or starts it again, so tell the others not to press Space, Enter or the screen. In a group, bring back one player after the other.

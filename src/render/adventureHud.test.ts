@@ -81,7 +81,7 @@ describe('what a player is told', () => {
 
   it('that they are dead, and that a teammate needs a heart', () => {
     die(at(400, 1100));
-    expect(adventureHint(s, ben())).toBe('You are dead. A teammate with a heart can bring you back.');
+    expect(adventureHint(s, ben())).toBe('You are dead, but keep your things. A teammate with a heart can bring you back.');
     Object.assign(ana(), at(420, 1100));
     expect(adventureHint(s, ana())).toBe('Ben is dead. You need a heart to bring them back.');
     ana().items = [1];

@@ -77,7 +77,7 @@ describe('Dropping items', () => {
     expect([countOf(ana, 'heart'), countOf(ben, 'heart'), s.dropped]).toEqual([0, 1, []]);
   });
 
-  it('works for everything that falls at death and every buff and power, but not for Dash, crafted things, materials and lives', () => {
+  it('works for keys, dynamite, turrets, hearts, boss weapons and every buff and power, but not for Dash, crafted things, materials and lives', () => {
     const all: NumberedKind[] = ['damage', 'attack-speed', 'speed', 'shield', 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'ricochet', 'frost-rounds'];
     for (const kind of all) {
       ana.items = [n(kind)];
@@ -228,6 +228,34 @@ describe('Dropping coins', () => {
   });
 });
 
+describe('Dying with one of everything', () => {
+  const ALL: NumberedKind[] = ['speed', 'damage', 'shield', 'piercing', 'dash', 'ricochet', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'heart', 'heart'];
+
+  it('only the hearts lie there; a teammate gets those and nothing else, and one brings the owner back with the rest', () => {
+    give(ben, KEY, ...ALL.map(n));
+    ben.purse = 80;
+    const kept = ben.items.filter((i) => i !== n('heart'));
+    Object.assign(ben, { lives: 1, invulnerableTicks: 0, shielded: false, shieldTicks: 999 });
+    s.shooterShots = [{ x: ben.x, y: ben.y, vx: 0.001, vy: 0 }];
+    tick();
+    expect([ben.out, ben.items, ben.purse, lying(), s.coins]).toEqual([true, kept, 80, ['heart', 'heart'], []]);
+    go(ana, 800);
+    tick();
+    expect([ben.out, ben.items, ben.purse]).toEqual([false, kept, 80]);
+    expect([ana.items, ana.purse, s.dropped]).toEqual([[n('heart')], 0, []]);
+  });
+
+  it('a dead player who leaves leaves key and dynamite, and has the rest when they join again', () => {
+    give(ben, KEY, n('dynamite'), n('laser-bot'));
+    Object.assign(ben, { out: true, lives: 0, purse: 80 });
+    dropAtBody(s, ben);
+    expect(s.dropped).toEqual([]);
+    const mark = removeMember(s, ben.slot)!;
+    expect(lying()).toEqual(['key', 'dynamite']);
+    expect(returnMember(s, mark, 'Ben')).toMatchObject({ out: true, items: [n('laser-bot')], purse: 80 });
+  });
+});
+
 describe('Nothing is lost or doubled', () => {
   it('in 1000 random drops, pick-ups, deaths, goings, returns and continues of six players', () => {
     for (const name of ['Cy', 'Dee']) addMember(s, name);
@@ -235,12 +263,12 @@ describe('Nothing is lost or doubled', () => {
     const any = (k: number) => Math.floor(nextRandom(random) * k);
     const KINDS: ItemKind[] = ['speed', 'damage', 'shield', 'dynamite', 'laser-bot', 'heavy-rounds', 'turret', 'ricochet'];
     s.taken = [0, 1, 2];
-    s.players.forEach((m, i) => Object.assign(m, { items: [i < 3 ? i : n('dynamite'), ...KINDS.flatMap((k) => [n(k as NumberedKind), ...(k === 'speed' ? [n('speed')] : [])])], purse: 500 }));
-    // (Without hearts: those are used up for the dead.) Every item there is, carried or lying, and all coins.
+    s.players.forEach((m, i) => Object.assign(m, { items: [i < 3 ? i : n('dynamite'), ...KINDS.flatMap((k) => [n(k as NumberedKind), ...(k === 'speed' ? [n('speed')] : [])]), ...Array(20).fill(n('heart'))], purse: 500 }));
+    // Every item there is, carried or lying, and all coins. One heart is used up for each of the dead who is brought back with it.
     const all = () => [...everyone(s).flatMap((m) => m.items), ...itemsOnGround(s).map((d) => d.item)].sort((a, b) => a - b);
     const coins = () => everyone(s).reduce((sum, m) => sum + m.purse, 0) + s.coins.reduce((sum, c) => sum + c.value, 0);
     let there = all();
-    let [dropped, left, died, back, went] = [0, 0, 0, 0, 0];
+    let [dropped, left, died, back, went, used] = [0, 0, 0, 0, 0, 0];
     const marks: number[] = [];
     for (let i = 0; i < 1000; i++) {
       const m = s.players[any(s.players.length)]!;
@@ -267,13 +295,18 @@ describe('Nothing is lost or doubled', () => {
       if (s.players.length === 0) returnMember(s, marks.shift()!, 'Back');
       for (const d of s.players) if (d.out && any(10) === 0) revive(d, 2);
       const before = s.dropped.length;
+      const dead = s.players.filter((p) => p.out);
       step(s, s.players.map((p) => input({ right: any(3) === 0, left: any(3) === 0, drop: any(3) ? [] : [any(4) ? (p.items[any(p.items.length || 1)] ?? 7) : 'coins', any(2) ? 'coins' : n('speed')] })));
       if (s.dropped.length > before) dropped++;
-      there = there.sort((a, b) => a - b);
+      for (const d of dead) {
+        if (d.out) continue;
+        there.splice(there.indexOf(n('heart')), 1);
+        used++;
+      }
       expect(all(), `step ${i}`).toEqual(there);
       expect(coins(), `step ${i}`).toBe(2000);
     }
-    expect([dropped > 100, left > 20, died > 20, back > 15, went > 5], `${[dropped, left, died, back, went]}`).toEqual([true, true, true, true, true]);
+    expect([dropped > 100, left > 20, died > 20, back > 15, went > 5, used > 10], `${[dropped, left, died, back, went, used]}`).toEqual([true, true, true, true, true, true]);
     expect(theWorld()!.items.every((x, i) => isDroppable(i) === (x.kind !== 'letter'))).toBe(true);
   });
 });

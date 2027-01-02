@@ -430,7 +430,7 @@ const things = [
 ];
 
 describe('Dying', () => {
-  it('leaves everything but the buffs at the body, and nothing else happens to it', () => {
+  it('leaves only the hearts at the body, and nothing else happens to it', () => {
     rooms([...things, door(1500, 0, 20, 300, 'K')]);
     const s = group('Ana', 'Ben');
     put(s, 0, at(150, 700));
@@ -440,11 +440,11 @@ describe('Dying', () => {
     give(s, 1, 'heart');
     kill(s, 1);
     const ben = member(s, 1);
-    expect(ben.items.map((n) => itemOf(n)!.kind)).toEqual(['speed', 'speed']);
-    expect(itemsOnGround(s).filter((g) => far(g, at(900, 900)) < 1).map((g) => itemOf(g.item)!.kind)).toEqual(['key', 'heart']);
+    expect(ben.items.map((n) => itemOf(n)!.kind)).toEqual(['key', 'speed', 'speed']);
+    expect(itemsOnGround(s).filter((g) => far(g, at(900, 900)) < 1).map((g) => itemOf(g.item)!.kind)).toEqual(['heart']);
     for (let t = 0; t < 60; t++) step(s, [input(), input({ right: true, fire: true, aimDir: { x: 1, y: 0 }, grenade: true })]);
     expect(spot(ben)).toEqual(at(900, 900));
-    expect(ben.items).toHaveLength(2);
+    expect(ben.items).toHaveLength(3);
     expect(s.bullets).toHaveLength(0);
   });
 

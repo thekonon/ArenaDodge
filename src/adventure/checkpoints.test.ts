@@ -230,25 +230,28 @@ describe('What players keep', () => {
     const had = [...m.items].sort();
     const [lying, coins] = [s.dropped.length, s.coins.length];
     kill(s, 0);
-    expect([countOf(m, 'laser-bot'), m.purse]).toEqual([0, 0]);
+    expect([[...m.items].sort(), m.purse, s.dropped.length]).toEqual([had, 120, lying]);
     go(s);
     expect([[...m.items].sort(), m.purse, m.shielded]).toEqual([had, 120, true]);
     expect([s.dropped.length, s.coins.length]).toEqual([lying, coins]);
   });
 
-  it('what a teammate took since is theirs, also after they died', () => {
+  it('only a heart that a teammate took since is theirs, also after they died', () => {
     const s = group('Ana', 'Ben');
     defeat(s, 0, 'laser');
     const ben = put(s, 1, at(600, 600));
-    ben.items = [keyItem()];
+    ben.items = [keyItem(), powerUpNumber('heart')];
     s.taken = [keyItem()];
     kill(s, 1);
+    // Out of reach of Ben, but not of the heart.
+    Object.assign(ben, at(900, 600));
     put(s, 0, at(600, 600));
     run(s);
-    expect(hasKey(member(s, 0), 'Laser key')).toBe(true);
+    expect([countOf(member(s, 0), 'heart'), hasKey(member(s, 0), 'Laser key')]).toEqual([1, false]);
+    // (Her own heart falls too, and is hers again.)
     kill(s, 0);
     go(s);
-    expect(s.players.map((m) => hasKey(m, 'Laser key'))).toEqual([true, false]);
+    expect(s.players.map((m) => [countOf(m, 'heart'), hasKey(m, 'Laser key')])).toEqual([[1, false], [0, true]]);
     expect(s.dropped).toEqual([]);
   });
 
@@ -257,7 +260,6 @@ describe('What players keep', () => {
     defeat(s, 0, 'laser');
     const ben = put(s, 1, at(600, 600));
     ben.items = [powerUpNumber('heart')];
-    ben.purse = 30;
     kill(s, 1);
     expect(s.dropped.at(-1)).toMatchObject({ from: 2 });
     removeMember(s, 2);
@@ -265,21 +267,31 @@ describe('What players keep', () => {
     expect(member(s, 1).slot).toBe(2);
     kill(s, 0, 1);
     go(s);
-    expect(s.players.map((m) => [countOf(m, 'heart'), m.purse])).toEqual([[0, 0], [0, 0]]);
+    expect(s.players.map((m) => countOf(m, 'heart'))).toEqual([0, 0]);
     expect(s.dropped).toContainEqual({ item: powerUpNumber('heart'), ...where(at(600, 600)) });
-    expect(s.coins).toContainEqual({ value: 30, ...where(at(600, 600)) });
   });
 
-  it('dying twice before continuing gives back both', () => {
+  it('dying twice before continuing gives back the hearts of both', () => {
     const s = group('Ana', 'Ben');
     defeat(s, 0, 'laser');
-    put(s, 1, at(600, 600)).purse = 30;
+    put(s, 1, at(600, 600)).items = [powerUpNumber('heart')];
     kill(s, 1);
     respawn(s, member(s, 1), 'Ben');
-    put(s, 1, at(900, 900)).purse = 12;
+    put(s, 1, at(900, 900)).items = [powerUpNumber('heart')];
     kill(s, 0, 1);
     go(s);
-    expect(member(s, 1).purse).toBe(42);
+    expect([countOf(member(s, 1), 'heart'), s.dropped]).toEqual([2, []]);
+  });
+
+  it('what fell in an adventure saved when everything did is theirs again too', () => {
+    const s = group('Ana', 'Ben');
+    defeat(s, 0, 'laser');
+    kill(s, 0, 1);
+    s.taken = [keyItem()];
+    s.dropped = [{ item: keyItem(), ...where(at(600, 600)), from: 2 }];
+    s.coins = [{ value: 30, ...where(at(600, 600)), from: 2 }];
+    go(s);
+    expect([hasKey(member(s, 1), 'Laser key'), member(s, 1).purse, s.dropped, s.coins]).toEqual([true, 30, [], []]);
   });
 });
 

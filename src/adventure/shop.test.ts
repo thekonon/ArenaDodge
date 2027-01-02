@@ -150,19 +150,18 @@ describe('Coins belong to the adventure', () => {
     expect([member(s, 0).purse, s.progress.coins, s.progressRevision]).toEqual([200, 900, 0]);
   });
 
-  it('lie in one pile where someone dies, and stay with who leaves', () => {
+  it('stay with who dies or leaves, and nobody can take them', () => {
     const s = group('Ana', 'Ben', 'Cid');
     Object.assign(put(s, 1, at(600, 900)), { purse: 80, lives: 1, invulnerableTicks: 0 });
     Object.assign(put(s, 2, at(300, 1200)), { purse: 15 });
     s.enemies.push({ ...at(600, 900), tier: 1, awake: true, id: 1000, room: HALL } as GameState['enemies'][number]);
     run(s, {}, 2);
-    expect([member(s, 1).out, member(s, 1).purse]).toEqual([true, 0]);
-    expect(s.coins).toEqual([{ ...at(600, 900), value: 80, from: 2 }]);
+    expect([member(s, 1).out, member(s, 1).purse]).toEqual([true, 80]);
     removeMember(s, 3);
-    expect([s.coins.length, s.away[0]!.member.purse]).toEqual([1, 15]);
+    expect([s.coins.length, s.away[0]!.member.purse]).toEqual([0, 15]);
     put(s, 0, at(600, 900));
     run(s);
-    expect(member(s, 0).purse).toBe(80);
+    expect([member(s, 0).purse, member(s, 1).purse]).toEqual([0, 80]);
   });
 
   it('are gone when the adventure starts again', () => {

@@ -76,7 +76,7 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   dynamite: 'Blows up cracked walls nearby, 3 seconds after you light it. One found in a room then lies at its first place again.',
   turret: 'Place it anywhere in the room, and take it back when you stand next to it. It waits for something to shoot at.',
   letter: 'A piece of paper with something written on it.',
-  heart: 'If you play alone, it brings you back with 1 life when you lose your last one. In a group, walk up to a dead teammate with it to bring them back. It works once.',
+  heart: 'If you play alone, it brings you back with 1 life when you lose your last one. In a group, walk up to a dead teammate with it to bring them back. If you die, it lies at your body for them to use. It works once.',
   piercing: 'An upgrade: it raises the level of the weapon you put it into by 1. A second one adds nothing.',
   shield: 'Takes a hit for you, and is back 30 seconds later. It works until the adventure ends.',
   damage: 'An upgrade: each one raises the level of the weapon you put it into by 1. Any number of them add up.',

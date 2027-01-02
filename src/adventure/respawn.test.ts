@@ -68,18 +68,18 @@ describe('Respawning a player', () => {
     expect([ben.lives, countOf(ben, 'speed'), countOf(ben, 'piercing')]).toEqual([5, 1, 1]);
   });
 
-  it('leaves their things beside them', () => {
+  it('they have all their things, and their hearts lie beside them', () => {
     const s = pair();
     const ben = put(s, 1, at(500, 400));
-    ben.items = [theWorld()!.items.findIndex((i) => i.kind === 'key')];
-    s.taken = [...ben.items];
+    const key = theWorld()!.items.findIndex((i) => i.kind === 'key');
+    ben.items = [key, powerUpNumber('heart')];
+    s.taken = [key];
     ben.purse = 40;
     kill(s, 1);
-    expect([ben.items, ben.purse]).toEqual([[], 0]);
+    expect([ben.items, ben.purse]).toEqual([[key], 40]);
     respawn(s, ben, 'Ben');
-    run(s, 20, { right: true });
-    run(s, 40, { left: true });
-    expect([hasKey(ben, 'Laser key'), ben.purse]).toEqual([true, 40]);
+    run(s, 1);
+    expect([hasKey(ben, 'Laser key'), ben.purse, countOf(ben, 'heart')]).toEqual([true, 40, 1]);
   });
 
   it('is safe for 2 seconds in an arena, where the boss goes on', () => {

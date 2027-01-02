@@ -524,8 +524,9 @@ describe('Shield power', () => {
     Object.assign(member(s, 1), { lives: 1, shielded: false, shieldTicks: 500 });
     shot(s, 1);
     expect(member(s, 1).out).toBe(true);
-    expect(member(s, 1).items.map((i) => itemOf(i)!.kind)).toEqual(['shield', 'piercing']);
-    expect(itemsOnGround(s).map((g) => itemOf(g.item)!.kind)).toEqual(['key']);
+    expect(member(s, 1).items.map((i) => itemOf(i)!.kind)).toEqual(['shield', 'piercing', 'key']);
+    expect(itemsOnGround(s)).toEqual([]);
+    // Whoever leaves has to leave the key.
     removeMember(s, 2);
     expect(itemsOnGround(s)).toHaveLength(1);
     expect(addMember(s, 'Ben')).toMatchObject({ items: [], shielded: false, shieldTicks: 0 });

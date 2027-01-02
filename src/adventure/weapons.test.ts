@@ -80,7 +80,7 @@ describe('Weapons that exist once', () => {
     expect(lying(s)).toEqual([]);
   });
 
-  it('lies where its owner died, for a teammate, stays with one who leaves, and all are back when it starts again', () => {
+  it('stays with an owner who dies or leaves, and all are back when it starts again', () => {
     const s = group('Ana', 'Ben');
     const ana = put(s, 0, at(500, 200, 'hall'));
     run(s);
@@ -88,12 +88,12 @@ describe('Weapons that exist once', () => {
     Object.assign(ana, { lives: 1, invulnerableTicks: 0 });
     s.shooterShots = [{ x: ana.x, y: ana.y, vx: 0.01, vy: 0 }];
     step(s, input());
-    expect([ana.out, countOf(ana, 'blast-wave')]).toEqual([true, 0]);
+    expect([ana.out, countOf(ana, 'blast-wave')]).toEqual([true, 1]);
     put(s, 1, at(700, 500, 'hall'));
     give(s, 1, 'heart');
     run(s, {}, 3);
-    expect([ana.out, countOf(ana, 'blast-wave'), countOf(member(s, 1), 'blast-wave')]).toEqual([false, 0, 1]);
-    removeMember(s, member(s, 1).slot);
+    expect([ana.out, countOf(ana, 'blast-wave'), countOf(member(s, 1), 'blast-wave')]).toEqual([false, 1, 0]);
+    removeMember(s, ana.slot);
     expect(lying(s).sort()).toEqual(WEAPONS.filter((k) => k !== 'blast-wave').sort());
     expect(countOf(s.away[0]!.member, 'blast-wave')).toBe(1);
     run(s);

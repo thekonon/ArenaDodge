@@ -7,6 +7,7 @@ import { step } from '../game/step';
 import { input, member, progressOf } from '../game/testUtils';
 import type { GameState, InputState, Member, Vec } from '../game/types';
 import { createAdventure } from './adventure';
+import { AWAY_TICKS } from './away';
 import { countOf, itemOf } from './carried';
 import { atCrackedWall, FUSE_TICKS, itemsOnGround, missingKey, turretToTake } from './items';
 import type { ItemKind } from './room';
@@ -147,6 +148,32 @@ describe('Keys and locked doors', () => {
     expect(missingKey(s, member(s, 1))).toBe('Cellar key');
     expect(s.bullets.every((b) => b.x < at(1000, 0).x)).toBe(true);
     expect(s.opened).toEqual([]);
+  });
+
+  it('is opened by anyone with the key of a dead teammate who is here, and the key stays theirs', () => {
+    const s = group('Ana', 'Ben');
+    give(s, 0, 'key');
+    Object.assign(put(s, 0, at(200, 200, 'attic')), { out: true, lives: 0 });
+    put(s, 1, atDoor);
+    expect(missingKey(s, member(s, 1))).toBeNull();
+    step(s, [input(), input()]);
+    expect([s.opened.length, kinds(s, 0), kinds(s, 1)]).toEqual([1, ['key'], []]);
+  });
+
+  it('is not opened by a dead one at it, nor with the key of someone who has just lost the connection', () => {
+    const s = group('Ana', 'Ben');
+    give(s, 0, 'key');
+    Object.assign(put(s, 0, atDoor), { out: true, lives: 0 });
+    put(s, 1, at(600, 600));
+    step(s, [input(), input()]);
+    expect(s.opened).toEqual([]);
+    removeMember(s, 1, true);
+    put(s, 0, atDoor);
+    step(s, [input()]);
+    expect([s.opened, missingKey(s, member(s, 0))]).toEqual([[], 'Cellar key']);
+    // Gone for good, or for long: it lies where the body was.
+    for (let t = 0; t < AWAY_TICKS; t++) step(s, [input()]);
+    expect([kinds(s, 0), s.opened.length]).toEqual([['key'], 1]);
   });
 
   it('lets bullets through once it is open', () => {

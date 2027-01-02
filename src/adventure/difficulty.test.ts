@@ -8,7 +8,7 @@ import { createAdventure, startAdventure } from './adventure';
 import { atClosedTeleport, isClosed } from './arena';
 import { DIFFICULTIES, DIFFICULTY_ORDER, parseDifficulty } from './difficulty';
 import { clearedDoorHint, COMING_TICKS } from './enemies';
-import { dropAtBody } from './items';
+import { giveUp } from './away';
 import { coinsOf, leaveCoins } from './shop';
 import { clearedDoor, enemy, exit, inWave, item, roomFile, start, teleport } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
@@ -116,9 +116,8 @@ describe('Fewer coins on Medium and Hard', () => {
     const s = createAdventure(1, undefined, 'group', 'medium');
     for (const n of ['Ana', 'Ben']) addMember(s, n);
     member(s, 1).purse = 81;
-    Object.assign(member(s, 1), { lives: 0, out: true });
-    dropAtBody(s, member(s, 1));
-    removeMember(s, member(s, 1).slot);
+    // Someone who won't come back: all their coins lie there.
+    giveUp(s, removeMember(s, member(s, 1).slot)!);
     expect(total(s)).toBe(81);
   });
 

@@ -42,7 +42,7 @@ export function updateShields(state: GameState): void {
   }
 }
 
-/** Hits by enemies, their shots, lasers, blast waves and heat. Whoever loses their last life and isn't saved by a heart leaves all but their buffs and powers next to their body. */
+/** Hits by enemies, their shots, lasers, blast waves and heat. Whoever loses their last life and isn't saved by a heart is dead; their hearts lie next to their body. */
 export function hurtPlayers(state: GameState): void {
   const shielded = state.players.filter((m) => m.shielded);
   const killed: Member[] = [];

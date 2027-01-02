@@ -99,7 +99,7 @@ const MESSAGE_TICKS = 3 * TICKS_PER_SECOND;
 
 /** The line about what is going on around the member, or null: being dead, a heart that was used, a closed door, a teammate's body, or a cracked wall. `touch` picks the wording. */
 export function adventureHint(state: GameState, me: Member, touch = false): string | null {
-  if (isDead(me)) return 'You are dead. A teammate with a heart can bring you back.';
+  if (isDead(me)) return 'You are dead, but keep your things. A teammate with a heart can bring you back.';
   if (me.sparedTick !== null && state.runTicks - me.sparedTick < MESSAGE_TICKS) return 'That would have cost a life. In here it costs nothing.';
   if (me.savedTick !== null && state.runTicks - me.savedTick < MESSAGE_TICKS) return 'A heart brought you back with 1 life.';
   const world = theWorld();

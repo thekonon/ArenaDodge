@@ -10,7 +10,7 @@ import { everyone } from './away';
 import { countOf, firstOf, hasKey, hasTaken, hasShieldPower, isBuff, isDroppable, isSingle, itemOf, ownedOf, staysThere } from './carried';
 import { canUse, isWeapon, ROLES } from './arms';
 import { useGear, wearNew } from './gear';
-import { gainExtraLife } from './lives';
+import { gainExtraLife, isDead } from './lives';
 import { noStock } from './recipes';
 import { isMaterial, type ItemKind } from './room';
 import { theWorld } from './theWorld';
@@ -72,13 +72,16 @@ export function itemsOnGround(state: Pick<GameState, 'taken' | 'dropped' | 'boss
   return [...first, ...state.dropped];
 }
 
+/** With their own key, or one of a dead teammate: nobody can take it from the body, and nobody should be stuck without it. */
+const canUnlock = (state: GameState, m: Member, key: string): boolean => hasKey(m, key) || state.players.some((o) => isDead(o) && hasKey(o, key));
+
 /** What one player does with items in a tick, after they have moved. `decides`: not in a browser running ahead, which gives no lives. */
 export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
   forgetDropped(state, m);
   useGear(m, input.gear ?? [], state.stock.gem);
   for (const what of input.drop ?? []) drop(state, m, what);
   pickUp(state, m, decides);
-  open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && hasKey(m, g.key)));
+  open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && canUnlock(state, m, g.key)));
   if (input.grenade) lightDynamite(state, m);
   updateTurret(state, input, m);
 }
@@ -207,21 +210,22 @@ function placeTurret(state: GameState, m: Member, p: Vec | null): void {
   m.placing = null;
 }
 
-/** All a member carries but their buffs stays on the ground where they are, and their coins in one pile. `from`: whose it stays, if they died. */
-function putDown(state: GameState, m: Member, from: Pick<DroppedItem, 'from'>): void {
-  const left = m.items.filter((i) => !isBuff(i));
-  if (left.length > 0) state.dropped = [...state.dropped, ...left.map((item) => ({ item, x: m.x, y: m.y, ...from }))];
-  m.items = m.items.filter(isBuff);
-  if (m.purse > 0) state.coins = [...state.coins, { x: m.x, y: m.y, value: m.purse, ...from }];
-  m.purse = 0;
+/** The member's items for which `test` holds lie on the ground where they are. `from`: whose they stay, if they died. */
+function putDown(state: GameState, m: Member, test: (item: number) => boolean, from: Pick<DroppedItem, 'from'> = {}): void {
+  const left = m.items.filter(test);
+  if (left.length === 0) return;
+  m.items = m.items.filter((i) => !test(i));
+  state.dropped = [...state.dropped, ...left.map((item) => ({ item, x: m.x, y: m.y, ...from }))];
 }
 
-/** Someone dies. Their things lie at their body for anyone to take, and are theirs again if the group continues before that. */
-export const dropAtBody = (state: GameState, m: Member): void => putDown(state, m, { from: m.slot });
+/** Someone dies and keeps all they have. Only their hearts lie at the body, for anyone to bring them back with, and are theirs again if the group continues before that. */
+export const dropAtBody = (state: GameState, m: Member): void => putDown(state, m, (i) => itemOf(i)?.kind === 'heart', { from: m.slot });
 
-/** Someone won't come back: nothing on the ground is theirs any more, nor what they carried. */
+/** Someone won't come back: nothing on the ground is theirs any more, nor what they carried but their buffs. Their coins lie in one pile. */
 export function leaveItems(state: GameState, m: Member): void {
-  putDown(state, m, {});
+  putDown(state, m, (i) => !isBuff(i));
+  if (m.purse > 0) state.coins = [...state.coins, { x: m.x, y: m.y, value: m.purse }];
+  m.purse = 0;
   nobodys(state, m);
 }
 
@@ -236,9 +240,7 @@ const NEEDED: readonly (ItemKind | undefined)[] = ['key', 'dynamite'];
 
 /** Someone is gone while others play on: what these may need lies where the one was. The rest waits for them, but what lay at their body is anyone's. */
 export function leaveNeeded(state: GameState, m: Member): void {
-  const needed = m.items.filter((i) => NEEDED.includes(itemOf(i)?.kind));
-  m.items = m.items.filter((i) => !needed.includes(i));
-  state.dropped = [...state.dropped, ...needed.map((item) => ({ item, x: m.x, y: m.y }))];
+  putDown(state, m, (i) => NEEDED.includes(itemOf(i)?.kind));
   nobodys(state, m);
 }
 
@@ -251,7 +253,7 @@ export function markAs(state: GameState, m: Member, slot: number): void {
   m.slot = slot;
 }
 
-/** Everyone has back what they died with, if it still lies there. What would do nothing for them stays on the ground. */
+/** Everyone has back the hearts they died with, if they still lie there (coins and other things only in an adventure saved when those fell too). What would do nothing for them stays on the ground. */
 export function giveBack(state: GameState): void {
   for (const m of everyone(state)) {
     for (const lying of state.dropped.filter((d) => d.from === m.slot)) {
@@ -265,10 +267,10 @@ export function giveBack(state: GameState): void {
   }
 }
 
-/** The key that a locked door next to the member needs and they don't have, or null. */
+/** The key that a locked door next to the member needs and neither they nor a dead teammate has, or null. */
 export function missingKey(state: GameState, m: Member): string | null {
   if (!isActive(m)) return null;
-  const near = closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_HINT_REACH && !hasKey(m, g.key));
+  const near = closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_HINT_REACH && !canUnlock(state, m, g.key));
   return near.length > 0 ? theWorld()!.gates[near[0]!]!.key : null;
 }
 
