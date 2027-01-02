@@ -56,6 +56,7 @@ import {
   TELEPORT_X,
   UPGRADES_LABEL_Y,
 } from './shopLayout';
+import type { ImpactView } from '../effects/impact';
 import { drawMapCard } from './mapCard';
 import { MAP_ORDER, MAPS, mapSizeLabel, viewFocus } from '../game/maps';
 
@@ -109,6 +110,8 @@ export interface Ui {
   setStartGame(game: GameKind): void;
   /** The map point under the mouse, for descriptions of items on the ground; null: none. */
   setPointer(at: Vec | null): void;
+  /** The edge of the screen glows: red for a lost life, blue for a lost shield. */
+  setEdge(edge: ImpactView['edge']): void;
   /** Draws the screens for the player in slot `you` (solo: the only player); `touch` picks the wording. */
   draw(state: GameState, you?: number, touch?: boolean, autoFire?: boolean): void;
 }
@@ -132,6 +135,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   let touch = false;
   let startGame: GameKind = 'survival';
   let pointer: Vec | null = null;
+  let edge: ImpactView['edge'] = null;
   const notices = createPickupNotices();
   const fightLine = createFightLine();
 
@@ -689,6 +693,21 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     text(prompts(touch).placeWall, SCREEN_WIDTH / 2, SCREEN_HEIGHT - 28, 18, COLORS.text);
   };
 
+  /** Under everything else on this canvas. The middle stays clear. */
+  const drawEdge = ({ of, alpha }: NonNullable<ImpactView['edge']>) => {
+    const color = of === 'life' ? '255, 40, 60' : '90, 209, 255';
+    // A circle stretched to the screen's shape.
+    ctx.save();
+    ctx.translate(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+    ctx.scale(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+    const fade = ctx.createRadialGradient(0, 0, 0.72, 0, 0, 1.35);
+    fade.addColorStop(0, `rgba(${color}, 0)`);
+    fade.addColorStop(1, `rgba(${color}, ${0.85 * alpha})`);
+    ctx.fillStyle = fade;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  };
+
   const drawOverlay = (lines: [string, number, string][], top: number) => {
     ctx.fillStyle = COLORS.overlay;
     ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -706,6 +725,9 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
     setPointer(at) {
       pointer = at;
     },
+    setEdge(now) {
+      edge = now;
+    },
     resize(cssWidth, cssHeight) {
       const dpr = window.devicePixelRatio || 1;
       canvas.style.width = `${cssWidth}px`;
@@ -720,6 +742,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      if (edge && state.phase === 'playing' && !state.paused) drawEdge(edge);
       if (state.phase === 'start') {
         const adventure = startGame === 'adventure';
         // High on the screen: the lobby with its map cards fills the lower half.

@@ -65,6 +65,7 @@ import { cannonDir } from '../game/shooting';
 import type { BlastWave, PlayerWave, ThrownRing, Boss, BuiltWall, FrostCircle, GameKind, GameState, PickupKind, Member, PlacedFoe, Shooter, ShooterShot, Vec, Wall, Bullet, Stab } from '../game/types';
 import atlas from './assets/sprites.json';
 import sheetUrl from './assets/sprites.png';
+import type { ImpactView } from '../effects/impact';
 import { screenCamera } from './camera';
 import { drawPuzzles } from './drawPuzzles';
 import { SLOT_HUES, viewer } from './players';
@@ -237,6 +238,8 @@ export interface Renderer {
   setPlacementAim(aim: Vec | null): void;
   /** The map point under the mouse, for descriptions of items on the ground; null: none (touch, or a menu is open). */
   setPointer(at: Vec | null): void;
+  /** Sparks, lights, shaking and the coloured edge (see `src/effects/impact.ts`). */
+  setImpact(view: ImpactView): void;
 }
 
 /**
@@ -343,6 +346,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
 
   const ui = createUi(uiCanvas);
   let placementAim: Vec | null = null;
+  let impact: ImpactView = { sparks: [], lights: [], shake: { x: 0, y: 0 }, edge: null };
 
   // The game canvas: CSS size only, its drawing buffer stays 480×320 and the browser enlarges it without
   // smoothing. The UI canvas gets the same CSS size with a full-resolution buffer.
@@ -953,6 +957,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
     const { pickup } = state;
     const me = viewer(state, you);
     const g = world.g;
+    // First, so that the marks of attacks lie over them.
+    for (const l of impact.lights) glow.circle(l.x, l.y, l.radius).fill({ color: 0xffffff, alpha: l.alpha });
+    for (const s of impact.sparks) glow.rect(2 * Math.round((s.x - s.size / 2) / 2), 2 * Math.round((s.y - s.size / 2) / 2), s.size, s.size).fill({ color: s.color, alpha: s.alpha });
 
     if (pickup) {
       world.sprite(pickupFrame(pickup.kind), pickup.x, pickup.y);
@@ -1183,6 +1190,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       placementAim = aim;
     },
     setPointer: (at) => ui.setPointer(at),
+    setImpact(view) {
+      impact = view;
+      ui.setEdge(view.edge);
+    },
     setStartGame: (game) => ui.setStartGame(game),
     setTouchMode(on) {
       if (on === touchMode) return;
@@ -1216,7 +1227,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
         drawFrost(state);
         if (room) drawPuzzles(state, world, world.rooms.indexOf(room), cracks, layers[1]!);
       }
-      scene.position.set(-camera.x / UNITS_PER_PIXEL, -camera.y / UNITS_PER_PIXEL);
+      // Only the picture shakes: the camera, and with it aiming, names and bars, stays.
+      scene.position.set((impact.shake.x - camera.x) / UNITS_PER_PIXEL, (impact.shake.y - camera.y) / UNITS_PER_PIXEL);
       // The start screen shows only the floor behind its overlay, as before.
       const gatesHere = (open: boolean) => (world?.gates ?? []).filter((gate, i) => gate.x >= area.x && gate.x < area.x + area.w && state.opened.includes(i) === open);
       const gates = gatesHere(false);

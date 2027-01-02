@@ -80,7 +80,7 @@
       .lobby-message { margin: 0.2em 0 0; color: #ffb347; font-size: 0.85em; min-height: 1.2em; }
       .lobby-status { margin: 0; color: #8a94a8; font-size: 0.85em; }
       .lobby-status:empty { display: none; }
-      .lobby-groups { list-style: none; margin: 0; padding: 0; max-height: 8.2em; overflow-y: auto; }
+      .lobby-groups { list-style: none; margin: 0; padding: 0; max-height: 7em; overflow-y: auto; }
       .lobby-groups li { display: flex; align-items: center; gap: 0.6em; padding: 0.2em 0; border-bottom: 1px solid #1c2232; }
       .g-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .g-info { color: #8a94a8; font-size: 0.85em; white-space: nowrap; }
@@ -308,6 +308,17 @@
         padding: 0.3em 0.9em; border-radius: 0.35em; border: 2px solid #ffc93c; background: #ffc93c; color: #0b0d12;
         cursor: pointer; touch-action: none; }
       #shop[hidden] { display: none; }
+      /* Sound: bottom right of the screens between playing; its slider opens above it. */
+      #sound { position: absolute; right: 1.25em; top: 93.5%; font: 600 1em system-ui, -apple-system, "Segoe UI", sans-serif; }
+      /* Above the line with the controls. */
+      #sound.raised { top: 83%; }
+      #sound button { font: inherit; font-size: 0.85em; padding: 0.3em 0.7em; border-radius: 0.35em; border: 2px solid #5ad1ff; background: #0b0d12; color: #5ad1ff; cursor: pointer; white-space: nowrap; }
+      #sound button.off { border-color: #8a94a8; color: #8a94a8; }
+      .sound-panel { position: absolute; right: 0; bottom: calc(100% + 0.5em); padding: 0.7em 0.9em; border: 2px solid #3a4560; border-radius: 0.5em; background: #0b0d12; }
+      .sound-panel input { display: block; width: 12em; height: 1.6em; margin: 0; accent-color: #5ad1ff; cursor: pointer; touch-action: none; }
+      #sound[hidden], #sound [hidden], #sound-note[hidden] { display: none; }
+      #sound-note { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); margin: 0; padding: 0.3em 0.9em; border-radius: 0.35em;
+        background: rgba(11, 13, 18, 0.85); color: #e8ecf4; font: 600 1em system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
       #auto-fire.below-hearts { top: 5.6em; }
       #auto-fire.on { border-color: #5ad1ff; color: #5ad1ff; }
       #auto-fire[hidden] { display: none; }

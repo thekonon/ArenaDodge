@@ -1,3 +1,9 @@
+import { createImpact } from './effects/impact';
+import { createMixer } from './effects/mix';
+import { createSpeaker } from './effects/speaker';
+import { createWatcher, type Effect } from './effects/watch';
+import { screenCamera } from './render/camera';
+import { createSoundButton, isSilent, soundButtonShown } from './ui/soundButton';
 import { createAccountPanel, NOT_SAVED_TEXT } from './account/accountPanel';
 import { accountStorage, createAccountApi } from './account/api';
 import { createSoloSaver } from './account/soloSaver';
@@ -40,7 +46,7 @@ import { createSmoothing } from './render/smoothing';
 import { mapView } from './render/mapView';
 import { createTouchOverlay } from './render/touchOverlay';
 import { browserStorage, loadProgress, saveProgress } from './storage/progressStore';
-import { loadAutoFire, saveAutoFire } from './storage/settingsStore';
+import { loadAutoFire, loadSound, saveAutoFire, saveSound } from './storage/settingsStore';
 import { adventureButtons } from './ui/adventureButtons';
 import { createAdventureShop, shopRows } from './ui/adventureShop';
 import { createAdventureMenu, menuView, panelAfter, type Panel } from './ui/adventureMenu';
@@ -269,6 +275,39 @@ function startGame(renderer: Renderer): void {
 
   const autoFireButton = createAutoFireButton(stage, gameCanvas, loadAutoFire(storage), (on) => saveAutoFire(storage, on));
 
+  // What happens is heard and seen; the game itself knows nothing of this.
+  const watcher = createWatcher();
+  const mixer = createMixer();
+  const speaker = createSpeaker(window);
+  const impact = createImpact();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const soundButton = createSoundButton(stage, gameCanvas, loadSound(storage), (setting) => {
+    saveSound(storage, setting);
+    speaker.setVolume(isSilent(setting) ? 0 : setting.volume / 100);
+    // To hear how loud it is now.
+    playEffects([{ kind: 'item', x: 0, y: 0 }], { x: -SCREEN_WIDTH / 2, y: -SCREEN_HEIGHT / 2 });
+  });
+  speaker.setVolume(isSilent(soundButton.setting) ? 0 : soundButton.setting.volume / 100);
+  const playEffects = (effects: readonly Effect[], camera: Vec) => {
+    const { begin, end } = mixer.mix(effects, performance.now(), camera);
+    speaker.play(begin, end);
+  };
+  /** The run that the effects on the screen belong to. */
+  let effectsOf = '';
+  /** Once per tick, after the game. `still`: a window of this browser stops a solo game. */
+  const tickEffects = (still: boolean) => {
+    const view = current();
+    const effects = watcher.tick(view?.state ?? null, view?.you);
+    const camera = view ? screenCamera(view.state, view.you) : { x: 0, y: 0 };
+    playEffects(effects, camera);
+    const run = view?.state;
+    const is = run ? `${run.mode} ${run.game} ${run.mapId} ${run.continues} ${run.phase}` : '';
+    if (!run || is !== effectsOf || run.phase !== 'playing' || run.paused || still) impact.clear();
+    else impact.tick(effects, calm.matches, camera);
+    effectsOf = is;
+    renderer.setImpact(impact.view());
+  };
+
   const backToLobby = (message: string) => {
     mode = { kind: 'solo' };
     lobby.setMessage(message);
@@ -434,7 +473,9 @@ function startGame(renderer: Renderer): void {
         keyboard.takeInventory();
         keyboard.takeShop();
         keyboard.takeRead();
+        keyboard.takeMute();
         tapFlags = {};
+        tickEffects(mode.kind !== 'group');
         return;
       }
       const input: InputState = {
@@ -575,6 +616,7 @@ function startGame(renderer: Renderer): void {
           savedRevision = solo.progressRevision;
         }
       }
+      tickEffects(mode.kind === 'adventure' && panel !== null);
       const inGroup = mode.kind === 'group' || mode.kind === 'leaving';
       lobby.setVisible(!inGroup && mode.kind !== 'adventure' && solo.phase === 'start');
       renderer.setStartGame(lobby.selectedGame);
@@ -618,6 +660,9 @@ function startGame(renderer: Renderer): void {
       pauseButton.show(menu || panel ? null : pauseButtonShown(touchMode.on, shown?.state));
       const shownMe = shown ? viewer(shown.state, shown.you) : null;
       turretButton.show(inAdventure.turret ?? turretButtonCount(touchMode.on, shown?.state, shownMe));
+      const soundShown = mode.kind !== 'leaving' && soundButtonShown(shown?.state, shownMe, menu);
+      soundButton.setVisible(soundShown, menu === 'menu');
+      if (keyboard.takeMute()) soundButton.toggle(!soundShown);
       const wallShown = wallButtonsShown(touchMode.on, shown?.state, shownMe);
       wallButtons.rotate.show(wallShown);
       wallButtons.cancel.show(wallShown);

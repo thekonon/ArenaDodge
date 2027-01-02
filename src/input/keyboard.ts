@@ -32,6 +32,7 @@ const RESET_KEYS = new Set(['KeyR']);
 const PAUSE_KEYS = new Set(['KeyP']);
 const INVENTORY_KEYS = new Set(['KeyB']);
 const SHOP_KEYS = new Set(['KeyE']);
+const MUTE_KEYS = new Set(['KeyN']);
 const DASH_KEYS = new Set(['KeyQ']);
 const SKILL_KEYS = new Set(['KeyF']);
 /** An adventure's keys for gear (see `src/adventure/gear.ts`): all upgrades into the weapon, and the next weapon. */
@@ -60,6 +61,8 @@ export interface Keyboard {
   takeShop(): boolean;
   /** The same for R, an adventure's newest letter. */
   takeRead(): boolean;
+  /** The same for N, which mutes and unmutes. */
+  takeMute(): boolean;
   dispose(): void;
 }
 
@@ -93,6 +96,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let inventoryPressed = false;
   let shopPressed = false;
   let readPressed = false;
+  let mutePressed = false;
   let gear: string[] = [];
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -126,6 +130,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (SKILL_KEYS.has(e.code)) skillPressed = true;
       if (INVENTORY_KEYS.has(e.code)) inventoryPressed = true;
       if (SHOP_KEYS.has(e.code)) shopPressed = true;
+      if (MUTE_KEYS.has(e.code)) mutePressed = true;
     }
     held.add(e.code);
   };
@@ -212,6 +217,11 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
     takeShop() {
       const was = shopPressed;
       shopPressed = false;
+      return was;
+    },
+    takeMute() {
+      const was = mutePressed;
+      mutePressed = false;
       return was;
     },
     takeRead() {

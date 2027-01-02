@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgressStorage } from './progressStore';
-import { AUTO_FIRE_KEY, loadAutoFire, saveAutoFire } from './settingsStore';
+import { AUTO_FIRE_KEY, loadAutoFire, loadSound, saveAutoFire, saveSound, SOUND_KEY } from './settingsStore';
 
 function memoryStorage(): ProgressStorage {
   const data = new Map<string, string>();
@@ -35,5 +35,27 @@ describe('auto-fire setting', () => {
     expect(() => saveAutoFire(throwing, true)).not.toThrow();
     expect(loadAutoFire(null)).toBe(false);
     expect(() => saveAutoFire(null, true)).not.toThrow();
+  });
+});
+
+describe('sound setting', () => {
+  it('is 50 and not muted at first, and with damaged, blocked or missing storage', () => {
+    const first = { volume: 50, muted: false };
+    const s = memoryStorage();
+    expect(loadSound(s)).toEqual(first);
+    for (const bad of ['loud', '"loud"', '{"volume":"loud","muted":true}', '{"volume":900,"muted":false}', '{"volume":-5}', '{"volume":33.3}', '[]', 'null']) {
+      s.setItem(SOUND_KEY, bad);
+      expect(loadSound(s), bad).toEqual(first);
+    }
+    expect(loadSound(throwing)).toEqual(first);
+    expect(loadSound(null)).toEqual(first);
+    expect(() => saveSound(throwing, first)).not.toThrow();
+    expect(() => saveSound(null, first)).not.toThrow();
+  });
+
+  it('remembers the volume under being muted', () => {
+    const s = memoryStorage();
+    saveSound(s, { volume: 30, muted: true });
+    expect(loadSound(s)).toEqual({ volume: 30, muted: true });
   });
 });
