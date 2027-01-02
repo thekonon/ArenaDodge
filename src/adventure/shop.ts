@@ -5,11 +5,13 @@ import { isActive } from '../game/members';
 import { nextRandom } from '../game/rng';
 import type { GameState, InputState, Member, PlacedFoe, Vec } from '../game/types';
 import { clearLine } from '../game/walls';
-import { countOf, MAX_BUFFS, powerUpNumber } from './carried';
+import { countOf, powerUpNumber } from './carried';
 import { rulesOf } from './difficulty';
 import { roomOf } from './enemies';
+import { levelPrice } from './levels';
 import { missingLives } from './lives';
 import { isBossKind, isSpecialKind, type EnemyKind, type EnemyPlan } from './room';
+import { MAX_POTIONS } from './skills';
 import { theWorld } from './theWorld';
 import { inRoomArea, PICKUP_REACH, roomWallsWith, SHOP_REACH } from './world';
 
@@ -22,18 +24,12 @@ const BOSS_PILE_VALUE = 20;
 /** …at most this far from it. */
 const BOSS_PILES_WITHIN = 150;
 
-/** What shops sell, in this order (see `goodsFor`). `prices`: of each level a player can buy, or one price for as many as they want; `perMissing`: for each lost life, all of which come back at once. */
-export const GOODS = [
-  { kind: 'attack-speed', prices: [60, 120] },
-  { kind: 'speed', prices: [40, 80] },
-  { kind: 'damage', prices: [80, 160] },
-  { kind: 'heart', prices: 60 },
-  { kind: 'lives', perMissing: 100 },
-] as const;
+/** What shops sell, in the order of keys 1 to 5. `price`: of one; a level costs more each time (see `levels.ts`). */
+export const GOODS = [{ kind: 'level' }, { kind: 'health-potion', price: 150 }, { kind: 'mana-potion', price: 40 }, { kind: 'lives', price: 100 }, { kind: 'heart', price: 60 }] as const;
 export type Good = (typeof GOODS)[number];
 export type GoodKind = Good['kind'];
 
-/** What a shop offers, in the order of keys 1 to 5: hearts only in groups. */
+/** What a shop offers: hearts only in groups. */
 export const goodsFor = (mode: GameState['mode']): readonly Good[] => (mode === 'solo' ? GOODS.filter((g) => g.kind !== 'heart') : GOODS);
 
 /** A place next to a boss that a player can walk to from where it stood. */
@@ -93,25 +89,18 @@ export function takeCoins(state: GameState, m: Member): void {
 export const atShop = (state: Pick<GameState, 'game' | 'phase'>, m: Member | undefined): m is Member =>
   state.game === 'adventure' && state.phase === 'playing' && m !== undefined && isActive(m) && (theWorld()?.shops ?? []).some((p) => distance(p, m) <= SHOP_REACH);
 
-/** How many levels of it the member has bought. */
-export const boughtOf = (m: Pick<Member, 'bought'>, kind: GoodKind): number => m.bought[kind] ?? 0;
+/** What it costs the member now, or null at the highest level. */
+export const priceOf = (m: Pick<Member, 'level'>, good: Good): number | null => (good.kind === 'level' ? levelPrice(m) : good.price);
 
-/** What a price depends on. */
-type Buyer = Pick<Member, 'bought' | 'lives' | 'fullLives'>;
-
-/** What the next one costs the member, or null when they have bought all levels. */
-export function priceOf(m: Buyer, good: Good): number | null {
-  if (good.kind === 'lives') return good.perMissing * missingLives(m);
-  return typeof good.prices === 'number' ? good.prices : (good.prices[boughtOf(m, good.kind)] ?? null);
-}
+export type Refusal = 'highest' | 'full bag' | 'none missing' | 'too expensive';
 
 /** Why it can't be bought, in the words players see. */
-export function refusalText(m: Buyer & Pick<Member, 'purse'>, good: Good, why: Refusal): string {
+export function refusalText(m: Pick<Member, 'level' | 'purse'>, good: Good, why: Refusal): string {
   switch (why) {
-    case 'sold out':
-      return 'No more here. Bosses leave more.';
-    case 'no use':
-      return `${MAX_BUFFS} already work: more would do nothing.`;
+    case 'highest':
+      return 'This is the highest level.';
+    case 'full bag':
+      return `You can't carry more than ${MAX_POTIONS}.`;
     case 'none missing':
       return 'You have all your lives.';
     case 'too expensive':
@@ -119,14 +108,12 @@ export function refusalText(m: Buyer & Pick<Member, 'purse'>, good: Good, why: R
   }
 }
 
-export type Refusal = 'sold out' | 'no use' | 'none missing' | 'too expensive';
-
 /** Why the member can't buy it now, or null when they can. */
-export function refusal(m: Buyer & Pick<Member, 'items' | 'purse'>, good: Good): Refusal | null {
-  if (good.kind === 'lives' && missingLives(m) === 0) return 'none missing';
+export function refusal(m: Pick<Member, 'level' | 'lives' | 'fullLives' | 'items' | 'purse'>, good: Good): Refusal | null {
   const price = priceOf(m, good);
-  if (price === null) return 'sold out';
-  if ((good.kind === 'speed' || good.kind === 'attack-speed') && countOf(m, good.kind) >= MAX_BUFFS) return 'no use';
+  if (price === null) return 'highest';
+  if (good.kind === 'lives' && missingLives(m) === 0) return 'none missing';
+  if ((good.kind === 'health-potion' || good.kind === 'mana-potion') && countOf(m, good.kind) >= MAX_POTIONS) return 'full bag';
   return m.purse < price ? 'too expensive' : null;
 }
 
@@ -137,11 +124,8 @@ export function buyFrom(state: GameState, input: Pick<InputState, 'buy1' | 'buy2
   goodsFor(state.mode).forEach((good, i) => {
     if (!wanted[i] || refusal(m, good) !== null) return;
     m.purse -= priceOf(m, good)!;
-    if (good.kind === 'lives') {
-      m.lives = m.fullLives;
-      return;
-    }
-    m.bought = { ...m.bought, [good.kind]: boughtOf(m, good.kind) + 1 };
-    m.items = [...m.items, powerUpNumber(good.kind)];
+    if (good.kind === 'level') m.level++;
+    else if (good.kind === 'lives') m.lives++;
+    else m.items = [...m.items, powerUpNumber(good.kind)];
   });
 }

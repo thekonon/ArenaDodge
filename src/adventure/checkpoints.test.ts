@@ -9,6 +9,8 @@ import { createPickupNotices } from '../render/pickupNotices';
 import { shopTapAction } from '../render/shopLayout';
 import { createAdventure } from './adventure';
 import { countOf, hasKey, powerUpNumber } from './carried';
+import { pointsLeft } from './levels';
+import { manaOf } from './skills';
 import { canContinue, checkpointOf, continuesLeft } from './checkpoints';
 import { ARRIVAL_SAFETY_TICKS, gainExtraLife, missingLives } from './lives';
 import { sendTo } from './sendTo';
@@ -226,13 +228,15 @@ describe('What players keep', () => {
     const m = put(s, 0, at(500, 800, 'den'));
     m.items = [keyItem(), ...(['laser-bot', 'damage', 'damage', 'damage', 'damage', 'shield', 'speed', 'dynamite'] as const).map(powerUpNumber)];
     s.taken = [keyItem()];
-    m.purse = 120;
+    Object.assign(m, { purse: 120, level: 5, points: { attacks: 1, speed: 1, mana: 1, lives: 0 }, mana: 0 });
     const had = [...m.items].sort();
     const [lying, coins] = [s.dropped.length, s.coins.length];
     kill(s, 0);
     expect([[...m.items].sort(), m.purse, s.dropped.length]).toEqual([had, 120, lying]);
     go(s);
     expect([[...m.items].sort(), m.purse, m.shielded]).toEqual([had, 120, true]);
+    // Their level and the points they haven't spent too, and their mana is full.
+    expect([m.level, pointsLeft(m), manaOf(m)]).toEqual([5, 1, 120]);
     expect([s.dropped.length, s.coins.length]).toEqual([lying, coins]);
   });
 

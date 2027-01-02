@@ -108,7 +108,7 @@ describe('gifts from the server window', () => {
 
   it('gives everything at once, to one player', async () => {
     const team = group('Team', ['Ana', 'Big Ben']);
-    expect(await type('give ALL big ben', team)).toMatch(/^Big Ben now has everything\. New: .*Laser key, Torn note, 1000 coins\.$/);
+    expect(await type('give ALL big ben', team)).toMatch(/^Big Ben now has everything\. New: .*Laser key, Torn note, level 16, 1000 coins\.$/);
     expect([team.state.players[0]!.items, team.state.players[0]!.purse]).toEqual([[], 0]);
     expect(hasKey(team.state.players[1]!, 'Laser key')).toBe(true);
     expect(await type('give all Big Ben', team)).toBe('Big Ben already has everything.');

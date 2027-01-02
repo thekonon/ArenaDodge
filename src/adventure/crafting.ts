@@ -1,9 +1,9 @@
-/** The craftsman and the crafters of the classes: whoever stands at one makes things of the materials that the group has found. Each player can use every piece once. */
+/** The craftsman and the crafters of the classes: whoever stands at one makes things of the materials that the group has found. Each player can use every piece once. Crafters also use the gems of bosses. */
 import { distance } from '../game/math';
 import { isActive } from '../game/members';
 import type { GameState, InputState, Member, Vec } from '../game/types';
 import { ownedOf, powerUpNumber } from './carried';
-import { gemsUsed, wearNew } from './gear';
+import { gemsUsed, useGem, wearNew } from './gear';
 import { enoughFor, leftAfter, type Recipe, recipesOf, type Stock } from './recipes';
 import type { CraftedKind, Crafter } from './room';
 import { theWorld } from './theWorld';
@@ -34,7 +34,7 @@ export function gainCrafted(m: Member, kind: CraftedKind): void {
   wearNew(m, kind, true);
 }
 
-/** Makes what the input asks for, if the member stands at a craftsman and can. */
+/** Makes what the input asks for, or at the crafter of their class uses a gem on it or on the weapon in hand (after the pieces), if the member stands at a craftsman and can. */
 export function craftFrom(state: GameState, input: InputState, m: Member): void {
   const wanted = [input.buy1, input.buy2, input.buy3, input.buy4, input.buy5, input.buy6, input.buy7, input.buy8];
   if (!wanted.includes(true) || !atCraftsman(state, m)) return;
@@ -42,8 +42,12 @@ export function craftFrom(state: GameState, input: InputState, m: Member): void 
   // Each class has its own.
   if (role !== null && role !== m.role) return;
   for (const [i, recipe] of recipesOf(role).entries()) {
-    if (!wanted[i] || craftState(state, m, recipe) !== 'possible') continue;
+    const how = craftState(state, m, recipe);
+    // What is made already, a crafter makes better.
+    if (wanted[i] && how === 'made' && role !== null) useGem(m, recipe.kind, state.stock.gem);
+    if (!wanted[i] || how !== 'possible') continue;
     m.crafted = [...m.crafted, recipe.kind];
     gainCrafted(m, recipe.kind);
   }
+  if (role !== null && wanted[recipesOf(role).length]) useGem(m, m.weapon, state.stock.gem);
 }

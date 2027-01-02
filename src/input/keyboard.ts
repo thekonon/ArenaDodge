@@ -33,6 +33,7 @@ const PAUSE_KEYS = new Set(['KeyP']);
 const INVENTORY_KEYS = new Set(['KeyB']);
 const SHOP_KEYS = new Set(['KeyE']);
 const DASH_KEYS = new Set(['KeyQ']);
+const SKILL_KEYS = new Set(['KeyF']);
 /** An adventure's keys for gear (see `src/adventure/gear.ts`): all upgrades into the weapon, and the next weapon. */
 const GEAR_KEYS: Readonly<Record<string, string>> = { KeyU: 'fit', KeyX: 'next' };
 const NO_SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -88,6 +89,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
   let resetPressed = false;
   let pausePressed = false;
   let dashPressed = false;
+  let skillPressed = false;
   let inventoryPressed = false;
   let shopPressed = false;
   let readPressed = false;
@@ -121,6 +123,7 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
       if (RESET_KEYS.has(e.code)) resetPressed = rotatePressed = readPressed = true;
       if (PAUSE_KEYS.has(e.code)) pausePressed = true;
       if (DASH_KEYS.has(e.code)) dashPressed = true;
+      if (SKILL_KEYS.has(e.code)) skillPressed = true;
       if (INVENTORY_KEYS.has(e.code)) inventoryPressed = true;
       if (SHOP_KEYS.has(e.code)) shopPressed = true;
     }
@@ -172,11 +175,13 @@ export function createKeyboard(target: Pick<Window, 'addEventListener' | 'remove
         laser: laserPressed,
         pause: pausePressed,
         dash: dashPressed,
+        skill: skillPressed,
         ...(gear.length > 0 ? { gear } : {}),
       };
       gear = [];
       actionPressed = false;
       dashPressed = false;
+      skillPressed = false;
       buy1Pressed = false;
       grenadePressed = false;
       laserPressed = false;

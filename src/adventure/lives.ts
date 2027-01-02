@@ -12,6 +12,7 @@ import { overheated } from './heat';
 import { dropAtBody, without } from './items';
 import { sentryFires, sentryStrip } from './kingdomEnemies';
 import { inStrips, laserStrips, lasersOn } from './laserBoss';
+import { fillMana } from './skills';
 import { waveHits } from './waveBoss';
 
 export const ADVENTURE_LIVES = 2;
@@ -58,6 +59,7 @@ export function hurtPlayers(state: GameState): void {
     m.glide = null;
     m.dash = null;
     m.placing = null;
+    m.denied = null;
     dropAtBody(state, m);
   }
 }
@@ -69,6 +71,7 @@ export function revive(m: Member, lives: number): void {
   m.glide = null;
   m.heat = 0;
   m.lives = lives;
+  fillMana(m);
   m.invulnerableTicks = LIFE_INVULNERABLE_TICKS;
 }
 

@@ -6,11 +6,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { WebSocket } from 'ws';
 import { roomTitle } from '../src/adventure/adventure';
 import { ARMOUR } from '../src/adventure/armour';
-import { ARMS, WEAPON_KINDS } from '../src/adventure/arms';
-import { countOf, extraDamage, itemOf, type NumberedKind, powerUpNumber } from '../src/adventure/carried';
+import { ARMS, ROLES, WEAPON_KINDS } from '../src/adventure/arms';
+import { countOf, extraDamage, itemOf, type NumberedKind, powerUpNumber, walkFactor } from '../src/adventure/carried';
 import { gainCrafted } from '../src/adventure/crafting';
 import { EXPLORE_CELL, explore } from '../src/adventure/explored';
 import { useGear } from '../src/adventure/gear';
+import { manaOf } from '../src/adventure/skills';
 import { isHole } from '../src/adventure/ground';
 import { FUSE_TICKS } from '../src/adventure/items';
 import { bossNear, placeFoe } from '../src/adventure/enemies';
@@ -1040,14 +1041,56 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
     place(n, 0, at(700, 300));
     n.server.players[0]!.purse = 100;
     n.run(20);
-    n.tick(() => ({ buy3: true }));
+    n.tick(() => ({ buy1: true }));
     const mine = () => copy(n).players[0]!;
-    expect([mine().purse, countOf(mine(), 'damage'), n.server.players[0]!.purse]).toEqual([20, 1, 100]);
+    expect([mine().purse, mine().level, n.server.players[0]!.purse]).toEqual([50, 2, 100]);
+    n.tick(() => ({ buy3: true }));
     for (let t = 0; t < 40; t++) {
       n.tick();
-      expect([mine().purse, countOf(mine(), 'damage'), mine().bought]).toEqual([20, 1, { damage: 1 }]);
+      expect([mine().purse, mine().level, countOf(mine(), 'mana-potion')]).toEqual([10, 2, 1]);
     }
-    expect(n.server.players[0]).toMatchObject({ purse: 20, bought: { damage: 1 } });
+    expect(n.server.players[0]).toMatchObject({ purse: 10, level: 2, items: [powerUpNumber('mana-potion')] });
+  });
+
+  it('a point spent on movement speed works at once, without a jump, and wrong ones do nothing', () => {
+    const n = net(1);
+    place(n, 0, at(300, 300));
+    n.server.players[0]!.level = 3;
+    n.run(40);
+    n.players[0]!.worst = 0;
+    n.tick(() => ({ right: true, gear: ['learn:speed'] }));
+    expect([walkFactor(copy(n).players[0]!), walkFactor(n.server.players[0]!)]).toEqual([1.05, 1]);
+    n.run(40, () => ({ right: true }));
+    expect(n.players[0]!.worst).toBeLessThan(1e-6);
+    n.run(3, () => ({ gear: ['learn:speed', 'learn:speed', 'learn:purse', 'learn', 'drink:health', 'drink:items', 'gem:pistol'] }));
+    n.run(30);
+    expect(n.server.players[0]).toMatchObject({ level: 3, points: { attacks: 0, speed: 2, mana: 0, lives: 0 }, gems: {} });
+  });
+
+  it.each(['hunter', 'mage', 'warrior'] as const)('the skill of a %s shows at once and once, uses mana once, and others see it', (role) => {
+    const n = net(2);
+    place(n, 0, at(700, 300));
+    place(n, 1, at(740, 300));
+    Object.assign(n.server.players[0]!, { role, weapon: ROLES[role].first, items: [powerUpNumber('mana-potion')] });
+    n.run(40);
+    const made = (s: GameState) => s.bullets.length + s.playerWaves.length + s.stabs.length;
+    const count = role === 'hunter' ? 9 : 1;
+    n.tick((i) => (i === 0 ? { skill: true } : {}));
+    expect([made(copy(n)), made(n.server), manaOf(copy(n).players[0]!)]).toEqual([count, 0, 60]);
+    let [most, seen] = [0, 0];
+    for (let t = 0; t < 30; t++) {
+      n.tick();
+      most = Math.max(most, made(copy(n)));
+      seen = Math.max(seen, made(copy(n, 1)));
+    }
+    expect([most, seen]).toEqual([count, count]);
+    // Her screen is ahead by the time of the connection.
+    const ahead = copy(n).players[0]!.mana - n.server.players[0]!.mana;
+    expect([ahead >= 0 && ahead <= 12, n.server.players[1]!.lives]).toEqual([true, n.server.players[1]!.fullLives]);
+    n.tick((i) => (i === 0 ? { gear: ['drink:mana'] } : {}));
+    expect(manaOf(copy(n).players[0]!)).toBe(100);
+    n.run(40);
+    expect([n.server.players[0]!.items, manaOf(n.server.players[0]!)]).toEqual([[], 100]);
   });
 
   it('using gear shows at once, and stays when the server replies', () => {
@@ -1082,15 +1125,15 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
   it('restoring lives shows at once, stays, and two quick presses pay once', () => {
     const n = net(1);
     place(n, 0, at(700, 300));
-    Object.assign(n.server.players[0]!, { purse: 1200, lives: 2, fullLives: 7 });
+    Object.assign(n.server.players[0]!, { purse: 1200, lives: 6, fullLives: 7 });
     n.run(20);
     const mine = () => copy(n).players[0]!;
     for (let t = 0; t < 50; t++) {
-      n.tick(() => ({ buy5: t === 0 || t === 4 }));
-      expect([mine().lives, mine().fullLives, mine().purse]).toEqual([7, 7, 700]);
-      if (t === 0) expect(n.server.players[0]!.lives).toBe(2);
+      n.tick(() => ({ buy4: t === 0 || t === 4 }));
+      expect([mine().lives, mine().fullLives, mine().purse]).toEqual([7, 7, 1100]);
+      if (t === 0) expect(n.server.players[0]!.lives).toBe(6);
     }
-    expect(n.server.players[0]).toMatchObject({ lives: 7, fullLives: 7, purse: 700, items: [] });
+    expect(n.server.players[0]).toMatchObject({ lives: 7, fullLives: 7, purse: 1100, items: [] });
   });
 
   it('walking over coins shows at once', () => {
@@ -1113,15 +1156,15 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
     const n = net(2);
     place(n, 0, at(700, 300));
     place(n, 1, at(600, 300));
-    n.server.players[0]!.purse = 70;
+    n.server.players[0]!.purse = 40;
     n.run(20);
     // Only the server's Ben is there already: a pile that Ana's screen still shows, and gives to her.
     copy(n).coins = [{ ...at(700, 300), value: 10 }];
-    n.tick((i) => (i === 0 ? { buy3: true } : {}));
+    n.tick((i) => (i === 0 ? { buy1: true } : {}));
     // As her screen had it, also when an update has just put it right.
-    expect(countOf((n.players[0]!.last!.corrected ?? copy(n)).players[0]!, 'damage')).toBe(1);
+    expect((n.players[0]!.last!.corrected ?? copy(n)).players[0]!.level).toBe(2);
     n.run(30);
-    expect([copy(n).players[0]!.purse, copy(n).players[0]!.items, n.server.players[0]!.purse]).toEqual([70, [], 70]);
+    expect([copy(n).players[0]!.purse, copy(n).players[0]!.level, n.server.players[0]!.purse]).toEqual([40, 1, 40]);
   });
 
   it('sells nothing in a room without a shop, whatever a browser asks for', () => {
@@ -1131,7 +1174,7 @@ describe('Shops and fight rooms in groups, 200 ms from the server', () => {
     n.run(20);
     n.run(10, () => ({ buy1: true, buy2: true, buy3: true, buy4: true, buy5: true }));
     n.run(20);
-    expect(n.server.players[0]).toMatchObject({ purse: 1000, items: [], bought: {}, lives: 1 });
+    expect(n.server.players[0]).toMatchObject({ purse: 1000, items: [], level: 1, lives: 1 });
   });
 
   it('leaves coins, waves and the end of a fight to the server, and nobody is taken out and put back', () => {

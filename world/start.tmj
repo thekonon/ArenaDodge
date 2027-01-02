@@ -131,7 +131,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nBag: {bag}\nMap: {map}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}\nBlast wave: {blast}"
+       "value": "Move: {move}\nAim: {aim}\nShoot: {shoot}\nSkill: {skill}\nBag: {bag}\nMap: {map}\nShop: {shop}\nMenu: {menu}\nDynamite: {dynamite}\nTurret: {turret}"
       }
      ]
     },
@@ -508,7 +508,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Upgrade weapon: {upgrade}\nNext weapon: {swap}\nRead letter: {read}"
+       "value": "Blast wave: {blast}\nUpgrade weapon: {upgrade}\nNext weapon: {swap}\nRead letter: {read}"
       }
      ]
     },
@@ -589,7 +589,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "Six portals lead straight to the arenas of the bosses. Each one opens once you have been there on foot.\n\nAt the top, from left to right:\nObservatory (Laser Kingdom)\nOld Foundry (Blast Kingdom)\nBull Ring (Grasslands)\nAt the bottom:\nThrone Room (main boss)\nIce Throne (Frost King)\nVolcano's Heart (Volcano King)\n\nIn the middle the crafters stand, from left to right: for hunters, for mages, the craftsman for everyone, and for warriors. Armour of a class needs hide and iron. Both lie about in the levels of the kingdoms. The craftsman needs steel, crystals and feathers from the vaults.\n\nEach of these bosses leaves an upgrade gem. Use it in your bag, on your weapon or on armour of your class. Choose well: it stays there."
+       "value": "Six portals lead straight to the arenas of the bosses. Each one opens once you have been there on foot.\n\nAt the top, from left to right:\nObservatory (Laser Kingdom)\nOld Foundry (Blast Kingdom)\nBull Ring (Grasslands)\nAt the bottom:\nThrone Room (main boss)\nIce Throne (Frost King)\nVolcano's Heart (Volcano King)\n\nIn the middle the crafters stand, from left to right: for hunters, for mages, the craftsman for everyone, and for warriors. Armour of a class needs hide and iron. Both lie about in the levels of the kingdoms. The craftsman needs steel, crystals and feathers from the vaults.\n\nEach of these bosses leaves an upgrade gem. The crafter of your class puts it into the weapon in your hand, or into a piece of armour that they made for you. Choose well: it stays there."
       }
      ]
     }

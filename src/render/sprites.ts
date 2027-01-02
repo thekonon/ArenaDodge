@@ -21,7 +21,7 @@ export const snowballFrame = (tier: EnemyTier) => `snowball-${tier}` as const;
 export const tileFrame = <T extends 'floor' | 'border' | 'wall'>(tile: T, theme: Theme | null | undefined) => (theme ? (`${tile}-${theme}` as const) : tile);
 /** The craftsman, or the crafter of a class. */
 export const crafterFrame = (role: PlayerRole | null) => (role === null ? 'craftsman' : (`crafter-${role}` as const));
-export const itemFrame = (kind: ItemKind) => `item-${kind}` as const;
+export const itemFrame = (kind: ItemKind | 'level') => `item-${kind}` as const;
 
 /**
  * Every frame in the sprite sheet, with its size in pixels. The atlas (sprites.json) must match this
@@ -157,6 +157,10 @@ export const FRAME_SIZES = {
   'item-hide': 12,
   'item-iron': 12,
   'item-gem': 12,
+  'item-health-potion': 12,
+  'item-mana-potion': 12,
+  /** A character level, in shops. */
+  'item-level': 12,
   /** A laser bot flying around its owner (drawing only). */
   'laser-bot': 8,
   /** An adventure's money on the ground, and the stall of a shop. */

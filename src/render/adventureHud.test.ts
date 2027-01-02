@@ -195,10 +195,10 @@ it('you see that a shop gave your lives back, and an extra life right after it a
   Object.assign(ana(), { lives: 1, fullLives: 3 });
   n.update(s, ana());
   ana().lives = 3;
-  expect(n.update(s, ana())).toEqual([{ slot: 1, yours: true, item: false, text: 'All lives restored' }]);
+  expect(n.update(s, ana())).toEqual([{ slot: 1, yours: true, item: false, text: '2 lives back' }]);
   expect(createPickupNotices().update(s, ben())).toEqual([]);
   gainExtraLife(ana());
-  expect(n.update(s, ana()).map((x) => x.text)).toEqual(['1 extra life', 'All lives restored']);
+  expect(n.update(s, ana()).map((x) => x.text)).toEqual(['1 extra life', '2 lives back']);
   s.bosses = [];
   n.update(s, ana());
   gainExtraLife(ana());

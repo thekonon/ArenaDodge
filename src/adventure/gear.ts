@@ -1,8 +1,10 @@
-/** What players wear and hold in an adventure: the slots, and upgrades going into weapons and out again, and gems. */
-import type { Member } from '../game/types';
+/** What players wear and hold in an adventure: the slots, upgrades going into weapons and out again, gems, and all else that is done in the bag. */
+import type { GameState, Member } from '../game/types';
 import { ARMOUR, givenBy, isArmour, MAX_TIER, tierOf, WEAPON_GEMS } from './armour';
 import { canUse, isWeapon, ROLES, WEAPON_KINDS } from './arms';
 import { countOf, hasShieldPower, isUpgrade, itemOf } from './carried';
+import { learn, STATS } from './levels';
+import { drink, POTIONS } from './skills';
 import { ARMOUR_KINDS, GEAR_SLOTS, type GearSlot, type ItemKind, type WeaponKind } from './room';
 
 const SLOT_OF: Partial<Record<ItemKind, GearSlot>> = {
@@ -30,17 +32,18 @@ export const armourLives = (m: Pick<Member, 'worn' | 'gems'>): number => Object.
 /** How many gems the member has used. */
 export const gemsUsed = (m: Pick<Member, 'gems'>): number => Object.values(m.gems).reduce<number>((sum, n) => sum + (n ?? 0), 0);
 
-/** Whether a gem can go into this weapon or armour of the member: what they hold or wear, and not yet at its best. */
-export function takesGem(m: Pick<Member, 'gems' | 'weapon' | 'worn'>, kind: ItemKind): boolean {
+/** Whether a gem can go into this weapon or armour of the member: what they hold, or a piece they have, and not yet at its best. */
+export function takesGem(m: Pick<Member, 'gems' | 'weapon' | 'items'>, kind: ItemKind): boolean {
   if (isWeapon(kind)) return kind === m.weapon && (m.gems[kind] ?? 0) < WEAPON_GEMS;
-  return isArmour(kind) && m.worn[ARMOUR[kind].slot] === kind && tierOf(m, kind) < MAX_TIER;
+  return isArmour(kind) && countOf(m, kind) > 0 && tierOf(m, kind) < MAX_TIER;
 }
 
-function useGem(m: Member, kind: ItemKind, found: number): void {
+/** Uses one of the `found` gems on it. Only crafters do this (see `crafting.ts`). */
+export function useGem(m: Member, kind: ItemKind, found: number): void {
   if (gemsUsed(m) >= found || !takesGem(m, kind) || !(isWeapon(kind) || isArmour(kind))) return;
-  const before = livesOf(m, kind);
+  const before = armourLives(m);
   m.gems = { ...m.gems, [kind]: (m.gems[kind] ?? 0) + 1 };
-  const more = livesOf(m, kind) - before;
+  const more = armourLives(m) - before;
   m.fullLives += more;
   m.lives += more;
 }
@@ -90,17 +93,20 @@ function takeOut(m: Member, weapon: WeaponKind): void {
 
 /**
  * What a player asked to do with their things, in order: `fit` or `fit:<kind>` (upgrades into the weapon in hand),
- * `out:<weapon>`, `wear:<kind>`, `off:<slot>`, `hold:<weapon>`, `next` (the next weapon) or `gem:<kind>` (a gem into the weapon in hand
- * or worn armour). What isn't possible does nothing. `gems`: how many the group has found.
+ * `out:<weapon>`, `wear:<kind>`, `off:<slot>`, `hold:<weapon>`, `next` (the next weapon), `learn:<stat>` (a skill point into it) or
+ * `drink:<potion>`. What isn't possible does nothing.
  */
-export function useGear(m: Member, actions: readonly string[], gems = 0): void {
+export function useGear(m: Member, actions: readonly string[], state: Pick<GameState, 'runTicks'> = { runTicks: 0 }): void {
   for (const action of actions) {
     const [what, arg] = action.split(':');
     const kind = arg as ItemKind;
     const slot = GEAR_SLOTS.find((s) => s === arg);
+    const stat = STATS.find((s) => s === arg);
+    const potion = POTIONS.find((p) => p === arg);
     const weapons = weaponsOf(m);
     if (what === 'fit') fit(m, arg);
-    else if (what === 'gem') useGem(m, kind, gems);
+    else if (what === 'learn' && stat) learn(m, stat);
+    else if (what === 'drink' && potion) drink(state, m, potion);
     else if (what === 'next') m.weapon = weapons[(weapons.indexOf(m.weapon) + 1) % weapons.length]!;
     else if (what === 'hold' && isWeapon(kind) && weapons.includes(kind)) m.weapon = kind;
     else if (what === 'out' && isWeapon(kind) && weapons.includes(kind)) takeOut(m, kind);

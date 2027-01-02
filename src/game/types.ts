@@ -92,6 +92,8 @@ export interface InputState {
   laser: boolean;
   /** Dash (key Q or the touch button); read only in an adventure. */
   dash: boolean;
+  /** The skill of one's class (key F or the touch button); read only in an adventure. */
+  skill: boolean;
   /** Pause the run into the shop (key P or the touch button); in the pause shop it resumes (or marks ready). */
   pause: boolean;
   /** What to drop in a group's adventure, in order. Absent: nothing. */
@@ -142,6 +144,9 @@ export interface Away {
 }
 
 /** One player of the run: their character, their own gun state and their own shop screen state. */
+/** What a skill point can go into. */
+export type Stat = 'attacks' | 'speed' | 'mana' | 'lives';
+
 export interface Member extends Player {
   /** 1–4; picks the colour tint. Solo is always slot 1. */
   slot: number;
@@ -213,7 +218,7 @@ export interface Member extends Player {
   /** Adventure: what they wear in each slot (it is also in `items`), and the numbers of the upgrades in each weapon (these aren't). */
   worn: Partial<Record<GearSlot, ItemKind>>;
   fitted: Partial<Record<WeaponKind, number[]>>;
-  /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`), and how many of each kind they have bought in its shops. */
+  /** Adventure: their coins (Survival's are in the wallet, `Progress.coins`). */
   purse: number;
   /** Adventure: what they have made of the group's materials (see `src/adventure/crafting.ts`). */
   crafted: CraftedKind[];
@@ -227,7 +232,14 @@ export interface Member extends Player {
   sparedTick: number | null;
   /** Adventure, alone: when a heart last brought them back (in `runTicks`), or null. */
   savedTick: number | null;
-  bought: Partial<Record<string, number>>;
+  /** Adventure: their level, and how many skill points they have put into what (see `src/adventure/levels.ts`). */
+  level: number;
+  points: Record<Stat, number>;
+  /** Adventure: their mana, in parts (see `src/adventure/skills.ts`), and ticks until they can use their skill again. */
+  mana: number;
+  skillTicks: number;
+  /** Adventure: what didn't work last and when (in `runTicks`): a skill without enough mana, or a potion with nothing missing. */
+  denied: { what: 'skill' | 'lives' | 'mana'; tick: number } | null;
   /** The wall being placed stands upright (20 wide, 160 tall) instead of lying. */
   wallVertical: boolean;
 }
@@ -374,6 +386,8 @@ export interface Stab extends Vec {
   owner: number;
   ageTicks: number;
   strong?: boolean;
+  /** A warrior's skill: all around them, and farther than some weapons reach. */
+  whirl?: true;
 }
 
 /** A laser bot's shot, for drawing. */
@@ -700,5 +714,6 @@ export const NO_INPUT: Readonly<InputState> = Object.freeze({
   grenade: false,
   laser: false,
   dash: false,
+  skill: false,
   pause: false,
 });

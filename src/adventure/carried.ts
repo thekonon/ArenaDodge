@@ -2,6 +2,7 @@
 import type { Member } from '../game/types';
 import { armourBonus, GEM_LEVELS } from './armour';
 import { isWeapon } from './arms';
+import { pointsGive } from './levels';
 import { ARMOUR_KINDS, CRAFTED_KINDS, FOUND_WEAPONS, type Item, type ItemKind, LEATHER_KINDS, MATERIALS, type WeaponKind } from './room';
 import { theWorld } from './theWorld';
 
@@ -16,7 +17,7 @@ export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 /** Power-ups, what shops sell and gifts aren't in the world's list: each kind has one number of its own beyond it, so several may be the same. */
 const FIRST_POWER_UP = 1000;
 /** Those, what shops sell, and what else can be given (`gifts.ts`). New kinds only at the end: the place gives the number. */
-const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...MATERIALS, ...FOUND_WEAPONS, ...LEATHER_KINDS, ...ARMOUR_KINDS] as const;
+const NUMBERED = [...POWER_UP_KINDS, 'heart', 'piercing', 'heavy-rounds', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...CRAFTED_KINDS, ...MATERIALS, ...FOUND_WEAPONS, ...LEATHER_KINDS, ...ARMOUR_KINDS, 'health-potion', 'mana-potion'] as const;
 export type NumberedKind = (typeof NUMBERED)[number];
 const POWER_UPS: Item[] = NUMBERED.map((kind) => ({ kind, name: '', text: '', appears: false, x: 0, y: 0 }));
 export const powerUpNumber = (kind: NumberedKind): number => FIRST_POWER_UP + NUMBERED.indexOf(kind);
@@ -91,7 +92,7 @@ export const hasShieldPower = (m: Pick<Member, 'items' | 'worn'>): boolean => co
 const BOOTS_SPEED = 0.25;
 const SIMPLE_BOOTS_SPEED = 0.1;
 const CAP_FIRE_RATE = 0.1;
-/** How many times faster the member walks, and how many times more often they shoot, with the buffs they found. */
-export const walkFactor = (m: Pick<Member, 'items' | 'worn' | 'gems'>): number =>
-  1 + SPEED_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'speed')) + (wears(m, 'winged-boots') ? BOOTS_SPEED : wears(m, 'snowshoes') || wears(m, 'leather-boots') ? SIMPLE_BOOTS_SPEED : 0) + armourBonus(m, 'speed');
-export const fireRateFactor = (m: Pick<Member, 'items' | 'worn' | 'gems'>): number => 1 + FIRE_RATE_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'attack-speed')) + (wears(m, 'leather-cap') ? CAP_FIRE_RATE : 0) + armourBonus(m, 'attacks');
+/** How many times faster the member walks, and how many times more often they shoot, with the buffs they found, what they wear and their skill points. */
+export const walkFactor = (m: Pick<Member, 'items' | 'worn' | 'gems' | 'points'>): number =>
+  1 + SPEED_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'speed')) + (wears(m, 'winged-boots') ? BOOTS_SPEED : wears(m, 'snowshoes') || wears(m, 'leather-boots') ? SIMPLE_BOOTS_SPEED : 0) + armourBonus(m, 'speed') + pointsGive(m, 'speed');
+export const fireRateFactor = (m: Pick<Member, 'items' | 'worn' | 'gems' | 'points'>): number => 1 + FIRE_RATE_PER_BUFF * Math.min(MAX_BUFFS, countOf(m, 'attack-speed')) + (wears(m, 'leather-cap') ? CAP_FIRE_RATE : 0) + armourBonus(m, 'attacks') + pointsGive(m, 'attacks');

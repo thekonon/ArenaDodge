@@ -1,15 +1,17 @@
 /** The adventure's inventory: what you carry, what it does, and buttons to use it. Like the menu, it belongs to this browser. */
-import { bonusText, GEM_LEVELS, isArmour, tierOf } from '../adventure/armour';
+import { isArmour, tierOf } from '../adventure/armour';
 import { ARMS, hitDamage, isWeapon, ROLES } from '../adventure/arms';
 import { isDroppable, isUpgrade, itemOf, weaponLevel, wears } from '../adventure/carried';
 import { materialsLeft } from '../adventure/crafting';
-import { slotOf, takesGem, weaponsOf } from '../adventure/gear';
+import { slotOf, weaponsOf } from '../adventure/gear';
 import { COINS_DROPPED, turretToTake } from '../adventure/items';
 import { armourDescription, itemDescription, itemName } from '../adventure/itemText';
+import { canLearn, MAX_POINTS, PER_POINT, pointsGive, pointsLeft, STATS } from '../adventure/levels';
+import { maxMana, needsPotion } from '../adventure/skills';
 import { noStock } from '../adventure/recipes';
 import { ARMOUR_KINDS, CRAFTED_KINDS, FIRST_WEAPONS, GEAR_SLOTS, type GearSlot, ITEM_KINDS, type ItemKind, MATERIALS } from '../adventure/room';
 import { SCREEN_WIDTH } from '../game/constants';
-import type { Drop, GameState, Member } from '../game/types';
+import type { Drop, GameState, Member, Stat } from '../game/types';
 import atlas from '../render/assets/sprites.json';
 import sheetUrl from '../render/assets/sprites.png';
 import { itemFrame } from '../render/sprites';
@@ -27,8 +29,6 @@ export interface InventoryLine {
   /** What a letter says; '' for the others. */
   text: string;
   use: { kind: ItemUse; label: string } | null;
-  /** What a gem would do with it, if the player has one and it takes one. */
-  gem?: { kind: ItemUse; label: string };
   /** The number of the item that Drop drops, or null without that button. */
   drop: number | null;
 }
@@ -54,20 +54,19 @@ export interface SlotLine {
 }
 
 /** What a thing does for this member: armour in the tier it has. */
-const describe = (me: Member, kind: ItemKind): string => (isArmour(kind) ? armourDescription(kind, tierOf(me, kind)) : itemDescription({ kind }));
+const describe = (me: Member, kind: ItemKind): string => {
+  if (isArmour(kind)) return armourDescription(kind, tierOf(me, kind));
+  const full = kind === 'health-potion' && !needsPotion(me, 'health') ? '\n\nYou have all your lives now.' : kind === 'mana-potion' && !needsPotion(me, 'mana') ? '\n\nYour mana is full now.' : '';
+  return itemDescription({ kind }) + full;
+};
 
 const SLOT_LABELS: Record<GearSlot, string> = { head: 'Head', shoulders: 'Shoulders', body: 'Body', boots: 'Boots' };
 
-/** What the member wears and holds. `gems`: how many they can use. */
-export function slotLines(me: Member | undefined, gems = 0): SlotLine[] {
+/** What the member wears and holds. */
+export function slotLines(me: Member | undefined): SlotLine[] {
   if (!me) return [];
-  const gemFor = (kind: ItemKind): Pick<InventoryLine, 'gem'> => {
-    if (gems <= 0 || !takesGem(me, kind)) return {};
-    const what = isArmour(kind) ? `tier ${tierOf(me, kind) + 1}. ${bonusText(kind, tierOf(me, kind) + 1)}` : `${GEM_LEVELS} more levels, for good.`;
-    return { gem: { kind: `gear gem:${kind}`, label: `Use a gem: ${what}` } };
-  };
   const line = (kind: ItemKind, use: InventoryLine['use'], more = ''): InventoryLine => ({
-    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: describe(me, kind) + more, count: 1, text: '', use, drop: null, ...gemFor(kind),
+    id: `slot ${kind}`, kind, name: itemName({ kind, name: '' }), description: describe(me, kind) + more, count: 1, text: '', use, drop: null,
   });
   const arm = ARMS[me.weapon];
   const level = weaponLevel(me, me.weapon);
@@ -80,12 +79,55 @@ export function slotLines(me: Member | undefined, gems = 0): SlotLine[] {
   ];
 }
 
+/** One of the four things that skill points go into. */
+export interface StatLine {
+  stat: Stat;
+  name: string;
+  /** "2/5" */
+  points: string;
+  /** What it is now, and what a point brings. */
+  now: string;
+  next: string;
+  /** Whether a point can go into it now. */
+  open: boolean;
+}
+
+export interface LevelView {
+  level: string;
+  points: string;
+  stats: StatLine[];
+}
+
+const percent = (share: number): string => `+${Math.round(share * 100)}%`;
+/** The member's level, and what their skill points do. */
+export function levelView(me: Member | undefined): LevelView | null {
+  if (!me) return null;
+  const left = pointsLeft(me);
+  const words: Record<Stat, [string, string, string]> = {
+    attacks: ['Attack speed', percent(pointsGive(me, 'attacks')), percent(PER_POINT.attacks)],
+    speed: ['Movement speed', percent(pointsGive(me, 'speed')), percent(PER_POINT.speed)],
+    mana: ['Mana', `${maxMana(me)} at most`, `+${PER_POINT.mana}`],
+    lives: ['Lives', `${me.fullLives} at most`, `+${PER_POINT.lives}`],
+  };
+  return {
+    level: `Level ${me.level}`,
+    points: left === 0 ? 'No points to spend' : `${left} ${left === 1 ? 'point' : 'points'} to spend`,
+    stats: STATS.map((stat) => {
+      const [name, now, next] = words[stat];
+      const full = me.points[stat] >= MAX_POINTS;
+      return { stat, name, points: `${me.points[stat]}/${MAX_POINTS}`, now, next: full ? 'This is the most.' : `A point: ${next}`, open: canLearn(me, stat) };
+    }),
+  };
+}
+
 /** What the button of an item does, if it has one. */
 function useOf(state: Pick<GameState, 'turrets'>, me: Member, kind: ItemKind): InventoryLine['use'] {
   if (kind === 'letter') return { kind: 'read', label: 'Read' };
   if (kind === 'dynamite') return { kind: 'light', label: 'Light it here' };
   // Next to a standing turret the same key takes that one back.
   if (kind === 'turret') return { kind: 'place', label: turretToTake(state, me) ? 'Take back the one here' : 'Place it' };
+  if (kind === 'health-potion') return needsPotion(me, 'health') ? { kind: 'gear drink:health', label: 'Drink it' } : null;
+  if (kind === 'mana-potion') return needsPotion(me, 'mana') ? { kind: 'gear drink:mana', label: 'Drink it' } : null;
   if (isUpgrade(kind)) return { kind: `gear fit:${kind}`, label: `Put into your ${itemName({ kind: me.weapon, name: '' })}` };
   if (isWeapon(kind)) return { kind: `gear hold:${kind}`, label: 'Take in hand' };
   if (slotOf(kind)) return { kind: `gear wear:${kind}`, label: 'Put on' };
@@ -120,7 +162,7 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mod
   const left = me ? materialsLeft(state, me) : noStock();
   for (const kind of MATERIALS) if (left[kind] > 0) lines.set(kind, { id: kind, kind, name: itemName({ kind, name: '' }), description: itemDescription({ kind }), count: left[kind], text: '', use: null, drop: null });
   const place = (l: InventoryLine) => (l.kind === 'letter' ? order.length : order.indexOf(l.kind));
-  const order: readonly ItemKind[] = [...FIRST_WEAPONS, 'damage', ...ARMOUR_KINDS, ...CRAFTED_KINDS, ...ITEM_KINDS];
+  const order: readonly ItemKind[] = [...FIRST_WEAPONS, 'damage', 'health-potion', 'mana-potion', ...ARMOUR_KINDS, ...CRAFTED_KINDS, ...ITEM_KINDS];
   // Letters come last, the newest first, as there are many in the end.
   const found = [...lines.keys()];
   return [...lines.values()].sort((a, b) => place(a) - place(b) || (a.kind === 'letter' ? found.indexOf(b.id) - found.indexOf(a.id) : 0));
@@ -128,7 +170,7 @@ export function inventoryLines(state: Pick<GameState, 'turrets' | 'stock' | 'mod
 
 export interface Inventory {
   /** Shows the inventory with these lines and coins, or hides it (null). `group`: says that the others play on. */
-  show(lines: InventoryLine[] | null, slots: SlotLine[], purse: PurseLine | null, group: boolean, touch: boolean): void;
+  show(lines: InventoryLine[] | null, slots: SlotLine[], levels: LevelView | null, purse: PurseLine | null, group: boolean, touch: boolean): void;
   /** Opens a letter's page in the shown inventory, by its number. */
   read(letter: number): void;
 }
@@ -137,7 +179,7 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: str
   Object.assign(document.createElement(tag), { className, textContent: text });
 
 /** An item's picture from the game's sprite sheet, `scale` em per pixel. */
-export function icon(kind: ItemKind, scale: number): HTMLElement {
+export function icon(kind: ItemKind | 'level', scale: number): HTMLElement {
   const { x, y, w, h } = atlas.frames[itemFrame(kind)].frame;
   const { size } = atlas.meta;
   const i = el('span', 'inv-icon');
@@ -174,7 +216,28 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
   const body = el('div', 'inv-body');
   const slotBox = el('div', 'inv-slots');
   body.append(slotBox, grid, details);
-  root.append(title, note, body, foot);
+  // Made once and only changed afterwards: a button replaced under the mouse would miss its click.
+  const levelBox = el('div', 'inv-levels');
+  const levelText = el('b', '');
+  const pointsText = el('span', '');
+  const levelCell = el('div', 'inv-level');
+  levelCell.append(levelText, pointsText);
+  const statCells = STATS.map((stat) => {
+    const cell = el('div', 'inv-stat');
+    const name = el('b', '');
+    const texts = el('span', '');
+    const spend = Object.assign(el('button', '', '+'), { type: 'button' });
+    spend.addEventListener('click', () => {
+      spend.blur();
+      actions.onGear(`learn:${stat}`);
+    });
+    const words = el('div', '');
+    words.append(name, texts);
+    cell.append(words, spend);
+    return { cell, name, texts, spend };
+  });
+  levelBox.append(levelCell, ...statCells.map((c) => c.cell));
+  root.append(title, note, levelBox, body, foot);
   stage.append(root);
 
   let lines: InventoryLine[] = [];
@@ -265,15 +328,6 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
       } else if (use || drop !== null) {
         parts.push(el('p', 'inv-hint', use?.kind === 'read' ? 'Click to read it.' : use ? 'Click to use it.' : 'Click to drop it.'));
       }
-      const { gem } = line;
-      if (gem && line.id === selected) {
-        const button = Object.assign(el('button', 'inv-gem', gem.label), { type: 'button' });
-        button.addEventListener('click', () => {
-          button.blur();
-          actions.onGear(gem.kind.slice('gear '.length));
-        });
-        buttons.append(button);
-      }
       if (drop !== null && line.id === selected) {
         const button = Object.assign(el('button', '', line.count > 1 ? 'Drop one' : 'Drop'), { type: 'button' });
         button.addEventListener('click', () => {
@@ -295,8 +349,8 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
 
   return {
     read: (letter) => open(`letter ${letter}`),
-    show(next, nextSlots, purse, group, touch) {
-      const key = next === null ? '' : JSON.stringify([next, nextSlots, purse, group, touch]);
+    show(next, nextSlots, levels, purse, group, touch) {
+      const key = next === null ? '' : JSON.stringify([next, nextSlots, levels, purse, group, touch]);
       if (key === shown) return;
       if (next !== null && shown === '') {
         // Freshly opened: nothing chosen yet.
@@ -308,6 +362,18 @@ export function createInventory(stage: HTMLElement, canvas: HTMLCanvasElement, a
       if (next === null) return;
       touchWords = touch;
       note.hidden = !group;
+      levelBox.hidden = levels === null;
+      if (levels) {
+        levelText.textContent = levels.level;
+        pointsText.textContent = levels.points;
+        levels.stats.forEach((s, i) => {
+          const c = statCells[i]!;
+          c.name.textContent = `${s.name} ${s.points}`;
+          c.texts.textContent = `${s.now}\n${s.next}`;
+          c.spend.hidden = !s.open;
+          c.spend.setAttribute('aria-label', `Put a point into ${s.name}`);
+        });
+      }
       purseBox.hidden = purse === null;
       coins.textContent = purse?.coins ?? '';
       dropCoins.hidden = !purse?.drop;

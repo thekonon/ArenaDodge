@@ -1,5 +1,6 @@
 import { ARMS, canUse, isWeapon } from '../adventure/arms';
-import { STAB_SHOW_TICKS } from '../adventure/weapons';
+import { NOVA_REACH } from '../adventure/skills';
+import { shapeOf, showTicks } from '../adventure/weapons';
 import {
   Application,
   Assets,
@@ -168,6 +169,8 @@ const ITEM_COLORS: Record<ItemKind, string> = {
   hide: '#dca46c',
   iron: '#c8b4ac',
   gem: '#ff8fc8',
+  'health-potion': '#ff6b7a',
+  'mana-potion': '#6ba8ff',
 };
 /** The strokes of a ring, outermost first: a boss's or bomber's in orange, and a player's, which hurts only enemies, in their cyan. */
 const ENEMY_RING = [
@@ -191,6 +194,12 @@ const GOO_RING = [
 const FIRE_RING = [
   { width: 16, color: 0xff3b3b, alpha: 0.3, back: 8 },
   { width: 3, color: 0xffc93c, alpha: 0.9, back: 0 },
+] as const;
+/** A mage's skill. */
+const NOVA_RING = [
+  { width: 44, color: 0x8a2be2, alpha: 0.35, back: 22 },
+  { width: 14, color: 0xff5ac8, alpha: 0.8, back: 7 },
+  { width: 4, color: 0xfff0b0, alpha: 1, back: 0 },
 ] as const;
 const BALLS: Partial<Record<WeaponKind, { color: number; core: number }>> = {
   wand: { color: 0xc38bff, core: 0xffffff },
@@ -603,8 +612,20 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   };
   /** A stab: blades that fan out over all it reaches, and fade. */
   const drawStab = (s: Stab) => {
-    const { reach = 0, arc = 0 } = ARMS[s.arm];
-    const fade = 1 - s.ageTicks / STAB_SHOW_TICKS;
+    const { reach = 0, arc = 0 } = shapeOf(s);
+    const fade = 1 - s.ageTicks / showTicks(s);
+    if (s.whirl) {
+      // Four blades that turn around the warrior, each with the trail it leaves.
+      glow.circle(s.x, s.y, reach).fill({ color: 0xffc93c, alpha: 0.18 * fade });
+      for (let blade = 0; blade < 4; blade++) {
+        const a = Math.atan2(s.dy, s.dx) + (blade * Math.PI) / 2 + s.ageTicks * 0.22;
+        for (const [r, width] of [[reach - 6, 10], [reach * 0.72, 7], [reach * 0.45, 5]] as const) {
+          glow.moveTo(s.x + r * Math.cos(a - 1.1), s.y + r * Math.sin(a - 1.1)).arc(s.x, s.y, r, a - 1.1, a).stroke({ width, color: 0xff9f43, alpha: 0.5 * fade, cap: 'round' });
+          glow.moveTo(s.x + r * Math.cos(a - 0.6), s.y + r * Math.sin(a - 0.6)).arc(s.x, s.y, r, a - 0.6, a).stroke({ width: width / 3, color: 0xfff0b0, alpha: fade, cap: 'round' });
+        }
+      }
+      return;
+    }
     const middle = Math.atan2(s.dy, s.dx);
     const half = (arc / 360) * Math.PI;
     const color = s.strong ? 0xff9f43 : 0x3b6fe0;
@@ -798,7 +819,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       const reach = reaches.get(key) ?? waveReach(wave, room, blocks, WAVE_DIRECTIONS);
       used.set(key, reach);
       const gone = 'owner' in wave ? undefined : wave.gone;
-      drawRing(wave, !('owner' in wave) ? ENEMY_RING : wave.burst?.arm === 'google-blaster' ? GOO_RING : wave.burst ? FIRE_RING : PLAYER_RING, (i) => reach[i]! >= wave.radius && !inParts(gone, ringDirection(i)), camera);
+      drawRing(wave, !('owner' in wave) ? ENEMY_RING : wave.burst?.arm === 'google-blaster' ? GOO_RING : wave.burst ? (wave.burst.reach === NOVA_REACH ? NOVA_RING : FIRE_RING) : PLAYER_RING, (i) => reach[i]! >= wave.radius && !inParts(gone, ringDirection(i)), camera);
     }
     reaches = used;
   };
@@ -806,7 +827,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   /** Which of a ring's parts one of the drawn directions belongs to. */
   const ringDirection = (i: number) => Math.floor((i / WAVE_DIRECTIONS) * RING_DIRECTIONS);
   /** A ring where `shows` says so of each drawn direction. */
-  const drawRing = (wave: Vec & { radius: number }, look: typeof PLAYER_RING | typeof ENEMY_RING | typeof GOO_RING | typeof FIRE_RING, shows: (i: number) => boolean, camera: Vec) => {
+  const drawRing = (wave: Vec & { radius: number }, look: typeof PLAYER_RING | typeof ENEMY_RING | typeof GOO_RING | typeof FIRE_RING | typeof NOVA_RING, shows: (i: number) => boolean, camera: Vec) => {
     for (const { width, color, alpha, back } of look) {
       const r = Math.max(1, wave.radius - back);
       let drawing = false;

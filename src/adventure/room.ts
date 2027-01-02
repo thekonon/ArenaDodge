@@ -27,7 +27,7 @@ export type GearSlot = (typeof GEAR_SLOTS)[number];
 export const LEATHER_KINDS = ['leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots'] as const;
 export const isCrafted = (kind: ItemKind | undefined): kind is CraftedKind => [...CRAFTED_KINDS, ...ARMOUR_KINDS].some((c) => c === kind);
 /** Damage and life are only found in arenas, crafted things only made, and first weapons always there: never in a room file. */
-export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | CraftedKind | WeaponKind;
+export type ItemKind = (typeof ITEM_KINDS)[number] | 'damage' | 'life' | 'health-potion' | 'mana-potion' | CraftedKind | WeaponKind;
 /** The kinds an enemy may have, and the hits each can take: the most, and without the property. */
 export const ENEMY_KINDS = ['chaser', 'shooter', 'sentry', 'bomber', 'runner', 'snowball', 'guard', 'mage', 'hound', 'spitter', 'golem', 'boss', 'laser-boss', 'wave-boss', 'charge-boss', 'main-boss', 'frost-king', 'volcano-king'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
@@ -72,7 +72,7 @@ export const SIGN_TEXT_MAX = 200;
 /** As wide as the text of a sign that is drawn as a point. */
 const SIGN_WIDTH = 300;
 /** What a sign can name in braces: it shows that control of the player's device. */
-export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash', 'upgrade', 'swap', 'read'] as const;
+export const CONTROLS = ['move', 'aim', 'shoot', 'bag', 'map', 'shop', 'craft', 'menu', 'dynamite', 'turret', 'blast', 'dash', 'skill', 'upgrade', 'swap', 'read'] as const;
 export type Control = (typeof CONTROLS)[number];
 /** The colours a room can have, besides the usual ones. */
 export const THEMES = ['laser', 'blast', 'grass', 'frost', 'fort', 'lava'] as const;

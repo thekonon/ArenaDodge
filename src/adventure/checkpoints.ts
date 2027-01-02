@@ -63,7 +63,7 @@ export function continueAdventure(state: GameState): void {
     m.invulnerableTicks = 0;
     arrive(m, pad, pad);
     m.shielded = hasShieldPower(m);
-    Object.assign(m, { shieldTicks: 0, sparedTick: null, savedTick: null, placing: null, fireCooldownTicks: 0, botTicks: 0, blastTicks: 0, ringTicks: 0, dashWait: 0, heat: 0 });
+    Object.assign(m, { shieldTicks: 0, sparedTick: null, savedTick: null, placing: null, fireCooldownTicks: 0, botTicks: 0, blastTicks: 0, ringTicks: 0, dashWait: 0, skillTicks: 0, denied: null, heat: 0 });
   }
   Object.assign(state, { bullets: [], shooterShots: [], bossShots: [], waves: [], playerWaves: [], thrown: [], frost: [], botShots: [], stabs: [] });
   keepIceWalls(state, () => false);

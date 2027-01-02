@@ -10,6 +10,7 @@ import { ARMS } from './arms';
 import { countOf, extraDamage } from './carried';
 import { rulesOf } from './difficulty';
 import { SHIELD_DOWN_TICKS, shieldStops } from './frostEnemies';
+import { WHIRL } from './skills';
 import { inParts, rangesOf, RING_DIRECTIONS, ringPoint } from './waveBoss';
 
 export const BOT_DAMAGE = 5;
@@ -70,7 +71,7 @@ export function growPlayerWaves(state: GameState): void {
     // Half a step for rounding.
     state.playerWaves = state.playerWaves.filter((w) => w.radius < (w.burst?.reach ?? PLAYER_WAVE_REACH) + step(w) / 2);
   }
-  if (state.stabs.length > 0) state.stabs = state.stabs.map((s) => ({ ...s, ageTicks: s.ageTicks + 1 })).filter((s) => s.ageTicks < STAB_SHOW_TICKS);
+  if (state.stabs.length > 0) state.stabs = state.stabs.map((s) => ({ ...s, ageTicks: s.ageTicks + 1 })).filter((s) => s.ageTicks < showTicks(s));
   if (state.botShots.length > 0) {
     state.botShots = state.botShots.map((s) => ({ ...s, ageTicks: s.ageTicks + 1 })).filter((s) => s.ageTicks < BOT_SHOT_SHOW_TICKS);
   }
@@ -110,9 +111,15 @@ function hurtByBurst(view: GameState, w: PlayerWave, damage: number): void {
   if (view.boss && met(view.boss, BOSS_RADIUS)) damageBoss(view, damage, w.owner);
 }
 
+/** A whirl is seen for longer: the browsers of teammates run ahead by the time of their connection, and would miss it. */
+export const showTicks = (stab: Pick<Stab, 'whirl'>): number => (stab.whirl ? 0.5 * TICKS_PER_SECOND : STAB_SHOW_TICKS);
+
+/** How far a stab reaches, and over how many degrees. */
+export const shapeOf = (stab: Pick<Stab, 'arm' | 'whirl'>): { reach?: number; arc?: number } => (stab.whirl ? WHIRL : ARMS[stab.arm]);
+
 /** Whether a stab reaches something of radius r at p: near enough, in front, and with no wall in between. */
 function stabReaches(stab: Stab, p: Vec, r: number, walls: readonly Wall[]): boolean {
-  const { reach = 0, arc = 0 } = ARMS[stab.arm];
+  const { reach = 0, arc = 0 } = shapeOf(stab);
   const d = distance(stab, p);
   if (d - r > reach) return false;
   // Whoever is so near that they touch the player is in front on every side.

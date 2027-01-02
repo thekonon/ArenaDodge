@@ -35,6 +35,8 @@ const NAMES: Record<ItemKind, string> = {
   feather: 'Feather',
   hide: 'Hide',
   iron: 'Iron',
+  'health-potion': 'Health potion',
+  'mana-potion': 'Mana potion',
   gem: 'Upgrade gem',
   pistol: 'Pistol',
   shotgun: 'Shotgun',
@@ -101,7 +103,9 @@ const DESCRIPTIONS: Record<ItemKind, string> = {
   feather: 'For the craftsman. A piece counts for everyone in the group.',
   hide: 'For the crafter of your class. A piece counts for everyone in the group.',
   iron: 'For the crafter of your class. A piece counts for everyone in the group.',
-  gem: `From a boss, one for everyone in the group. Choose the weapon in your hand or class armour you wear, and use it there: ${GEM_LEVELS} more levels for a weapon, up to ${WEAPON_GEMS} times, or the next tier for armour.`,
+  gem: `From a boss, one for everyone in the group. The crafter of your class, in the yard where you started, uses it: ${GEM_LEVELS} more levels for the weapon in your hand, up to ${WEAPON_GEMS} times, or the next tier for a piece of armour made there.`,
+  'health-potion': 'Gives you 1 lost life back. Key 4 or its button drinks it, also in a fight.',
+  'mana-potion': 'Fills up all your mana. Key 5 or its button drinks it, also in a fight.',
   pistol: 'For hunters. A fast gun: 1 damage per bullet.',
   shotgun: 'For hunters. Once a second it fires 5 bullets in a fan, 2 damage each.',
   'sniper-rifle': 'For hunters. 10 damage per bullet, which is twice as fast and flies on through what it defeats.',
@@ -187,6 +191,10 @@ export function itemPhrase(item: Item): string {
       return 'a piece of hide';
     case 'iron':
       return 'a piece of iron';
+    case 'health-potion':
+      return 'a health potion';
+    case 'mana-potion':
+      return 'a mana potion';
     case 'gem':
       return 'an upgrade gem';
     case 'pistol':

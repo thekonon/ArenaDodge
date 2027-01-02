@@ -7,9 +7,9 @@ import { hasKey, itemOf, MAX_BUFFS, ownedOf, powerUpNumber, type NumberedKind } 
 import { gainCrafted } from './crafting';
 import { armourLives, wearNew } from './gear';
 import { itemDescription, itemName, itemPhrase } from './itemText';
+import { MAX_LEVEL } from './levels';
 import { gainExtraLife, livesOf } from './lives';
 import { ARMOUR_KINDS, CRAFTED_KINDS, FOUND_WEAPONS, isCrafted, isMaterial, isSpecialKind, type Item, type ItemKind, LEATHER_KINDS, MATERIALS } from './room';
-import { GOODS } from './shop';
 import { theWorld } from './theWorld';
 
 export interface Gift {
@@ -20,14 +20,15 @@ export interface Gift {
 }
 
 /** The kinds that are all alike: their ids are what room files call them. */
-const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...FOUND_WEAPONS, ...LEATHER_KINDS, ...CRAFTED_KINDS, ...ARMOUR_KINDS, ...MATERIALS];
+const KINDS: readonly NumberedKind[] = ['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', ...FOUND_WEAPONS, ...LEATHER_KINDS, ...CRAFTED_KINDS, ...ARMOUR_KINDS, ...MATERIALS, 'health-potion', 'mana-potion'];
 /** More of these would do nothing. */
 const ENOUGH: Partial<Record<ItemKind, number>> = { speed: MAX_BUFFS, 'attack-speed': MAX_BUFFS, piercing: 1, shield: 1, 'heavy-rounds': 1, 'laser-bot': 1, 'blast-wave': 1, 'ring-cannon': 1, dash: 1, ricochet: 1, 'frost-rounds': 1, ...Object.fromEntries([...CRAFTED_KINDS, ...ARMOUR_KINDS, ...FOUND_WEAPONS, ...LEATHER_KINDS].map((kind) => [kind, 1])) };
 
 /** What to type instead of an id to give everything. No item has it as its id. */
 export const EVERYTHING = 'all';
-/** So many coins come with everything: more than all levels in a shop cost. */
+/** So many coins come with everything, and as many damage upgrades. */
 const GIVEN_COINS = 1000;
+const GIVEN_DAMAGE = 2;
 
 /** "Laser key" as `laser-key`. Letters of any language stay. */
 const slug = (name: string): string => name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
@@ -107,16 +108,16 @@ export function give(state: GameState, m: Member, gift: Gift, who = ''): string 
   return `${who || 'You'} now ${who ? 'has' : 'have'} ${itemPhrase(gift.item)}.`;
 }
 
-/** How many of it are missing until the member has all that an adventure offers: as many as do something, or as shops sell, or one. */
+/** How many of it are missing until the member has all that an adventure offers: as many as do something, or one. */
 function missing(m: Member, { item, number }: Gift): number {
   // Found by the group, not carried by anyone.
   if (isMaterial(item.kind)) return 0;
   const upTo = (most: number, now: number) => Math.max(0, most - now);
   switch (item.kind) {
     case 'life':
-      return upTo(livesOf(m) + armourLives(m) + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length, m.fullLives);
+      return upTo(livesOf(m) + armourLives(m) + m.points.lives + (theWorld()?.enemies ?? []).filter((e) => isSpecialKind(e.kind)).length, m.fullLives);
     case 'damage':
-      return upTo(GOODS.find((g) => g.kind === 'damage')!.prices.length, ownedOf(m, 'damage'));
+      return upTo(GIVEN_DAMAGE, ownedOf(m, 'damage'));
     case 'key':
       return hasKey(m, item.name) ? 0 : 1;
     case 'letter':
@@ -138,6 +139,10 @@ export function giveAll(state: GameState, m: Member, who = ''): string {
     if (count === 0) continue;
     for (let i = 0; i < count; i++) gain(m, gift);
     got.push(count > 1 ? `${itemName(gift.item)} x${count}` : itemName(gift.item));
+  }
+  if (m.level < MAX_LEVEL) {
+    got.push(`level ${MAX_LEVEL}`);
+    m.level = MAX_LEVEL;
   }
   if (m.purse < GIVEN_COINS) {
     got.push(`${GIVEN_COINS - m.purse} coins`);

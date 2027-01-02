@@ -29,6 +29,8 @@ export interface PlayerLine {
   slot: number;
   /** '', 'out', 'watching' during a run (also while paused); 'ready' or '' for those the shop waits for; in an adventure the room they are in, and whether they are dead. */
   status: string;
+  /** In an adventure their character's level, as "level 4"; otherwise ''. */
+  level: string;
   you: boolean;
 }
 
@@ -39,10 +41,11 @@ export function playerLines(state: GameState, you?: number): PlayerLine[] {
     name: m.name,
     slot: m.slot,
     you: m === me,
+    level: state.game === 'adventure' ? `level ${m.level}` : '',
     status:
       state.game === 'adventure' ? (isDead(m) ? `dead, ${roomTitle(m)}` : roomTitle(m)) : state.phase === 'playing' && !isActive(m) ? (m.inRun ? 'out' : 'watching') : inShopScreen(state) && m.ready ? 'ready' : '',
   }));
-  return [...here, ...(state.awayNames ?? []).map((name) => ({ name, slot: 0, you: false, status: 'away' }))];
+  return [...here, ...(state.awayNames ?? []).map((name) => ({ name, slot: 0, level: '', you: false, status: 'away' }))];
 }
 
 /** The group shop's prompt: how to get ready, and who we're waiting for. */

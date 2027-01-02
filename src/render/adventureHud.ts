@@ -10,6 +10,8 @@ import { MAX_HEAT, WARM } from '../adventure/heat';
 import { theWorld } from '../adventure/theWorld';
 import { inRoomArea, roomAt } from '../adventure/world';
 import { atCrackedWall, missingKey } from '../adventure/items';
+import { pointsLeft } from '../adventure/levels';
+import { canCast, manaOf, maxMana } from '../adventure/skills';
 import { countOf, hasShieldPower, weaponLevel } from '../adventure/carried';
 import { upgradesWaiting } from '../adventure/gear';
 import { itemName } from '../adventure/itemText';
@@ -41,6 +43,29 @@ export const upgradeLine = (m: Pick<Member, 'items'>, touch: boolean): string | 
   const waiting = upgradesWaiting(m);
   return waiting === 0 ? null : `${prompts(touch).controls.upgrade}: use ${waiting} ${waiting === 1 ? 'upgrade' : 'upgrades'}`;
 };
+
+/** That skill points are waiting to be spent, and how; null without any. */
+export const pointsLine = (m: Pick<Member, 'level' | 'points'>, touch: boolean): string | null => {
+  const left = pointsLeft(m);
+  return left === 0 ? null : `${prompts(touch).controls.bag}: spend ${left} skill ${left === 1 ? 'point' : 'points'}`;
+};
+
+/** The potions that the member has, and their keys: "4: health ×2"; null without any. */
+export const potionLine = (m: Pick<Member, 'items'>): string | null => {
+  const [health, mana] = [countOf(m, 'health-potion'), countOf(m, 'mana-potion')];
+  return [health > 0 ? `4: health ×${health}` : '', mana > 0 ? `5: mana ×${mana}` : ''].filter(Boolean).join('  ·  ') || null;
+};
+
+/** How long the screen shows that there isn't enough mana. */
+const DENIED_TICKS = TICKS_PER_SECOND;
+
+/** The mana bar: how full it is, its number, whether a skill is possible, and whether one was just tried without enough. */
+export const manaBar = (state: Pick<GameState, 'runTicks'>, m: Pick<Member, 'mana' | 'points' | 'denied'>): { share: number; text: string; enough: boolean; denied: boolean } => ({
+  share: Math.min(1, manaOf(m) / maxMana(m)),
+  text: `${manaOf(m)}/${maxMana(m)}`,
+  enough: canCast(m),
+  denied: m.denied?.what === 'skill' && state.runTicks - m.denied.tick < DENIED_TICKS,
+});
 
 /** The same for Dash. */
 export const dashLine = (m: Pick<Member, 'items' | 'dashWait'>): string | null =>
@@ -102,6 +127,7 @@ export function adventureHint(state: GameState, me: Member, touch = false): stri
   if (isDead(me)) return 'You are dead, but keep your things. A teammate with a heart can bring you back.';
   if (me.sparedTick !== null && state.runTicks - me.sparedTick < MESSAGE_TICKS) return 'That would have cost a life. In here it costs nothing.';
   if (me.savedTick !== null && state.runTicks - me.savedTick < MESSAGE_TICKS) return 'A heart brought you back with 1 life.';
+  if (me.denied && me.denied.what !== 'skill' && state.runTicks - me.denied.tick < DENIED_TICKS * 2) return me.denied.what === 'lives' ? 'You have all your lives.' : 'Your mana is full.';
   const world = theWorld();
   if (me.heat >= WARM && world && roomAt(world, me)?.hot) return 'You are getting too hot! Water cools you down.';
   const closed = closedTeleportAt(state, me);

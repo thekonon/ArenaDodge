@@ -11,6 +11,7 @@ import { countOf, firstOf, hasKey, hasTaken, hasShieldPower, isBuff, isDroppable
 import { canUse, isWeapon, ROLES } from './arms';
 import { useGear, wearNew } from './gear';
 import { gainExtraLife, isDead } from './lives';
+import { noPoints } from './levels';
 import { noStock } from './recipes';
 import { isMaterial, type ItemKind } from './room';
 import { theWorld } from './theWorld';
@@ -44,7 +45,7 @@ export function resetItems(state: GameState): void {
   state.coins = [];
   state.roundedUp = false;
   state.paid = [];
-  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, bought: {} });
+  for (const m of state.players) Object.assign(m, { items: [], worn: {}, fitted: {}, weapon: ROLES[m.role].first, purse: 0, crafted: [], gems: {}, level: 1, points: noPoints() });
   useWallsOf(state);
 }
 
@@ -78,7 +79,7 @@ const canUnlock = (state: GameState, m: Member, key: string): boolean => hasKey(
 /** What one player does with items in a tick, after they have moved. `decides`: not in a browser running ahead, which gives no lives. */
 export function updateItemsOf(state: GameState, input: InputState, m: Member, decides: boolean): void {
   forgetDropped(state, m);
-  useGear(m, input.gear ?? [], state.stock.gem);
+  useGear(m, input.gear ?? [], state);
   for (const what of input.drop ?? []) drop(state, m, what);
   pickUp(state, m, decides);
   open(state, closedGates(state, (g) => g.key !== null && distanceToRect(m, g) <= PLAYER_RADIUS + DOOR_REACH && canUnlock(state, m, g.key)));

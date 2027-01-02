@@ -6,11 +6,11 @@ import { door, exit, item, roomFile, shop, start } from '../adventure/testRooms'
 import { theWorld, useRooms } from '../adventure/theWorld';
 import { addMember } from '../game/group';
 import { member } from '../game/testUtils';
-import type { GameState } from '../game/types';
+import type { GameState, Member } from '../game/types';
 import { createPickupNotices } from '../render/pickupNotices';
 import { adventureButtons } from './adventureButtons';
 import { shopRows } from './adventureShop';
-import { inventoryLines, purseLine } from './inventory';
+import { inventoryLines, levelView, purseLine } from './inventory';
 
 useRooms({
   hall: roomFile(1920, 1280, [
@@ -92,9 +92,10 @@ describe('Touch buttons in an adventure', () => {
   it('are shown only on touch, in an adventure being played, when there is something to use or take', () => {
     const s = solo([]);
     const me = member(s, 0);
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null });
+    const skills = { skill: 'Skill', health: null, mana: null };
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null, ...skills });
     me.items = [index('dynamite'), index('turret')];
-    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1', blast: null, dash: null, upgrade: null, read: null });
+    expect(adventureButtons(true, s, me)).toEqual({ bag: 'Bag', map: 'Map', shop: null, dynamite: 'Dynamite ×1', turret: 'Turret ×1', blast: null, dash: null, upgrade: null, read: null, ...skills });
     me.items = [...me.items, powerUpNumber('blast-wave')];
     expect(adventureButtons(true, s, me).blast).toBe('Blast');
     me.blastTicks = 121;
@@ -103,9 +104,12 @@ describe('Touch buttons in an adventure', () => {
     expect(adventureButtons(true, s, me).dash).toBe('Dash');
     me.dashWait = 181;
     expect(adventureButtons(true, s, me).dash).toBe('Dash 4');
+    me.mana = 12 * 23;
+    me.items = [...me.items, powerUpNumber('health-potion'), powerUpNumber('health-potion'), powerUpNumber('mana-potion')];
+    expect(adventureButtons(true, s, me)).toMatchObject({ skill: 'Skill 23/40', health: 'Health ×2', mana: 'Mana ×1' });
     s.turrets = [{ x: me.x, y: me.y, hp: 20, owner: 1, cooldownTicks: 0, bossTouchTicks: 0 }];
     expect(adventureButtons(true, s, me).turret).toBe('Take turret');
-    const none = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null };
+    const none = { bag: null, map: null, shop: null, dynamite: null, turret: null, blast: null, dash: null, upgrade: null, read: null, skill: null, health: null, mana: null };
     Object.assign(me, { x: 800, y: 950 });
     expect(adventureButtons(true, s, me).shop).toBe('Shop');
     expect(adventureButtons(false, s, me)).toEqual(none);
@@ -153,37 +157,65 @@ describe('who has picked up what', () => {
 });
 
 describe('Shop window', () => {
-  const rows = (items: number[], purse: number, bought: Record<string, number> = {}, mode: 'solo' | 'group' = 'solo') => {
-    const s = solo(items);
-    Object.assign(member(s, 0), { purse, bought });
+  const rows = (purse: number, more: Partial<Member> = {}, mode: 'solo' | 'group' = 'solo') => {
+    const s = solo([]);
+    Object.assign(member(s, 0), { purse, ...more });
     return shopRows({ mode }, member(s, 0));
   };
 
   it('shows the goods of a group or of someone alone, with the price of their next level', () => {
-    expect(rows([], 1000).map((r) => [r.name, r.level, r.price])).toEqual([
-      ['Attack speed', '0 of 2 bought', '60 coins'], ['Movement speed', '0 of 2 bought', '40 coins'], ['Damage', '0 of 2 bought', '80 coins'], ['Restore lives', '', 'None missing'],
+    expect(rows(1000).map((r) => [r.name, r.level, r.price])).toEqual([
+      ['Level 2', 'You are level 1', '50 coins'], ['Health potion', '', '150 coins'], ['Mana potion', '', '40 coins'], ['Restore 1 life', '', 'None missing'],
     ]);
-    expect(rows([], 1000, { damage: 1, heart: 3 }, 'group').map((r) => r.price)).toEqual(['60 coins', '40 coins', '160 coins', '60 coins', 'None missing']);
+    expect(rows(1000, { level: 4, items: [powerUpNumber('mana-potion')] }, 'group').map((r) => [r.name, r.level, r.price])).toEqual([
+      ['Level 5', 'You are level 4', '125 coins'], ['Health potion', '', '150 coins'], ['Mana potion', '1 in your bag', '40 coins'], ['Restore 1 life', '', 'None missing'], ['Heart', '', '60 coins'],
+    ]);
   });
 
   it('says what a heart does alone and in a group', () => {
-    const { description } = rows([], 1000, {}, 'group')[3]!;
+    const { description } = rows(1000, {}, 'group')[4]!;
     expect(description).toContain('If you play alone, it brings you back with 1 life');
     expect(description).toContain('In a group, walk up to a dead teammate');
   });
 
   it('says why something can\'t be bought', () => {
-    expect(rows([], 50).map((r) => r.why)).toEqual(['You need 10 more coins.', null, 'You need 30 more coins.', 'You have all your lives.']);
-    expect(rows([], 1000, { damage: 2 })[2]).toMatchObject({ price: 'Sold out', why: 'No more here. Bosses leave more.' });
-    expect(rows(Array(5).fill(index('speed')), 1000)[1]!.why).toBe('5 already work: more would do nothing.');
-    expect(rows([], 60, {}, 'group')[3]!.why).toBeNull();
+    expect(rows(40).map((r) => r.why)).toEqual(['You need 10 more coins.', 'You need 110 more coins.', null, 'You have all your lives.']);
+    expect(rows(1000, { level: 16 })[0]).toMatchObject({ name: 'Level', price: 'Highest', why: 'This is the highest level.' });
+    expect(rows(1000, { items: Array(5).fill(powerUpNumber('health-potion')) })[1]!.why).toBe("You can't carry more than 5.");
   });
 
-  it('says how many lives are missing and what all of them cost', () => {
-    const s = solo([]);
-    const row = (purse: number) => shopRows(s, Object.assign(member(s, 0), { purse, lives: 2, fullLives: 7 }))[3]!;
-    expect(row(500)).toMatchObject({ level: '5 missing', price: '500 coins', why: null });
-    expect(row(500).description).toContain('You have 2 of 7 lives');
-    expect(row(450).why).toBe('You need 50 more coins.');
+  it('says how many lives are missing, and sells one', () => {
+    const [, , , row] = rows(50, { lives: 2, fullLives: 7 });
+    expect(row).toMatchObject({ level: '5 missing', price: '100 coins', why: 'You need 50 more coins.' });
+    expect(row!.description).toContain('You have 2 of 7 lives');
+  });
+});
+
+describe('Level in the bag', () => {
+  it('shows what each thing is now, what a point brings, and a button only while there is a point for it', () => {
+    const me = member(solo([]), 0);
+    expect(levelView(me)).toMatchObject({ level: 'Level 1', points: 'No points to spend' });
+    expect(levelView(me)!.stats.some((l) => l.open)).toBe(false);
+    Object.assign(me, { level: 9, points: { attacks: 2, speed: 0, mana: 5, lives: 0 } });
+    expect(levelView(me)).toEqual({
+      level: 'Level 9',
+      points: '1 point to spend',
+      stats: [
+        { stat: 'attacks', name: 'Attack speed', points: '2/5', now: '+20%', next: 'A point: +10%', open: true },
+        { stat: 'speed', name: 'Movement speed', points: '0/5', now: '+0%', next: 'A point: +5%', open: true },
+        { stat: 'mana', name: 'Mana', points: '5/5', now: '200 at most', next: 'This is the most.', open: false },
+        { stat: 'lives', name: 'Lives', points: '0/5', now: `${me.fullLives} at most`, next: 'A point: +1', open: true },
+      ],
+    });
+    expect(levelView(undefined)).toBeNull();
+  });
+
+  it('potions have a button there as long as they would do something', () => {
+    const s = solo([powerUpNumber('health-potion'), powerUpNumber('mana-potion')]);
+    const me = member(s, 0);
+    const uses = () => inventoryLines(s, me).filter((l) => l.kind.endsWith('potion')).map((l) => l.use?.kind ?? null);
+    expect(uses()).toEqual([null, null]);
+    Object.assign(me, { lives: 1, mana: 0 });
+    expect(uses()).toEqual(['gear drink:health', 'gear drink:mana']);
   });
 });

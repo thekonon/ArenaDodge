@@ -12,7 +12,6 @@ import { countOf, isDroppable, itemOf, type NumberedKind, powerUpNumber } from '
 import { dropAtBody, giveBack, itemsOnGround } from './items';
 import { revive, SHIELD_BACK_TICKS } from './lives';
 import { CRAFTED_KINDS, type ItemKind, MATERIALS } from './room';
-import { boughtOf, GOODS, refusal } from './shop';
 import { door, exit, item, roomFile, shop, start, teleport } from './testRooms';
 import { theWorld, useRooms } from './theWorld';
 
@@ -187,11 +186,12 @@ describe('Dropped buffs and powers', () => {
     expect(ana.shielded).toBe(true);
   });
 
-  it('dropping bought damage lets nobody buy more', () => {
-    Object.assign(ana, { items: [n('damage'), n('damage')], bought: { damage: 2 }, purse: 9999 });
-    drop(n('damage'));
-    const damage = GOODS.find((g) => g.kind === 'damage')!;
-    expect([boughtOf(ana, 'damage'), refusal(ana, damage)]).toEqual([2, 'sold out']);
+  it('potions go to a teammate one by one, also more than a shop sells', () => {
+    Object.assign(ana, { items: [n('health-potion'), n('health-potion')] });
+    Object.assign(ben, { items: Array(5).fill(n('health-potion')) });
+    drop(n('health-potion'));
+    go(ben, 600);
+    expect([countOf(ana, 'health-potion'), countOf(ben, 'health-potion')]).toEqual([1, 6]);
   });
 
   it('a power that works only once stays for someone without it', () => {

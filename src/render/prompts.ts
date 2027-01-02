@@ -46,14 +46,14 @@ export interface Prompts {
   placeWallTitle: string;
 }
 
-const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', craft: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2', dash: 'Q', upgrade: 'U', swap: 'X', read: 'R' };
-const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', craft: 'Craft button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button', dash: 'Dash button', upgrade: 'Upgrade button', swap: 'Bag button', read: 'Read button' };
+const KEY_CONTROLS: Prompts['controls'] = { move: 'WASD or arrows', aim: 'mouse', shoot: 'hold Space', bag: 'B', map: 'M', shop: 'E', craft: 'E', menu: 'P or Esc', dynamite: '1', turret: '3', blast: '2', dash: 'Q', skill: 'F', upgrade: 'U', swap: 'X', read: 'R' };
+const TOUCH_CONTROLS: Prompts['controls'] = { move: 'left thumb', aim: 'right thumb', shoot: 'right thumb', bag: 'Bag button', map: 'Map button', shop: 'Shop button', craft: 'Craft button', menu: 'Pause button', dynamite: 'Dynamite button', turret: 'Turret button', blast: 'Blast button', dash: 'Dash button', skill: 'Skill button', upgrade: 'Upgrade button', swap: 'Bag button', read: 'Read button' };
 
 const KEYS: Prompts = {
   controls: KEY_CONTROLS,
   start: 'Press Space to start',
   help: 'Move: WASD or arrows  ·  Aim: mouse  ·  Shoot: hold Space  ·  Grenade: 1  ·  Laser: 2  ·  Turret: 3  ·  Pause and shop: P',
-  adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Map: ${KEY_CONTROLS.map}  ·  Menu: ${KEY_CONTROLS.menu}`,
+  adventureHelp: `Move: ${KEY_CONTROLS.move}  ·  Aim: ${KEY_CONTROLS.aim}  ·  Shoot: ${KEY_CONTROLS.shoot}  ·  Skill: ${KEY_CONTROLS.skill}  ·  Inventory: ${KEY_CONTROLS.bag}  ·  Map: ${KEY_CONTROLS.map}  ·  Menu: ${KEY_CONTROLS.menu}`,
   openInventory: `${KEY_CONTROLS.bag}: inventory`,
   readLetter: `${KEY_CONTROLS.read}: read it`,
   takeTurret: `${KEY_CONTROLS.turret}: take back the turret`,

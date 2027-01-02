@@ -54,7 +54,11 @@ export function createMember(slot: number, name: string, at: Vec): Member {
     botTicks: 0,
     blastTicks: 0,
     ringTicks: 0,
-    bought: {},
+    level: 1,
+    points: { attacks: 0, speed: 0, mana: 0, lives: 0 },
+    mana: 0,
+    skillTicks: 0,
+    denied: null,
     wallVertical: false,
   };
 }

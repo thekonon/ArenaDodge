@@ -28,14 +28,14 @@ const get = (s: GameState, id: string, i = 0, who = '') => give(s, member(s, i),
 describe('Item ids', () => {
   it('kinds that are all alike have theirs whatever is in the world, and keys and letters get one from their name', () => {
     useRooms(testRooms());
-    expect(gifts().map((g) => g.id)).toEqual(['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster', 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots', 'hunter-hood', 'hunter-cloak', 'hunter-coat', 'hunter-boots', 'mage-hat', 'mage-mantle', 'mage-robe', 'mage-shoes', 'warrior-helm', 'warrior-pauldrons', 'warrior-mail', 'warrior-greaves', 'steel', 'crystal', 'feather', 'hide', 'iron', 'gem']);
+    expect(gifts().map((g) => g.id)).toEqual(['speed', 'attack-speed', 'damage', 'piercing', 'heavy-rounds', 'shield', 'life', 'heart', 'dynamite', 'turret', 'laser-bot', 'blast-wave', 'ring-cannon', 'dash', 'ricochet', 'frost-rounds', 'shotgun', 'sniper-rifle', 'storm-staff', 'fire-staff', 'sword', 'spear', 'google-blaster', 'leather-cap', 'shoulder-pads', 'leather-vest', 'leather-boots', 'master-rounds', 'power-core', 'winged-boots', 'snowshoes', 'plate-armour', 'guardian-helmet', 'heat-cloak', 'obsidian-boots', 'hunter-hood', 'hunter-cloak', 'hunter-coat', 'hunter-boots', 'mage-hat', 'mage-mantle', 'mage-robe', 'mage-shoes', 'warrior-helm', 'warrior-pauldrons', 'warrior-mail', 'warrior-greaves', 'steel', 'crystal', 'feather', 'hide', 'iron', 'gem', 'health-potion', 'mana-potion']);
     room(item('key', 300, 100, 'Laser key'), item('letter', 400, 100, "Ána's note!", 'x'), item('speed', 500, 100));
-    expect(gifts().slice(53).map((g) => g.id)).toEqual(['laser-key', 'ána-s-note']);
+    expect(gifts().slice(55).map((g) => g.id)).toEqual(['laser-key', 'ána-s-note']);
   });
 
   it('the same id is never given twice, except to keys of one name', () => {
     room(item('letter', 300, 100, 'Torn note', 'a'), item('letter', 400, 100, 'Torn note', 'b'), item('key', 500, 100, 'Turret'), item('key', 600, 100, 'Turret'), item('letter', 700, 100, 'Turret-2', 'c'), item('letter', 800, 100, '!?', 'd'));
-    expect(gifts().slice(53).map((g) => g.id)).toEqual(['torn-note', 'torn-note-2', 'turret-2', 'turret-2-2', 'letter']);
+    expect(gifts().slice(55).map((g) => g.id)).toEqual(['torn-note', 'torn-note-2', 'turret-2', 'turret-2-2', 'letter']);
     expect(findGift('torn-note-2')!.item.text).toBe('b');
     expect(findGift('turret')!.item.kind).toBe('turret');
     expect(findGift(' TURRET-2 ')!.item.kind).toBe('key');

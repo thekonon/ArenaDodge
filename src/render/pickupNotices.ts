@@ -82,7 +82,7 @@ export function createPickupNotices(): PickupNotices {
         if (m.slot === me?.slot && m.lives > had.lives && !dead.has(m.slot)) {
           // Lives from a shop were theirs before; an extra one also raises how many they can have.
           const item = m.fullLives === had.fullLives ? 'restored' : now - bossGoneAt < TICKS_PER_SECOND ? 'reward' : 'life';
-          recent = [{ slot: m.slot, name: m.name, item, at: now, count: m.fullLives - had.fullLives }, ...recent];
+          recent = [{ slot: m.slot, name: m.name, item, at: now, count: item === 'restored' ? m.lives - had.lives : m.fullLives - had.fullLives }, ...recent];
         }
         for (const item of new Set(m.items)) {
           if (countNumber(m.items, item) <= countNumber(before, item)) continue;
@@ -104,7 +104,7 @@ export function createPickupNotices(): PickupNotices {
           const found = amountOf([item as Material, count]);
           return [{ slot, yours, item: false, text: state.mode === 'group' ? `Found for everyone: ${found}` : `You found ${found}` }];
         }
-        if (item === 'restored') return [{ slot, yours, item: false, text: 'All lives restored' }];
+        if (item === 'restored') return [{ slot, yours, item: false, text: count > 1 ? `${count} lives back` : '1 life back' }];
         if (item === 'died') return [{ slot, yours, item: false, text: yours ? 'You died' : `${name} died` }];
         const what = itemOf(item as number);
         if (what?.kind === 'letter') return [{ slot, yours, item: true, letter: true, text: `You have ${itemPhrase(what)}` }];

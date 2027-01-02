@@ -87,6 +87,7 @@ whoever reads it:
 | `{turret}` | 3 | Turret button |
 | `{blast}` | 2 | Blast button |
 | `{dash}` | Q | Dash button |
+| `{skill}` | F | Skill button |
 | `{upgrade}` | U | Upgrade button |
 | `{swap}` | X | Bag button |
 | `{read}` | R | Read button |
@@ -151,7 +152,7 @@ An `item` needs a custom string property called `kind`. To add one, select the o
 | `heart` | Brings a dead teammate back, once. Someone who plays alone stands up again with 1 life when they lose their last one. | |
 
 Names have at most 24 characters. The first player to walk over an item gets it. When someone leaves the
-group, everything but their buffs and powers stays where they stood, their coins too. A second weapon or power-up like `dash` of the same kind adds nothing,
+group, they keep what they have for when they come back, and only their hearts stay where they stood. A second weapon or power-up like `dash` of the same kind adds nothing,
 so put at most one of each into the world: in a small room locked with a boss's key, for example, as at the crossroads.
 
 Players choose a class in the lobby: hunter, mage or warrior. They can only use the weapons of their class, so put one
@@ -487,19 +488,21 @@ To add a shop, insert a point and give it the class `shop`. It needs 80 to every
 teleports and 200 to enemies. It can't be in an arena or a fight room. A good place is right before one of those.
 Players stand next to it and press E.
 
-Every shop sells the same (but shows no hearts to someone who plays alone), for each player 2 levels of each in the whole adventure:
+Every shop sells the same (but shows no hearts to someone who plays alone), in this order:
 
-| | First | Second |
+| | Coins | |
 |---|---|---|
-| Attack speed | 60 | 120 |
-| Movement speed | 40 | 80 |
-| Damage | 80 | 160 |
-| A heart, in groups only | 60 | 60, and as many as they want |
+| The next character level | 50, then 25 more each time | 1 skill point; 16 is the highest level |
+| A health potion | 150 | gives 1 lost life back when it is drunk; 5 at most |
+| A mana potion | 40 | fills up the mana when it is drunk; 5 at most |
+| 1 lost life | 100 | at once |
+| A heart, in groups only | 60 | |
 
-They also sell "Restore lives": all the lives a player has lost, for 100 coins each. Every player starts with 2 lives,
-and each extra life raises the number they can get back to by 1. Someone with 2 of 7 lives pays 500.
+Everyone starts at level 1 with 2 lives. They spend skill points in the bag, at most 5 on each of these: 10% more
+attack speed, 5% more walking speed, 20 more mana or 1 more life. Shops sell no buffs and no damage: put `speed` and
+`attack-speed` into rooms, and better weapons and upgrades behind bosses.
 
-All levels together cost 540. Add up the coins of the enemies on the way to see what players can afford.
+All 15 levels together cost 3375. Add up the coins of the enemies on the way to see what players can afford.
 
 ## Materials and the craftsman
 
@@ -539,9 +542,9 @@ kingdoms, and the three crafters stand in the portal yard.
 | Mage | +2 / 3 / 4 levels | attacks +10 / 20 / 30% | 1 / 2 / 3 lives | speed +15 / 25 / 35% |
 | Warrior | 1 / 2 / 3 lives | +2 / 3 / 4 levels | 2 / 3 / 4 lives | speed +15 / 20 / 25% |
 
-These are the tiers 1, 2 and 3. Crafters make tier 1, and each upgrade gem raises a worn piece by one. Or it gives the
-weapon in hand 2 levels for good, 3 times at most. Players use gems in their inventory, and can't take them back. One
-`gem` counts for everyone in the group.
+These are the tiers 1, 2 and 3. Crafters make tier 1, and each upgrade gem raises a piece by one. Or it gives the
+weapon in hand 2 levels for good, 3 times at most. Only the crafter of a player's class uses their gems, and nobody gets
+them back. So put the crafters where players can return to. One `gem` counts for everyone in the group.
 
 ## Puzzles
 

@@ -47,6 +47,6 @@ describe('players on screen', () => {
     const s = groupState(['Ana']);
     expect(playerLines(s, 1)).toHaveLength(1);
     s.awayNames = ['Ben', 'Cy'];
-    expect(playerLines(s, 1).slice(1)).toEqual([{ name: 'Ben', slot: 0, you: false, status: 'away' }, { name: 'Cy', slot: 0, you: false, status: 'away' }]);
+    expect(playerLines(s, 1).slice(1)).toEqual([{ name: 'Ben', slot: 0, level: '', you: false, status: 'away' }, { name: 'Cy', slot: 0, level: '', you: false, status: 'away' }]);
   });
 });

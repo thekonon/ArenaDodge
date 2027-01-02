@@ -23,6 +23,7 @@ import { ARRIVAL_SAFETY_TICKS, bringBack, hurtPlayers, livesOf, rewardLives, upd
 import { buyFrom, leaveCoins, takeCoins } from './shop';
 import { updatePuzzles, usePuzzles } from './puzzles';
 import { theWorld } from './theWorld';
+import { fillMana, useSkill } from './skills';
 import { growPlayerWaves, updateWeapons, useWeapons } from './weapons';
 import { EXIT_RADIUS, roomAt, type Teleport, TELEPORT_LEAVE_RADIUS, TELEPORT_RADIUS } from './world';
 
@@ -71,6 +72,9 @@ function placeAtStart(state: GameState, m: Member, index: number, count: number)
   m.botTicks = 0;
   m.blastTicks = 0;
   m.ringTicks = 0;
+  fillMana(m);
+  m.skillTicks = 0;
+  m.denied = null;
 }
 
 /** Begins the adventure (again) with everyone at the start. */
@@ -161,6 +165,7 @@ export function adventureTick(state: GameState, inputFor: InputFor, starts = tru
     updateAim(state, gun, m);
     fire(state, gun, m);
     useWeapons(state, gun, m);
+    useSkill(state, input, m);
     // After shooting: the aim of this tick belongs to the room it was made in.
     useTeleport(state, m);
     updateItemsOf(state, input, m, starts);

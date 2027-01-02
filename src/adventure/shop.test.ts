@@ -8,9 +8,10 @@ import { input, member, progressOf } from '../game/testUtils';
 import type { GameState, InputState, Member, Vec } from '../game/types';
 import { clearLine } from '../game/walls';
 import { createAdventure } from './adventure';
-import { countOf, extraDamage, fireRateFactor, powerUpNumber, walkFactor } from './carried';
+import { countOf, extraDamage, powerUpNumber, walkFactor } from './carried';
 import { itemsOnGround } from './items';
-import { atShop, GOODS, goodsFor, leaveCoins, refusal } from './shop';
+import { noPoints } from './levels';
+import { atShop, GOODS, goodsFor, leaveCoins, priceOf, refusal, refusalText } from './shop';
 import { appears, enemy, exit, item, roomFile, shop, start, teleport, wall } from './testRooms';
 import { theWorld, useRooms, worldMistakes } from './theWorld';
 import { roomWallsWith } from './world';
@@ -167,10 +168,10 @@ describe('Coins belong to the adventure', () => {
   it('are gone when the adventure starts again', () => {
     const s = solo(at(200, 500), 50);
     s.coins = [{ ...at(500, 800), value: 10 }];
-    member(s, 0).bought = { damage: 2 };
+    Object.assign(member(s, 0), { level: 5, points: { attacks: 2, speed: 1, mana: 0, lives: 0 } });
     Object.assign(s, { phase: 'lost', shopTicks: 1000 });
     run(s, { action: true });
-    expect([s.phase, s.coins, member(s, 0).purse, member(s, 0).bought]).toEqual(['playing', [], 0, {}]);
+    expect([s.phase, s.coins, member(s, 0).purse, member(s, 0).level, member(s, 0).points]).toEqual(['playing', [], 0, 1, noPoints()]);
   });
 });
 
@@ -178,63 +179,58 @@ describe('What a shop sells', () => {
   it('sells within 60 units, to the living only, one thing per press', () => {
     const s = solo(at(900, 1061), 500);
     run(s, { buy1: true });
-    expect([atShop(s, member(s, 0)), member(s, 0).items]).toEqual([false, []]);
+    expect([atShop(s, member(s, 0)), member(s, 0).level]).toEqual([false, 1]);
     put(s, 0, at(900, 1050));
     expect(atShop(s, member(s, 0))).toBe(true);
     run(s, { buy1: true });
-    expect([member(s, 0).purse, countOf(member(s, 0), 'attack-speed')]).toEqual([440, 1]);
+    expect([member(s, 0).purse, member(s, 0).level]).toEqual([450, 2]);
     run(s);
-    expect(member(s, 0).purse).toBe(440);
+    expect(member(s, 0).purse).toBe(450);
     member(s, 0).out = true;
     expect(atShop(s, member(s, 0))).toBe(false);
   });
 
-  it('two levels each, at 60 and 120, 40 and 80, 80 and 160, which work at once', () => {
-    const s = solo(at(900, 1000), 540);
+  it('levels, potions, a life and hearts, and neither buffs nor damage', () => {
+    expect(GOODS.map((g) => g.kind)).toEqual(['level', 'health-potion', 'mana-potion', 'lives', 'heart']);
+    const s = solo(at(900, 1000), 50 + 75 + 100 + 150 + 40);
     const purses = [];
-    for (const key of ['buy1', 'buy1', 'buy1', 'buy2', 'buy2', 'buy2', 'buy3', 'buy3', 'buy3'] as const) {
+    for (const key of ['buy1', 'buy1', 'buy1', 'buy2', 'buy3', 'buy3'] as const) {
       run(s, { [key]: true });
       purses.push(member(s, 0).purse);
     }
-    expect(purses).toEqual([480, 360, 360, 320, 240, 240, 160, 0, 0]);
-    const m = member(s, 0);
-    useGear(m, ['fit']);
-    expect([fireRateFactor(m), walkFactor(m), extraDamage(m)]).toEqual([1.4, 1.2, 2]);
-    expect(GOODS.map((g) => g.kind)).toEqual(['attack-speed', 'speed', 'damage', 'heart', 'lives']);
+    expect(purses).toEqual([365, 290, 190, 40, 0, 0]);
+    expect(member(s, 0)).toMatchObject({ level: 4, items: [powerUpNumber('health-potion'), powerUpNumber('mana-potion')] });
   });
 
-  it('counts levels for each player, and what they found doesn\'t', () => {
+  it('counts levels for each player, and what they found changes no price', () => {
     const s = group('Ana', 'Ben');
     for (const i of [0, 1]) Object.assign(put(s, i, at(900, 1000)), { purse: 1000 });
-    for (let i = 0; i < 2; i++) step(s, [input({ buy3: true }), input()]);
-    expect([countOf(member(s, 0), 'damage'), countOf(member(s, 1), 'damage')]).toEqual([2, 0]);
-    for (let i = 0; i < 2; i++) step(s, [input(), input({ buy3: true })]);
-    expect(countOf(member(s, 1), 'damage')).toBe(2);
-    const speeds = theWorld()!.items.flatMap((x, i) => (x.kind === 'speed' ? [i] : []));
-    member(s, 0).items = speeds;
-    for (let i = 0; i < 3; i++) step(s, [input({ buy2: true }), input()]);
-    expect(walkFactor(member(s, 0))).toBeCloseTo(1.4);
+    member(s, 0).items = theWorld()!.items.flatMap((x, i) => (x.kind === 'speed' ? [i] : []));
+    for (let i = 0; i < 4; i++) step(s, [input({ buy1: true }), input()]);
+    step(s, [input(), input({ buy1: true })]);
+    expect(s.players.map((m) => [m.level, m.purse])).toEqual([[5, 1000 - 50 - 75 - 100 - 125], [2, 950]]);
+    expect(walkFactor(member(s, 0))).toBeCloseTo(1.2);
   });
 });
 
 describe("When something can't be bought", () => {
-  it('takes nothing for what is too expensive, sold out or of no use', () => {
+  it('takes nothing for what is too expensive, above the most or of no use', () => {
     const s = solo(at(900, 1000), 50);
+    const me = member(s, 0);
+    me.level = 2;
     run(s, { buy1: true });
-    expect([member(s, 0).purse, member(s, 0).items]).toEqual([50, []]);
-    member(s, 0).purse = 1000;
-    member(s, 0).items = Array(5).fill(powerUpNumber('speed'));
-    run(s, { buy2: true });
-    member(s, 0).bought = { damage: 2 };
-    run(s, { buy3: true });
-    expect([member(s, 0).purse, member(s, 0).items.length]).toEqual([1000, 5]);
+    expect([me.purse, me.level, refusal(me, GOODS[0]), refusalText(me, GOODS[0], 'too expensive')]).toEqual([50, 2, 'too expensive', 'You need 25 more coins.']);
+    Object.assign(me, { purse: 1000, level: 16, items: Array(5).fill(powerUpNumber('health-potion')) });
+    for (const key of ['buy1', 'buy2', 'buy4'] as const) run(s, { [key]: true });
+    expect([me.purse, me.level, me.items.length]).toEqual([1000, 16, 5]);
+    expect(GOODS.slice(0, 4).map((g) => refusal(me, g))).toEqual(['highest', 'full bag', null, 'none missing']);
   });
 });
 
 describe('Hearts in a shop', () => {
-  it('are for groups only: alone, restoring lives has key 4, and key 5 does nothing', () => {
+  it('are for groups only, and all other goods have the same keys alone as in a group', () => {
     expect(goodsFor('group')).toEqual(GOODS);
-    expect(goodsFor('solo').map((g) => g.kind)).toEqual(['attack-speed', 'speed', 'damage', 'lives']);
+    expect(goodsFor('solo').map((g) => g.kind)).toEqual(['level', 'health-potion', 'mana-potion', 'lives']);
     const alone = solo(at(900, 1000), 100);
     Object.assign(member(alone, 0), { lives: 1, fullLives: 2 });
     run(alone, { buy5: true });
@@ -244,9 +240,9 @@ describe('Hearts in a shop', () => {
 
     const s = group('Ana');
     Object.assign(put(s, 0, at(900, 1000)), { purse: 160, lives: 1, fullLives: 2 });
-    step(s, [input({ buy4: true })]);
-    expect(member(s, 0)).toMatchObject({ lives: 1, purse: 100, items: [powerUpNumber('heart')] });
     step(s, [input({ buy5: true })]);
+    expect(member(s, 0)).toMatchObject({ lives: 1, purse: 100, items: [powerUpNumber('heart')] });
+    step(s, [input({ buy4: true })]);
     expect(member(s, 0)).toMatchObject({ lives: 2, purse: 0 });
   });
 });
@@ -254,62 +250,56 @@ describe('Hearts in a shop', () => {
 describe('Restoring lives in a shop', () => {
   const now = (s: GameState, i = 0) => [member(s, i).lives, member(s, i).fullLives, member(s, i).purse];
 
-  it('brings 2 of 7 back to 7 for 500 coins, is no item, and costs 100 for the next one lost', () => {
-    const s = solo(at(900, 1000), 620);
+  it('gives one of them at a time for 100 coins, as long as any is missing and the coins last', () => {
+    const s = solo(at(900, 1000), 250);
     Object.assign(member(s, 0), { lives: 2, fullLives: 7 });
+    for (const then of [[3, 7, 150], [4, 7, 50], [4, 7, 50]]) {
+      run(s, { buy4: true });
+      expect(now(s)).toEqual(then);
+    }
+    expect(refusalText(member(s, 0), GOODS[3], refusal(member(s, 0), GOODS[3])!)).toBe('You need 50 more coins.');
+    Object.assign(member(s, 0), { lives: 6, purse: 500 });
     run(s, { buy4: true });
-    expect(now(s)).toEqual([7, 7, 120]);
-    expect(member(s, 0)).toMatchObject({ items: [], bought: {} });
     run(s, { buy4: true });
-    expect(now(s)).toEqual([7, 7, 120]);
-    member(s, 0).lives = 6;
-    run(s, { buy4: true });
-    expect(now(s)).toEqual([7, 7, 20]);
-  });
-
-  it('gives nothing when the coins are not enough for all, or none is missing', () => {
-    const s = solo(at(900, 1000), 450);
-    Object.assign(member(s, 0), { lives: 2, fullLives: 7 });
-    run(s, { buy4: true });
-    expect(now(s)).toEqual([2, 7, 450]);
-    Object.assign(member(s, 0), { lives: 3, fullLives: 3 });
-    run(s, { buy4: true });
-    expect(now(s)).toEqual([3, 3, 450]);
+    expect([now(s), member(s, 0).items]).toEqual([[7, 7, 400], []]);
   });
 
   it('is only for the buyer, and only at a shop', () => {
     const s = group('Ana', 'Ben');
     for (const i of [0, 1]) Object.assign(put(s, i, at(900, 1000)), { purse: 500, lives: 1, fullLives: 3 });
-    step(s, [input({ buy5: true }), input()]);
-    expect([now(s), now(s, 1)]).toEqual([[3, 3, 300], [1, 3, 500]]);
+    step(s, [input({ buy4: true }), input()]);
+    expect([now(s), now(s, 1)]).toEqual([[2, 3, 400], [1, 3, 500]]);
     put(s, 1, at(600, 1200));
-    step(s, [input(), input({ buy5: true })]);
+    step(s, [input(), input({ buy4: true })]);
     expect(now(s, 1)).toEqual([1, 3, 500]);
   });
 });
 
 describe('Keeping what was bought', () => {
-  it('levels stay with the dead and are still sold out; two hearts are used one by one', () => {
+  const points = { attacks: 1, speed: 0, mana: 0, lives: 0 };
+
+  it('level, points and potions stay with the dead; two hearts are used one by one', () => {
     const s = group('Ana', 'Ben');
-    Object.assign(put(s, 0, at(900, 1000)), { purse: 360 });
-    put(s, 1, at(700, 1100));
-    for (const key of ['buy3', 'buy3', 'buy4', 'buy4'] as const) step(s, [input({ [key]: true }), input()]);
-    expect([member(s, 0).purse, countOf(member(s, 0), 'heart'), countOf(member(s, 0), 'damage')]).toEqual([0, 2, 2]);
-    Object.assign(member(s, 1), { out: true, lives: 0, bought: { damage: 2 }, items: [powerUpNumber('damage'), powerUpNumber('damage')] });
+    Object.assign(put(s, 0, at(900, 1000)), { purse: 120 });
+    Object.assign(put(s, 1, at(700, 1100)), { lives: 1, invulnerableTicks: 0, level: 3, points, items: Array(2).fill(powerUpNumber('health-potion')) });
+    for (let i = 0; i < 2; i++) step(s, [input({ buy5: true }), input()]);
+    expect([member(s, 0).purse, countOf(member(s, 0), 'heart')]).toEqual([0, 2]);
+    s.shooterShots = [{ ...at(700, 1100), vx: 1, vy: 0 }];
+    run(s);
+    expect(member(s, 1)).toMatchObject({ out: true, level: 3, points });
     put(s, 0, at(700, 1100));
     run(s, {}, 5);
-    expect([member(s, 1).out, countOf(member(s, 0), 'heart')]).toEqual([false, 1]);
-    expect([countOf(member(s, 1), 'damage'), member(s, 1).bought]).toEqual([2, { damage: 2 }]);
+    expect(countOf(member(s, 0), 'heart')).toBe(1);
+    expect(member(s, 1)).toMatchObject({ out: false, level: 3, points, items: Array(2).fill(powerUpNumber('health-potion')) });
   });
 
-  it('stays with its owner who leaves and joins again, who can\'t buy it a second time', () => {
+  it('stays with its owner who leaves and joins again, and the next level is no cheaper', () => {
     const s = group('Ana', 'Ben');
-    Object.assign(put(s, 0, at(700, 1100)), { items: [powerUpNumber('heart'), powerUpNumber('heart'), powerUpNumber('damage')], bought: { damage: 2 } });
+    Object.assign(put(s, 0, at(700, 1100)), { items: [powerUpNumber('heart'), powerUpNumber('mana-potion')], level: 3, points });
     put(s, 1, at(200, 1100));
     const mark = removeMember(s, 1)!;
-    expect(s.dropped).toEqual([]);
     const ana = returnMember(s, mark, 'Ana')!;
-    expect([countOf(ana, 'heart'), ana.bought, refusal({ ...ana, purse: 999 }, GOODS[2])]).toEqual([2, { damage: 2 }, 'sold out']);
+    expect([countOf(ana, 'heart'), countOf(ana, 'mana-potion'), ana.level, ana.points, priceOf(ana, GOODS[0])]).toEqual([1, 1, 3, points, 100]);
   });
 });
 

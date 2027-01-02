@@ -111,6 +111,7 @@ const INPUT_FLAGS = [
   'buy2',
   'laser',
   'dash',
+  'skill',
   'pause',
   'buy3',
   'buy4',
@@ -135,7 +136,7 @@ const INPUT_FLAGS = [
 /** More drops, or uses of gear, than this in one input are ignored. */
 const MAX_DROPS = 8;
 /** Like `wear:leather-cap` (see `src/adventure/gear.ts`). */
-const GEAR_PATTERN = /^[a-z]{2,4}(:[a-z-]{1,20})?$/;
+const GEAR_PATTERN = /^[a-z]{2,5}(:[a-z-]{1,20})?$/;
 const isGear = (raw: unknown): raw is string => typeof raw === 'string' && GEAR_PATTERN.test(raw);
 const isDrop = (raw: unknown): raw is Drop => raw === 'coins' || (Number.isSafeInteger(raw) && (raw as number) >= 0);
 

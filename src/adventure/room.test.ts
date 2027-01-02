@@ -278,7 +278,7 @@ describe('Signs in a room file', () => {
     expect(of()).toEqual(['cellar: the sign at (300, 200) needs the property "text" with what it says.']);
     expect(of('x'.repeat(200))).toEqual([]);
     expect(of('x'.repeat(201))[0]).toContain('longer than 200');
-    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {craft}, {menu}, {dynamite}, {turret}, {blast}, {dash}, {upgrade}, {swap}, {read}.']);
+    expect(of('Press {bagg} or {shop}')).toEqual(['cellar: the sign at (300, 200) has {bagg} in its text, but only these are possible: {move}, {aim}, {shoot}, {bag}, {map}, {shop}, {craft}, {menu}, {dynamite}, {turret}, {blast}, {dash}, {skill}, {upgrade}, {swap}, {read}.']);
     expect(of('x', { size: 'huge' })[0]).toContain('only "large" is possible');
     expect(of('x', { color: 'red' })[0]).toContain('must be like #ff8800');
     expect(mistakesOf(roomFile(960, 640, [sign(1200, 200, 'x')]))).toEqual(['cellar: the sign at (1200, 200) is outside the room.']);

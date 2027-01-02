@@ -27,12 +27,13 @@ import { atShop } from '../adventure/shop';
 import { itemDescription, itemName } from '../adventure/itemText';
 import { isDead } from '../adventure/lives';
 import { MAX_HEAT, WARM } from '../adventure/heat';
+import { SKILL_COST } from '../adventure/skills';
 import { activeBoosts, bossHealth, grenadeCount, isWaveWarning, laserCount, livesHud, secondsUntilNextWave, teleportMessage } from '../game/hud';
 import { cannonDotPosition } from '../game/layout';
 import { fireRateAtLevel, heldTurrets, needsCannon, speedAtLevel, upgradeCost, type Upgrade } from '../game/shop';
 import { isActive } from '../game/members';
 import type { GameKind, GameState, Member, PickupKind, Vec } from '../game/types';
-import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, heatBar, shieldLine, upgradeLine, weaponLine } from './adventureHud';
+import { checkpointLine, adventureHint, blastLine, createFightLine, dashLine, heartsOf, heatBar, manaBar, pointsLine, potionLine, shieldLine, upgradeLine, weaponLine } from './adventureHud';
 import { createPickupNotices } from './pickupNotices';
 import { playerLines, readyPrompt, slotColor, spectatorNote, viewer } from './players';
 import { offscreenArrows } from './arrows';
@@ -59,6 +60,8 @@ import {
 import { drawMapCard } from './mapCard';
 import { MAP_ORDER, MAPS, mapSizeLabel, viewFocus } from '../game/maps';
 
+/** The colour of mana. */
+const MANA = '#4f8cff';
 const COLORS = {
   arena: '#141824',
   grid: '#1c2232',
@@ -203,7 +206,7 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
       ctx.fillStyle = line.slot ? slotColor(line.slot) : COLORS.dim;
       circle(x + 5, y, 5);
       ctx.fill();
-      const label = line.you ? `${line.name} (you)` : line.name;
+      const label = `${line.name}${line.you ? ' (you)' : ''}${line.level ? `  ·  ${line.level}` : ''}`;
       text(label, x + 16, y, size, state.game === 'survival' && (line.status === 'out' || line.status === 'watching') ? COLORS.dim : COLORS.text, 'left');
       if (line.status) {
         const w = (ctx.measureText(label).width ?? 0) + 8;
@@ -325,18 +328,24 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
         } else text(fight.wave, x + w / 2, y + h / 2, 16, COLORS.shield);
         ctx.globalAlpha = 1;
       }
-      text(`${me.purse} coins`, SCREEN_WIDTH - 20, 72, 16, COLORS.coins, 'right');
-      const shield = shieldLine(me);
-      if (shield) text(shield, SCREEN_WIDTH - 20, 48, 14, me.shielded ? COLORS.shield : COLORS.dim, 'right');
-      // On a touch screen its button says it.
-      const blast = touch ? null : blastLine(me);
-      if (blast) text(blast, SCREEN_WIDTH - 20, 94, 14, me.blastTicks > 0 ? COLORS.dim : COLORS.player, 'right');
-      const dash = touch ? null : dashLine(me);
-      if (dash) text(dash, SCREEN_WIDTH - 20, blast ? 114 : 94, 14, me.dashWait > 0 ? COLORS.dim : COLORS.player, 'right');
-      const lines = Number(blast !== null) + Number(dash !== null);
-      text(weaponLine(me), SCREEN_WIDTH - 20, 94 + 20 * lines, 14, COLORS.text, 'right');
-      const upgrade = touch ? null : upgradeLine(me, false);
-      if (upgrade) text(upgrade, SCREEN_WIDTH - 20, 114 + 20 * lines, 14, COLORS.coins, 'right');
+      drawMana(state, me);
+      let y = 46;
+      /** The next line below the lives and the mana; on a touch screen some are on buttons instead. */
+      const line = (words: string | null, color: string, size = 14) => {
+        if (words) text(words, SCREEN_WIDTH - 20, (y += 20), size, color, 'right');
+      };
+      line(shieldLine(me), me.shielded ? COLORS.shield : COLORS.dim);
+      line(`${me.purse} coins`, COLORS.coins, 16);
+      if (!touch) {
+        line(blastLine(me), me.blastTicks > 0 ? COLORS.dim : COLORS.player);
+        line(dashLine(me), me.dashWait > 0 ? COLORS.dim : COLORS.player);
+      }
+      line(weaponLine(me), COLORS.text);
+      if (!touch) {
+        line(potionLine(me), COLORS.text);
+        line(upgradeLine(me, false), COLORS.coins);
+      }
+      line(pointsLine(me, touch), COLORS.coins);
     }
     if (me) drawHeat(state, me);
     text(adventureTime(state), SCREEN_WIDTH / 2, 48, 16, COLORS.dim);
@@ -367,6 +376,27 @@ export function createUi(canvas: HTMLCanvasElement): Ui {
   const isBehind = (state: GameState, me: Vec, you: number | undefined, x: number, y: number, w: number, h: number): boolean => {
     const camera = screenCamera(state, you);
     return me.x - camera.x > x - 30 && me.x - camera.x < x + w + 30 && me.y - camera.y < y + h + 30;
+  };
+
+  /** The mana bar under the lives: dim while there isn't enough for a skill, and red for a moment after trying one. */
+  const drawMana = (state: GameState, me: Member) => {
+    const mana = manaBar(state, me);
+    const [w, h] = [108, 15];
+    const [x, y] = [SCREEN_WIDTH - 20 - w, 38];
+    const blinks = mana.denied && state.runTicks % 20 < 10;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    ctx.fillStyle = mana.denied ? COLORS.enemy : MANA;
+    ctx.globalAlpha = mana.enough ? 1 : 0.6;
+    ctx.fillRect(x, y, w * mana.share, h);
+    ctx.globalAlpha = 1;
+    if (blinks) {
+      ctx.strokeStyle = COLORS.text;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+    }
+    // Inside the bar: on a touch screen there are buttons beside it.
+    text(mana.denied ? `Skill: ${SKILL_COST} mana` : mana.text, x + w / 2, y + h / 2 + 1, 11, COLORS.text);
   };
 
   /** A centred line on a dark band. */

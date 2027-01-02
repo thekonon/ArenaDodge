@@ -1,8 +1,8 @@
 /** The window of an adventure's shop: its goods, their prices, and why one can't be bought. Like the inventory, it belongs to this browser. */
 import { itemDescription, itemName } from '../adventure/itemText';
-import { itemOf, powerUpNumber } from '../adventure/carried';
+import { countOf, itemOf, powerUpNumber } from '../adventure/carried';
 import { missingLives } from '../adventure/lives';
-import { boughtOf, type GoodKind, GOODS, goodsFor, priceOf, refusal, refusalText } from '../adventure/shop';
+import { type GoodKind, GOODS, goodsFor, priceOf, refusal, refusalText } from '../adventure/shop';
 import { SCREEN_WIDTH } from '../game/constants';
 import type { GameState, Member } from '../game/types';
 import { el, icon } from './inventory';
@@ -13,10 +13,10 @@ export type BuyKey = (typeof KEYS)[number];
 export interface ShopRow {
   kind: GoodKind;
   name: string;
-  /** "1 of 2 bought", or "5 missing" for lives; '' for what has no levels. */
+  /** "You are level 3", "2 in your bag", or "5 missing" for lives; '' if there is nothing to say. */
   level: string;
   description: string;
-  /** "60 coins", "Sold out", or "None missing". */
+  /** "60 coins", "None missing" or "Highest". */
   price: string;
   /** Why it can't be bought, or null. */
   why: string | null;
@@ -27,33 +27,24 @@ export function shopRows(state: Pick<GameState, 'mode'>, me: Member): ShopRow[] 
   return goodsFor(state.mode).map((good) => {
     const why = refusal(me, good);
     const price = priceOf(me, good);
+    const row = { kind: good.kind, price: `${price} coins`, why: why && refusalText(me, good, why) };
+    if (good.kind === 'level') {
+      return { ...row, name: price === null ? 'Level' : `Level ${me.level + 1}`, level: `You are level ${me.level}`, description: '1 skill point, for faster attacks, faster walking, more mana or 1 more life. You spend it in your bag.', price: price === null ? 'Highest' : row.price };
+    }
     // No item: it gives back what was lost.
     if (good.kind === 'lives') {
       const missing = missingLives(me);
-      return {
-        kind: good.kind,
-        name: 'Restore lives',
-        level: missing > 0 ? `${missing} missing` : '',
-        description: `You have ${me.lives} of ${me.fullLives} lives. ${good.perMissing} coins for each missing one, all at once.`,
-        price: missing > 0 ? `${price} coins` : 'None missing',
-        why: why && refusalText(me, good, why),
-      };
+      return { ...row, name: 'Restore 1 life', level: missing > 0 ? `${missing} missing` : '', description: `At once. You have ${me.lives} of ${me.fullLives} lives.`, price: missing > 0 ? row.price : 'None missing' };
     }
     const item = itemOf(powerUpNumber(good.kind))!;
-    return {
-      kind: good.kind,
-      name: itemName(item),
-      level: typeof good.prices === 'number' ? '' : `${boughtOf(me, good.kind)} of ${good.prices.length} bought`,
-      description: itemDescription(item),
-      price: price === null ? 'Sold out' : `${price} coins`,
-      why: why && refusalText(me, good, why),
-    };
+    const have = countOf(me, good.kind);
+    return { ...row, name: itemName(item), level: have > 0 ? `${have} in your bag` : '', description: itemDescription(item) };
   });
 }
 
 export interface AdventureShop {
-  /** Shows the window, or hides it (null). `group`: says that the others play on. */
-  show(view: { coins: number; rows: ShopRow[] } | null, group: boolean, touch: boolean): void;
+  /** Shows the window, or hides it (null). `points`: that there are skill points to spend, and how. `group`: says that the others play on. */
+  show(view: { coins: number; rows: ShopRow[]; points: string | null } | null, group: boolean, touch: boolean): void;
 }
 
 /** Builds the window in `stage`, sized with the game canvas like the inventory (1em = 16 arena units). */
@@ -89,7 +80,8 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
   });
   const list = el('div', 'shop-rows');
   list.append(...rows.map((r) => r.row));
-  root.append(title, note, list, el('p', '', 'Better powers come from bosses.'), close);
+  const foot = el('p', 'shop-foot');
+  root.append(title, note, list, foot, close);
   stage.append(root);
 
   const fit = () => {
@@ -108,6 +100,8 @@ export function createAdventureShop(stage: HTMLElement, canvas: HTMLCanvasElemen
       if (view === null) return;
       coins.textContent = `${view.coins} coins`;
       note.hidden = !group;
+      foot.textContent = view.points ?? 'Better powers come from bosses.';
+      foot.classList.toggle('points', view.points !== null);
       rows.forEach((line, i) => {
         const r = view.rows[i];
         line.row.hidden = r === undefined;

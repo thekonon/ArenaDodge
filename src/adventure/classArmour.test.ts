@@ -40,7 +40,13 @@ const make = (s: GameState, kind: ArmourKind, i = 0) => {
   go(s, role, i);
   run(s, { [`buy${recipesOf(role).findIndex((r) => r.kind === kind) + 1}`]: true }, i);
 };
-const gem = (s: GameState, kind: string, i = 0) => run(s, { gear: [`gem:${kind}`] }, i);
+/** Uses a gem at the crafter of their class: on a piece of theirs, or on the weapon in hand. */
+const gem = (s: GameState, kind: string, i = 0) => {
+  const { role } = member(s, i);
+  go(s, role, i);
+  const n = recipesOf(role).findIndex((r) => r.kind === kind);
+  run(s, { [`buy${(n < 0 ? 4 : n) + 1}`]: true }, i);
+};
 
 describe('The crafters of the classes', () => {
   it.each(ROLES)('the one for the %s makes its four pieces, for which 5 hide and 4 iron are enough, and they are worn at once', (role) => {
@@ -53,7 +59,7 @@ describe('The crafters of the classes', () => {
     expect([materialsLeft(s, me), me.purse]).toEqual([{ ...noStock(), gem: 6 }, 0]);
     expect(Object.values(leftAfter(all, kinds)).every((n) => n >= 0)).toBe(true);
     // Once each.
-    s.stock = { ...all, hide: 20, iron: 20 };
+    s.stock = { ...all, hide: 20, iron: 20, gem: 0 };
     for (const kind of kinds) make(s, kind);
     expect(me.crafted).toEqual(kinds);
   });
@@ -70,14 +76,14 @@ describe('The crafters of the classes', () => {
       expect(view.rows.map((r) => r.state)).toEqual(Array(4).fill('missing'));
       expect([view.rows.length, view.note]).toEqual([4, expect.stringContaining(`Only ${role}s`)]);
     }
-    expect(craftView(s, go(s, 'mage')).rows.map((r) => r.state)).toEqual(Array(4).fill('possible'));
+    expect(craftView(s, go(s, 'mage')).rows.map((r) => r.state)).toEqual([...Array(4).fill('possible'), 'gem']);
   });
 
   it('says what is missing, and where it is found', () => {
     const s = solo('warrior', { ...noStock(), hide: 1 });
     const view = craftView(s, go(s, 'warrior'));
-    expect(view).toMatchObject({ title: "Warriors' crafter", materials: ['hide', 'iron'] });
-    expect(view.rows.map((r) => r.missing)).toEqual(['Missing: 1 iron', 'Missing: 2 iron', 'Missing: 1 hide, 1 iron', 'Missing: 1 hide']);
+    expect(view).toMatchObject({ title: "Warriors' crafter", materials: ['hide', 'iron', 'gem'] });
+    expect(view.rows.map((r) => r.missing)).toEqual(['Missing: 1 iron', 'Missing: 2 iron', 'Missing: 1 hide, 1 iron', 'Missing: 1 hide', 'An upgrade gem would bring 2 more levels.']);
     expect(craftView({ ...s, stock: noStock() }, member(s, 0)).note).toContain('levels of the three kingdoms');
     make(s, 'warrior-mail');
     expect([countOf(member(s, 0), 'warrior-mail'), s.stock.hide]).toEqual([0, 1]);
@@ -176,10 +182,11 @@ describe('Armour of a class', () => {
     gem(s, 'hunter-boots');
     const me = member(s, 0);
     me.items = [...me.items, ...Array(5).fill(powerUpNumber('speed'))];
-    expect(walkFactor(me)).toBeCloseTo(1.85);
+    Object.assign(me, { level: 6, points: { attacks: 0, speed: 5, mana: 0, lives: 0 } });
+    expect(walkFactor(me)).toBeCloseTo(2.1);
     Object.assign(me, { x: 1200, y: 400 });
     run(s, { right: true });
-    expect(me.x - 1200).toBeCloseTo((PLAYER_SPEED * 1.85) / TICKS_PER_SECOND);
+    expect(me.x - 1200).toBeCloseTo((PLAYER_SPEED * 2.1) / TICKS_PER_SECOND);
     for (let t = 0; t < 120; t++) run(s, { right: true });
     expect(me.x).toBeCloseTo(1500 - PLAYER_RADIUS);
   });
@@ -200,14 +207,40 @@ describe('Upgrade gems', () => {
     expect([extraDamage(me), me.gems]).toEqual([6, { pistol: 3 }]);
   });
 
-  it('only go into what is in hand or worn, as many as were found, whatever a client sends', () => {
+  it('are used only at the crafter of their class, as many as were found, whatever a client sends', () => {
     const s = solo('hunter', { ...all, gem: 1 });
     const me = member(s, 0);
-    me.items = [powerUpNumber('shotgun')];
-    run(s, { gear: ['gem:shotgun', 'gem:sword', 'gem:hunter-hood', 'gem:leather-cap', 'gem:key', 'gem', 'gem:constructor', 'gem:'] });
-    expect(me.gems).toEqual({});
-    run(s, { gear: Array(8).fill('gem:pistol') });
+    me.items = [powerUpNumber('shotgun'), powerUpNumber('hunter-hood')];
+    const buyAll = { buy1: true, buy5: true, gear: ['gem:pistol', 'gem:hunter-hood', 'gem'] };
+    for (const p of [{ x: 200, y: 900 }, { x: PLACE.mage, y: 900 }, { x: PLACE.warrior, y: 900 }]) {
+      Object.assign(me, p);
+      run(s, buyAll);
+      expect(me.gems).toEqual({});
+    }
+    go(s, 'hunter');
+    for (let n = 0; n < 8; n++) run(s, { buy5: true });
     expect([me.gems, materialsLeft(s, me).gem]).toEqual([{ pistol: 1 }, 0]);
+  });
+
+  it('raise a piece that is not worn too, but its life counts only when it is', () => {
+    const s = solo('warrior');
+    const me = member(s, 0);
+    make(s, 'warrior-mail');
+    Object.assign(me, { lives: 3 });
+    const most = me.fullLives;
+    gem(s, 'warrior-mail');
+    expect([me.lives, me.fullLives]).toEqual([4, most + 1]);
+    useGear(me, ['off:body']);
+    const without = [me.lives, me.fullLives];
+    gem(s, 'warrior-mail');
+    expect([me.lives, me.fullLives, me.gems]).toEqual([...without, { 'warrior-mail': 2 }]);
+  });
+
+  it("go into a weapon of all classes at one's own crafter", () => {
+    const s = solo('warrior');
+    Object.assign(member(s, 0), { items: [powerUpNumber('google-blaster')], weapon: 'google-blaster' });
+    gem(s, 'google-blaster');
+    expect(weaponLevel(member(s, 0), 'google-blaster')).toBe(2);
   });
 
   it('count once for each player of a group', () => {
@@ -221,20 +254,22 @@ describe('Upgrade gems', () => {
     expect(s.players.map((m) => m.gems)).toEqual([{ pistol: 1 }, { knife: 1 }]);
   });
 
-  it('are in the bag, with a button at what they can improve that says what happens', () => {
-    const s = solo('hunter', { ...all, gem: 2 });
+  it('have a button at the crafter that says what happens, and none in the bag', () => {
+    const s = solo('hunter', { ...all, gem: 3 });
     const me = member(s, 0);
     make(s, 'hunter-coat');
-    const buttons = () => slotLines(me, materialsLeft(s, me).gem).flatMap((l) => (l.line?.gem ? [l.line.gem] : []));
-    expect(buttons()).toEqual([
-      { kind: 'gear gem:hunter-coat', label: 'Use a gem: tier 2. You have 2 more lives, and you attack 10% more often.' },
-      { kind: 'gear gem:pistol', label: 'Use a gem: 2 more levels, for good.' },
-    ].sort((a, b) => buttons().findIndex((x) => x.kind === a.kind) - buttons().findIndex((x) => x.kind === b.kind)));
-    expect(inventoryLines(s, me).find((l) => l.kind === 'gem')).toMatchObject({ name: 'Upgrade gem', count: 2 });
+    const rows = () => craftView(s, me).rows.map((r) => [r.kind, r.state, r.missing]);
+    expect(rows().slice(2)).toEqual([['hunter-coat', 'gem', 'A gem: tier 2.'], ['hunter-boots', 'possible', ''], ['pistol', 'gem', 'A gem: 2 more levels.']]);
+    expect(inventoryLines(s, me).find((l) => l.kind === 'gem')).toMatchObject({ name: 'Upgrade gem', count: 3, use: null });
+    expect(itemDescription({ kind: 'gem' })).toContain('The crafter of your class');
+    expect(JSON.stringify(slotLines(me))).not.toContain('gear gem');
+    gem(s, 'hunter-coat');
     gem(s, 'hunter-coat');
     gem(s, 'pistol');
-    expect([buttons(), inventoryLines(s, me).some((l) => l.kind === 'gem')]).toEqual([[], false]);
-    expect(slotLines(me).find((l) => l.line?.kind === 'hunter-coat')!.line!.description).toContain('Tier 2 of 3');
+    expect(rows().slice(2)).toEqual([['hunter-coat', 'made', 'Tier 3 is the highest.'], ['hunter-boots', 'possible', ''], ['pistol', 'made', 'An upgrade gem would bring 2 more levels.']]);
+    expect(inventoryLines(s, me).some((l) => l.kind === 'gem')).toBe(false);
+    expect(slotLines(me).find((l) => l.line?.kind === 'hunter-coat')!.line!.description).toContain('Tier 3 of 3');
+    expect(craftView(s, me, 'mage')).toMatchObject({ rows: [{ state: 'missing' }, { state: 'missing' }, { state: 'missing' }, { state: 'missing' }], note: expect.stringContaining('The crafter for hunters is close by, and also uses your gems.') });
   });
 
   it('stay with their owner when they die', () => {

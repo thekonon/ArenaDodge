@@ -14,7 +14,7 @@ import { packWaiting, unpackWaiting, type Waiting } from './waiting';
  * Raise this when a saved adventure would no longer go on rightly: when the state or its members get or lose a field
  * (a test notices), or a field, or the number of a kind of item, means something else than before.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** `world`: whose rooms the numbers in the state belong to. */
 export interface SavedAdventure {
