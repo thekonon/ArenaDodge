@@ -64,7 +64,7 @@ The map SHALL show the explored parts of rooms, true to scale and in the colours
 - **THEN** it can be recognised on the map
 
 ### Requirement: The unexplored is missing
-What is not explored SHALL NOT be on the map, neither its walls nor what is in it, and nothing says how large a room is beyond its explored parts. A room that nobody has entered is not shown, and neither is its name. A seen teleport that leads to such a room is marked as leading somewhere unknown.
+What is not explored SHALL NOT be on the map, neither its walls nor what is in it, and nothing says how large a room is beyond its explored parts. A room that nobody has entered is not shown, and neither is its name. A seen teleport that leads to such a room is marked as leading somewhere unknown, or to a boss.
 
 #### Scenario: Half a room
 - **WHEN** only the left half of a room is explored
@@ -72,7 +72,11 @@ What is not explored SHALL NOT be on the map, neither its walls nor what is in i
 
 #### Scenario: Portal not yet used
 - **WHEN** a player has seen the portal to the Laser Kingdom but nobody has gone through it
-- **THEN** the portal is on the map with a "?", without a line or the name of the room behind it
+- **THEN** the portal is on the map with a "!", as a boss waits there, without a line or the name of the room behind it
+
+#### Scenario: Teleport not yet used
+- **WHEN** a player has seen the teleport from the starting area to the crossroads but nobody has gone through it
+- **THEN** it is on the map with a "?"
 
 ### Requirement: Where rooms are on the map
 Each room SHALL have a fixed place on the map that doesn't change while exploring: further right the more teleports it is from the start, and never over another room. A line joins two connected teleports once both are explored. Portals count for neither: no line leads from them, and they bring no room closer.
@@ -179,3 +183,14 @@ Pointing at an item's picture with the mouse, or tapping it, SHALL show its name
 #### Scenario: At the edge
 - **WHEN** a player points at a picture at the edge of the map's window
 - **THEN** the whole name can be read
+
+### Requirement: Ways to a boss on the map
+The map SHALL show a teleport or portal that leads to an arena whose boss isn't defeated yet in orange with a "!", whether or not somebody has been there. Once the boss is defeated it is shown like the others.
+
+#### Scenario: Not defeated
+- **WHEN** a player has seen the portal to the Observatory, whose boss isn't defeated
+- **THEN** it is on the map in orange with a "!"
+
+#### Scenario: Defeated
+- **WHEN** the laser boss is defeated
+- **THEN** its portal is violet on the map, without "!"
