@@ -278,7 +278,8 @@ A room with a `laser-boss`, `wave-boss`, `charge-boss`, `main-boss`, `frost-king
 
 - **Nobody gets out** before the boss is defeated. Teleports that lead to other rooms are closed and look red.
   Teammates can still come in.
-- **The boss wakes** as soon as a player arrives, wherever it stands. On Medium and Hard it regains 5 health every second.
+- **The boss wakes** as soon as a player arrives, wherever it stands. On Medium and Hard it regains 5 health every second,
+  but a group's first `laser-boss`, `wave-boss` or `charge-boss` only 1.
 - **New enemies** come every 10 seconds: 8 chasers and 2 shooters that take 1 hit each. They appear anywhere that
   players can walk to, at least 200 away from them. On Medium and Hard a crowd comes on top of that, once, when the
   boss has half its health left. They take 1 hit each too, and leave no coins. So leave enough free space.

@@ -118,17 +118,80 @@ describe('Arena boss', () => {
     expect(boss(s).attack).toBeTruthy();
   });
 
-  it.each(['medium', 'hard'] as const)('regains 5 health a second on %s, up to its full health', (difficulty) => {
-    rooms();
-    const s = Object.assign(inArena(), { difficulty });
-    boss(s).hp = 900;
+  const KINGDOM = ['laser-boss', 'wave-boss', 'charge-boss'] as const;
+  /** `a` and `b` with a boss each, and `hall`, where nobody is in a fight. */
+  const twoArenas = (first: string, second: string) => {
+    useRooms({
+      a: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T1'), enemy(first, 1200, 640, 1000), wall(700, 300, 20, 600)]),
+      b: roomFile(1920, 1280, [teleport('T1', 150, 150, 'hall/T2'), enemy(second, 1200, 640, 1000), wall(700, 300, 20, 600)]),
+      hall: roomFile(960, 640, [start(200, 500), exit(860, 500), teleport('T1', 150, 150, 'a/T1'), teleport('T2', 450, 150, 'b/T1')]),
+    });
+    expect(worldMistakes()).toEqual([]);
+  };
+  /** What the boss regains in 10 seconds in which nothing hits it. */
+  const regained = (s: GameState, i: number) => {
+    const b = s.bosses.find((x) => x.id === i)!;
+    b.hp = b.maxHp - 100;
     run(s, {}, 600);
-    expect(boss(s).hp).toBe(950);
-    boss(s).hp = 998;
-    run(s, {}, 60);
-    expect(boss(s).hp).toBe(1000);
-    run(s, {}, 60);
-    expect(boss(s).hp).toBe(1000);
+    return b.hp - (b.maxHp - 100);
+  };
+
+  it.each(['medium', 'hard'] as const)('regains 1 health a second on %s as the first one, up to its full health', (difficulty) => {
+    for (const kind of KINGDOM) {
+      twoArenas(kind, 'laser-boss');
+      const s = Object.assign(inArena(), { difficulty });
+      run(s);
+      expect([boss(s).maxHp, regained(s, 0)]).toEqual([1000, 10]);
+      boss(s).hp = 998;
+      run(s, {}, 120);
+      expect(boss(s).hp).toBe(1000);
+      run(s, {}, 120);
+      expect(boss(s).hp).toBe(1000);
+    }
+  });
+
+  it.each(['medium', 'hard'] as const)('regains 5 health a second on %s as a later one', (difficulty) => {
+    for (const kind of KINGDOM) {
+      twoArenas('laser-boss', kind);
+      const s = Object.assign(inArena(undefined, at(200, 500, 2)), { difficulty });
+      s.beaten = [0];
+      s.bosses = s.bosses.filter((b) => b.id !== 0);
+      run(s);
+      put(s, 0, at(300, 1000, 1));
+      run(s);
+      expect([boss(s).maxHp, regained(s, 1)]).toEqual([4000, 50]);
+    }
+  });
+
+  it.each(['medium', 'hard'] as const)('regains 5 health a second on %s as a great one, whoever is defeated', (difficulty) => {
+    for (const kind of ['main-boss', 'frost-king', 'volcano-king']) {
+      for (const beaten of [[], [0]]) {
+        twoArenas('laser-boss', kind);
+        const s = Object.assign(inArena(undefined, at(200, 500, 2)), { difficulty });
+        s.beaten = [...beaten];
+        run(s);
+        put(s, 0, at(300, 1000, 1));
+        run(s);
+        expect(regained(s, 1)).toBe(50);
+      }
+    }
+  });
+
+  it('keeps its slow healing when a teammate defeats another one, until the fight starts over', () => {
+    twoArenas('laser-boss', 'wave-boss');
+    const s = Object.assign(group('Ana', 'Ben'), { difficulty: 'medium' as const });
+    put(s, 0, at(300, 1000, 0));
+    put(s, 1, at(300, 1000, 1));
+    run(s);
+    boss(s).hp = 1;
+    hit(s);
+    expect(s.beaten).toEqual([0]);
+    expect([boss(s).maxHp, regained(s, 1)]).toEqual([1000, 10]);
+    put(s, 1, at(200, 500, 2));
+    run(s);
+    put(s, 1, at(300, 1000, 1));
+    run(s);
+    expect([boss(s).maxHp, regained(s, 1)]).toEqual([4000, 50]);
   });
 
   it('regains none on easy, and has full health again when the fight starts over', () => {

@@ -25,7 +25,7 @@ import { withIceWalls, withMoreWalls } from './iceWalls';
 import { targetsIn } from './puzzles';
 import { moveRunners, updateKingdomShooters, wakePacks } from './kingdomEnemies';
 import { facingOnArrival, GUARD_WAITS_FACING, shieldStops } from './frostEnemies';
-import { fullHealth, restoreBoss, stayAwake } from './arena';
+import { fullHealth, healEvery, restoreBoss, stayAwake } from './arena';
 import { rulesOf } from './difficulty';
 import { stillToCome } from './fights';
 import { isBossKind, isSpecialKind } from './room';
@@ -294,7 +294,7 @@ function updateRoom(view: GameState, world: World, starts: boolean): void {
   // Nobody can hide from an arena's boss: they can't leave either.
   if (boss && isSpecialKind(kind)) {
     boss.awake = true;
-    stayAwake(boss, rulesOf(view).bossesHeal);
+    stayAwake(boss, healEvery(view, world, boss));
   }
   const awake = boss?.awake ? boss : null;
   // Whoever is pushed does nothing of their own in that tick, but a bomber about to explode does.

@@ -20,6 +20,8 @@ import { inRoomArea, type Room, type Teleport, type World } from './world';
 
 /** An awake arena boss regains 1 health this often: 5 a second. */
 export const HEAL_EVERY_TICKS = TICKS_PER_SECOND / 5;
+/** The first kingdom boss of a group only 1 a second: starting weapons deal little more than 5. */
+export const FIRST_HEAL_EVERY_TICKS = TICKS_PER_SECOND;
 export const BRING_EVERY_TICKS = 10 * TICKS_PER_SECOND;
 /** What a boss brings each time. */
 export const BROUGHT = { chaser: 8, shooter: 2 } as const;
@@ -67,10 +69,17 @@ export function arenaBoss(state: GameState, p: Vec): { name: string; hp: number;
   return { name: BOSS_NAMES[kind] ?? '', hp: boss.hp, maxHp: boss.maxHp };
 }
 
-/** One tick of being awake: the boss heals, if `heals`. */
-export function stayAwake(boss: Boss, heals: boolean): void {
+/** The ticks in which an arena's boss regains 1 health, or null if it doesn't. One that began with the health its designer gave it is a group's first: all later ones have more. */
+export function healEvery(state: Pick<GameState, 'difficulty'>, world: World, boss: Boss): number | null {
+  if (!rulesOf(state).bossesHeal) return null;
+  const { kind, hits } = world.enemies[boss.id!]!;
+  return isKingdomBoss(kind) && boss.maxHp === hits ? FIRST_HEAL_EVERY_TICKS : HEAL_EVERY_TICKS;
+}
+
+/** One tick of being awake: the boss regains 1 health every so many ticks, or never. */
+export function stayAwake(boss: Boss, every: number | null): void {
   boss.awakeTicks = (boss.awakeTicks ?? 0) + 1;
-  if (heals && boss.awakeTicks % HEAL_EVERY_TICKS === 0) boss.hp = Math.min(boss.maxHp, boss.hp + 1);
+  if (every !== null && boss.awakeTicks % every === 0) boss.hp = Math.min(boss.maxHp, boss.hp + 1);
 }
 
 /** The health an arena's boss begins a fight with now. */
