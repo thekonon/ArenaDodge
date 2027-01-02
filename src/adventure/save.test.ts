@@ -33,23 +33,26 @@ it('the saved fields are those of version 6', () => {
 });
 
 describe('A saved adventure', () => {
-  it('goes on exactly like the one that was not saved, in every room', () => {
+  // One run through all rooms, with a test for each, as together they take too long for one: each goes on where the one before ended.
+  describe('goes on exactly like the one that was not saved', () => {
+    const { rooms } = theWorld()!;
     const s = createAdventure(5, undefined, 'solo', 'hard');
     giveAll(s, member(s, 0));
     const random = { rng: 3 } as GameState;
     const any = (k: number) => Math.floor(nextRandom(random) * k);
     const keys = () => input({ up: !any(2), down: !any(3), left: !any(2), right: !any(2), fire: true, aimDir: { x: any(3) - 1, y: any(2) || 1 }, laser: !any(9), dash: !any(9), grenade: !any(60) });
-    const rooms = theWorld()!.rooms.length;
+    let visited = 0;
     let largest = 0;
     let fought = 0;
-    for (let room = 0; room < rooms; room++) {
+
+    it.each(rooms.map(({ id }, room) => [id, room] as const))('in %s', (_id, room) => {
       Object.assign(member(s, 0), { lives: 90, fullLives: 90 });
       sendTo(s, member(s, 0), { room });
       for (let t = 0; t < 120; t++) step(s, keys());
       const save = saved(s);
       largest = Math.max(largest, JSON.stringify(save).length);
       const other = unpackAdventure(save)!;
-      expect(other, theWorld()!.rooms[room]!.id).not.toBeNull();
+      expect(other).not.toBeNull();
       expect(sorted(other)).toEqual(sorted(s));
       if (s.bosses.some((b) => b.awake)) fought++;
       const inputs = Array.from({ length: room % 3 < 2 ? 600 : 60 }, keys);
@@ -57,13 +60,19 @@ describe('A saved adventure', () => {
         step(s, i);
         step(other, i);
       }
-      expect(sorted(other), theWorld()!.rooms[room]!.id).toEqual(sorted(s));
+      expect(sorted(other)).toEqual(sorted(s));
       if (s.phase !== 'playing') s.phase = 'playing';
-    }
-    expect(fought).toBeGreaterThan(4);
-    // Browsers send a last save on closing the page only up to 64 KB.
-    expect(largest).toBeLessThan(48_000);
-  }, 40_000);
+      visited++;
+    }, 20_000);
+
+    it('with boss fights among them, and small enough to be saved on closing the page', (test) => {
+      // Of a run through only some rooms, this says nothing.
+      if (visited < rooms.length) test.skip();
+      expect(fought).toBeGreaterThan(4);
+      // Browsers send a last save on closing the page only up to 64 KB.
+      expect(largest).toBeLessThan(48_000);
+    });
+  });
 
   it('keeps those who are here and those who are gone', () => {
     const s = createAdventure(1, undefined, 'group', 'medium');

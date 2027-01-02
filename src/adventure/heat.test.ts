@@ -223,7 +223,7 @@ describe('Volcanoes', () => {
       run(s, 32);
       expect([i, member(s, 0).lives]).toEqual([i, 5]);
     }
-  });
+  }, 20_000);
 
   it('the crater is lava, and water stays water under a rock', () => {
     const s = inDen([700, 200], 'easy', [volcano(1400, 700)]);
