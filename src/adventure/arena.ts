@@ -14,7 +14,7 @@ import { marked } from './frostEnemies';
 import { roomExplored } from './explored';
 import { keepIceWalls } from './frostKing';
 import { bossNear, COMING_TICKS, isSpecialBoss, roomOf } from './enemies';
-import { isGreatBoss, isKingdomBoss, type EnemyKind } from './room';
+import { isGreatBoss, isKingdomBoss, isSpecialKind, type EnemyKind } from './room';
 import { theWorld } from './theWorld';
 import { inRoomArea, type Room, type Teleport, type World } from './world';
 
@@ -54,6 +54,30 @@ export function isClosed(state: Pick<GameState, 'beaten' | 'difficulty' | 'explo
   if (isUnknownPortal(state, pad)) return true;
   if (pad.closedBy === null || state.beaten.includes(pad.closedBy)) return false;
   return !rulesOf(state).openRooms || theWorld()?.rooms[pad.closedBy]?.waves === 0;
+}
+
+/** For each teleport into an arena from outside, the number of that arena. Rooms never change, so once for each world. */
+const waysIn = new WeakMap<World, Map<Teleport, number>>();
+function arenaBehind(world: World, pad: Teleport): number | undefined {
+  let ways = waysIn.get(world);
+  if (!ways) {
+    const arenas = new Set(world.enemies.filter((e) => isSpecialKind(e.kind)).map((e) => e.room));
+    const roomAt = (p: Vec) => world.rooms.findIndex((r) => inRoomArea(r, p));
+    const byKey = new Map(world.teleports.map((t) => [t.key, roomAt(t)]));
+    ways = new Map(world.teleports.flatMap((t): [Teleport, number][] => {
+      const to = t.to === null ? undefined : byKey.get(t.to);
+      return to !== undefined && arenas.has(to) && to !== byKey.get(t.key) ? [[t, to]] : [];
+    }));
+    waysIn.set(world, ways);
+  }
+  return ways.get(pad);
+}
+
+/** Whether the teleport leads to an arena whose boss isn't defeated yet. */
+export function leadsToBoss(state: Pick<GameState, 'beaten'>, pad: Teleport): boolean {
+  const world = theWorld();
+  const arena = world ? arenaBehind(world, pad) : undefined;
+  return arena !== undefined && !state.beaten.includes(arena);
 }
 
 /** The closed teleport the member stands at, or undefined. */

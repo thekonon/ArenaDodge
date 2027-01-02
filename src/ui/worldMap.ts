@@ -27,7 +27,7 @@ const TAP_MOVES = 8;
 const FLOORS: Record<Theme | 'none', string> = { none: '#232b3d', laser: '#43222a', blast: '#443019', grass: '#20402a', frost: '#2a3d50', fort: '#3d3722', lava: '#351c1c' };
 const WALLS: Record<Theme | 'none', string> = { none: '#8d9ab8', laser: '#d07078', blast: '#d69a55', grass: '#6fbf7c', frost: '#b9dcf0', fort: '#c9b67c', lava: '#b08a84' };
 const GROUND: Record<GroundKind, string> = { snow: '#8494aa', ice: '#2f6ea3', 'thin-ice': '#4f93a8', lava: '#e0561a', water: '#2f8fc0' };
-const COLORS = { door: '#ffd24a', cracked: '#b9a48a', gate: '#ff9f43', block: '#a8b4cf', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', portal: '#c38bff', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12', under: 'rgba(11, 13, 18, 0.7)', label: 'rgba(11, 13, 18, 0.94)' };
+const COLORS = { door: '#ffd24a', cracked: '#b9a48a', gate: '#ff9f43', block: '#a8b4cf', line: 'rgba(143, 163, 200, 0.45)', teleport: '#5ad1ff', portal: '#c38bff', boss: '#ff8a1f', arrival: '#7a879f', pad: '#1c4456', exit: '#7dff9b', text: '#e8ecf4', back: '#0b0d12', under: 'rgba(11, 13, 18, 0.7)', label: 'rgba(11, 13, 18, 0.94)' };
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export interface WorldMap {
@@ -217,10 +217,10 @@ export function createWorldMap(stage: HTMLElement, gameCanvas: HTMLCanvasElement
       circle(p, mark);
       ctx.fillStyle = t.kind === 'known' ? COLORS.pad : COLORS.back;
       ctx.fill();
-      ctx.strokeStyle = t.portal ? COLORS.portal : t.kind === 'arrival' ? COLORS.arrival : COLORS.teleport;
-      ctx.lineWidth = t.portal ? 3 : 2;
+      ctx.strokeStyle = t.boss ? COLORS.boss : t.portal ? COLORS.portal : t.kind === 'arrival' ? COLORS.arrival : COLORS.teleport;
+      ctx.lineWidth = t.portal || t.boss ? 3 : 2;
       ctx.stroke();
-      if (t.kind === 'unknown') write('?', { x: p.x, y: p.y + 0.5 }, COLORS.door, Math.max(textSize, mark * 1.7));
+      if (t.boss || t.kind === 'unknown') write(t.boss ? '!' : '?', { x: p.x, y: p.y + 0.5 }, COLORS.door, Math.max(textSize, mark * 1.7));
     }
     const ready = sheet.complete && sheet.naturalWidth > 0;
     ctx.imageSmoothingEnabled = false;

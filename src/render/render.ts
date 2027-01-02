@@ -35,7 +35,7 @@ import { wallFits, wallGhost } from '../game/builtWalls';
 import { turretFits } from '../game/turrets';
 import { exitLine, exitThere } from '../adventure/adventure';
 import { countOf, hasTaken, itemOf, staysThere } from '../adventure/carried';
-import { isClosed } from '../adventure/arena';
+import { isClosed, leadsToBoss } from '../adventure/arena';
 import { blockWalls } from '../adventure/blocks';
 import { enemyRadius } from '../game/enemies';
 import { bossNear, comingAt, COMING_TICKS, isSpecialBoss } from '../adventure/enemies';
@@ -100,6 +100,10 @@ const COLORS = {
   teleport: '#8fe3ff',
   /** A teleport that only receives players. */
   portal: '#c38bff',
+  /** A teleport or portal to a boss, and the warning sign on it. */
+  danger: '#ff8a1f',
+  sign: '#ffd23c',
+  signEdge: '#1a1206',
   arrival: '#66708a',
   exit: '#7cff9b',
 };
@@ -765,6 +769,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
   // An adventure's teleports and exit: on the floor, under everything that moves.
   const pads = new Graphics();
   pads.scale.set(1 / UNITS_PER_PIXEL);
+  /** A yellow triangle with an exclamation mark in the middle of a teleport. */
+  const drawWarning = ({ x, y }: Vec, alpha: number) => {
+    pads.poly([x, y - 20, x + 20, y + 14, x - 20, y + 14]).fill({ color: COLORS.sign, alpha }).stroke({ width: 4, color: COLORS.signEdge, alpha, join: 'round' });
+    pads.rect(x - 2, y - 8, 4, 12).rect(x - 2, y + 6, 4, 4).fill({ color: COLORS.signEdge, alpha });
+  };
   const drawPads = (state: GameState, area: Rect) => {
     pads.clear();
     const world = theWorld();
@@ -776,6 +785,17 @@ export async function createRenderer(canvas: HTMLCanvasElement, uiCanvas: HTMLCa
       if (!here(t)) continue;
       if (t.to === null) {
         pads.circle(t.x, t.y, PAD_RADIUS - 4).fill({ color: COLORS.arrival, alpha: 0.12 }).stroke({ width: 2, color: COLORS.arrival, alpha: 0.7 });
+        continue;
+      }
+      const fighting = t.closedBy !== null && isClosed(state, t);
+      if (leadsToBoss(state, t) && !fighting) {
+        // To a boss: orange with a warning sign, breathing when it is open; a closed portal is dim and still.
+        const open = !isClosed(state, t);
+        const color = COLORS.danger;
+        const radius = PAD_RADIUS + (t.portal === undefined ? 2 : 6);
+        pads.circle(t.x, t.y, radius).fill({ color, alpha: open ? 0.3 : 0.1 }).stroke({ width: !open ? 3 : t.portal === undefined ? 4 : 6, color, alpha: open ? 1 : 0.5 });
+        if (open) pads.circle(t.x, t.y, radius + 4 + 8 * turn).stroke({ width: 2, color, alpha: 0.7 * (1 - turn) });
+        drawWarning(t, open ? 1 : 0.55);
         continue;
       }
       if (t.portal !== undefined) {

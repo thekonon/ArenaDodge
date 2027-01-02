@@ -3,6 +3,7 @@
  * through the explored parts here, so nothing else can get onto the screen.
  */
 import { exitThere } from '../adventure/adventure';
+import { leadsToBoss } from '../adventure/arena';
 import { blockWalls } from '../adventure/blocks';
 import { cellExplored, cellsAcross, cellsDown, EXPLORE_CELL, placeExplored, roomExplored } from '../adventure/explored';
 import { hasTaken, itemOf } from '../adventure/carried';
@@ -31,8 +32,8 @@ export interface MapView {
   ground: (Wall & { kind: GroundKind })[];
   walls: (Wall & { kind: MapWallKind; theme: Theme | null })[];
   lines: { from: Vec; to: Vec }[];
-  /** `portal`: one of those between the start and the bosses. */
-  teleports: (Vec & { kind: MapTeleportKind; portal?: true })[];
+  /** `portal`: one of those between the start and the bosses. `boss`: one waits behind it. */
+  teleports: (Vec & { kind: MapTeleportKind; portal?: true; boss?: true })[];
   shops: Vec[];
   craftsmen: Crafter[];
   volcanoes: Vec[];
@@ -139,7 +140,7 @@ export function mapView(state: GameState, me: Member | undefined): MapView {
     const at = seen(t);
     if (!at) continue;
     const to = t.to === null ? undefined : world.teleports.find((o) => o.key === t.to);
-    view.teleports.push({ ...at, kind: !to ? 'arrival' : roomExplored(state, roomOf(to)) ? 'known' : 'unknown', ...(t.portal === undefined ? {} : { portal: true as const }) });
+    view.teleports.push({ ...at, kind: !to ? 'arrival' : roomExplored(state, roomOf(to)) ? 'known' : 'unknown', ...(t.portal === undefined ? {} : { portal: true as const }), ...(leadsToBoss(state, t) ? { boss: true as const } : {}) });
     // Lines to everywhere would hide the way.
     const other = t.portal === undefined && to && seen(to);
     const pair = [t.key, t.to].sort().join(' ');
